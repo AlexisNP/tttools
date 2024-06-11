@@ -1,37 +1,25 @@
 <script lang="ts" setup>
-import { PhCaretDown } from '@phosphor-icons/vue';
+import { cn } from '@/lib/utils'
 import type { Category } from '~/models/Category';
+
+import { PhCaretDown, PhCheck } from '@phosphor-icons/vue';
 
 const isPopoverOpen = ref<boolean>(false)
 
 const props = defineProps<{
   placeholder?: string
-  multiple?: boolean
 }>()
 
-const computedTextValue = computed(() => {
-  if (model.value) {
-    if ("name" in model.value) {
-      return model.value.name
-    } else {
-      return model.value[0].name
-    }
-  } else {
-    return props.placeholder
-  }
-})
+const model = defineModel<Category[]>({ default: [] })
+const modelBuffer = ref<Category[]>([])
 
-const model = defineModel<Category[] | Category>()
+watch(modelBuffer.value, () => {
+  model.value = [ ...modelBuffer.value ]
+})
 
 const { categories: availableCategories } = useCalendarEvents()
 
 const searchTerm = ref<string>('')
-
-function handleCatSelect() {
-  if (!props.multiple) {
-    isPopoverOpen.value = false
-  }
-}
 
 const filteredCategories = computed(() =>
   searchTerm.value === ''
@@ -48,9 +36,20 @@ const filteredCategories = computed(() =>
       <UiButton
         variant="outline"
         role="combobox"
-        class="w-fit max-w-full justify-between"
+        class="relative w-full max-w-full h-fit justify-between"
       >
-        {{ computedTextValue }}
+        <template v-if="!model.length">
+          {{ props.placeholder }}
+        </template>
+        <template v-else>
+          <ul class="flex flex-wrap gap-1">
+            <li v-for="category in model" :key="`selected-cat-${category.id}`">
+              <UiBadge class="lowercase" variant="secondary">
+                {{ category.name }}
+              </UiBadge>
+            </li>
+          </ul>
+        </template>
 
         <PhCaretDown class="ml-2 h-4 w-4 shrink-0 opacity-50" />
       </UiButton>
@@ -61,7 +60,7 @@ const filteredCategories = computed(() =>
       :collision-padding="50"
       class="w-fit h-[33vh] p-0"
     >
-      <UiCommand v-model="model" v-model:searchTerm="searchTerm" :multiple>
+      <UiCommand v-model="modelBuffer" v-model:searchTerm="searchTerm" :multiple="true">
         <UiCommandInput placeholder="Rechercher les catégories" />
         <UiCommandEmpty>Aucune catégorie trouvée.</UiCommandEmpty>
         <UiCommandList>
@@ -70,10 +69,16 @@ const filteredCategories = computed(() =>
               v-for="category in filteredCategories"
               :key="category.id"
               :value="category"
-              class="cursor-pointer"
-              @select="handleCatSelect"
+              class="cursor-pointer flex justify-between items-center"
+              :class="cn({
+
+              })"
             >
-              {{ category.name }}
+              <span>
+                {{ category.name }}
+              </span>
+
+              <PhCheck v-if="model.find(cat => cat.id === category.id)" />
             </UiCommandItem>
           </UiCommandGroup>
         </UiCommandList>
