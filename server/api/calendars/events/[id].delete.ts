@@ -25,7 +25,7 @@ export default defineEventHandler(async (event) => {
       .from('calendar_events')
       .delete()
       .eq('id', params.id)
-      .single<CalendarEvent>()
+      .maybeSingle<CalendarEvent>()
 
     if (error) throw error
 
