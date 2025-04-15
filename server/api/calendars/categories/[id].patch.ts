@@ -46,8 +46,9 @@ export default defineEventHandler(async (event) => {
       .from("calendar_event_categories")
       .update(
         {
-          name: bodyData.name,
-          color: bodyData.color,
+          name: bodyData.category.name,
+          color: bodyData.category.color,
+          calendar_id: bodyData.calendarId
         } as never
       )
       .eq("id", params.id)
