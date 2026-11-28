@@ -1,0 +1,12 @@
+# Generated / managed by tools
+pnpm-lock.yaml
+.nuxt
+.output
+.data
+dist
+public
+supabase/.temp
+supabase/.branches
+
+# Markdown content uses MDC syntax; don't let Prettier reflow it
+content

@@ -9,7 +9,7 @@ const props = defineProps<{
   placeholder?: string
 }>()
 
-const model = defineModel<Category[]>({ default: [] })
+const model = defineModel<Category[]>({ default: () => [] })
 const modelBuffer = ref<Category[]>([])
 
 watch(modelBuffer.value, () => {
