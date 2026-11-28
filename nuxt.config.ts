@@ -41,6 +41,8 @@ export default defineNuxtConfig({
   },
 
   supabase: {
+    // No generated database types (supabase gen types) in this project yet
+    types: false,
     redirectOptions: {
       login: "/",
       callback: "/my/",

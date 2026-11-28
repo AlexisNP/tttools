@@ -76,7 +76,8 @@ challenge = base64.urlsafe_b64encode(hashlib.sha256(verifier.encode()).digest())
 http("DELETE", f"{MAIL}/api/v1/messages")
 status, body, _ = http(
     "POST", f"{SUPA}/auth/v1/otp?redirect_to={urllib.parse.quote(BASE + '/my/')}",
-    {"email": EMAIL, "create_user": True, "code_challenge": challenge, "code_challenge_method": "s256"},
+    {"email": EMAIL, "create_user": True, "code_challenge": challenge, "code_challenge_method": "s256",
+     "data": {"full_name": "Smoke Tester", "avatar_url": "https://example.com/a.png"}},
     {"apikey": KEY},
 )
 report(status == 200, "Supabase: send magic link", f"{status}")
@@ -125,6 +126,11 @@ world_id = calendar_id = event_id = None
 try:
     status, body, _ = http("GET", f"{BASE}/my/", headers=auth)
     report(status == 200, "GET /my/ (logged in)", f"{status}")
+    # /my/ is the auth callback route, which the Supabase module renders client-side only.
+    # "/" is server-rendered: useSupabaseUser() is resolved there and shipped in the payload.
+    status, body, _ = http("GET", f"{BASE}/", headers=auth)
+    report(status == 200 and user_id in body, "SSR payload carries the user (sub)")
+    report("Smoke Tester" in body, "SSR payload has user_metadata")
 
     status, body, _ = http("POST", f"{BASE}/api/worlds/create",
                            {"name": "Smoke world", "gmId": user_id}, auth)

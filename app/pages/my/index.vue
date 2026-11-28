@@ -14,7 +14,7 @@ const {
   status: worldStatus,
   refresh
 } = await useLazyFetch<{ data: World[] }>("/api/worlds/query", {
-  query: { gmId: user?.value!.id },
+  query: { gmId: user?.value!.sub },
   key: "user-worlds",
   keepalive: true
 })
@@ -94,7 +94,7 @@ function hideEditModal() {
       </div>
 
       <Heading level="h1">
-        {{ $t("pages.profile.title", { user: user?.user_metadata.full_name }) }}
+        {{ $t("pages.profile.title", { user: user?.user_metadata?.full_name }) }}
       </Heading>
     </div>
 

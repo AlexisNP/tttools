@@ -7,7 +7,7 @@ const user = useSupabaseUser()
 const defaultWorld: World = {
   name: "",
   description: "",
-  gmId: user.value?.id,
+  gmId: user.value?.sub,
   color: "white",
   state: "draft"
 }

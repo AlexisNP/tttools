@@ -46,13 +46,13 @@
   },
   "devDependencies": {
     "@nuxtjs/color-mode": "^4.1.0",
-    "@nuxtjs/supabase": "^1.6.2",
+    "@nuxtjs/supabase": "^2.1.0",
     "@types/luxon": "^3.7.6",
     "@types/sortablejs": "^1.15.9",
     "eslint": "^9.39.5",
     "prettier": "^3.10.1",
     "sass": "^1.108.2",
-    "supabase": "^2.122.1",
+    "supabase": "^3.4.0",
     "tailwindcss": "^4.3.5",
     "typescript": "^6.0.3",
     "vue-tsc": "^3.3.14"

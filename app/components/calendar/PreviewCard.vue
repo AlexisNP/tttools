@@ -40,7 +40,7 @@ const updatedAt = computed<string>(() =>
 )
 
 const user = useSupabaseUser()
-const isOwner = computed(() => user.value && props.gmId && user.value.id === props.gmId)
+const isOwner = computed(() => user.value && props.gmId && user.value.sub === props.gmId)
 const calendarLink = computed(() =>
   isOwner.value ? `/my/calendars/${props.calendar.id}` : `/calendars/${props.calendar.shortId}`
 )
