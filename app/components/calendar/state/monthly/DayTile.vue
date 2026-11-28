@@ -162,7 +162,7 @@ async function handleTileDrop() {
       @click="selectDate(date)"
     >
       <span
-        class="inline-flex size-7 md:size-8 aspect-square items-center justify-center rounded-full border-1 md:border-2 border-transparent font-bold transition-colors group-hover:border-primary dark:group-hover:border-primary"
+        class="inline-flex size-7 md:size-8 aspect-square items-center justify-center rounded-full border md:border-2 border-transparent font-bold transition-colors group-hover:border-primary dark:group-hover:border-primary"
         :class="{
           'bg-secondary dark:bg-slate-700': isDefaultDate && !isSelectedDate,
           'bg-primary text-primary-foreground': isSelectedDate
@@ -202,7 +202,7 @@ async function handleTileDrop() {
         <UiPopover>
           <UiPopoverTrigger as-child>
             <button
-              class="text-2xs md:text-xs px-[5px] py-[5px] md:px-2 md:py-1 block w-full text-left font-bold rounded-sm whitespace-nowrap overflow-hidden text-ellipsis cursor-pointer transition-colors hover:text-foreground hover:bg-foreground/10"
+              class="text-2xs md:text-xs px-1.25 py-1.25 md:px-2 md:py-1 block w-full text-left font-bold rounded-sm whitespace-nowrap overflow-hidden text-ellipsis cursor-pointer transition-colors hover:text-foreground hover:bg-foreground/10"
             >
               <template v-if="eventsNotDisplayed === 1">
                 {{ $t("entity.calendar.event.oneOtherEvent") }}

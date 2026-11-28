@@ -88,7 +88,7 @@ function handleDragEnd() {
     <UiPopoverTrigger as-child>
       <button
         ref="buttonRef"
-        class="event-button text-2xs md:text-xs px-[5px] py-[5px] md:px-2 md:py-1 block w-full text-left rounded-sm transition-opacity outline-offset-1 cursor-pointer"
+        class="event-button text-2xs md:text-xs px-1.25 py-1.25 md:px-2 md:py-1 block w-full text-left rounded-sm transition-opacity outline-offset-1 cursor-pointer"
         :draggable="event.endDate ? 'false' : 'true'"
         :class="
           cn(
@@ -110,7 +110,7 @@ function handleDragEnd() {
         @dragstart="handleDragStart"
         @dragend="handleDragEnd"
       >
-        <div class="line-clamp-2 [overflow-wrap:anywhere] hyphens-auto">
+        <div class="line-clamp-2 wrap-anywhere hyphens-auto">
           {{ eventTitle }}
         </div>
       </button>
