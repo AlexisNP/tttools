@@ -47,7 +47,7 @@
     "@nuxtjs/supabase": "^2.1.0",
     "@types/luxon": "^3.7.6",
     "@types/sortablejs": "^1.15.9",
-    "eslint": "^9.39.5",
+    "eslint": "^10.15.0",
     "prettier": "^3.10.1",
     "sass": "^1.108.2",
     "supabase": "^3.4.0",
