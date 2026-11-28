@@ -13,7 +13,6 @@ export default defineNuxtConfig({
     "shadcn-nuxt",
     "@nuxtjs/i18n",
     "@nuxt/content",
-    "@nuxt/image",
   ],
 
   css: ["@/assets/main.css"],
