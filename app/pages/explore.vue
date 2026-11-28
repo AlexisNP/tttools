@@ -9,7 +9,8 @@ definePageMeta({
 const { data: calendars, status } = useLazyAsyncData<{ data: Calendar[] }>(
   "explore-calendars",
   () => {
-    return $fetch("/api/calendars/query", { query: { full: true } })
+    // No `full`: preview cards don't need every event and category of every calendar
+    return $fetch("/api/calendars/query")
   }
 )
 </script>

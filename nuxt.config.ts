@@ -24,6 +24,8 @@ export default defineNuxtConfig({
   i18n: {
     vueI18n: "./i18n.config.ts",
     strategy: "no_prefix",
+    // Without it, visitors sending no Accept-Language get vue-i18n's "en-US" default
+    defaultLocale: "en",
     detectBrowserLanguage: {
       useCookie: true,
       cookieKey: "tttools_lang"
@@ -69,5 +71,11 @@ export default defineNuxtConfig({
       include: ["../test/unit/**/*", "../test/e2e/**/*", "../vitest.config.ts"]
     }
   },
+
+  nitro: {
+    // Ship .gz/.br next to static assets: the node-server preset doesn't compress on the fly
+    compressPublicAssets: true
+  },
+
   compatibilityDate: "latest"
 })

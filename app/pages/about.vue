@@ -9,18 +9,14 @@ definePageMeta({
 
 // Goes through a server route rather than queryCollection: a client-side
 // queryCollection would load Nuxt Content's in-browser SQLite (~1 MB).
-// Refetch explicitly on a real locale change rather than passing a reactive query to
-// useFetch: i18n re-triggers the locale during hydration, which made useFetch refetch
-// mid-hydration (spinner replaces the server-rendered content, hydration mismatch).
+// Refetch explicitly on a real locale change: a reactive useFetch query refetched
+// mid-hydration here (the spinner replaced the server-rendered content).
 const {
   data: page,
   refresh,
   status
 } = useLazyAsyncData("about-legal", () =>
-  // Without an Accept-Language header (crawlers, headless browsers) the server-side locale
-  // is vue-i18n's "en-US" default (no defaultLocale configured); messages fall back to "en",
-  // so match that here
-  $fetch("/api/content/legal", { query: { locale: locale.value.split("-")[0] } })
+  $fetch("/api/content/legal", { query: { locale: locale.value } })
 )
 
 watch(locale, () => refresh())
