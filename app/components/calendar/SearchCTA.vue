@@ -1,26 +1,25 @@
 <script lang="ts" setup>
-import { breakpointsTailwind, useBreakpoints } from "@vueuse/core"
 import { PhMagnifyingGlass } from "@phosphor-icons/vue"
 
 const { revealAdvancedSearch } = useCalendar()
-
-const breakpoints = useBreakpoints(breakpointsTailwind)
 </script>
 
 <template>
-  <ClientOnly>
-    <Transition name="fade" appear>
-      <UiButton
-        :search-slash="breakpoints.lg.value"
-        :size="breakpoints.lg.value ? 'default' : 'icon'"
-        @click="revealAdvancedSearch()"
-      >
-        <PhMagnifyingGlass size="20" weight="light" />
+  <!-- Both variants are rendered and CSS picks one, so the server render matches every width -->
+  <UiButton
+    size="icon"
+    class="lg:hidden"
+    :aria-label="$t('entity.advancedSearch.title')"
+    @click="revealAdvancedSearch()"
+  >
+    <PhMagnifyingGlass size="20" weight="light" />
+  </UiButton>
 
-        <span v-if="breakpoints.lg.value">
-          {{ $t("entity.advancedSearch.title") }}
-        </span>
-      </UiButton>
-    </Transition>
-  </ClientOnly>
+  <UiButton search-slash class="max-lg:hidden" @click="revealAdvancedSearch()">
+    <PhMagnifyingGlass size="20" weight="light" />
+
+    <span>
+      {{ $t("entity.advancedSearch.title") }}
+    </span>
+  </UiButton>
 </template>

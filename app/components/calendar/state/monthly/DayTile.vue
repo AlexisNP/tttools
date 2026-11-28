@@ -63,10 +63,22 @@ const isSelectedDate = computed(() => {
 // Get bounding elements for both tile and events list
 const { height: tileHeight, top: tileTop } = useElementBounding(calendarTile)
 const { top: tileListTop } = useElementBounding(calendarEventsList)
+const isMeasured = computed(() => tileHeight.value > 0)
+
+// Only animate the list once the first trim is rendered, so the events dropped by that trim
+// (rendered server-side, then cut to fit) don't play their leave animation outside the tile
+const animateEvents = ref(false)
+watch(isMeasured, (measured) => {
+  if (measured) nextTick(() => (animateEvents.value = true))
+})
 
 // Compute the available number of events that can be displayed from refs heights
 const numberOfEventsToFit: ComputedRef<number> = computed(() => {
   if (!eventsForTheDay.value.length) return 0
+
+  // Not measured yet: during the server render and hydration the bounding box is 0 on both
+  // sides, so list every event (the list clips the overflow) and trim once mounted
+  if (!isMeasured.value) return eventsForTheDay.value.length
 
   let offset = 0
 
@@ -149,88 +161,85 @@ async function handleTileDrop() {
       class="relative z-10 group block w-full text-2xs md:text-xs text-center cursor-pointer"
       @click="selectDate(date)"
     >
-      <ClientOnly>
-        <span
-          class="inline-flex size-7 md:size-8 aspect-square items-center justify-center rounded-full border-1 md:border-2 border-transparent font-bold transition-colors group-hover:border-primary dark:group-hover:border-primary"
-          :class="{
-            'bg-secondary dark:bg-slate-700': isDefaultDate && !isSelectedDate,
-            'bg-primary text-primary-foreground': isSelectedDate
-          }"
-        >
-          {{ date.day }}
-        </span>
-      </ClientOnly>
-    </button>
-
-    <ClientOnly>
-      <ul
-        ref="calendarEventsList"
-        class="absolute top-8 md:top-10 bottom-1 md:bottom-2 inset-x-2 grid auto-rows-min gap-1 z-10 pointer-events-none transition-opacity"
+      <span
+        class="inline-flex size-7 md:size-8 aspect-square items-center justify-center rounded-full border-1 md:border-2 border-transparent font-bold transition-colors group-hover:border-primary dark:group-hover:border-primary"
         :class="{
-          'opacity-40': props.faded && !isSelectedDate
+          'bg-secondary dark:bg-slate-700': isDefaultDate && !isSelectedDate,
+          'bg-primary text-primary-foreground': isSelectedDate
         }"
       >
+        {{ date.day }}
+      </span>
+    </button>
+
+    <ul
+      ref="calendarEventsList"
+      class="absolute top-8 md:top-10 bottom-1 md:bottom-2 inset-x-2 grid auto-rows-min gap-1 z-10 pointer-events-none transition-opacity"
+      :class="{
+        'opacity-40': props.faded && !isSelectedDate,
+        'overflow-hidden': !isMeasured
+      }"
+    >
+      <li
+        v-if="!tileNotHovered && isDraggingEvent && !skeletonInsideCurrentDay"
+        :key="eventSkeleton.id"
+        class="opacity-60"
+      >
+        <CalendarEventButton :event="eventSkeleton" :tile-date="date" />
+      </li>
+
+      <TransitionGroup :name="animateEvents && !isDraggingEvent ? 'event' : ''">
         <li
-          v-if="!tileNotHovered && isDraggingEvent && !skeletonInsideCurrentDay"
-          :key="eventSkeleton.id"
-          class="opacity-60"
+          v-for="(event, i) in eventsToDisplay"
+          :key="event.id"
+          class="grid w-full pointer-events-auto"
         >
-          <CalendarEventButton :event="eventSkeleton" :tile-date="date" />
+          <CalendarEventButton :event :tile-date="date" />
         </li>
+      </TransitionGroup>
 
-        <TransitionGroup :name="!isDraggingEvent ? 'event' : ''">
-          <li
-            v-for="(event, i) in eventsToDisplay"
-            :key="event.id"
-            class="grid w-full pointer-events-auto"
-          >
-            <CalendarEventButton :event :tile-date="date" />
-          </li>
-        </TransitionGroup>
-
-        <li v-if="eventsNotDisplayed > 0" class="pointer-events-auto">
-          <UiPopover>
-            <UiPopoverTrigger as-child>
-              <button
-                class="text-2xs md:text-xs px-[5px] py-[5px] md:px-2 md:py-1 block w-full text-left font-bold rounded-sm whitespace-nowrap overflow-hidden text-ellipsis cursor-pointer transition-colors hover:text-foreground hover:bg-foreground/10"
-              >
-                <template v-if="eventsNotDisplayed === 1">
-                  {{ $t("entity.calendar.event.oneOtherEvent") }}
-                </template>
-                <template v-else>
-                  {{
-                    $t("entity.calendar.event.multipleOtherEvents", { count: eventsNotDisplayed })
-                  }}
-                </template>
-              </button>
-            </UiPopoverTrigger>
-            <UiPopoverContent
-              class="w-80"
-              :align="'center'"
-              :align-offset="breakpoints.lg.value ? 50 : 25"
-              :collision-padding="breakpoints.lg.value ? 50 : 25"
-              :side="breakpoints.lg.value ? 'left' : 'bottom'"
+      <li v-if="eventsNotDisplayed > 0" class="pointer-events-auto">
+        <UiPopover>
+          <UiPopoverTrigger as-child>
+            <button
+              class="text-2xs md:text-xs px-[5px] py-[5px] md:px-2 md:py-1 block w-full text-left font-bold rounded-sm whitespace-nowrap overflow-hidden text-ellipsis cursor-pointer transition-colors hover:text-foreground hover:bg-foreground/10"
             >
-              <div class="text-center mb-2">
-                <span class="text-lg font-semibold rounded-full">
-                  {{ getFormattedDateTitle(date, true) }}
-                </span>
-              </div>
-              <ul class="grid auto-rows-min gap-1 z-10 pointer-events-none transition-opacity">
-                <li
-                  v-for="event in eventsForTheDay"
-                  :key="event.title"
-                  class="grid pointer-events-auto"
-                >
-                  <CalendarEventButton :event :tile-date="date" />
-                </li>
-              </ul>
-            </UiPopoverContent>
-          </UiPopover>
-        </li>
-      </ul>
-    </ClientOnly>
+              <template v-if="eventsNotDisplayed === 1">
+                {{ $t("entity.calendar.event.oneOtherEvent") }}
+              </template>
+              <template v-else>
+                {{ $t("entity.calendar.event.multipleOtherEvents", { count: eventsNotDisplayed }) }}
+              </template>
+            </button>
+          </UiPopoverTrigger>
+          <UiPopoverContent
+            class="w-80"
+            :align="'center'"
+            :align-offset="breakpoints.lg.value ? 50 : 25"
+            :collision-padding="breakpoints.lg.value ? 50 : 25"
+            :side="breakpoints.lg.value ? 'left' : 'bottom'"
+          >
+            <div class="text-center mb-2">
+              <span class="text-lg font-semibold rounded-full">
+                {{ getFormattedDateTitle(date, true) }}
+              </span>
+            </div>
+            <ul class="grid auto-rows-min gap-1 z-10 pointer-events-none transition-opacity">
+              <li
+                v-for="event in eventsForTheDay"
+                :key="event.title"
+                class="grid pointer-events-auto"
+              >
+                <CalendarEventButton :event :tile-date="date" />
+              </li>
+            </ul>
+          </UiPopoverContent>
+        </UiPopover>
+      </li>
+    </ul>
 
+    <!-- Client-only: which overlay to use depends on the viewport width. They're invisible
+         click targets, so nothing visible is missing from the server render -->
     <ClientOnly>
       <LazyCalendarDialogCreateEvent
         v-if="!isReadOnly && breakpoints.lg.value"

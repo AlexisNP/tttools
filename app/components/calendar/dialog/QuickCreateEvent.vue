@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { breakpointsTailwind, useBreakpoints } from "@vueuse/core"
 import { PhPlus } from "@phosphor-icons/vue"
 import { VisuallyHidden } from "reka-ui"
 
@@ -24,26 +23,22 @@ function toggleDialog() {
 function handleClosing() {
   setTimeout(() => resetSkeleton(), 100)
 }
-
-const breakpoints = useBreakpoints(breakpointsTailwind)
 </script>
 
 <template>
-  <ClientOnly>
-    <Transition name="fade" appear>
-      <UiButton
-        class="max-md:fixed max-md:bottom-8 max-md:right-8 max-md:z-50 max-md:size-14 max-md:rounded-xl"
-        :size="breakpoints.md.value ? 'default' : 'icon'"
-        @click="toggleDialog"
-      >
-        <PhPlus :size="breakpoints.md.value ? 18 : 24" weight="bold" />
+  <!-- Sized with responsive classes rather than JS breakpoints, so the server render matches
+       every width: a floating icon button below md, a labelled button from md up -->
+  <UiButton
+    class="max-md:fixed max-md:bottom-8 max-md:right-8 max-md:z-50 max-md:size-14 max-md:p-0 max-md:rounded-xl"
+    :aria-label="$t('entity.calendar.event.newEvent')"
+    @click="toggleDialog"
+  >
+    <PhPlus class="size-6 md:size-[18px]" weight="bold" />
 
-        <strong v-if="breakpoints.md.value" class="font-semibold">
-          {{ $t("entity.calendar.event.newEvent") }}
-        </strong>
-      </UiButton>
-    </Transition>
-  </ClientOnly>
+    <strong class="max-md:hidden font-semibold">
+      {{ $t("entity.calendar.event.newEvent") }}
+    </strong>
+  </UiButton>
 
   <UiDialog v-model:open="isDialogOpen">
     <UiDialogContent

@@ -21,10 +21,8 @@ const viewTypeTitle = computed(() => getViewTypeTitle(currentConfig.viewType))
   <UiDropdownMenu>
     <UiDropdownMenuTrigger as-child>
       <UiButton variant="secondary" size="icon">
-        <ClientOnly>
-          <PhGear v-if="breakpoints.md.value" size="20" weight="fill" />
-          <PhDotsThreeVertical v-else size="26" weight="bold" />
-        </ClientOnly>
+        <PhGear class="max-md:hidden" size="20" weight="fill" />
+        <PhDotsThreeVertical class="md:hidden" size="26" weight="bold" />
       </UiButton>
     </UiDropdownMenuTrigger>
 

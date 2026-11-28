@@ -152,15 +152,7 @@ function toFutureFar(): void {
     <div
       class="grid items-center w-40 px-3 md:px-4 py-2 bg-background border-border border-x-[1px] border-t-[1px] rounded-t-sm text-sm max-md:text-xs transition-colors"
     >
-      <ClientOnly>
-        <span>{{ currentDate.currentDateTitle }}</span>
-
-        <template #fallback>
-          <span class="inline-block">
-            <UiSkeleton class="h-[19px] w-full rounded-sm" />
-          </span>
-        </template>
-      </ClientOnly>
+      <span>{{ currentDate.currentDateTitle }}</span>
     </div>
     <div>
       <UiTooltipProvider :delay-duration="250">

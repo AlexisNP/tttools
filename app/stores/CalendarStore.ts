@@ -458,18 +458,11 @@ export const useCalendar = defineStore("calendar", () => {
     [...baseEvents.value].sort((a, b) => compareDates(a.startDate, b.startDate, "desc"))
   )
 
-  // Gets all current event in its default state
-  const currentEvents = ref<CalendarEvent[]>([])
-
-  // Watch for currentDate or events' list changes
-  // This is deep because we're watching an array, and changes need to trigger and mutations like .push and .splice
-  watch(
-    [currentRPGDate, allEvents],
-    () => {
-      currentEvents.value = computeCurrentEvents()
-    },
-    { deep: true, immediate: true }
-  )
+  // Events of the current view. A computed rather than a watched ref: during the server
+  // render a watcher only runs once, before the calendar data is set, so the server would
+  // render (and the payload would carry) no events. It still follows .push/.splice on the
+  // events and changes to their dates, since it reads them all.
+  const currentEvents = computed<CalendarEvent[]>(() => computeCurrentEvents())
 
   /**
    * Determines if the event can appear in the front end

@@ -1,8 +1,5 @@
 <script lang="ts" setup>
 import { useCalendar } from "@/stores/CalendarStore"
-import { breakpointsTailwind } from "@vueuse/core"
-
-const breakpoints = useBreakpoints(breakpointsTailwind)
 
 const { isReadOnly, defaultDate } = storeToRefs(useCalendar())
 </script>
@@ -26,11 +23,10 @@ const { isReadOnly, defaultDate } = storeToRefs(useCalendar())
         <li>
           <CalendarSearchCTA />
         </li>
-        <ClientOnly>
-          <li v-if="breakpoints.md.value">
-            <CalendarCategoriesCTA />
-          </li>
-        </ClientOnly>
+        <!-- Below md, the categories are reached from the options menu -->
+        <li v-if="!isReadOnly" class="max-md:hidden">
+          <CalendarCategoriesCTA />
+        </li>
         <li>
           <CalendarOptionsCTA />
         </li>
