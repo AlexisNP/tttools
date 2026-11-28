@@ -10,7 +10,8 @@
     "postinstall": "nuxt prepare",
     "lint": "eslint .",
     "lint:fix": "eslint . --fix",
-    "lint:prettier": "prettier . --check"
+    "lint:prettier": "prettier . --check",
+    "typecheck": "nuxt typecheck"
   },
   "dependencies": {
     "@nuxt/content": "^3.17.0",
@@ -52,6 +53,7 @@
     "sass": "^1.108.2",
     "supabase": "^2.122.1",
     "tailwindcss": "^4.3.5",
-    "typescript": "^5.9.3"
+    "typescript": "^6.0.3",
+    "vue-tsc": "^3.3.14"
   }
 }
