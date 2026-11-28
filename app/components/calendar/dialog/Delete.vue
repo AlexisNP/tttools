@@ -1,14 +1,14 @@
 <script lang="ts" setup>
-import { PhCircleNotch } from "@phosphor-icons/vue";
-import { useToast } from "~/components/ui/toast";
-import { ToastLifetime } from "~/components/ui/toast/use-toast";
-import type { Calendar } from "@@/models/CalendarConfig";
+import { PhCircleNotch } from "@phosphor-icons/vue"
+import { useToast } from "~/components/ui/toast"
+import { ToastLifetime } from "~/components/ui/toast/use-toast"
+import type { Calendar } from "@@/models/CalendarConfig"
 
 const { toast } = useToast()
 const { t } = useI18n()
 
 const props = defineProps<{
-  modalState: boolean,
+  modalState: boolean
   calendar: Calendar | null
 }>()
 
@@ -22,7 +22,9 @@ async function handleAction(): Promise<void> {
 
   isLoading.value = true
 
-  const { error } = await tryCatch($fetch(`/api/calendars/${props.calendar.id}`, { method: "DELETE" }))
+  const { error } = await tryCatch(
+    $fetch(`/api/calendars/${props.calendar.id}`, { method: "DELETE" })
+  )
 
   if (error) {
     toast({
@@ -68,32 +70,32 @@ function handleClosing() {
       @close-auto-focus="(e) => e.preventDefault()"
     >
       <UiAlertDialogTitle>
-        {{ $t('entity.calendar.deleteDialog.title') }}
+        {{ $t("entity.calendar.deleteDialog.title") }}
       </UiAlertDialogTitle>
 
       <UiAlertDialogDescription>
-        {{ $t('entity.calendar.deleteDialog.subtitle') }}
+        {{ $t("entity.calendar.deleteDialog.subtitle") }}
       </UiAlertDialogDescription>
 
       <form @submit.prevent="handleAction">
         <footer class="flex gap-2 justify-between">
           <UiButton type="button" size="sm" variant="outline" @click="handleClosing">
-            {{ $t('ui.action.back') }}
+            {{ $t("ui.action.back") }}
           </UiButton>
 
           <div class="flex gap-2 justify-end">
             <Transition name="fade-delay">
               <UiButton v-if="isLoading" type="button" size="sm" variant="destructive">
-                {{ $t('ui.action.cancel') }}
+                {{ $t("ui.action.cancel") }}
               </UiButton>
             </Transition>
 
             <UiButton v-if="calendar" size="sm" variant="destructive" :disabled="isLoading">
               <Transition name="fade">
-                <PhCircleNotch v-if="isLoading" size="20" class="animate-spin"/>
+                <PhCircleNotch v-if="isLoading" size="20" class="animate-spin" />
               </Transition>
 
-              {{ $t('entity.deleteOne', { entity: calendar?.name }) }}
+              {{ $t("entity.deleteOne", { entity: calendar?.name }) }}
             </UiButton>
           </div>
         </footer>

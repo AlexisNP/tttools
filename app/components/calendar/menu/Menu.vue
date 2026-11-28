@@ -2,9 +2,7 @@
 import { useCalendar } from "@/stores/CalendarStore"
 import { breakpointsTailwind } from "@vueuse/core"
 
-const breakpoints = useBreakpoints(
-  breakpointsTailwind
-)
+const breakpoints = useBreakpoints(breakpointsTailwind)
 
 const { isReadOnly, defaultDate } = storeToRefs(useCalendar())
 </script>

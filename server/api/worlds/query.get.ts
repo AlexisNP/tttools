@@ -1,11 +1,11 @@
 import { z } from "zod"
-import { serverSupabaseClient } from "#supabase/server";
-import type { World } from "@@/models/World";
+import { serverSupabaseClient } from "#supabase/server"
+import type { World } from "@@/models/World"
 
 const querySchema = z.object({
   id: z.coerce.number().positive().int().optional(),
   full: z.coerce.boolean().optional(),
-  gmId: z.string().optional(),
+  gmId: z.string().optional()
 })
 
 export default defineEventHandler(async (event) => {

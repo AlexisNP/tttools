@@ -1,10 +1,15 @@
 <script setup lang="ts">
-import type { NuxtError } from "#app";
-import { PhArrowBendDoubleUpLeft, PhBugBeetle, PhImageBroken, PhLinkBreak } from "@phosphor-icons/vue";
+import type { NuxtError } from "#app"
+import {
+  PhArrowBendDoubleUpLeft,
+  PhBugBeetle,
+  PhImageBroken,
+  PhLinkBreak
+} from "@phosphor-icons/vue"
 
 useHead({
   titleTemplate: (titleChunk) => {
-    return titleChunk ? `${titleChunk} — TTTools` : "TTTools";
+    return titleChunk ? `${titleChunk} — TTTools` : "TTTools"
   },
   meta: [
     { name: "charset", content: "UTF-8" },
@@ -15,14 +20,14 @@ useHead({
     { name: "theme-color", content: "00aba9" },
     { name: "og:type", content: "tabletop-tools" },
     { name: "og:url", content: "ttt.alexcreates.fr" },
-    { name: "robots", content: "noindex, nofollow"}
+    { name: "robots", content: "noindex, nofollow" }
   ],
   link: [
     { rel: "apple-touch-icon", sizes: "76x76", href: "/apple-touch-icon.png" },
     { rel: "icon", sizes: "32x32", type: "image/png", href: "/favicon-32x32.png" },
     { rel: "icon", sizes: "16x16", type: "image/png", href: "/favicon-16x16.png" },
     { rel: "manifest", href: "/site.webmanifest" },
-    { rel: "mask-icon", href: "/safari-pinned-tab.svg", color: "#6595b4" },
+    { rel: "mask-icon", href: "/safari-pinned-tab.svg", color: "#6595b4" }
   ]
 })
 
@@ -42,19 +47,19 @@ switch (statusCode) {
     titleKey = "error.notFound.title"
     descriptionKey = "error.notFound.descriptionMain"
     subDescriptionKey = "error.notFound.descriptionSub"
-    break;
+    break
 
   case 500:
     titleKey = "error.unknownServer.title"
     descriptionKey = "error.unknownServer.descriptionMain"
     subDescriptionKey = "error.unknownServer.descriptionSub"
-    break;
+    break
 
   default:
     titleKey = "error.default.title"
     descriptionKey = "error.default.descriptionMain"
     subDescriptionKey = "error.default.descriptionSub"
-    break;
+    break
 }
 </script>
 
@@ -83,7 +88,7 @@ switch (statusCode) {
           <RouterLink to="/">
             <PhArrowBendDoubleUpLeft size="24" />
 
-            {{ $t('ui.backToHome') }}
+            {{ $t("ui.backToHome") }}
           </RouterLink>
         </UiButton>
       </div>

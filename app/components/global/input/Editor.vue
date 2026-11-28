@@ -1,7 +1,17 @@
 <script lang="ts" setup>
-import { useEditor, EditorContent, type Content } from '@tiptap/vue-3'
-import StarterKit from '@tiptap/starter-kit'
-import { PhArrowUDownRight, PhArrowUUpLeft, PhListBullets, PhListNumbers, PhQuotes, PhTextB, PhTextItalic, PhTextStrikethrough, PhTextTSlash } from '@phosphor-icons/vue'
+import { useEditor, EditorContent, type Content } from "@tiptap/vue-3"
+import StarterKit from "@tiptap/starter-kit"
+import {
+  PhArrowUDownRight,
+  PhArrowUUpLeft,
+  PhListBullets,
+  PhListNumbers,
+  PhQuotes,
+  PhTextB,
+  PhTextItalic,
+  PhTextStrikethrough,
+  PhTextTSlash
+} from "@phosphor-icons/vue"
 
 const props = defineProps<{
   disableInlines?: boolean
@@ -12,9 +22,7 @@ const model = defineModel<any>()
 
 const editor = useEditor({
   content: model.value as Content,
-  extensions: [
-    StarterKit
-  ],
+  extensions: [StarterKit],
 
   onUpdate: ({ editor }) => {
     model.value = editor.getHTML()
@@ -32,23 +40,23 @@ function clearFormatting() {
     <!-- Toolbar -->
     <div class="flex gap-1.5">
       <!-- Inline styles -->
-      <div class="flex" v-if="!props.disableInlines">
+      <div v-if="!props.disableInlines" class="flex">
         <UiTooltipProvider :delay-duration="250">
           <UiTooltip>
             <UiTooltipTrigger as-child>
               <UiButton
-                @click.prevent="editor.chain().focus().toggleBold().run()"
                 :disabled="!editor.can().chain().focus().toggleBold().run()"
                 :variant="editor.isActive('bold') ? 'default' : 'secondary'"
                 class="size-7 rounded-e-none"
                 size="icon"
+                @click.prevent="editor.chain().focus().toggleBold().run()"
               >
                 <PhTextB weight="bold" />
               </UiButton>
             </UiTooltipTrigger>
             <UiTooltipContent>
               <p>
-                {{ $t('editor.bold') }}
+                {{ $t("editor.bold") }}
               </p>
             </UiTooltipContent>
           </UiTooltip>
@@ -58,18 +66,18 @@ function clearFormatting() {
           <UiTooltip>
             <UiTooltipTrigger as-child>
               <UiButton
-                @click.prevent="editor.chain().focus().toggleItalic().run()"
                 :disabled="!editor.can().chain().focus().toggleItalic().run()"
                 :variant="editor.isActive('italic') ? 'default' : 'secondary'"
                 class="size-7 rounded-none"
                 size="icon"
+                @click.prevent="editor.chain().focus().toggleItalic().run()"
               >
                 <PhTextItalic weight="bold" />
               </UiButton>
             </UiTooltipTrigger>
             <UiTooltipContent>
               <p>
-                {{ $t('editor.italic') }}
+                {{ $t("editor.italic") }}
               </p>
             </UiTooltipContent>
           </UiTooltip>
@@ -79,18 +87,18 @@ function clearFormatting() {
           <UiTooltip>
             <UiTooltipTrigger as-child>
               <UiButton
-                @click.prevent="editor.chain().focus().toggleStrike().run()"
                 :disabled="!editor.can().chain().focus().toggleStrike().run()"
                 :variant="editor.isActive('strike') ? 'default' : 'secondary'"
                 class="size-7 rounded-s-none"
                 size="icon"
+                @click.prevent="editor.chain().focus().toggleStrike().run()"
               >
                 <PhTextStrikethrough weight="bold" />
               </UiButton>
             </UiTooltipTrigger>
             <UiTooltipContent>
               <p>
-                {{ $t('editor.strike') }}
+                {{ $t("editor.strike") }}
               </p>
             </UiTooltipContent>
           </UiTooltip>
@@ -98,22 +106,22 @@ function clearFormatting() {
       </div>
 
       <!-- Block styles -->
-      <div class="flex" v-if="!props.disableBlocks">
+      <div v-if="!props.disableBlocks" class="flex">
         <UiTooltipProvider :delay-duration="250">
           <UiTooltip>
             <UiTooltipTrigger as-child>
               <UiButton
-                @click.prevent="editor.chain().focus().toggleBulletList().run()"
                 :variant="editor.isActive('bulletList') ? 'default' : 'secondary'"
                 class="size-7 rounded-e-none"
                 size="icon"
+                @click.prevent="editor.chain().focus().toggleBulletList().run()"
               >
                 <PhListBullets weight="bold" />
               </UiButton>
             </UiTooltipTrigger>
             <UiTooltipContent>
               <p>
-                {{ $t('editor.ulist') }}
+                {{ $t("editor.ulist") }}
               </p>
             </UiTooltipContent>
           </UiTooltip>
@@ -123,17 +131,17 @@ function clearFormatting() {
           <UiTooltip>
             <UiTooltipTrigger as-child>
               <UiButton
-                @click.prevent="editor.chain().focus().toggleOrderedList().run()"
                 :variant="editor.isActive('orderedList') ? 'default' : 'secondary'"
                 class="size-7 rounded-none"
                 size="icon"
+                @click.prevent="editor.chain().focus().toggleOrderedList().run()"
               >
                 <PhListNumbers weight="bold" />
               </UiButton>
             </UiTooltipTrigger>
             <UiTooltipContent>
               <p>
-                {{ $t('editor.olist') }}
+                {{ $t("editor.olist") }}
               </p>
             </UiTooltipContent>
           </UiTooltip>
@@ -143,17 +151,17 @@ function clearFormatting() {
           <UiTooltip>
             <UiTooltipTrigger as-child>
               <UiButton
-                @click.prevent="editor.chain().focus().toggleBlockquote().run()"
                 :variant="editor.isActive('blockquote') ? 'default' : 'secondary'"
                 class="size-7 rounded-s-none"
                 size="icon"
+                @click.prevent="editor.chain().focus().toggleBlockquote().run()"
               >
                 <PhQuotes weight="fill" />
               </UiButton>
             </UiTooltipTrigger>
             <UiTooltipContent>
               <p>
-                {{ $t('editor.quote') }}
+                {{ $t("editor.quote") }}
               </p>
             </UiTooltipContent>
           </UiTooltip>
@@ -165,17 +173,17 @@ function clearFormatting() {
           <UiTooltip>
             <UiTooltipTrigger as-child>
               <UiButton
-                @click.prevent="clearFormatting"
                 variant="secondary"
                 class="size-7 rounded-e-none"
                 size="icon"
+                @click.prevent="clearFormatting"
               >
                 <PhTextTSlash weight="bold" />
               </UiButton>
             </UiTooltipTrigger>
             <UiTooltipContent>
               <p>
-                {{ $t('editor.noFormat') }}
+                {{ $t("editor.noFormat") }}
               </p>
             </UiTooltipContent>
           </UiTooltip>
@@ -185,18 +193,18 @@ function clearFormatting() {
           <UiTooltip>
             <UiTooltipTrigger as-child>
               <UiButton
-                @click.prevent="editor.chain().focus().undo().run()"
                 :disabled="!editor.can().chain().focus().undo().run()"
                 variant="secondary"
                 class="size-7 rounded-none"
                 size="icon"
+                @click.prevent="editor.chain().focus().undo().run()"
               >
                 <PhArrowUUpLeft weight="bold" />
               </UiButton>
             </UiTooltipTrigger>
             <UiTooltipContent>
               <p>
-                {{ $t('editor.undo') }}
+                {{ $t("editor.undo") }}
               </p>
             </UiTooltipContent>
           </UiTooltip>
@@ -206,18 +214,18 @@ function clearFormatting() {
           <UiTooltip>
             <UiTooltipTrigger as-child>
               <UiButton
-                @click.prevent="editor.chain().focus().redo().run()"
                 :disabled="!editor.can().chain().focus().redo().run()"
                 variant="secondary"
                 class="size-7 rounded-s-none"
                 size="icon"
+                @click.prevent="editor.chain().focus().redo().run()"
               >
                 <PhArrowUDownRight weight="bold" />
               </UiButton>
             </UiTooltipTrigger>
             <UiTooltipContent>
               <p>
-                {{ $t('editor.redo') }}
+                {{ $t("editor.redo") }}
               </p>
             </UiTooltipContent>
           </UiTooltip>
@@ -225,10 +233,7 @@ function clearFormatting() {
       </div>
     </div>
 
-    <EditorContent
-      :editor
-      class="overflow-y-auto md:text-sm border-b-1 border-border"
-    />
+    <EditorContent :editor class="overflow-y-auto md:text-sm border-b-1 border-border" />
   </div>
 </template>
 
@@ -304,7 +309,7 @@ function clearFormatting() {
     background: var(--black);
     border-radius: 0.5rem;
     color: var(--white);
-    font-family: 'JetBrainsMono', monospace;
+    font-family: "JetBrainsMono", monospace;
     margin: 1.5rem 0;
     padding: 0.75rem 1rem;
 

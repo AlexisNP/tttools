@@ -4,9 +4,7 @@ import { PhMagnifyingGlass } from "@phosphor-icons/vue"
 
 const { revealAdvancedSearch } = useCalendar()
 
-const breakpoints = useBreakpoints(
-  breakpointsTailwind
-)
+const breakpoints = useBreakpoints(breakpointsTailwind)
 </script>
 
 <template>
@@ -20,7 +18,7 @@ const breakpoints = useBreakpoints(
         <PhMagnifyingGlass size="20" weight="light" />
 
         <span v-if="breakpoints.lg.value">
-          {{ $t('entity.advancedSearch.title') }}
+          {{ $t("entity.advancedSearch.title") }}
         </span>
       </UiButton>
     </Transition>

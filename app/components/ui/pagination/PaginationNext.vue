@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { type HTMLAttributes, computed } from "vue"
-import { PaginationNext, type PaginationNextProps } from "radix-vue"
+import { PaginationNext, type PaginationNextProps } from "reka-ui"
 import { Button } from "~/components/ui/button"
 import { cn } from "@/lib/utils"
 import { PhCaretRight } from "@phosphor-icons/vue"

@@ -1,8 +1,8 @@
 <script setup lang="ts">
 import { type HTMLAttributes, computed } from "vue"
-import { SelectScrollUpButton, type SelectScrollUpButtonProps, useForwardProps } from "radix-vue"
+import { SelectScrollUpButton, type SelectScrollUpButtonProps, useForwardProps } from "reka-ui"
 import { cn } from "@/lib/utils"
-import { PhCaretUp } from "@phosphor-icons/vue";
+import { PhCaretUp } from "@phosphor-icons/vue"
 
 const props = defineProps<SelectScrollUpButtonProps & { class?: HTMLAttributes["class"] }>()
 

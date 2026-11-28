@@ -1,7 +1,7 @@
 <script lang="ts" setup>
 import type { HTMLAttributes } from "vue"
 import { cn } from "@/lib/utils"
-import { PhArrowsHorizontal } from "@phosphor-icons/vue";
+import { PhArrowsHorizontal } from "@phosphor-icons/vue"
 
 const props = defineProps<{
   class?: HTMLAttributes["class"]

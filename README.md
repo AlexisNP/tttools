@@ -1,75 +1,109 @@
-# Nuxt 3 Minimal Starter
+# TTTools
 
-Look at the [Nuxt 3 documentation](https://nuxt.com/docs/getting-started/introduction) to learn more.
+Fantasy calendars for tabletop RPGs. A game master creates worlds, gives each one or more calendars with their own months, and fills them with events and categories. Published calendars can be browsed by anyone; drafts stay visible only to their GM.
 
-## Setup
+The app is available in English and French.
 
-Make sure to install the dependencies:
+Built with Nuxt 4, Supabase (auth, Postgres, row level security), Tailwind 4, shadcn-vue on Reka UI, Pinia and Nuxt Content (for the static pages).
+
+## Requirements
+
+- Node 24, version pinned in `.nvmrc` (`nvm use`)
+- pnpm 11
+- Docker, for the local Supabase stack
+
+## Getting started
 
 ```bash
-# npm
-npm install
-
-# pnpm
 pnpm install
-
-# yarn
-yarn install
-
-# bun
-bun install
+pnpm exec supabase start
 ```
 
-## Development Server
+The first `supabase start` pulls the images and takes a while. When it's done, it applies the migrations and the seed data (one world with one calendar).
 
-Start the development server on `http://localhost:3000`:
+Create a `.env` file at the root:
 
 ```bash
-# npm
-npm run dev
-
-# pnpm
-pnpm run dev
-
-# yarn
-yarn dev
-
-# bun
-bun run dev
+SUPABASE_URL=http://127.0.0.1:54421
+SUPABASE_KEY=<PUBLISHABLE_KEY from `pnpm exec supabase status -o env`>
 ```
 
-## Production
-
-Build the application for production:
+Then:
 
 ```bash
-# npm
-npm run build
-
-# pnpm
-pnpm run build
-
-# yarn
-yarn build
-
-# bun
-bun run build
+pnpm dev
 ```
 
-Locally preview production build:
+The app runs on http://localhost:3000.
+
+### Logging in locally
+
+In dev, the user menu (bottom of the sidebar) has a "Log in with email" entry that sends a magic link. Nothing is actually emailed: open the link from Mailpit at http://127.0.0.1:54424. The first login creates the account.
+
+Google login also works locally if you put `GOOGLE_AUTH_ID` and `GOOGLE_AUTH_SECRET` in `supabase/.env` and restart Supabase. The redirect URI to register on the Google side is `http://127.0.0.1:54421/auth/v1/callback`.
+
+### Local services
+
+The Supabase ports are moved to 544xx so they don't clash with other local Supabase projects.
+
+| Service      | URL                                                     |
+| ------------ | ------------------------------------------------------- |
+| App          | http://localhost:3000                                   |
+| Supabase API | http://127.0.0.1:54421                                  |
+| Postgres     | postgresql://postgres:postgres@127.0.0.1:54422/postgres |
+| Studio       | http://127.0.0.1:54423                                  |
+| Mailpit      | http://127.0.0.1:54424                                  |
+
+`pnpm exec supabase stop` shuts everything down and keeps the data.
+
+## Scripts
+
+| Command                       | What it does                                           |
+| ----------------------------- | ------------------------------------------------------ |
+| `pnpm dev`                    | Dev server                                             |
+| `pnpm build`                  | Production build into `.output/`                       |
+| `pnpm preview`                | Serves the production build                            |
+| `pnpm typecheck`              | vue-tsc                                                |
+| `pnpm lint` / `pnpm lint:fix` | ESLint                                                 |
+| `pnpm lint:prettier`          | Prettier check (`pnpm exec prettier . --write` to fix) |
+
+Prettier handles formatting (double quotes, no semicolons), ESLint only checks code quality.
+
+## Database
+
+The schema lives in `supabase/migrations`, split by domain and applied in order:
+
+```
+01_base.sql             extensions, enum types
+02_users_and_roles.sql  users, roles, permissions, the JWT role hook
+03_worlds.sql           worlds, world players
+04_calendars.sql        calendars, short ids, months
+05_calendar_events.sql  events, event categories
+06_characters.sql       characters, character categories
+```
+
+Each file holds its tables, RLS policies, triggers and functions. They're edited in place rather than appended to, so after changing one, rebuild the local database:
 
 ```bash
-# npm
-npm run preview
-
-# pnpm
-pnpm run preview
-
-# yarn
-yarn preview
-
-# bun
-bun run preview
+pnpm exec supabase db reset
 ```
 
-Check out the [deployment documentation](https://nuxt.com/docs/getting-started/deployment) for more information.
+This wipes the local data and replays the migrations and `supabase/seed.sql`. Calendar short ids are random, so the seed calendar gets a new URL after each reset; find it on the Explore page.
+
+Production isn't linked to the CLI. Schema changes there are applied by hand from the SQL editor.
+
+## Project layout
+
+```
+app/          Nuxt app (pages, components, Pinia stores, assets)
+server/api/   API routes, all going through the Supabase client of the current user
+models/       Shared types and Zod schemas
+content/      Markdown for the static pages (legal notice), per locale
+i18n/         Translations (en, fr)
+supabase/     Local Supabase config, migrations and seed
+```
+
+## Notes
+
+- Keep the project out of folders whose path contains parentheses, like `Projects (dev)`. Nuxt builds glob patterns from the absolute path, and the parentheses break auto-imports and the i18n module in confusing ways.
+- `better-sqlite3` (used by Nuxt Content) is compiled from source on install, so building it needs Python and a C++ toolchain.

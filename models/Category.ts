@@ -10,7 +10,7 @@ export interface Category {
 export const categorySchema = z.object({
   category: z.object({
     name: z.string(),
-    color: z.string().default("black"),
+    color: z.string().default("black")
   }),
   calendarId: z.number({ coerce: true }).int().positive()
 })

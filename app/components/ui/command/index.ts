@@ -1,4 +1,4 @@
-export { ComboboxPortal } from "radix-vue"
+export { ComboboxPortal } from "reka-ui"
 
 export { default as Command } from "@/components/ui/command/Command.vue"
 export { default as CommandDialog } from "@/components/ui/command/CommandDialog.vue"

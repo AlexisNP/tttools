@@ -1,4 +1,4 @@
-import tailwindcss from "@tailwindcss/vite";
+import tailwindcss from "@tailwindcss/vite"
 
 // https://nuxt.com/docs/api/configuration/nuxt-config
 export default defineNuxtConfig({
@@ -12,17 +12,13 @@ export default defineNuxtConfig({
     "@nuxt/eslint",
     "shadcn-nuxt",
     "@nuxtjs/i18n",
-    "@nuxt/content",
-    "@nuxthub/core",
-    "@nuxt/image",
+    "@nuxt/content"
   ],
 
   css: ["@/assets/main.css"],
 
   vite: {
-    plugins: [
-      tailwindcss(),
-    ]
+    plugins: [tailwindcss()]
   },
 
   i18n: {
@@ -30,7 +26,7 @@ export default defineNuxtConfig({
     strategy: "no_prefix",
     detectBrowserLanguage: {
       useCookie: true,
-      cookieKey: "tttools_lang",
+      cookieKey: "tttools_lang"
     },
     locales: [
       {
@@ -45,14 +41,12 @@ export default defineNuxtConfig({
   },
 
   supabase: {
+    // No generated database types (supabase gen types) in this project yet
+    types: false,
     redirectOptions: {
       login: "/",
       callback: "/my/",
-      exclude: [
-        "/calendars(/*)?",
-        "/explore(/*)?",
-        "/about(/*)?"
-      ]
+      exclude: ["/calendars(/*)?", "/explore(/*)?", "/about(/*)?"]
     }
   },
 
@@ -64,9 +58,9 @@ export default defineNuxtConfig({
   colorMode: {
     classSuffix: "",
     preference: "dark",
-    fallback: "dark",
+    fallback: "dark"
   },
 
   eslint: {},
-  compatibilityDate: "latest",
+  compatibilityDate: "latest"
 })

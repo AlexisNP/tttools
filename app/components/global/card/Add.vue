@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-import { PhPlusCircle } from "@phosphor-icons/vue";
+import { PhPlusCircle } from "@phosphor-icons/vue"
 
 const emit = defineEmits(["on-click"])
 </script>

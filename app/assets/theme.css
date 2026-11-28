@@ -109,3 +109,11 @@
 
   --color-ring: var(--ring);
 }
+
+/* Radius scale derived from --radius (formerly in tailwind.config.js) */
+@theme inline {
+  --radius-sm: calc(var(--radius) - 4px);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) + 4px);
+}

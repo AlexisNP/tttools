@@ -1,10 +1,9 @@
 <script lang="ts" setup>
-import type { RPGDate } from "@@/models/Date";
+import type { AcceptableValue } from "reka-ui"
+import type { RPGDate } from "@@/models/Date"
 
-import {
-  PhXCircle
-} from "@phosphor-icons/vue"
-import { cn } from "~/lib/utils";
+import { PhXCircle } from "@phosphor-icons/vue"
+import { cn } from "~/lib/utils"
 
 const model = defineModel<RPGDate | null>()
 
@@ -56,7 +55,7 @@ function setModelDay(day: number) {
   }
 }
 
-function handleMonthChange(e: string) {
+function handleMonthChange(e: AcceptableValue) {
   const monthId = Number(e)
 
   if (model.value) {
@@ -93,7 +92,7 @@ function handleValueReset() {
     <UiPopoverTrigger>
       <div class="flex">
         <UiButton
-          size='sm'
+          size="sm"
           variant="outline"
           :class="{
             'text-slate-500': !hasValue,
@@ -105,7 +104,7 @@ function handleValueReset() {
         </UiButton>
         <UiButton
           v-if="model && !required"
-          size='sm'
+          size="sm"
           variant="outline"
           class="rounded-tl-none rounded-bl-none px-2"
           @click.prevent="handleValueReset"
@@ -114,11 +113,7 @@ function handleValueReset() {
         </UiButton>
       </div>
     </UiPopoverTrigger>
-    <UiPopoverContent
-      v-if="model"
-      align="start"
-      side="bottom"
-    >
+    <UiPopoverContent v-if="model" align="start" side="bottom">
       <div class="grid grid-cols-2 items-center gap-x-2 gap-y-3">
         <UiSelect @update:model-value="handleMonthChange">
           <UiSelectTrigger>
@@ -126,7 +121,11 @@ function handleValueReset() {
           </UiSelectTrigger>
           <UiSelectContent>
             <UiSelectGroup class="max-h-[50vh]">
-              <UiSelectItem v-for="(month, i) in sortedMonths" :key="`popover-select-item-${id}-${i}`" :value="i.toString()">
+              <UiSelectItem
+                v-for="(month, i) in sortedMonths"
+                :key="`popover-select-item-${id}-${i}`"
+                :value="i.toString()"
+              >
                 {{ month.name }}
               </UiSelectItem>
             </UiSelectGroup>
@@ -143,10 +142,13 @@ function handleValueReset() {
               v-for="day in monthData.days"
               :key="`popover-day-grid-${id}-${day}`"
               class="aspect-square rounded-full text-[.8em] transition-colors"
-              :class="cn({
-                'hover:bg-accent hover:text-accent-foreground': day !== model.day,
-                'bg-primary text-primary-foreground hover:bg-accent hover:text-accent-foreground': day === model.day
-              })"
+              :class="
+                cn({
+                  'hover:bg-accent hover:text-accent-foreground': day !== model.day,
+                  'bg-primary text-primary-foreground hover:bg-accent hover:text-accent-foreground':
+                    day === model.day
+                })
+              "
               @click="setModelDay(day)"
             >
               {{ day }}
@@ -154,7 +156,6 @@ function handleValueReset() {
           </div>
         </div>
       </div>
-
     </UiPopoverContent>
   </UiPopover>
 </template>

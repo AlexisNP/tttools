@@ -1,6 +1,22 @@
-@import 'tailwindcss';
+@import "tailwindcss";
+@import "tw-animate-css";
 
-@config '../../tailwind.config.js';
+/* Class-based dark mode (@nuxtjs/color-mode sets .dark on <html>); matches the former darkMode: ["class"] */
+@custom-variant dark (&:is(.dark *));
+
+/* Former tailwind.config.js container: full width + 2rem padding, capped at 1400px */
+@utility container {
+  width: 100%;
+  padding-inline: 2rem;
+
+  /* override the default per-breakpoint caps: no cap until 1400px */
+  @media (width >= 40rem) {
+    max-width: none;
+  }
+  @media (width >= 1400px) {
+    max-width: 1400px;
+  }
+}
 
 @import "./theme.css" layer(theme);
 @import "./_typography.css" layer(theme);
@@ -37,13 +53,13 @@ body {
 .fade-leave-active,
 .fade-group-enter-active,
 .fade-group-leave-active {
-  transition: all .5s ease;
+  transition: all 0.5s ease;
 }
 .fade-delay-enter-active,
 .fade-delay-leave-active,
 .fade-group-delay-enter-active,
 .fade-group-delay-leave-active {
-  transition: all .5s ease 1s;
+  transition: all 0.5s ease 1s;
 }
 
 .fade-enter-from,

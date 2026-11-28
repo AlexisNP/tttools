@@ -11,14 +11,14 @@ export const avatarVariant = cva(
       size: {
         sm: "size-6 text-xs",
         base: "size-14 text-2xl",
-        lg: "size-24 text-5xl",
+        lg: "size-24 text-5xl"
       },
       shape: {
         circle: "rounded-full",
-        square: "rounded-md",
-      },
-    },
-  },
+        square: "rounded-md"
+      }
+    }
+  }
 )
 
 export type AvatarVariants = VariantProps<typeof avatarVariant>

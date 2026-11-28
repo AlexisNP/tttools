@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { PhListBullets } from "@phosphor-icons/vue";
+import { PhListBullets } from "@phosphor-icons/vue"
 </script>
 
 <template>
@@ -7,13 +7,8 @@ import { PhListBullets } from "@phosphor-icons/vue";
     <div class="col-span-1 flex items-end">
       <PhListBullets size="20" />
     </div>
-    <div class="col-span-5">
-      Nom
-    </div>
-    <div class="col-span-4">
-      Couleur
-    </div>
+    <div class="col-span-5">Nom</div>
+    <div class="col-span-4">Couleur</div>
     <div class="col-span-2" />
   </header>
 </template>
-

@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { type HTMLAttributes, computed } from "vue"
-import { AlertDialogCancel, type AlertDialogCancelProps } from "radix-vue"
+import { AlertDialogCancel, type AlertDialogCancelProps } from "reka-ui"
 import { cn } from "@/lib/utils"
 import { buttonVariants } from "~/components/ui/button/index"
 
@@ -14,7 +14,10 @@ const delegatedProps = computed(() => {
 </script>
 
 <template>
-  <AlertDialogCancel v-bind="delegatedProps" :class="cn(buttonVariants({ variant: 'outline' }), 'mt-2 sm:mt-0', props.class)">
+  <AlertDialogCancel
+    v-bind="delegatedProps"
+    :class="cn(buttonVariants({ variant: 'outline' }), 'mt-2 sm:mt-0', props.class)"
+  >
     <slot />
   </AlertDialogCancel>
 </template>

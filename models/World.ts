@@ -23,5 +23,5 @@ export const postWorldSchema = z.object({
   description: z.string().optional().nullable(),
   color: rpgColorSchema.default("white"),
   gmId: z.string().optional().nullable(),
-  state: z.string().optional().nullable().default("draft"),
+  state: z.string().optional().nullable().default("draft")
 })

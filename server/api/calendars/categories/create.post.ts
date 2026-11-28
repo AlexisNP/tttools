@@ -1,10 +1,12 @@
-import { serverSupabaseClient } from "#supabase/server";
-import { type Category, categorySchema } from "@@/models/Category";
+import { serverSupabaseClient } from "#supabase/server"
+import { type Category, categorySchema } from "@@/models/Category"
 
 export default defineEventHandler(async (event) => {
   const client = await serverSupabaseClient(event)
 
-  const { data: bodyData, error: bodyError } = await readValidatedBody(event, body => categorySchema.safeParse(body))
+  const { data: bodyData, error: bodyError } = await readValidatedBody(event, (body) =>
+    categorySchema.safeParse(body)
+  )
 
   if (bodyError) {
     const error = createError({
@@ -14,7 +16,7 @@ export default defineEventHandler(async (event) => {
       statusMessage: "Validation Error",
       message: "Erreur de validation du schéma, probablement dûe à une erreur utilisateur.",
       data: {
-        errors: bodyError.issues.map(issue => ({
+        errors: bodyError.issues.map((issue) => ({
           path: issue.path,
           message: issue.message,
           code: issue.code
@@ -28,18 +30,18 @@ export default defineEventHandler(async (event) => {
   try {
     const { data, error } = await client
       .from("calendar_event_categories")
-      .insert(
-        {
-          name: bodyData.category.name,
-          color: bodyData.category.color,
-          calendar_id: bodyData.calendarId
-        } as never
-      )
-      .select(`
+      .insert({
+        name: bodyData.category.name,
+        color: bodyData.category.color,
+        calendar_id: bodyData.calendarId
+      } as never)
+      .select(
+        `
         id,
         name,
         color
-      `)
+      `
+      )
       .single<Category>()
 
     if (error) throw error

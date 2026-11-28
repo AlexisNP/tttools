@@ -1,6 +1,6 @@
 <script lang="ts" setup>
-import { PhX } from "@phosphor-icons/vue";
-import type { World } from "@@/models/World";
+import { PhX } from "@phosphor-icons/vue"
+import type { World } from "@@/models/World"
 
 const props = defineProps<{
   modalState?: boolean
@@ -8,9 +8,12 @@ const props = defineProps<{
 }>()
 
 const worldSkeletonName = ref<string>(props.world?.name ?? "")
-watch(() => props.world, (newWorld) => {
-  worldSkeletonName.value = newWorld?.name ?? ""
-})
+watch(
+  () => props.world,
+  (newWorld) => {
+    worldSkeletonName.value = newWorld?.name ?? ""
+  }
+)
 
 function onChangedName(newName: string) {
   worldSkeletonName.value = newName
@@ -31,20 +34,26 @@ function handleClose() {
         <UiAlertDialogTitle>
           <span class="text-2xl">
             <span v-if="worldSkeletonName">
-              {{ $t('entity.world.editDialog.title') }} — {{ worldSkeletonName }}
+              {{ $t("entity.world.editDialog.title") }} — {{ worldSkeletonName }}
             </span>
             <span v-else>
-              {{ $t('entity.world.editDialog.title') }}
+              {{ $t("entity.world.editDialog.title") }}
             </span>
           </span>
         </UiAlertDialogTitle>
 
         <UiAlertDialogDescription>
-          {{ $t('entity.world.editDialog.subtitle') }}
+          {{ $t("entity.world.editDialog.subtitle") }}
         </UiAlertDialogDescription>
       </header>
 
-      <UiButton size="icon" variant="ghost" class="absolute top-4 right-4" title="Fermer la fenêtre" @click="handleClose">
+      <UiButton
+        size="icon"
+        variant="ghost"
+        class="absolute top-4 right-4"
+        title="Fermer la fenêtre"
+        @click="handleClose"
+      >
         <PhX size="20" />
       </UiButton>
 

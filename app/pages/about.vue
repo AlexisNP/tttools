@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-import { PhCircleNotch } from '@phosphor-icons/vue'
+import { PhCircleNotch } from "@phosphor-icons/vue"
 
 const { locale } = useI18n()
 
@@ -7,7 +7,11 @@ definePageMeta({
   layout: "public"
 })
 
-const { data: page, refresh, status } = useLazyAsyncData(`about-content-${locale}`, () => {
+const {
+  data: page,
+  refresh,
+  status
+} = useLazyAsyncData(`about-content-${locale}`, () => {
   return queryCollection("sections").path(`/sections/${locale.value}/legal`).first()
 })
 
@@ -25,9 +29,13 @@ watch(locale, () => refresh())
     </Heading>
 
     <div v-if="status === 'pending'" class="grid place-items-center">
-      <PhCircleNotch size="50" class="opacity-33 animate-spin"/>
+      <PhCircleNotch size="50" class="opacity-33 animate-spin" />
     </div>
 
-    <LazyContentRenderer v-else-if="status === 'success' && page" :value="page" class="content max-w-4xl" />
+    <LazyContentRenderer
+      v-else-if="status === 'success' && page"
+      :value="page"
+      class="content max-w-4xl"
+    />
   </main>
 </template>

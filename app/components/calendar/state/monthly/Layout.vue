@@ -2,7 +2,7 @@
 import { useCalendar } from "@/stores/CalendarStore"
 import { useThrottleFn } from "@vueuse/core"
 import type { RPGDate } from "@@/models/Date"
-import { VisuallyHidden } from "radix-vue"
+import { VisuallyHidden } from "reka-ui"
 
 const { currentDate, decrementViewMonth, incrementViewMonth, resetSkeleton } = useCalendar()
 const { currentMonthData, operationInProgress, eventSkeleton } = storeToRefs(useCalendar())
@@ -19,15 +19,24 @@ function handleWheel(e: WheelEvent) {
   }
 }
 
-const moveCalendarLeft = useThrottleFn(() => {
-  decrementViewMonth()
-}, 100)
+// trailing: false keeps the VueUse ≤13 behaviour: one move per 100 ms window
+const moveCalendarLeft = useThrottleFn(
+  () => {
+    decrementViewMonth()
+  },
+  100,
+  false
+)
 
-const moveCalendarRight = useThrottleFn(() => {
-  incrementViewMonth()
-}, 100)
+const moveCalendarRight = useThrottleFn(
+  () => {
+    incrementViewMonth()
+  },
+  100,
+  false
+)
 
-const isDialogOpen = ref<boolean>(false);
+const isDialogOpen = ref<boolean>(false)
 
 /**
  * Opens event creation's popover
@@ -50,8 +59,8 @@ function handleDialogOpen(date: RPGDate) {
 }
 
 function toggleDialog() {
-  isDialogOpen.value = !isDialogOpen.value;
-};
+  isDialogOpen.value = !isDialogOpen.value
+}
 
 /**
  * Prevents the modal from closing if's still loading

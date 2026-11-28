@@ -1,6 +1,5 @@
 <script setup lang="ts">
-import { PanelsLeftBottom } from 'lucide-vue-next';
-
+import { PanelsLeftBottom } from "@lucide/vue"
 </script>
 
 <template>
@@ -16,7 +15,7 @@ import { PanelsLeftBottom } from 'lucide-vue-next';
           <PanelsLeftBottom :size="18" />
 
           <span class="text-[.9em]">
-            {{ $t('ui.sidebarMenu.projects') }}
+            {{ $t("ui.sidebarMenu.projects") }}
           </span>
         </NuxtLink>
       </UiButton>

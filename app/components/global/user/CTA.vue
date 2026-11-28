@@ -1,8 +1,21 @@
 <script lang="ts" setup>
 import { computed } from "vue"
 
-import { PhCheckCircle, PhUser, PhLaptop, PhMoon, PhPalette, PhSignIn, PhSignOut, PhSun, PhTranslate, PhUserCircle, PhInfo } from "@phosphor-icons/vue"
-import { cn } from "@/lib/utils";
+import {
+  PhCheckCircle,
+  PhEnvelope,
+  PhUser,
+  PhLaptop,
+  PhMoon,
+  PhPalette,
+  PhSignIn,
+  PhSignOut,
+  PhSun,
+  PhTranslate,
+  PhUserCircle,
+  PhInfo
+} from "@phosphor-icons/vue"
+import { cn } from "@/lib/utils"
 
 const router = useRouter()
 
@@ -14,6 +27,8 @@ const profileUrl: string = `${useRequestURL().origin}/my/`
 const { locale, setLocale } = useI18n()
 
 const menuOpened = ref<boolean>(false)
+const emailLoginOpened = ref<boolean>(false)
+const isDev = import.meta.dev
 
 function closeMenu() {
   menuOpened.value = false
@@ -56,10 +71,7 @@ async function handleLogout() {
           :class="cn({ 'bg-secondary': menuOpened })"
         >
           <TransitionGroup name="fade-group" appear>
-            <div
-              v-if="user"
-              class="flex gap-2 items-center"
-            >
+            <div v-if="user" class="flex gap-2 items-center">
               <UiAvatar
                 id="user-avatar"
                 size="sm"
@@ -71,7 +83,7 @@ async function handleLogout() {
                   referrerpolicy="no-referrer"
                 />
                 <UiAvatarFallback>
-                  {{ $t('ui.sidebarMenu.avatarFallback') }}
+                  {{ $t("ui.sidebarMenu.avatarFallback") }}
                 </UiAvatarFallback>
               </UiAvatar>
 
@@ -83,16 +95,23 @@ async function handleLogout() {
         </UiButton>
       </UiDropdownMenuTrigger>
 
-      <UiDropdownMenuContent class="w-72 p-0 pb-1" :align="'start'" :side="'top'" :side-offset="10" :align-offset="25" :collision-padding="40">
+      <UiDropdownMenuContent
+        class="w-72 p-0 pb-1"
+        :align="'start'"
+        :side="'top'"
+        :side-offset="10"
+        :align-offset="25"
+        :collision-padding="40"
+      >
         <template v-if="user">
           <p class="p-2 text-[.7em] opacity-75">
-            {{ $t('ui.greeting', { user: user?.email }) }}
+            {{ $t("ui.greeting", { user: user?.email }) }}
           </p>
         </template>
 
         <template v-else>
           <p class="p-2 text-[.7em] opacity-75">
-            {{ $t('ui.anonymousGreeting') }}
+            {{ $t("ui.anonymousGreeting") }}
           </p>
         </template>
 
@@ -101,7 +120,7 @@ async function handleLogout() {
             <UiDropdownMenuItem class="flex gap-[.5ch] items-center pointer-events-none">
               <PhPalette size="20" weight="fill" />
               <span>
-                {{ $t('ui.sidebarMenu.appearance') }}
+                {{ $t("ui.sidebarMenu.appearance") }}
               </span>
             </UiDropdownMenuItem>
           </UiDropdownMenuSubTrigger>
@@ -116,7 +135,7 @@ async function handleLogout() {
                 <PhMoon v-else size="20" />
 
                 <span>
-                  {{ $t('ui.dark') }}
+                  {{ $t("ui.dark") }}
                 </span>
               </UiDropdownMenuItem>
               <UiDropdownMenuItem
@@ -128,7 +147,7 @@ async function handleLogout() {
                 <PhSun v-else size="20" />
 
                 <span>
-                  {{ $t('ui.light') }}
+                  {{ $t("ui.light") }}
                 </span>
               </UiDropdownMenuItem>
               <UiDropdownMenuItem
@@ -140,7 +159,7 @@ async function handleLogout() {
                 <PhLaptop v-else size="20" />
 
                 <span>
-                  {{ $t('ui.system') }}
+                  {{ $t("ui.system") }}
                 </span>
               </UiDropdownMenuItem>
             </UiDropdownMenuSubContent>
@@ -152,7 +171,7 @@ async function handleLogout() {
             <UiDropdownMenuItem class="flex gap-[.5ch] items-center pointer-events-none">
               <PhTranslate size="20" />
               <span>
-                {{ $t('ui.sidebarMenu.language') }}
+                {{ $t("ui.sidebarMenu.language") }}
               </span>
             </UiDropdownMenuItem>
           </UiDropdownMenuSubTrigger>
@@ -165,7 +184,7 @@ async function handleLogout() {
                   @select.prevent="setLocale('fr')"
                 >
                   <PhCheckCircle v-if="locale === 'fr'" size="20" weight="fill" />
-                  <img v-else src="/images/flag-fr.png" width="20" alt="" loading="eager">
+                  <img v-else src="/images/flag-fr.png" width="20" alt="" loading="eager" />
                   <span>Français</span>
                 </UiDropdownMenuItem>
                 <UiDropdownMenuItem
@@ -174,7 +193,7 @@ async function handleLogout() {
                   @select.prevent="setLocale('en')"
                 >
                   <PhCheckCircle v-if="locale === 'en'" size="20" weight="fill" />
-                  <img v-else src="/images/flag-uk.png" width="20" alt="" loading="eager">
+                  <img v-else src="/images/flag-uk.png" width="20" alt="" loading="eager" />
                   <span>English</span>
                 </UiDropdownMenuItem>
               </UiDropdownMenuSubContent>
@@ -185,21 +204,42 @@ async function handleLogout() {
         <UiDropdownMenuSeparator />
 
         <template v-if="user">
-          <UiDropdownMenuItem class="flex gap-[.5ch] items-center rounded-none" @click="handleLogout">
+          <UiDropdownMenuItem
+            class="flex gap-[.5ch] items-center rounded-none"
+            @click="handleLogout"
+          >
             <PhSignOut size="20" weight="fill" />
             <span>
-              {{ $t('ui.sidebarMenu.logout') }}
+              {{ $t("ui.sidebarMenu.logout") }}
             </span>
           </UiDropdownMenuItem>
         </template>
 
-        <UiDropdownMenuItem v-if="!user" class="flex gap-[.5ch] items-center rounded-none" @click="handleGoogleLogin">
+        <UiDropdownMenuItem
+          v-if="!user"
+          class="flex gap-[.5ch] items-center rounded-none"
+          @click="handleGoogleLogin"
+        >
           <PhSignIn size="18" weight="fill" />
           <span>
-            {{ $t('ui.sidebarMenu.login') }}
+            {{ $t("ui.sidebarMenu.login") }}
+          </span>
+        </UiDropdownMenuItem>
+
+        <!-- Email magic-link login, local dev only (prod uses Google) -->
+        <UiDropdownMenuItem
+          v-if="!user && isDev"
+          class="flex gap-[.5ch] items-center rounded-none"
+          @click="emailLoginOpened = true"
+        >
+          <PhEnvelope size="18" weight="fill" />
+          <span>
+            {{ $t("ui.sidebarMenu.loginEmail") }}
           </span>
         </UiDropdownMenuItem>
       </UiDropdownMenuContent>
     </UiDropdownMenu>
+
+    <UserEmailLogin v-if="isDev" v-model:open="emailLoginOpened" />
   </ClientOnly>
 </template>

@@ -1,4 +1,4 @@
-import type { Category } from "@@/models/Category";
+import type { Category } from "@@/models/Category"
 
 export const useCategoryStore = defineStore("calendar-category", () => {
   const { activeCalendar, categories } = storeToRefs(useCalendar())
@@ -9,9 +9,11 @@ export const useCategoryStore = defineStore("calendar-category", () => {
   const isCreatingCategory = ref<boolean>(false)
   const isUpdatingCategory = ref<boolean>(false)
   const isDeletingCategory = ref<boolean>(false)
-  const categorySkeleton = ref<Category | null>(null);
+  const categorySkeleton = ref<Category | null>(null)
 
-  const operationInProgress = computed<boolean>(() => isCreatingCategory.value || isUpdatingCategory.value || isDeletingCategory.value)
+  const operationInProgress = computed<boolean>(
+    () => isCreatingCategory.value || isUpdatingCategory.value || isDeletingCategory.value
+  )
   let abortController: AbortController | null = null
 
   /**
@@ -29,7 +31,11 @@ export const useCategoryStore = defineStore("calendar-category", () => {
     isCreatingCategory.value = true
 
     const { data, error } = await tryCatch(
-      $fetch<Category>("/api/calendars/categories/create", { method: "POST", body: { category: categorySkeleton.value, calendarId: activeCalendar.value?.id }, signal: abortController.signal })
+      $fetch<Category>("/api/calendars/categories/create", {
+        method: "POST",
+        body: { category: categorySkeleton.value, calendarId: activeCalendar.value?.id },
+        signal: abortController.signal
+      })
     )
 
     if (error) {
@@ -52,7 +58,11 @@ export const useCategoryStore = defineStore("calendar-category", () => {
     isUpdatingCategory.value = true
 
     const { data, error } = await tryCatch(
-      $fetch<Category>(`/api/calendars/categories/${categorySkeleton.value.id}`, { method: "PATCH", body: { category: categorySkeleton.value, calendarId: activeCalendar.value?.id }, signal: abortController.signal })
+      $fetch<Category>(`/api/calendars/categories/${categorySkeleton.value.id}`, {
+        method: "PATCH",
+        body: { category: categorySkeleton.value, calendarId: activeCalendar.value?.id },
+        signal: abortController.signal
+      })
     )
 
     if (error) {
@@ -80,7 +90,10 @@ export const useCategoryStore = defineStore("calendar-category", () => {
     isDeletingCategory.value = true
 
     const { error } = await tryCatch(
-      $fetch<Category>(`/api/calendars/categories/${categorySkeleton.value.id}`, { method: "DELETE", signal: abortController.signal })
+      $fetch<Category>(`/api/calendars/categories/${categorySkeleton.value.id}`, {
+        method: "DELETE",
+        signal: abortController.signal
+      })
     )
 
     if (error) {
@@ -88,7 +101,7 @@ export const useCategoryStore = defineStore("calendar-category", () => {
       throw error
     }
 
-    const categoryIndex = categories.value.findIndex(c => c.id === categorySkeleton.value!.id)
+    const categoryIndex = categories.value.findIndex((c) => c.id === categorySkeleton.value!.id)
     categories.value.splice(categoryIndex, 1)
 
     abortController = null

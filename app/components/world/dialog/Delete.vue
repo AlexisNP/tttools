@@ -1,14 +1,14 @@
 <script lang="ts" setup>
-import { PhCircleNotch } from "@phosphor-icons/vue";
-import { useToast } from "~/components/ui/toast";
-import { ToastLifetime } from "~/components/ui/toast/use-toast";
-import type { World } from "@@/models/World";
+import { PhCircleNotch } from "@phosphor-icons/vue"
+import { useToast } from "~/components/ui/toast"
+import { ToastLifetime } from "~/components/ui/toast/use-toast"
+import type { World } from "@@/models/World"
 
 const { toast } = useToast()
 const { t } = useI18n()
 
 const props = defineProps<{
-  modalState: boolean,
+  modalState: boolean
   world: World | null
 }>()
 
@@ -21,9 +21,7 @@ async function handleAction(): Promise<void> {
 
   isLoading.value = true
 
-  const { error } = await tryCatch(
-    $fetch(`/api/worlds/${props.world.id}`, { method: "DELETE" })
-  )
+  const { error } = await tryCatch($fetch(`/api/worlds/${props.world.id}`, { method: "DELETE" }))
 
   if (error) {
     toast({
@@ -68,32 +66,32 @@ function handleClosing() {
       @close-auto-focus="(e) => e.preventDefault()"
     >
       <UiAlertDialogTitle>
-        {{ $t('entity.world.deleteDialog.title') }}
+        {{ $t("entity.world.deleteDialog.title") }}
       </UiAlertDialogTitle>
 
       <UiAlertDialogDescription>
-        {{ $t('entity.world.deleteDialog.subtitle') }}
+        {{ $t("entity.world.deleteDialog.subtitle") }}
       </UiAlertDialogDescription>
 
       <form @submit.prevent="handleAction">
         <footer class="flex gap-2 justify-between">
           <UiButton type="button" size="sm" variant="outline" @click="handleClosing">
-            {{ $t('ui.action.back') }}
+            {{ $t("ui.action.back") }}
           </UiButton>
 
           <div class="flex gap-2 justify-end">
             <Transition name="fade-delay">
               <UiButton v-if="isLoading" type="button" size="sm" variant="destructive">
-                {{ $t('ui.action.cancel') }}
+                {{ $t("ui.action.cancel") }}
               </UiButton>
             </Transition>
 
             <UiButton v-if="world" size="sm" variant="destructive" :disabled="isLoading">
               <Transition name="fade">
-                <PhCircleNotch v-if="isLoading" size="20" class="animate-spin"/>
+                <PhCircleNotch v-if="isLoading" size="20" class="animate-spin" />
               </Transition>
 
-              {{ $t('entity.deleteOne', { entity: world?.name }) }}
+              {{ $t("entity.deleteOne", { entity: world?.name }) }}
             </UiButton>
           </div>
         </footer>

@@ -3,7 +3,7 @@ export type SidebarMenuActionType = "event-search"
 export type SidebarMenuIcon = "universe" | "world"
 
 export interface SidebarMenuItem {
-  phIcon: SidebarMenuIcon,
+  phIcon: SidebarMenuIcon
   phIconWeight?: "regular" | "light" | "fill" | "duotone" | "bold" | "thin"
   highlight?: boolean
   tooltip: string
@@ -12,6 +12,6 @@ export interface SidebarMenuItem {
 }
 
 export interface SidebarProps {
-  menuItems: SidebarMenuItem[],
+  menuItems: SidebarMenuItem[]
   isHome?: boolean
 }

@@ -1,6 +1,6 @@
 <script lang="ts" setup>
 const { eventSkeleton, lastActiveEvent, isEditEventModalOpen } = storeToRefs(useCalendar())
-const { resetSkeleton } = useCalendar();
+const { resetSkeleton } = useCalendar()
 
 // Watch the popover state
 watch(isEditEventModalOpen, (hasOpened, _o) => {
@@ -33,11 +33,11 @@ function handleClosing() {
     >
       <header class="pl-8 grid gap-y-2 max-md:mb-8">
         <UiDialogTitle>
-          {{ $t('entity.calendar.event.editDialog.title') }}
+          {{ $t("entity.calendar.event.editDialog.title") }}
         </UiDialogTitle>
 
         <UiDialogDescription>
-          {{ $t('entity.calendar.event.editDialog.subtitle') }}
+          {{ $t("entity.calendar.event.editDialog.subtitle") }}
         </UiDialogDescription>
       </header>
 

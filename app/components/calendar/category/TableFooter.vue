@@ -17,7 +17,7 @@ const { focused: inputFocused } = useFocus(inputRef)
 /**
  * Toggle view mode options
  */
- type ToggleViewOptions = {
+type ToggleViewOptions = {
   execution?: "now" | "nextTick"
 }
 
@@ -91,10 +91,12 @@ async function submitNew() {
     >
       <div v-if="currentMode === 'add'" class="col-span-1" />
       <div
-        :class="cn({
-          'col-span-6': currentMode === 'view',
-          'col-span-5': currentMode === 'add'
-        })"
+        :class="
+          cn({
+            'col-span-6': currentMode === 'view',
+            'col-span-5': currentMode === 'add'
+          })
+        "
       >
         <template v-if="currentMode === 'view'">
           <button
@@ -110,7 +112,7 @@ async function submitNew() {
             v-model="categorySkeleton.name"
             type="text"
             class="p-1 h-full w-full bg-transparent focus-visible:outline-hidden italic"
-          >
+          />
         </template>
       </div>
       <div class="col-span-4">

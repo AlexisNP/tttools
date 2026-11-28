@@ -1,11 +1,11 @@
 <script lang="ts" setup>
-import type { Calendar } from "@@/models/CalendarConfig";
-import { PhCircleNotch, PhWrench } from "@phosphor-icons/vue";
-import type { World } from "@@/models/World";
+import type { Calendar } from "@@/models/CalendarConfig"
+import { PhCircleNotch, PhWrench } from "@phosphor-icons/vue"
+import type { World } from "@@/models/World"
 
 const props = defineProps<{
-  calendar: Calendar | null,
-  world: World | null,
+  calendar: Calendar | null
+  world: World | null
 }>()
 
 const calendarSkeleton = ref<Calendar>({ ...props.calendar } as Calendar)
@@ -82,14 +82,14 @@ function handleFormCancel() {
             <div class="flex items-center gap-1">
               <PhWrench size="18" weight="fill" />
 
-              {{ $t('entity.calendar.actionDialog.tabs.general.title') }}
+              {{ $t("entity.calendar.actionDialog.tabs.general.title") }}
             </div>
           </UiTabsTrigger>
         </UiTabsList>
         <UiTabsContent value="global" class="grid gap-4">
           <input
-            ref="newCalendarName"
             id="new-calendar-name"
+            ref="newCalendarName"
             v-model="calendarSkeleton.name"
             type="text"
             name="new-calendar-name"
@@ -97,11 +97,11 @@ function handleFormCancel() {
             :placeholder="$t('common.title')"
             class="w-full py-2 -mx-1 px-1 text-xl border-b-[1px] bg-transparent focus-visible:outline-hidden focus-visible:border-primary invalid:border-destructive"
             @input="handleNameChange"
-          >
+          />
 
           <div class="-mx-1 px-1 grid gap-3">
             <UiLabel for="new-calendar-state">
-              {{ $t('ui.contentState.label') }}
+              {{ $t("ui.contentState.label") }}
             </UiLabel>
 
             <InputContentState id="new-calendar-state" v-model="calendarSkeleton.state" />
@@ -109,7 +109,7 @@ function handleFormCancel() {
 
           <div class="-mx-1 grid gap-3">
             <UiLabel for="new-calendar-color">
-              {{ $t('ui.colors.label') }}
+              {{ $t("ui.colors.label") }}
             </UiLabel>
 
             <InputColor id="new-calendar-color" v-model="calendarSkeleton.color" />
@@ -119,15 +119,15 @@ function handleFormCancel() {
 
       <footer class="flex justify-end gap-2 mt-6">
         <UiButton type="button" variant="destructive" @click="handleFormCancel">
-          {{ $t('ui.action.cancel') }}
+          {{ $t("ui.action.cancel") }}
         </UiButton>
 
         <UiButton type="submit" :disabled="!validSkeleton || isUpdatingCalendar">
           <Transition name="fade">
-            <PhCircleNotch v-if="isUpdatingCalendar" size="20" class="opacity-50 animate-spin"/>
+            <PhCircleNotch v-if="isUpdatingCalendar" size="20" class="opacity-50 animate-spin" />
           </Transition>
 
-          {{ $t('ui.action.save') }}
+          {{ $t("ui.action.save") }}
         </UiButton>
       </footer>
     </form>

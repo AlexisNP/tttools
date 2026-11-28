@@ -1,6 +1,6 @@
 <script lang="ts" setup>
-import { PhArrowBendDoubleUpLeft, PhCalendarX, PhCircleNotch } from "@phosphor-icons/vue";
-import type { Calendar } from "@@/models/CalendarConfig";
+import { PhArrowBendDoubleUpLeft, PhCalendarX, PhCircleNotch } from "@phosphor-icons/vue"
+import type { Calendar } from "@@/models/CalendarConfig"
 
 definePageMeta({
   middleware: ["auth-guard"]
@@ -18,10 +18,8 @@ watch(user, (n) => {
 const route = useRoute()
 const id = route.params.id
 
-const {
-  data: calendar,
-  status: calendarStatus
-} = await useLazyFetch<{ data: Calendar }>("/api/calendars/query",
+const { data: calendar, status: calendarStatus } = await useLazyFetch<{ data: Calendar }>(
+  "/api/calendars/query",
   {
     key: "active-calendar",
     query: {
@@ -34,11 +32,15 @@ const {
 const isLoading = computed(() => calendarStatus.value === "pending")
 
 const { setActiveCalendar } = useCalendar()
-watch([calendar], () => {
-  if (calendar.value?.data) {
-    setActiveCalendar(calendar.value?.data)
-  }
-}, { immediate: true })
+watch(
+  [calendar],
+  () => {
+    if (calendar.value?.data) {
+      setActiveCalendar(calendar.value?.data)
+    }
+  },
+  { immediate: true }
+)
 </script>
 
 <template>
@@ -49,9 +51,9 @@ watch([calendar], () => {
 
     <div class="grid gap-2 justify-items-center opacity-50">
       <p>
-        {{ $t('entity.calendar.isLoading') }}
+        {{ $t("entity.calendar.isLoading") }}
       </p>
-      <PhCircleNotch size="50" class="opacity-33 animate-spin"/>
+      <PhCircleNotch size="50" class="opacity-33 animate-spin" />
     </div>
   </div>
 
@@ -66,7 +68,7 @@ watch([calendar], () => {
           v-if="calendar.data.world"
           :items="[
             { label: calendar.data.world.name, to: `/my/worlds/${calendar.data.world.id}` },
-            { label: calendar.data.name },
+            { label: calendar.data.name }
           ]"
         />
       </div>
@@ -88,15 +90,16 @@ watch([calendar], () => {
       </Heading>
 
       <p>
-        {{ $t('entity.calendar.notFoundDescription') }}
+        {{ $t("entity.calendar.notFoundDescription") }}
       </p>
 
       <UiButton variant="default" class="mt-4 gap-2" as-child>
         <RouterLink to="/my">
           <PhArrowBendDoubleUpLeft size="24" />
 
-          {{ $t('entity.calendar.backToList') }}
+          {{ $t("entity.calendar.backToList") }}
         </RouterLink>
       </UiButton>
+    </div>
   </div>
-</div></template>
+</template>

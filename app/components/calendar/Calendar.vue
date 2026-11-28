@@ -52,7 +52,7 @@ onMounted(() => {
 .screen-move, /* apply transition to moving elements */
 .screen-enter-active,
 .screen-leave-active {
-  transition: all .4s ease-out;
+  transition: all 0.4s ease-out;
 }
 
 .screen-enter-from,

@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-import type { RPGDate } from "@@/models/Date";
+import type { RPGDate } from "@@/models/Date"
 
 const { eventSkeleton, operationInProgress, currentRPGDate } = storeToRefs(useCalendar())
 const { resetSkeleton } = useCalendar()

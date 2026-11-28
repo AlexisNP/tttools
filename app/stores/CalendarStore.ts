@@ -1,7 +1,4 @@
-import type {
-  RPGDate,
-  RPGDateOrder,
-} from "@@/models/Date"
+import type { RPGDate, RPGDateOrder } from "@@/models/Date"
 import { useUrlSearchParams } from "@vueuse/core"
 import { defineStore } from "pinia"
 import { computed, ref, type ComputedRef } from "vue"
@@ -41,18 +38,20 @@ export const useCalendar = defineStore("calendar", () => {
   const currentConfig = ref<CalendarCurrentConfig>({
     viewType: "month"
   })
-  const viewTypeOptions = new Set<CalendarViewType>([
-    "month",
-    "year"
-  ])
+  const viewTypeOptions = new Set<CalendarViewType>(["month", "year"])
 
-  const activeCalendar = ref<{ id: number; name: string; today: RPGDate, gmId: string | undefined } | null>(null)
+  const activeCalendar = ref<{
+    id: number
+    name: string
+    today: RPGDate
+    gmId: string | undefined
+  } | null>(null)
 
   const isReadOnly = ref<boolean>(true)
 
   function setReadStatus(gmId: string) {
     // If the user is not logged in, or the calendar is not owned by the user, it's read-only
-    isReadOnly.value = !user.value || gmId !== user.value.id
+    isReadOnly.value = !user.value || gmId !== user.value.sub
   }
 
   /**
@@ -97,7 +96,9 @@ export const useCalendar = defineStore("calendar", () => {
   /**
    * Sorted month data using the raw months
    */
-  const sortedMonths = computed<CalendarMonth[]>(() => months.value.toSorted((a, b) => a.position - b.position))
+  const sortedMonths = computed<CalendarMonth[]>(() =>
+    months.value.toSorted((a, b) => a.position - b.position)
+  )
   const monthsPerYear = computed<number>(() => months.value.length)
   const daysPerYear = computed<number>(() => months.value.reduce((acc, o) => acc + o.days, 0))
 
@@ -145,7 +146,7 @@ export const useCalendar = defineStore("calendar", () => {
         return getFormattedDateTitle({
           day: currentDate.currentDay.value,
           month: currentDate.currentMonth.value,
-          year: currentDate.currentYear.value,
+          year: currentDate.currentYear.value
         })
 
       case "year":
@@ -175,11 +176,11 @@ export const useCalendar = defineStore("calendar", () => {
     return {
       day: currentDay.value,
       month: currentMonth.value,
-      year: currentYear.value,
+      year: currentYear.value
     }
   })
 
-  const selectedDate = ref<RPGDate>({...defaultDate.value})
+  const selectedDate = ref<RPGDate>({ ...defaultDate.value })
 
   /**
    * Check whether the current viewType is active
@@ -500,25 +501,25 @@ export const useCalendar = defineStore("calendar", () => {
       days: "xDaysNext",
       months: "xMonthsNext",
       years: "xYearsNext",
-      yearsAndMonths: "xYearsAndMonthsNext",
+      yearsAndMonths: "xYearsAndMonthsNext"
     }
     const futureKeysCompact: DateDirectionTranslationKeys = {
       days: "xDaysNextCompact",
       months: "xMonthsNextCompact",
       years: "xYearsNextCompact",
-      yearsAndMonths: "xYearsAndMonthsNextCompact",
+      yearsAndMonths: "xYearsAndMonthsNextCompact"
     }
     const pastKeys: DateDirectionTranslationKeys = {
       days: "xDaysAgo",
       months: "xMonthsAgo",
       years: "xYearsAgo",
-      yearsAndMonths: "xYearsAndMonthsAgo",
+      yearsAndMonths: "xYearsAndMonthsAgo"
     }
     const pastKeysCompact: DateDirectionTranslationKeys = {
       days: "xDaysAgoCompact",
       months: "xMonthsAgoCompact",
       years: "xYearsAgoCompact",
-      yearsAndMonths: "xYearsAndMonthsAgoCompact",
+      yearsAndMonths: "xYearsAndMonthsAgoCompact"
     }
     let directionKeys: DateDirectionTranslationKeys
 
@@ -615,7 +616,7 @@ export const useCalendar = defineStore("calendar", () => {
       datePivot.day = 1
 
       // Then, get the remaining months in the year
-      const remainingMonthsStart = sortedMonths.value.filter((m) => datePivot.month < m.position )
+      const remainingMonthsStart = sortedMonths.value.filter((m) => datePivot.month < m.position)
       if (direction === "future") {
         dateAcc.month = remainingMonthsStart.length + 1
       } else {
@@ -624,7 +625,7 @@ export const useCalendar = defineStore("calendar", () => {
       datePivot.month = 0
 
       // Then, Accelerate through years
-      dateAcc.month = dateAcc.month + ((futureDate.year - datePivot.year) - 1) * monthsPerYear.value
+      dateAcc.month = dateAcc.month + (futureDate.year - datePivot.year - 1) * monthsPerYear.value
       datePivot.year = futureDate.year
 
       // Once we reached the relativeYear, decelerate and get through the extra months
@@ -640,12 +641,13 @@ export const useCalendar = defineStore("calendar", () => {
       const remainderMonths = dateAcc.month % monthsPerYear.value
 
       if (computedYear >= 1 && remainderMonths) {
-        output = t(`entity.calendar.date.${directionKeys.yearsAndMonths}`, { years: computedYear, months: remainderMonths })
-      }
-      else if (computedYear >= 1 && !remainderMonths) {
+        output = t(`entity.calendar.date.${directionKeys.yearsAndMonths}`, {
+          years: computedYear,
+          months: remainderMonths
+        })
+      } else if (computedYear >= 1 && !remainderMonths) {
         output = t(`entity.calendar.date.${directionKeys.years}`, { years: computedYear })
-      }
-      else {
+      } else {
         output = t(`entity.calendar.date.${directionKeys.months}`, { months: remainderMonths })
       }
 
@@ -657,16 +659,22 @@ export const useCalendar = defineStore("calendar", () => {
   const categories = ref<Category[]>([])
 
   // Order base events by dates
-  const allEvents = computed<CalendarEvent[]>(() => [...baseEvents.value].sort((a, b) => compareDates(a.startDate, b.startDate, "desc")))
+  const allEvents = computed<CalendarEvent[]>(() =>
+    [...baseEvents.value].sort((a, b) => compareDates(a.startDate, b.startDate, "desc"))
+  )
 
   // Gets all current event in its default state
   const currentEvents = ref<CalendarEvent[]>([])
 
   // Watch for currentDate or events' list changes
   // This is deep because we're watching an array, and changes need to trigger and mutations like .push and .splice
-  watch([currentRPGDate, allEvents], () => {
-    currentEvents.value = computeCurrentEvents()
-  }, { deep: true, immediate: true })
+  watch(
+    [currentRPGDate, allEvents],
+    () => {
+      currentEvents.value = computeCurrentEvents()
+    },
+    { deep: true, immediate: true }
+  )
 
   /**
    * Determines if the event can appear in the front end
@@ -831,13 +839,19 @@ export const useCalendar = defineStore("calendar", () => {
   const isUpdatingEvent = ref<boolean>(false)
   const isDeletingEvent = ref<boolean>(false)
   const isDraggingEvent = ref<boolean>(false)
-  const operationInProgress = computed<boolean>(() => isCreatingEvent.value || isUpdatingEvent.value || isDeletingEvent.value)
+  const operationInProgress = computed<boolean>(
+    () => isCreatingEvent.value || isUpdatingEvent.value || isDeletingEvent.value
+  )
   let abortController: AbortController | null = null
 
   /**
    * Dummy event to hold creation data
    */
-  const eventSkeleton = ref<CalendarEvent>({ title: "", startDate: defaultDate.value, hidden: false })
+  const eventSkeleton = ref<CalendarEvent>({
+    title: "",
+    startDate: defaultDate.value,
+    hidden: false
+  })
 
   /**
    * Resets the dummy event data
@@ -856,7 +870,11 @@ export const useCalendar = defineStore("calendar", () => {
     isCreatingEvent.value = true
 
     try {
-      const res = await $fetch("/api/calendars/events/create", { method: "POST", body: { event : eventSkeleton.value, calendarId: activeCalendar.value?.id }, signal: abortController.signal })
+      const res = await $fetch("/api/calendars/events/create", {
+        method: "POST",
+        body: { event: eventSkeleton.value, calendarId: activeCalendar.value?.id },
+        signal: abortController.signal
+      })
 
       baseEvents.value.push(res)
     } catch (err) {
@@ -872,9 +890,13 @@ export const useCalendar = defineStore("calendar", () => {
     isUpdatingEvent.value = true
 
     try {
-      const res = await $fetch(`/api/calendars/events/${eventSkeleton.value.id}`, { method: "PATCH", body: { event : eventSkeleton.value, calendarId: activeCalendar.value?.id }, signal: abortController.signal })
+      const res = await $fetch(`/api/calendars/events/${eventSkeleton.value.id}`, {
+        method: "PATCH",
+        body: { event: eventSkeleton.value, calendarId: activeCalendar.value?.id },
+        signal: abortController.signal
+      })
 
-      const eventIndex = baseEvents.value.findIndex(e => e.id === eventSkeleton.value.id)
+      const eventIndex = baseEvents.value.findIndex((e) => e.id === eventSkeleton.value.id)
       baseEvents.value[eventIndex] = res
 
       return res
@@ -889,9 +911,12 @@ export const useCalendar = defineStore("calendar", () => {
     isDeletingEvent.value = true
 
     try {
-      await $fetch(`/api/calendars/events/${eventSkeleton.value.id}`, { method: "DELETE", signal: abortController.signal })
+      await $fetch(`/api/calendars/events/${eventSkeleton.value.id}`, {
+        method: "DELETE",
+        signal: abortController.signal
+      })
 
-      const eventIndex = baseEvents.value.findIndex(e => e.id === eventSkeleton.value.id)
+      const eventIndex = baseEvents.value.findIndex((e) => e.id === eventSkeleton.value.id)
       baseEvents.value.splice(eventIndex, 1)
     } catch (err) {
       console.log(err)

@@ -1,7 +1,7 @@
 <script lang="ts" setup>
-import { PhCaretDown } from "@phosphor-icons/vue";
-import { cn } from "@/lib/utils";
-import type { Category } from "@@/models/Category";
+import { PhCaretDown } from "@phosphor-icons/vue"
+import { cn } from "@/lib/utils"
+import type { Category } from "@@/models/Category"
 
 const isPopoverOpen = ref<boolean>(false)
 
@@ -23,8 +23,8 @@ const filteredCategories = computed(() =>
   searchTerm.value === ""
     ? availableCategories
     : availableCategories.filter((category) => {
-      return category.name.toLowerCase().includes(searchTerm.value.toLowerCase())
-    })
+        return category.name.toLowerCase().includes(searchTerm.value.toLowerCase())
+      })
 )
 </script>
 
@@ -42,10 +42,7 @@ const filteredCategories = computed(() =>
           {{ props.placeholder }}
         </template>
         <template v-else>
-          <span
-            class="bgc"
-            :class="cn(`element-${model.color}`)"
-          >
+          <span class="bgc" :class="cn(`element-${model.color}`)">
             {{ capitalize(model.name) }}
           </span>
         </template>
@@ -60,9 +57,9 @@ const filteredCategories = computed(() =>
       :collision-padding="50"
       class="w-fit h-[33vh] p-0"
     >
-      <UiCommand v-model="model" v-model:search-term="searchTerm">
-        <UiCommandInput :placeholder="$t('entity.category.search')" />
-        <UiCommandEmpty>{{ $t('entity.category.notFoundAny') }}</UiCommandEmpty>
+      <UiCommand v-model="model" ignore-filter>
+        <UiCommandInput v-model="searchTerm" :placeholder="$t('entity.category.search')" />
+        <UiCommandEmpty>{{ $t("entity.category.notFoundAny") }}</UiCommandEmpty>
         <UiCommandList>
           <UiCommandGroup>
             <UiCommandItem
@@ -72,10 +69,7 @@ const filteredCategories = computed(() =>
               class="cursor-pointer"
               @select="handleCatSelect"
             >
-              <span
-                class="bgc"
-                :class="cn(`element-${category.color}`)"
-              >
+              <span class="bgc" :class="cn(`element-${category.color}`)">
                 {{ capitalize(category.name) }}
               </span>
             </UiCommandItem>

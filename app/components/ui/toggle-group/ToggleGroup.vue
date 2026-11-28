@@ -6,7 +6,7 @@ import {
   type ToggleGroupRootEmits,
   type ToggleGroupRootProps,
   useForwardPropsEmits
-} from "radix-vue"
+} from "reka-ui"
 import type { toggleVariants } from "~/components/ui/toggle"
 import { cn } from "@/lib/utils"
 

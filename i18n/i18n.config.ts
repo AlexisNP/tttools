@@ -6,7 +6,7 @@ export default defineI18nConfig(() => ({
     en: {
       head: {
         title: "Fantasy calendars for TTRPGs",
-        description: "Tools for players and game masters to help them visualize their own worlds.",
+        description: "Tools for players and game masters to help them visualize their own worlds."
       },
       error: {
         default: {
@@ -23,7 +23,7 @@ export default defineI18nConfig(() => ({
           title: "Internal server error",
           description: "An error occured while loading the page.",
           descriptionSub: "Please try again later or contact the administrator !"
-        },
+        }
       },
       ui: {
         action: {
@@ -55,19 +55,26 @@ export default defineI18nConfig(() => ({
           pink: "Pink",
           rose: "Rose",
           black: "Black",
-          white: "White",
+          white: "White"
         },
         contentState: {
           label: "Status",
           selectOne: "Select a publication state",
           published: "Published",
           draft: "Draft",
-          archived: "Archived",
+          archived: "Archived"
         },
         greeting: "Connected as {user}",
         anonymousGreeting: "Preferences",
         backToProfile: "Back to profile",
         backToHome: "Back to home",
+        emailLogin: {
+          title: "Log in with email",
+          description: "We'll send you a magic link. Locally, open it from the mail catcher.",
+          placeholder: "you@example.com",
+          submit: "Send link",
+          sent: "Link sent! Check your inbox."
+        },
         sidebarMenu: {
           profile: "Profile",
           projects: "Projects",
@@ -75,9 +82,10 @@ export default defineI18nConfig(() => ({
           language: "Language",
           account: "Account",
           login: "Log in",
+          loginEmail: "Log in with email",
           logout: "Log out",
           avatarFallback: "Profile",
-          about: "About",
+          about: "About"
         },
         dark: "Dark",
         light: "Light",
@@ -87,7 +95,7 @@ export default defineI18nConfig(() => ({
       common: {
         title: "Title",
         createdAt: "Created {createdAt}",
-        updatedAt: "Last updated {updatedAt}",
+        updatedAt: "Last updated {updatedAt}"
       },
       editor: {
         bold: "Bold",
@@ -110,27 +118,29 @@ export default defineI18nConfig(() => ({
           addSecondaries: "Add secondary categories",
           manageDialog: {
             title: "Manage categories",
-            subtitle: "Add and change the categories of your calendar",
+            subtitle: "Add and change the categories of your calendar"
           },
           deleteDialog: {
             title: "Delete this category ?",
-            subtitle: "The events attached to this category won't be deleted, but you'll lose the category for this calendar.",
+            subtitle:
+              "The events attached to this category won't be deleted, but you'll lose the category for this calendar."
           },
           addedToast: {
-            title: "The category \"{category}\" has been added to the calendar.",
-            titleError: "An error has occured and the category \"{category}\" wasn't added to the calendar.",
+            title: 'The category "{category}" has been added to the calendar.',
+            titleError:
+              'An error has occured and the category "{category}" wasn\'t added to the calendar.'
           },
           updatedToast: {
-            title: "The category \"{category}\" has been successfuly updated.",
-            titleError: "An error has occured and the category \"{category}\" wasn't updated.",
+            title: 'The category "{category}" has been successfuly updated.',
+            titleError: 'An error has occured and the category "{category}" wasn\'t updated.'
           },
           deletedToast: {
-            title: "The category \"{category}\" has been successfuly deleted.",
-          },
+            title: 'The category "{category}" has been successfuly deleted.'
+          }
         },
         isLoading: "Loading in progress…",
         addDescription: "Add a description",
-        deleteOne: "Delete \"{entity}\"",
+        deleteOne: 'Delete "{entity}"',
         advancedSearch: {
           title: "Search",
           subtitle: "Search through calendar and world data",
@@ -151,22 +161,24 @@ export default defineI18nConfig(() => ({
           backToList: "Go back to worlds",
           createDialog: {
             title: "Create a world",
-            subtitle: "Worlds are the building blocks which hold all your characters, your calendars…"
+            subtitle:
+              "Worlds are the building blocks which hold all your characters, your calendars…"
           },
           editDialog: {
             title: "Edit world",
-            subtitle: "Update world data",
+            subtitle: "Update world data"
           },
           deleteDialog: {
             title: "Delete this world ?",
-            subtitle: "This world will be deleted permanently, and all of its associated data will be lost !",
+            subtitle:
+              "This world will be deleted permanently, and all of its associated data will be lost !"
           },
           updatedToast: {
-            title: "The world \"{world}\" has been successfuly updated.",
+            title: 'The world "{world}" has been successfuly updated.'
           },
           deletedToast: {
-            title: "The world \"{world}\" has been successfuly deleted.",
-          },
+            title: 'The world "{world}" has been successfuly deleted.'
+          }
         },
         calendar: {
           nameSingular: "Calendar",
@@ -209,7 +221,7 @@ export default defineI18nConfig(() => ({
             xDaysAgoCompact: "{days} days",
             xMonthsAgoCompact: "{months} month(s)",
             xYearsAgoCompact: "{years} year(s)",
-            xYearsAndMonthsAgoCompact: "{years} year(s) and {months} month(s)",
+            xYearsAndMonthsAgoCompact: "{years} year(s) and {months} month(s)"
           },
           event: {
             nameSingular: "Event",
@@ -236,28 +248,29 @@ export default defineI18nConfig(() => ({
             patterns: {
               title: "Between 3 and 120 caracters.",
               description: "1200 caracters max.",
-              location: "Between 3 and 160 caracters.",
+              location: "Between 3 and 160 caracters."
             },
             editDialog: {
               title: "Edit event",
-              subtitle: "Update event data",
+              subtitle: "Update event data"
             },
             updatedToast: {
-              title: "Event \"{event}\" has been successfuly updated.",
+              title: 'Event "{event}" has been successfuly updated.'
             },
             editErrors: {
               toastTitle: "Event wasn't updated.",
               title_too_big: "Title should be less than 120 characters long.",
               description_too_big: "Description should be less than 1200 characters long.",
-              location_too_big: "Location should be less than 160 characters long.",
+              location_too_big: "Location should be less than 160 characters long."
             },
             deleteDialog: {
               title: "Delete this event",
-              subtitle: "Data associated with this event will be lost and you won't be able to retrieve it !",
+              subtitle:
+                "Data associated with this event will be lost and you won't be able to retrieve it !"
             },
             deletedToast: {
-              title: "The event \"{event}\" has been successfuly deleted.",
-            },
+              title: 'The event "{event}" has been successfuly deleted.'
+            }
           },
           error: {
             cannotFindAny: "We couldn't fetch your calendars…"
@@ -265,49 +278,50 @@ export default defineI18nConfig(() => ({
           actionDialog: {
             tabs: {
               general: {
-                title: "General",
+                title: "General"
               },
               months: {
-                title: "Months",
+                title: "Months"
               },
               today: {
-                title: "Today",
-              },
+                title: "Today"
+              }
             }
           },
           createDialog: {
-            title: "Create a calendar",
+            title: "Create a calendar"
           },
           deleteDialog: {
             title: "Are you sure you want to delete this calendar ?",
-            subtitle: "Its events won't be accessible anymore and you won't be able to retrieve the deleted data !",
+            subtitle:
+              "Its events won't be accessible anymore and you won't be able to retrieve the deleted data !"
           },
           deletedToast: {
-            title: "Calendar \"{calendar}\" has been successfuly deleted.",
+            title: 'Calendar "{calendar}" has been successfuly deleted.'
           },
           millennia: {
             nameSingular: "Millennia",
             displayMode: "Millennial",
             nextSingular: "Next millennia",
-            prevSingular: "Last millennia",
+            prevSingular: "Last millennia"
           },
           centuries: {
             nameSingular: "Century",
             displayMode: "Centuries",
             nextSingular: "Next century",
-            prevSingular: "Last century",
+            prevSingular: "Last century"
           },
           decades: {
             nameSingular: "Decade",
             displayMode: "Decadal",
             nextSingular: "Next decade",
-            prevSingular: "Last decade",
+            prevSingular: "Last decade"
           },
           years: {
             nameSingular: "Year",
             displayMode: "Yearly",
             nextSingular: "Next year",
-            prevSingular: "Last year",
+            prevSingular: "Last year"
           },
           months: {
             nameSingular: "Month",
@@ -328,7 +342,7 @@ export default defineI18nConfig(() => ({
         },
         character: {
           nameSingular: "Character",
-          namePlural: "Characters",
+          namePlural: "Characters"
         }
       },
       pages: {
@@ -338,16 +352,16 @@ export default defineI18nConfig(() => ({
         },
         explore: {
           menuLabel: "Explore",
-          title: "Explore worlds",
+          title: "Explore worlds"
         },
         profile: {
           title: "{user} — Projects",
-          metaTitle: "Projects",
+          metaTitle: "Projects"
         },
         about: {
           title: "About this app",
           metaTitle: "About this app",
-          menuLabel: "About",
+          menuLabel: "About"
         }
       },
       breadcrumbs: {
@@ -361,7 +375,8 @@ export default defineI18nConfig(() => ({
     fr: {
       head: {
         title: "Calendriers fantasies pour JDR",
-        description: "Outils destinés aux joueurs et maîtres de jeux pour visualiser plus facilement leurs univers.",
+        description:
+          "Outils destinés aux joueurs et maîtres de jeux pour visualiser plus facilement leurs univers."
       },
       error: {
         default: {
@@ -378,7 +393,7 @@ export default defineI18nConfig(() => ({
           title: "Une erreur du serveur est survenue",
           descriptionMain: "Une erreur est survenue lors du chargement de la page.",
           descriptionSub: "Merci de rééssayer plus tard ou de contacter l'administrateur !"
-        },
+        }
       },
       ui: {
         action: {
@@ -410,19 +425,27 @@ export default defineI18nConfig(() => ({
           pink: "Rose",
           rose: "Magenta",
           black: "Noir",
-          white: "Blanc",
+          white: "Blanc"
         },
         contentState: {
           label: "État de publication",
           selectOne: "Modifier l'état de publication",
           published: "Publié",
           draft: "Brouillon",
-          archived: "Archivé",
+          archived: "Archivé"
         },
         greeting: "Connecté en tant que {user}",
         anonymousGreeting: "Préférences",
         backToProfile: "Retour au profil",
         backToHome: "Retourner à l'accueil",
+        emailLogin: {
+          title: "Connexion par e-mail",
+          description:
+            "Nous allons vous envoyer un lien magique. En local, ouvrez-le depuis le récepteur de mails.",
+          placeholder: "vous@exemple.fr",
+          submit: "Envoyer le lien",
+          sent: "Lien envoyé ! Vérifiez votre boîte mail."
+        },
         sidebarMenu: {
           profile: "Profil",
           projects: "Projets",
@@ -430,19 +453,20 @@ export default defineI18nConfig(() => ({
           language: "Langue",
           account: "Compte",
           login: "Connexion",
+          loginEmail: "Connexion par e-mail",
           logout: "Déconnexion",
           avatarFallback: "Profil",
-          about: "À propos",
+          about: "À propos"
         },
         dark: "Sombre",
         light: "Clair",
         system: "Système",
-        displayMode: "Affichage",
+        displayMode: "Affichage"
       },
       common: {
         title: "Titre",
         createdAt: "Créé le {createdAt}",
-        updatedAt: "Dernière modification le {updatedAt}",
+        updatedAt: "Dernière modification le {updatedAt}"
       },
       editor: {
         bold: "Gras",
@@ -465,27 +489,29 @@ export default defineI18nConfig(() => ({
           addSecondaries: "Ajouter des catégories secondaires",
           manageDialog: {
             title: "Gestion des catégories",
-            subtitle: "Créer et modifier les catégories de votre calendrier",
+            subtitle: "Créer et modifier les catégories de votre calendrier"
           },
           deleteDialog: {
             title: "Supprimer cette catégorie ?",
-            subtitle: "Les évènements l'utilisant ne seront pas supprimés.",
+            subtitle: "Les évènements l'utilisant ne seront pas supprimés."
           },
           addedToast: {
-            title: "La catégorie \"{category}\" a été ajoutée au calendrier.",
-            titleError: "Une erreur s'est produite et la catégorie \"{category}\" n'a pas pu être ajoutée.",
+            title: 'La catégorie "{category}" a été ajoutée au calendrier.',
+            titleError:
+              "Une erreur s'est produite et la catégorie \"{category}\" n'a pas pu être ajoutée."
           },
           updatedToast: {
-            title: "La catégorie \"{category}\" a été modifiée avec succès.",
-            titleError: "Une erreur s'est produite et la catégorie \"{category}\" n'a pas pu être modifiée.",
+            title: 'La catégorie "{category}" a été modifiée avec succès.',
+            titleError:
+              "Une erreur s'est produite et la catégorie \"{category}\" n'a pas pu être modifiée."
           },
           deletedToast: {
-            title: "La catégorie \"{category}\" a été supprimée avec succès.",
-          },
+            title: 'La catégorie "{category}" a été supprimée avec succès.'
+          }
         },
         isLoading: "Chargement en cours…",
         addDescription: "Ajouter une description",
-        deleteOne: "Supprimer \"{entity}\"",
+        deleteOne: 'Supprimer "{entity}"',
         advancedSearch: {
           title: "Rechercher",
           subtitle: "Rechercher les données disponibles sur le calendrier",
@@ -506,22 +532,24 @@ export default defineI18nConfig(() => ({
           backToList: "Retourner aux mondes",
           createDialog: {
             title: "Créer un monde",
-            subtitle: "Un monde est la brique de base qui contient vos personnages, vos calendriers…"
+            subtitle:
+              "Un monde est la brique de base qui contient vos personnages, vos calendriers…"
           },
           editDialog: {
             title: "Modifier le monde",
-            subtitle: "Mettre à jour les données du monde",
+            subtitle: "Mettre à jour les données du monde"
           },
           deleteDialog: {
             title: "Supprimer ce monde ?",
-            subtitle: "Le monde sera supprimé définitivement, vous perdrez toutes les données associées !",
+            subtitle:
+              "Le monde sera supprimé définitivement, vous perdrez toutes les données associées !"
           },
           updatedToast: {
-            title: "Le monde \"{world}\" a été modifié avec succès.",
+            title: 'Le monde "{world}" a été modifié avec succès.'
           },
           deletedToast: {
-            title: "Le monde \"{world}\" a été supprimé avec succès.",
-          },
+            title: 'Le monde "{world}" a été supprimé avec succès.'
+          }
         },
         calendar: {
           nameSingular: "Calendrier",
@@ -531,7 +559,8 @@ export default defineI18nConfig(() => ({
           addSingle: "Ajouter un calendrier",
           addSingleFirst: "Ajouter votre premier calendrier !",
           notFound: "Aucun calendrier trouvé",
-          notFoundDescription: "Le lien n'est pas valide ou le calendrier a été supprimé / archivé.",
+          notFoundDescription:
+            "Le lien n'est pas valide ou le calendrier a été supprimé / archivé.",
           notFoundForWorld: "Aucun calendrier pour ce monde… pour l'instant !",
           backToList: "Retourner aux calendriers",
           isLoading: "Chargement du calendrier…",
@@ -564,7 +593,7 @@ export default defineI18nConfig(() => ({
             xDaysAgoCompact: "{days} jours",
             xMonthsAgoCompact: "{months} mois",
             xYearsAgoCompact: "{years} an(s)",
-            xYearsAndMonthsAgoCompact: "{years} an(s) et {months} mois",
+            xYearsAndMonthsAgoCompact: "{years} an(s) et {months} mois"
           },
           event: {
             nameSingular: "Évènement",
@@ -587,32 +616,34 @@ export default defineI18nConfig(() => ({
             prevPage: "Précédente page à évènements",
             nextPage: "Prochaine page à évènements",
             outOfBoundsTitle: "Aucun évènement suivant ou précédent trouvé",
-            outOfBoundsMessage: "Peut-être l'évènement se situe au début ou à la fin du calendrier ?",
+            outOfBoundsMessage:
+              "Peut-être l'évènement se situe au début ou à la fin du calendrier ?",
             patterns: {
               title: "Entre 3 et 120 charactères.",
               description: "Maximum 1200 charactères.",
-              location: "Entre 3 et 160 charactères.",
+              location: "Entre 3 et 160 charactères."
             },
             editDialog: {
               title: "Modifier l'évènement",
-              subtitle: "Mettre à jour les données de l'évènement",
+              subtitle: "Mettre à jour les données de l'évènement"
             },
             updatedToast: {
-              title: "L'évènement \"{event}\" a été modifié avec succès.",
+              title: 'L\'évènement "{event}" a été modifié avec succès.'
             },
             editErrors: {
               toastTitle: "L'évènement n'a pas été modifié",
               title_too_big: "Le titre doit être inférieur à 120 caractères.",
               description_too_big: "La description doit être inférieure à 1200 caractères.",
-              location_too_big: "La localisation doit être inférieure à 160 caractères.",
+              location_too_big: "La localisation doit être inférieure à 160 caractères."
             },
             deleteDialog: {
               title: "Supprimer l'évènement",
-              subtitle: "Les données associés à cet évènement seront supprimées et vous ne pourrez plus les récupérer !",
+              subtitle:
+                "Les données associés à cet évènement seront supprimées et vous ne pourrez plus les récupérer !"
             },
             deletedToast: {
-              title: "L'évènement \"{event}\" a été supprimé avec succès.",
-            },
+              title: 'L\'évènement "{event}" a été supprimé avec succès.'
+            }
           },
           error: {
             cannotFindAny: "Nous n'avons pas pu récupérer vos calendriers…"
@@ -620,52 +651,53 @@ export default defineI18nConfig(() => ({
           actionDialog: {
             tabs: {
               general: {
-                title: "Général",
+                title: "Général"
               },
               months: {
-                title: "Mois de l'année",
+                title: "Mois de l'année"
               },
               today: {
-                title: "Aujourd'hui",
-              },
+                title: "Aujourd'hui"
+              }
             }
           },
           createDialog: {
-            title: "Créer un calendrier",
+            title: "Créer un calendrier"
           },
           updateDialog: {
-            title: "Modifier le calendrier",
+            title: "Modifier le calendrier"
           },
           deleteDialog: {
             title: "Êtes-vous sûr de supprimer ce calendrier ?",
-            subtitle: "Les évènements ne seront plus accessibles et vous ne pourrez plus récupérer les données !",
+            subtitle:
+              "Les évènements ne seront plus accessibles et vous ne pourrez plus récupérer les données !"
           },
           deletedToast: {
-            title: "Le calendrier \"{calendar}\" a été supprimé avec succès.",
+            title: 'Le calendrier "{calendar}" a été supprimé avec succès.'
           },
           millennia: {
             nameSingular: "Millénaire",
             displayMode: "Par millénaire",
             nextSingular: "Millénaire suivant",
-            prevSingular: "Millénaire précédent",
+            prevSingular: "Millénaire précédent"
           },
           centuries: {
             nameSingular: "Siècle",
             displayMode: "Par siècle",
             nextSingular: "Siècle suivant",
-            prevSingular: "Siècle précédent",
+            prevSingular: "Siècle précédent"
           },
           decades: {
             nameSingular: "Décennie",
             displayMode: "Par décennie",
             nextSingular: "Décennie suivante",
-            prevSingular: "Décennie précédente",
+            prevSingular: "Décennie précédente"
           },
           years: {
             nameSingular: "Année",
             displayMode: "Annuel",
             nextSingular: "Année suivante",
-            prevSingular: "Année précédente",
+            prevSingular: "Année précédente"
           },
           months: {
             nameSingular: "Mois",
@@ -687,26 +719,27 @@ export default defineI18nConfig(() => ({
         },
         character: {
           nameSingular: "Personnage",
-          namePlural: "Personnages",
+          namePlural: "Personnages"
         }
       },
       pages: {
         home: {
           h1: "Un espace pour votre créativité",
-          tagline: "Visualisez vos mondes fantasy ou de science-fiction grâce à nos calendriers interactifs"
+          tagline:
+            "Visualisez vos mondes fantasy ou de science-fiction grâce à nos calendriers interactifs"
         },
         explore: {
           menuLabel: "Explorer",
-          title: "Explorer les mondes",
+          title: "Explorer les mondes"
         },
         profile: {
           title: "{user} — Projets",
-          metaTitle: "Projets",
+          metaTitle: "Projets"
         },
         about: {
           title: "À propos",
           metaTitle: "À propos",
-          menuLabel: "À propos",
+          menuLabel: "À propos"
         }
       },
       breadcrumbs: {

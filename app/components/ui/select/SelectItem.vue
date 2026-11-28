@@ -6,9 +6,9 @@ import {
   type SelectItemProps,
   SelectItemText,
   useForwardProps
-} from "radix-vue"
+} from "reka-ui"
 import { cn } from "@/lib/utils"
-import { PhCheck } from "@phosphor-icons/vue";
+import { PhCheck } from "@phosphor-icons/vue"
 
 const props = defineProps<SelectItemProps & { class?: HTMLAttributes["class"] }>()
 

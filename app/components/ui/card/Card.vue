@@ -14,10 +14,13 @@ const emit = defineEmits(["on-click"])
 <template>
   <div
     :class="
-      cn('rounded-lg border bg-card text-card-foreground shadow-xs transition-all isolate', props.class, {
-        'relative hover:-translate-y-[.2rem]':
-          props.link || props.hasClick
-      })
+      cn(
+        'rounded-lg border bg-card text-card-foreground shadow-xs transition-all isolate',
+        props.class,
+        {
+          'relative hover:-translate-y-[.2rem]': props.link || props.hasClick
+        }
+      )
     "
   >
     <NuxtLink
