@@ -4,6 +4,7 @@ import { defineVitestProject } from "@nuxt/test-utils/config"
 
 const root = fileURLToPath(new URL(".", import.meta.url))
 const alias = {
+  "#shared": `${root}shared`,
   "@@": root,
   "~~": root,
   "@": `${root}app`,
@@ -62,7 +63,7 @@ export default defineConfig({
 
     coverage: {
       provider: "v8",
-      include: ["app/**/*.{ts,vue}", "models/**/*.ts", "server/**/*.ts"],
+      include: ["app/**/*.{ts,vue}", "shared/**/*.ts", "models/**/*.ts", "server/**/*.ts"],
       // shadcn-vue primitives are generated code
       exclude: ["app/components/ui/**"],
       reporter: ["text-summary", "html"]

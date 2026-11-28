@@ -262,7 +262,12 @@ export default defineI18nConfig(() => ({
               toastTitle: "Event wasn't updated.",
               title_too_big: "Title should be less than 120 characters long.",
               description_too_big: "Description should be less than 1200 characters long.",
-              location_too_big: "Location should be less than 160 characters long."
+              location_too_big: "Location should be less than 160 characters long.",
+              startDate_month_out_of_year: "The start month does not exist in this calendar.",
+              startDate_day_out_of_month: "The start day does not exist in that month.",
+              endDate_month_out_of_year: "The end month does not exist in this calendar.",
+              endDate_day_out_of_month: "The end day does not exist in that month.",
+              endDate_before_start: "The end date is before the start date."
             },
             deleteDialog: {
               title: "Delete this event",
@@ -639,7 +644,12 @@ export default defineI18nConfig(() => ({
               toastTitle: "L'évènement n'a pas été modifié",
               title_too_big: "Le titre doit être inférieur à 120 caractères.",
               description_too_big: "La description doit être inférieure à 1200 caractères.",
-              location_too_big: "La localisation doit être inférieure à 160 caractères."
+              location_too_big: "La localisation doit être inférieure à 160 caractères.",
+              startDate_month_out_of_year: "Le mois de début n'existe pas dans ce calendrier.",
+              startDate_day_out_of_month: "Le jour de début n'existe pas dans ce mois.",
+              endDate_month_out_of_year: "Le mois de fin n'existe pas dans ce calendrier.",
+              endDate_day_out_of_month: "Le jour de fin n'existe pas dans ce mois.",
+              endDate_before_start: "La date de fin est avant la date de début."
             },
             deleteDialog: {
               title: "Supprimer l'évènement",

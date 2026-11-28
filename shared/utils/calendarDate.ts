@@ -227,3 +227,39 @@ export function wholeMonthsBetween(
 
   return Math.max(0, dayReached ? months : months - 1)
 }
+
+/** A problem with an event's dates, against its calendar's months */
+export interface EventDateIssue {
+  field: "startDate" | "endDate"
+  code: "month_out_of_year" | "day_out_of_month" | "before_start"
+}
+
+/**
+ * Checks event dates against a calendar: each date's month must exist in the year and its day
+ * in the month, and the end (if any) must not come before the start.
+ */
+export function eventDateIssues(
+  start: RPGDate,
+  end: RPGDate | null | undefined,
+  sortedMonths: CalendarMonth[]
+): EventDateIssue[] {
+  const issues: EventDateIssue[] = []
+
+  const check = (field: EventDateIssue["field"], date: RPGDate) => {
+    const month = sortedMonths[date.month]
+    if (!Number.isInteger(date.month) || !month) {
+      issues.push({ field, code: "month_out_of_year" })
+    } else if (date.day < 1 || date.day > month.days) {
+      issues.push({ field, code: "day_out_of_month" })
+    }
+  }
+
+  check("startDate", start)
+  if (end) check("endDate", end)
+
+  if (end && !issues.length && rpgDaysBetween(start, end, sortedMonths) < 0) {
+    issues.push({ field: "endDate", code: "before_start" })
+  }
+
+  return issues
+}

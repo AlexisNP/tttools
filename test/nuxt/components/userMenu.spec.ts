@@ -20,8 +20,11 @@ mockNuxtImport("useSupabaseClient", () => () => ({ auth }))
 const menuItems = () =>
   [...document.body.querySelectorAll('[role="menuitem"]')].map((i) => i.textContent?.trim())
 
+let mounted: Awaited<ReturnType<typeof mountSuspended>> | undefined
+
 async function openMenu() {
   const wrapper = await mountSuspended(UserCTA, { attachTo: document.body })
+  mounted = wrapper
   await flushPromises() // <ClientOnly> renders after mount
   // Opened with the keyboard: happy-dom's synthetic pointer events don't satisfy Reka's trigger
   await wrapper.find('button[aria-haspopup="menu"]').trigger("keydown", { key: "Enter" })
@@ -35,6 +38,9 @@ beforeEach(() => {
 })
 
 afterEach(() => {
+  // Unmount first: clearing the DOM under an open menu makes Vue's later unmount fail
+  mounted?.unmount()
+  mounted = undefined
   document.body.innerHTML = ""
 })
 

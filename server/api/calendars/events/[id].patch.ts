@@ -45,6 +45,8 @@ export default defineEventHandler(async (event) => {
     throw error
   }
 
+  await assertValidEventDates(client, bodyData.calendarId, bodyData.event)
+
   try {
     const { data, error } = await client
       .from("calendar_events")

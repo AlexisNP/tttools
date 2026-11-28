@@ -114,6 +114,7 @@ Production isn't linked to the CLI. Schema changes there are applied by hand fro
 ```
 app/          Nuxt app (pages, components, Pinia stores, assets)
 server/api/   API routes, all going through the Supabase client of the current user
+shared/       Code used by both the app and the server (calendar date math)
 models/       Shared types and Zod schemas
 content/      Markdown for the static pages (legal notice), per locale
 i18n/         Translations (en, fr)

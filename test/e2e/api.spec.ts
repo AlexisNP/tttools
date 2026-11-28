@@ -207,6 +207,69 @@ describe("API", async () => {
       expect(res.status).toBe(401)
     })
 
+    describe("dates are checked against the calendar's months (30, 28 and 31 days)", () => {
+      const create = (startDate: object, endDate?: object) =>
+        call(gm, "POST", "/api/calendars/events/create", {
+          event: { title: "Dated", startDate, endDate },
+          calendarId
+        })
+      const errors = (res: { body: { data?: { errors?: unknown } } }) => res.body.data?.errors
+
+      it("accepts an event spanning several months", async () => {
+        const res = await create({ day: 30, month: 0, year: 5 }, { day: 31, month: 2, year: 5 })
+
+        expect(res.status).toBe(200)
+      })
+
+      it("rejects an end before the start", async () => {
+        const res = await create({ day: 10, month: 1, year: 5 }, { day: 9, month: 1, year: 5 })
+
+        expect(res.status).toBe(401)
+        expect(errors(res)).toEqual([
+          { path: ["event", "endDate"], code: "before_start", message: expect.any(String) }
+        ])
+      })
+
+      it("rejects a day past the end of its month", async () => {
+        const res = await create({ day: 29, month: 1, year: 5 })
+
+        expect(res.status).toBe(401)
+        expect(errors(res)).toEqual([
+          { path: ["event", "startDate"], code: "day_out_of_month", message: expect.any(String) }
+        ])
+      })
+
+      it("rejects a month the year does not have", async () => {
+        const res = await create({ day: 1, month: 3, year: 5 })
+
+        expect(res.status).toBe(401)
+        expect(errors(res)).toEqual([
+          { path: ["event", "startDate"], code: "month_out_of_year", message: expect.any(String) }
+        ])
+      })
+
+      it("checks updates too, and leaves the event unchanged", async () => {
+        const event = await createEvent(calendarId, "Moved", { day: 10, month: 1, year: 5 })
+
+        const res = await call(gm, "PATCH", `/api/calendars/events/${event.id}`, {
+          event: {
+            title: "Moved",
+            startDate: { day: 10, month: 1, year: 5 },
+            endDate: { day: 1, month: 0, year: 5 }
+          },
+          calendarId
+        })
+
+        expect(res.status).toBe(401)
+        const { data } = await admin
+          .from("calendar_events")
+          .select("end_date")
+          .eq("id", event.id)
+          .single()
+        expect(data?.end_date).toBeNull()
+      })
+    })
+
     it("does not let another user add, edit or delete events", async () => {
       const event = await createEvent(calendarId, "Protected")
 

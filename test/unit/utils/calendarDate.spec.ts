@@ -5,6 +5,7 @@ import {
   compareRPGDates,
   countDaysPerYear,
   describeRelativeDate,
+  eventDateIssues,
   isRPGDateInSpan,
   isSameRPGDate,
   monthBounds,
@@ -17,7 +18,7 @@ import {
   wholeMonthsBetween,
   sortMonths,
   yearBounds
-} from "~/utils/calendarDate"
+} from "#shared/utils/calendarDate"
 
 // A 3-month year with unequal months: 30 + 28 + 31 = 89 days
 const months: CalendarMonth[] = [
@@ -336,5 +337,47 @@ describe("wholeMonthsBetween", () => {
 
   it("never goes negative", () => {
     expect(wholeMonthsBetween(date(5, 0, 5), date(5, 0, 5), months)).toBe(0)
+  })
+})
+
+describe("eventDateIssues", () => {
+  it("accepts valid dates, with or without an end", () => {
+    expect(eventDateIssues(date(28, 1, 5), null, months)).toEqual([])
+    expect(eventDateIssues(date(30, 0, 5), date(31, 2, 5), months)).toEqual([])
+    expect(eventDateIssues(date(5, 1, 5), date(5, 1, 5), months)).toEqual([])
+  })
+
+  it("rejects a day past the end of its month", () => {
+    expect(eventDateIssues(date(29, 1, 5), null, months)).toEqual([
+      { field: "startDate", code: "day_out_of_month" }
+    ])
+    expect(eventDateIssues(date(1, 0, 5), date(31, 0, 5), months)).toEqual([
+      { field: "endDate", code: "day_out_of_month" }
+    ])
+  })
+
+  it("rejects a month that does not exist in the year", () => {
+    expect(eventDateIssues(date(1, 3, 5), null, months)).toEqual([
+      { field: "startDate", code: "month_out_of_year" }
+    ])
+    expect(eventDateIssues(date(1, -1, 5), null, months)).toEqual([
+      { field: "startDate", code: "month_out_of_year" }
+    ])
+  })
+
+  it("rejects an end before the start", () => {
+    expect(eventDateIssues(date(10, 1, 5), date(9, 1, 5), months)).toEqual([
+      { field: "endDate", code: "before_start" }
+    ])
+    expect(eventDateIssues(date(1, 0, 6), date(31, 2, 5), months)).toEqual([
+      { field: "endDate", code: "before_start" }
+    ])
+  })
+
+  it("reports problems on both dates", () => {
+    expect(eventDateIssues(date(31, 1, 5), date(1, 7, 5), months)).toEqual([
+      { field: "startDate", code: "day_out_of_month" },
+      { field: "endDate", code: "month_out_of_year" }
+    ])
   })
 })

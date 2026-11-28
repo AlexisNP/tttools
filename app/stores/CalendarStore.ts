@@ -20,7 +20,7 @@ import {
   rpgSpansOverlap,
   sortMonths,
   yearBounds
-} from "~/utils/calendarDate"
+} from "#shared/utils/calendarDate"
 
 type CalendarViewType = "month" | "year" | "decade" | "century"
 
@@ -407,7 +407,7 @@ export const useCalendar = defineStore("calendar", () => {
    * Used to convert dates, sort them and compare them
    */
   /**
-   * Converts a RPGDate to its equivalent in days (see utils/calendarDate)
+   * Converts a RPGDate to its equivalent in days (see shared/utils/calendarDate)
    */
   function convertDateToDays(dateToConvert: RPGDate): number {
     return rpgDateToDays(dateToConvert, sortedMonths.value)
