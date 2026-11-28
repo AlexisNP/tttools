@@ -157,16 +157,22 @@ export const useCalendar = defineStore("calendar", () => {
         })
 
       case "year":
-        return `Année ${currentYear.value}`
+        return t("entity.calendar.years.viewTitle", { year: currentYear.value })
 
       case "decade":
-        return `Années ${currentYear.value} - ${currentYear.value + 10}`
+        return t("entity.calendar.decades.viewTitle", {
+          from: currentYear.value,
+          to: currentYear.value + 10
+        })
 
       case "century":
-        return `Années ${currentYear.value} - ${currentYear.value + 100}`
+        return t("entity.calendar.centuries.viewTitle", {
+          from: currentYear.value,
+          to: currentYear.value + 100
+        })
 
       default:
-        return "Date inconnue"
+        return t("entity.calendar.date.unknown")
     }
   })
 

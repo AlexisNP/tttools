@@ -130,12 +130,23 @@ describe("titles", () => {
     expect(store.getMonthName(9)).toBe("")
   })
 
-  it("titles the current view", () => {
+  it("titles the current view, in the user's language", async () => {
     const store = setup()
+    const i18n = useNuxtApp().$i18n
+    const titles = () =>
+      (["month", "year", "decade", "century"] as const).map((view) => {
+        store.setViewType(view)
+        return store.currentDate.currentDateTitle
+      })
 
-    expect(store.currentDate.currentDateTitle).toBe("Secundo 5")
-    store.setViewType("year")
-    expect(store.currentDate.currentDateTitle).toBe("Année 5")
+    expect(titles()).toEqual(["Secundo 5", "Year 5", "Years 5 – 15", "Years 5 – 105"])
+
+    await i18n.setLocale("fr")
+    try {
+      expect(titles()).toEqual(["Secundo 5", "Année 5", "Années 5 – 15", "Années 5 – 105"])
+    } finally {
+      await i18n.setLocale("en")
+    }
   })
 
   it("describes dates relative to each other, translated", () => {

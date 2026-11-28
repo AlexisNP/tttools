@@ -14,6 +14,7 @@ import {
   rpgDaysBetween,
   rpgSpanInDays,
   rpgSpansOverlap,
+  wholeMonthsBetween,
   sortMonths,
   yearBounds
 } from "~/utils/calendarDate"
@@ -173,9 +174,12 @@ describe("describeRelativeDate", () => {
       expect(describe_(date(1, 1, 5))).toEqual({ key: "xDaysAgo", params: { days: 9 } })
     })
 
-    it("counts months within the same year, ignoring days", () => {
-      expect(describe_(date(1, 2, 5))).toEqual({ key: "xMonthsNext", params: { months: 1 } })
-      expect(describe_(date(30, 0, 5))).toEqual({ key: "xMonthsAgo", params: { months: 1 } })
+    it("counts a month only once its day is reached", () => {
+      // base is 10 Secundo 5
+      expect(describe_(date(10, 2, 5))).toEqual({ key: "xMonthsNext", params: { months: 1 } })
+      expect(describe_(date(9, 2, 5))).toEqual({ key: "xDaysNext", params: { days: 27 } })
+      expect(describe_(date(10, 0, 5))).toEqual({ key: "xMonthsAgo", params: { months: 1 } })
+      expect(describe_(date(30, 0, 5))).toEqual({ key: "xDaysAgo", params: { days: 10 } })
     })
 
     it("groups months into years across years", () => {
@@ -210,6 +214,34 @@ describe("describeRelativeDate", () => {
         key: "xMonthsNext",
         params: { months: 1 }
       })
+    })
+  })
+
+  // These used to be labelled by month number only, ignoring days
+  describe("short spans across a month or year boundary (regressions)", () => {
+    it("labels a 2-day span across a month boundary in days", () => {
+      expect(describe_(date(1, 1, 5), "compact", date(30, 0, 5))).toEqual({
+        key: "xDaysNextCompact",
+        params: { days: 1 }
+      })
+    })
+
+    it("labels 8 days into the next month in days", () => {
+      expect(describe_(date(3, 1, 5), "complex", date(25, 0, 5))).toEqual({
+        key: "xDaysNext",
+        params: { days: 8 }
+      })
+    })
+
+    it("labels 2 days into the next year in days", () => {
+      expect(describe_(date(1, 0, 6), "compact", date(30, 2, 5))).toEqual({
+        key: "xDaysNextCompact",
+        params: { days: 2 }
+      })
+    })
+
+    it("does not round 88 days up to a year", () => {
+      expect(describe_(date(9, 1, 6))).toEqual({ key: "xMonthsNext", params: { months: 2 } })
     })
   })
 
@@ -286,5 +318,23 @@ describe("spans", () => {
     // entirely before / after
     expect(rpgSpansOverlap([date(1, 0, 5), date(30, 0, 5)], secundo, months)).toBe(false)
     expect(rpgSpansOverlap([date(1, 2, 5), undefined], secundo, months)).toBe(false)
+  })
+})
+
+describe("wholeMonthsBetween", () => {
+  it("counts complete months only", () => {
+    expect(wholeMonthsBetween(date(10, 0, 5), date(10, 1, 5), months)).toBe(1)
+    expect(wholeMonthsBetween(date(10, 0, 5), date(9, 1, 5), months)).toBe(0)
+    expect(wholeMonthsBetween(date(10, 0, 5), date(10, 0, 7), months)).toBe(6)
+  })
+
+  it("completes a month on the last day when the start day does not exist there", () => {
+    // 30 Primo → Secundo has 28 days: its 28th completes the month
+    expect(wholeMonthsBetween(date(30, 0, 5), date(28, 1, 5), months)).toBe(1)
+    expect(wholeMonthsBetween(date(30, 0, 5), date(27, 1, 5), months)).toBe(0)
+  })
+
+  it("never goes negative", () => {
+    expect(wholeMonthsBetween(date(5, 0, 5), date(5, 0, 5), months)).toBe(0)
   })
 })

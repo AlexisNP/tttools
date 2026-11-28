@@ -197,6 +197,7 @@ export default defineI18nConfig(() => ({
           seeCategories: "Categories",
           seeOptions: "Calendar options",
           date: {
+            unknown: "Unknown date",
             start: "Start date",
             end: "End date",
             afterTomorrow: "In 2 days",
@@ -307,18 +308,21 @@ export default defineI18nConfig(() => ({
           },
           centuries: {
             nameSingular: "Century",
+            viewTitle: "Years {from} – {to}",
             displayMode: "Centuries",
             nextSingular: "Next century",
             prevSingular: "Last century"
           },
           decades: {
             nameSingular: "Decade",
+            viewTitle: "Years {from} – {to}",
             displayMode: "Decadal",
             nextSingular: "Next decade",
             prevSingular: "Last decade"
           },
           years: {
             nameSingular: "Year",
+            viewTitle: "Year {year}",
             displayMode: "Yearly",
             nextSingular: "Next year",
             prevSingular: "Last year"
@@ -569,6 +573,7 @@ export default defineI18nConfig(() => ({
           seeCategories: "Catégories",
           seeOptions: "Options du calendrier",
           date: {
+            unknown: "Date inconnue",
             start: "Date de début",
             end: "Date de fin",
             afterTomorrow: "Après-demain",
@@ -683,18 +688,21 @@ export default defineI18nConfig(() => ({
           },
           centuries: {
             nameSingular: "Siècle",
+            viewTitle: "Années {from} – {to}",
             displayMode: "Par siècle",
             nextSingular: "Siècle suivant",
             prevSingular: "Siècle précédent"
           },
           decades: {
             nameSingular: "Décennie",
+            viewTitle: "Années {from} – {to}",
             displayMode: "Par décennie",
             nextSingular: "Décennie suivante",
             prevSingular: "Décennie précédente"
           },
           years: {
             nameSingular: "Année",
+            viewTitle: "Année {year}",
             displayMode: "Annuel",
             nextSingular: "Année suivante",
             prevSingular: "Année précédente"

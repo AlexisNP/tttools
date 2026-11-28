@@ -162,8 +162,10 @@ export interface RelativeDateLabel {
  *   for the closest dates, and "In x…" / "x… ago" otherwise.
  * - "compact" always uses the short forms (used for event durations).
  *
- * Distances are counted in calendar units: within a month in days, within a year in
- * months (ignoring days), across years in months grouped into years.
+ * Distances count whole calendar units: a month only counts once its day is reached
+ * (10 Primo → 9 Secundo is still days), so anything under a month is shown in days, and
+ * months are grouped into years. When the start day does not exist in the target month
+ * (30th → a 28-day month), reaching that month's last day completes the month.
  */
 export function describeRelativeDate(
   base: RPGDate,
@@ -192,25 +194,36 @@ export function describeRelativeDate(
   // xDaysNext, xMonthsAgoCompact…
   const suffix = (isFuture ? "Next" : "Ago") + (formatting === "compact" ? "Compact" : "")
   const [from, to] = isFuture ? [base, target] : [target, base]
+  const months = wholeMonthsBetween(from, to, sortedMonths)
 
-  if (from.year === to.year && from.month === to.month) {
-    return { key: `xDays${suffix}`, params: { days: to.day - from.day } }
-  }
-
-  if (from.year === to.year) {
-    return { key: `xMonths${suffix}`, params: { months: to.month - from.month } }
+  if (months === 0) {
+    return { key: `xDays${suffix}`, params: { days: Math.abs(differenceInDays) } }
   }
 
   const monthsPerYear = sortedMonths.length
-  const totalMonths = (to.year - from.year) * monthsPerYear + (to.month - from.month)
-  const years = Math.trunc(totalMonths / monthsPerYear)
-  const months = totalMonths % monthsPerYear
+  const years = Math.trunc(months / monthsPerYear)
+  const remainder = months % monthsPerYear
 
-  if (years >= 1 && months) {
-    return { key: `xYearsAndMonths${suffix}`, params: { years, months } }
+  if (years >= 1 && remainder) {
+    return { key: `xYearsAndMonths${suffix}`, params: { years, months: remainder } }
   }
   if (years >= 1) {
     return { key: `xYears${suffix}`, params: { years } }
   }
-  return { key: `xMonths${suffix}`, params: { months } }
+  return { key: `xMonths${suffix}`, params: { months: remainder } }
+}
+
+/** Complete months from `from` to a later `to` (0 when less than a month apart) */
+export function wholeMonthsBetween(
+  from: RPGDate,
+  to: RPGDate,
+  sortedMonths: CalendarMonth[]
+): number {
+  const monthsPerYear = sortedMonths.length
+  const months =
+    (Number(to.year) - Number(from.year)) * monthsPerYear + (Number(to.month) - Number(from.month))
+  const lastDayOfTargetMonth = sortedMonths[Number(to.month)]?.days ?? 0
+  const dayReached = Number(to.day) >= Number(from.day) || Number(to.day) === lastDayOfTargetMonth
+
+  return Math.max(0, dayReached ? months : months - 1)
 }
