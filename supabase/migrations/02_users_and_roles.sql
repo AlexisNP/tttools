@@ -147,9 +147,10 @@ grant execute
   on function public.custom_access_token_hook
   to supabase_auth_admin;
 
+-- public too: functions are executable by PUBLIC by default
 revoke execute
   on function public.custom_access_token_hook
-  from authenticated, anon;
+  from authenticated, anon, public;
 
 grant all
   on table public.user_roles
