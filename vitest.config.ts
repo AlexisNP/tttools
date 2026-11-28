@@ -3,20 +3,19 @@ import { defineConfig } from "vitest/config"
 import { defineVitestProject } from "@nuxt/test-utils/config"
 
 const root = fileURLToPath(new URL(".", import.meta.url))
+const alias = {
+  "@@": root,
+  "~~": root,
+  "@": `${root}app`,
+  "~": `${root}app`
+}
 
 export default defineConfig({
   test: {
     projects: [
       // Pure functions (schemas, utils, date math): plain Node, no Nuxt runtime
       {
-        resolve: {
-          alias: {
-            "@@": root,
-            "~~": root,
-            "@": `${root}app`,
-            "~": `${root}app`
-          }
-        },
+        resolve: { alias },
         test: {
           name: "unit",
           include: ["test/unit/**/*.{test,spec}.ts"],
@@ -48,6 +47,7 @@ export default defineConfig({
 
       // Real production build + local Supabase (+ browser). Needs `supabase start`.
       {
+        resolve: { alias },
         test: {
           name: "e2e",
           include: ["test/e2e/**/*.{test,spec}.ts"],

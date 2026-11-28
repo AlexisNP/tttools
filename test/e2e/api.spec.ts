@@ -1,0 +1,276 @@
+import { afterAll, beforeAll, describe, expect, inject, it } from "vitest"
+import { fetch, setup } from "@nuxt/test-utils/e2e"
+import {
+  admin,
+  createCalendar,
+  createCategory,
+  createEvent,
+  createUser,
+  createWorld,
+  deleteUser,
+  today,
+  type TestUser
+} from "./helpers/supabase"
+
+/**
+ * API contract, as it stands:
+ * - invalid bodies/params answer 401 (not 400)
+ * - writes refused by RLS answer 500 ("unknown error")
+ * - deleting a row you cannot see answers 204, like a real deletion
+ * - query routes return the raw Supabase envelope { data, error, … }
+ */
+async function call(user: TestUser | null, method: string, path: string, body?: unknown) {
+  const res = await fetch(path, {
+    method,
+    headers: {
+      "content-type": "application/json",
+      ...(user ? { cookie: user.cookie } : {})
+    },
+    body: body === undefined ? undefined : JSON.stringify(body)
+  })
+  const text = await res.text()
+  return { status: res.status, body: text ? JSON.parse(text) : null }
+}
+
+const exists = async (table: string, id: number) =>
+  ((await admin.from(table).select("id").eq("id", id)).data ?? []).length === 1
+
+describe("API", async () => {
+  await setup({ host: inject("e2eHost") })
+
+  let gm: TestUser
+  let other: TestUser
+
+  beforeAll(async () => {
+    ;[gm, other] = await Promise.all([createUser("GM"), createUser("Other")])
+  })
+
+  afterAll(async () => {
+    await Promise.all([deleteUser(gm), deleteUser(other)])
+  })
+
+  describe("worlds", () => {
+    it("lets a GM create, list, rename and delete a world", async () => {
+      const created = await call(gm, "POST", "/api/worlds/create", { name: "Léïm II", gmId: gm.id })
+      expect(created.status).toBe(200)
+      expect(created.body).toMatchObject({ name: "Léïm II", gmId: gm.id, color: "white" })
+
+      const list = await call(gm, "GET", `/api/worlds/query?gmId=${gm.id}`)
+      expect(list.body.data.map((w: { name: string }) => w.name)).toContain("Léïm II")
+
+      const renamed = await call(gm, "PATCH", `/api/worlds/${created.body.id}`, {
+        name: "Léïm III",
+        gmId: gm.id
+      })
+      expect(renamed.status).toBe(200)
+
+      expect((await call(gm, "DELETE", `/api/worlds/${created.body.id}`)).status).toBe(204)
+      expect(await exists("worlds", created.body.id)).toBe(false)
+    })
+
+    it("rejects an invalid body with 401", async () => {
+      const res = await call(gm, "POST", "/api/worlds/create", { color: "chartreuse" })
+
+      expect(res.status).toBe(401)
+    })
+
+    it("refuses to create a world for someone else, or as a visitor", async () => {
+      expect(
+        (await call(other, "POST", "/api/worlds/create", { name: "Stolen", gmId: gm.id })).status
+      ).toBe(500)
+      expect((await call(null, "POST", "/api/worlds/create", { name: "Anonymous" })).status).toBe(
+        500
+      )
+    })
+
+    it("does not let another user rename or delete a world", async () => {
+      const world = await createWorld(gm)
+
+      const renamed = await call(other, "PATCH", `/api/worlds/${world.id}`, {
+        name: "Hacked",
+        gmId: other.id
+      })
+      expect(renamed.status).toBe(500)
+
+      // Answers like a successful deletion, but nothing is deleted
+      expect((await call(other, "DELETE", `/api/worlds/${world.id}`)).status).toBe(204)
+      expect(await exists("worlds", world.id)).toBe(true)
+    })
+  })
+
+  describe("calendars", () => {
+    const body = (worldId: number) => ({
+      name: "Lunar calendar",
+      worldId,
+      today,
+      months: [
+        { name: "Primo", days: 30 },
+        { name: "Secundo", days: 28 }
+      ]
+    })
+
+    it("lets a GM create a calendar with its months and a short id", async () => {
+      const world = await createWorld(gm)
+
+      const res = await call(gm, "POST", "/api/calendars/create", body(world.id))
+
+      expect(res.status).toBe(200)
+      expect(res.body.data.short_id).toMatch(/^[\w-]{11}$/)
+      const months = await admin
+        .from("calendar_months")
+        .select("name, position")
+        .eq("calendar_id", res.body.data.id)
+        .order("position")
+      expect(months.data).toEqual([
+        { name: "Primo", position: 0 },
+        { name: "Secundo", position: 1 }
+      ])
+    })
+
+    it("needs at least one month", async () => {
+      const world = await createWorld(gm)
+
+      expect(
+        (await call(gm, "POST", "/api/calendars/create", { ...body(world.id), months: [] })).status
+      ).toBe(401)
+    })
+
+    it("refuses calendars in someone else's world", async () => {
+      const world = await createWorld(gm)
+
+      expect((await call(other, "POST", "/api/calendars/create", body(world.id))).status).toBe(500)
+    })
+
+    it("hides draft calendars from visitors, shows them to their GM", async () => {
+      const draft = await createCalendar((await createWorld(gm)).id, "draft")
+      const path = `/api/calendars/query?shortId=${draft.short_id}&full=true`
+
+      expect((await call(null, "GET", path)).body.data).toBeNull()
+      expect((await call(gm, "GET", path)).body.data).toMatchObject({
+        id: draft.id,
+        months: expect.any(Array)
+      })
+    })
+  })
+
+  describe("events", () => {
+    let calendarId: number
+
+    beforeAll(async () => {
+      calendarId = (await createCalendar((await createWorld(gm)).id)).id
+    })
+
+    it("lets the GM create, edit and delete an event", async () => {
+      const event = { title: "Festival", startDate: { day: 3, month: 0, year: 5 }, hidden: false }
+
+      const created = await call(gm, "POST", "/api/calendars/events/create", { event, calendarId })
+      expect(created.status).toBe(200)
+      expect(created.body).toMatchObject({ title: "Festival", startDate: event.startDate })
+
+      const edited = await call(gm, "PATCH", `/api/calendars/events/${created.body.id}`, {
+        event: { ...event, title: "Grand festival" },
+        calendarId
+      })
+      expect(edited.body.title).toBe("Grand festival")
+
+      expect((await call(gm, "DELETE", `/api/calendars/events/${created.body.id}`)).status).toBe(
+        204
+      )
+      expect(await exists("calendar_events", created.body.id)).toBe(false)
+    })
+
+    it("accepts the calendar id as a string", async () => {
+      const res = await call(gm, "POST", "/api/calendars/events/create", {
+        event: { title: "Numbers", startDate: today },
+        calendarId: String(calendarId)
+      })
+
+      expect(res.status).toBe(200)
+    })
+
+    it("rejects a title over 120 characters with 401", async () => {
+      const res = await call(gm, "POST", "/api/calendars/events/create", {
+        event: { title: "x".repeat(121), startDate: today },
+        calendarId
+      })
+
+      expect(res.status).toBe(401)
+    })
+
+    it("does not let another user add, edit or delete events", async () => {
+      const event = await createEvent(calendarId, "Protected")
+
+      expect(
+        (
+          await call(other, "POST", "/api/calendars/events/create", {
+            event: { title: "Spam", startDate: today },
+            calendarId
+          })
+        ).status
+      ).toBe(500)
+      expect(
+        (
+          await call(other, "PATCH", `/api/calendars/events/${event.id}`, {
+            event: { title: "Hacked", startDate: today },
+            calendarId
+          })
+        ).status
+      ).toBe(500)
+      expect((await call(other, "DELETE", `/api/calendars/events/${event.id}`)).status).toBe(204)
+      expect(await exists("calendar_events", event.id)).toBe(true)
+    })
+
+    it("only shows hidden events to the GM", async () => {
+      await createEvent(calendarId, "Secret plot", today, { hidden: true })
+      const titles = async (user: TestUser | null) =>
+        (
+          await call(user, "GET", `/api/calendars/query?id=${calendarId}&full=true`)
+        ).body.data.events.map((e: { title: string }) => e.title)
+
+      expect(await titles(gm)).toContain("Secret plot")
+      expect(await titles(null)).not.toContain("Secret plot")
+      expect(await titles(other)).not.toContain("Secret plot")
+    })
+  })
+
+  describe("event categories", () => {
+    it("lets the GM manage the categories of a draft calendar", async () => {
+      const draft = await createCalendar((await createWorld(gm)).id, "draft")
+      await createCategory(draft.id, "Mort")
+
+      const created = await call(gm, "POST", "/api/calendars/categories/create", {
+        category: { name: "Fête", color: "lime" },
+        calendarId: draft.id
+      })
+      expect(created.status).toBe(200)
+
+      // Regression: the GM used to get no categories at all on a draft calendar
+      const calendar = await call(gm, "GET", `/api/calendars/query?id=${draft.id}&full=true`)
+      expect(calendar.body.data.categories.map((c: { name: string }) => c.name).sort()).toEqual([
+        "Fête",
+        "Mort"
+      ])
+
+      const renamed = await call(gm, "PATCH", `/api/calendars/categories/${created.body.id}`, {
+        category: { name: "Festival", color: "lime" },
+        calendarId: draft.id
+      })
+      expect(renamed.body).toMatchObject({ name: "Festival" })
+
+      expect(
+        (await call(gm, "DELETE", `/api/calendars/categories/${created.body.id}`)).status
+      ).toBe(204)
+    })
+
+    it("refuses categories on someone else's calendar", async () => {
+      const calendar = await createCalendar((await createWorld(gm)).id)
+
+      const res = await call(other, "POST", "/api/calendars/categories/create", {
+        category: { name: "Spam" },
+        calendarId: calendar.id
+      })
+
+      expect(res.status).toBe(500)
+    })
+  })
+})

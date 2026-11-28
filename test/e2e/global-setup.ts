@@ -14,6 +14,19 @@ const SUPABASE_URL = "http://127.0.0.1:54421"
 declare module "vitest" {
   export interface ProvidedContext {
     e2eHost: string
+    supabase: { url: string; publishableKey: string; secretKey: string; mailpitUrl: string }
+  }
+}
+
+/** Local stack URLs and keys (local-only values, from `supabase status`) */
+function readSupabaseStatus() {
+  const out = execSync("pnpm exec supabase status -o json", { encoding: "utf8", stdio: "pipe" })
+  const status = JSON.parse(out.slice(out.indexOf("{")))
+  return {
+    url: status.API_URL,
+    publishableKey: status.PUBLISHABLE_KEY,
+    secretKey: status.SECRET_KEY,
+    mailpitUrl: status.MAILPIT_URL
   }
 }
 
@@ -39,6 +52,8 @@ export default async function setup(project: TestProject) {
       `Local Supabase is not reachable at ${SUPABASE_URL}. Run \`pnpm exec supabase start\` first.`
     )
   }
+
+  project.provide("supabase", readSupabaseStatus())
 
   if (process.env.E2E_HOST) {
     project.provide("e2eHost", process.env.E2E_HOST)
