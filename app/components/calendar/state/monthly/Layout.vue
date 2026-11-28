@@ -19,13 +19,22 @@ function handleWheel(e: WheelEvent) {
   }
 }
 
-const moveCalendarLeft = useThrottleFn(() => {
-  decrementViewMonth()
-}, 100)
+// trailing: false keeps the VueUse ≤13 behaviour: one move per 100 ms window
+const moveCalendarLeft = useThrottleFn(
+  () => {
+    decrementViewMonth()
+  },
+  100,
+  false
+)
 
-const moveCalendarRight = useThrottleFn(() => {
-  incrementViewMonth()
-}, 100)
+const moveCalendarRight = useThrottleFn(
+  () => {
+    incrementViewMonth()
+  },
+  100,
+  false
+)
 
 const isDialogOpen = ref<boolean>(false)
 

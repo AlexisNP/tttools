@@ -14,13 +14,22 @@ function handleWheel(e: WheelEvent) {
   }
 }
 
-const moveCalendarLeft = useThrottleFn(() => {
-  decrementViewYear()
-}, 100)
+// trailing: false keeps the VueUse ≤13 behaviour: one move per 100 ms window
+const moveCalendarLeft = useThrottleFn(
+  () => {
+    decrementViewYear()
+  },
+  100,
+  false
+)
 
-const moveCalendarRight = useThrottleFn(() => {
-  incrementViewYear()
-}, 100)
+const moveCalendarRight = useThrottleFn(
+  () => {
+    incrementViewYear()
+  },
+  100,
+  false
+)
 </script>
 
 <template>
