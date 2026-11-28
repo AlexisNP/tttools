@@ -33,7 +33,8 @@ type CalendarCurrentDate = {
 }
 
 export const useCalendar = defineStore("calendar", () => {
-  const { t } = useI18n()
+  // $i18n rather than useI18n(): a store can be created outside a component setup
+  const { t } = useNuxtApp().$i18n
   const user = useSupabaseUser()
 
   /**
@@ -662,7 +663,8 @@ export const useCalendar = defineStore("calendar", () => {
 
       baseEvents.value.push(res)
     } catch (err) {
-      console.log(err)
+      // A request cancelled by the user is not an error; anything else goes to the form
+      if (!abortController?.signal.aborted) throw err
     } finally {
       abortController = null
       isCreatingEvent.value = false
@@ -703,7 +705,8 @@ export const useCalendar = defineStore("calendar", () => {
       const eventIndex = baseEvents.value.findIndex((e) => e.id === eventSkeleton.value.id)
       baseEvents.value.splice(eventIndex, 1)
     } catch (err) {
-      console.log(err)
+      // A request cancelled by the user is not an error; anything else goes to the form
+      if (!abortController?.signal.aborted) throw err
     } finally {
       abortController = null
       isDeletingEvent.value = false
