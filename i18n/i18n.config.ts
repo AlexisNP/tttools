@@ -68,6 +68,13 @@ export default defineI18nConfig(() => ({
         anonymousGreeting: "Preferences",
         backToProfile: "Back to profile",
         backToHome: "Back to home",
+        emailLogin: {
+          title: "Log in with email",
+          description: "We'll send you a magic link. Locally, open it from the mail catcher.",
+          placeholder: "you@example.com",
+          submit: "Send link",
+          sent: "Link sent! Check your inbox.",
+        },
         sidebarMenu: {
           profile: "Profile",
           projects: "Projects",
@@ -75,6 +82,7 @@ export default defineI18nConfig(() => ({
           language: "Language",
           account: "Account",
           login: "Log in",
+          loginEmail: "Log in with email",
           logout: "Log out",
           avatarFallback: "Profile",
           about: "About",
@@ -423,6 +431,13 @@ export default defineI18nConfig(() => ({
         anonymousGreeting: "Préférences",
         backToProfile: "Retour au profil",
         backToHome: "Retourner à l'accueil",
+        emailLogin: {
+          title: "Connexion par e-mail",
+          description: "Nous allons vous envoyer un lien magique. En local, ouvrez-le depuis le récepteur de mails.",
+          placeholder: "vous@exemple.fr",
+          submit: "Envoyer le lien",
+          sent: "Lien envoyé ! Vérifiez votre boîte mail.",
+        },
         sidebarMenu: {
           profile: "Profil",
           projects: "Projets",
@@ -430,6 +445,7 @@ export default defineI18nConfig(() => ({
           language: "Langue",
           account: "Compte",
           login: "Connexion",
+          loginEmail: "Connexion par e-mail",
           logout: "Déconnexion",
           avatarFallback: "Profil",
           about: "À propos",

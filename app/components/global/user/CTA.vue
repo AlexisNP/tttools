@@ -1,7 +1,7 @@
 <script lang="ts" setup>
 import { computed } from "vue"
 
-import { PhCheckCircle, PhUser, PhLaptop, PhMoon, PhPalette, PhSignIn, PhSignOut, PhSun, PhTranslate, PhUserCircle, PhInfo } from "@phosphor-icons/vue"
+import { PhCheckCircle, PhEnvelope, PhUser, PhLaptop, PhMoon, PhPalette, PhSignIn, PhSignOut, PhSun, PhTranslate, PhUserCircle, PhInfo } from "@phosphor-icons/vue"
 import { cn } from "@/lib/utils";
 
 const router = useRouter()
@@ -14,6 +14,8 @@ const profileUrl: string = `${useRequestURL().origin}/my/`
 const { locale, setLocale } = useI18n()
 
 const menuOpened = ref<boolean>(false)
+const emailLoginOpened = ref<boolean>(false)
+const isDev = import.meta.dev
 
 function closeMenu() {
   menuOpened.value = false
@@ -199,7 +201,17 @@ async function handleLogout() {
             {{ $t('ui.sidebarMenu.login') }}
           </span>
         </UiDropdownMenuItem>
+
+        <!-- Email magic-link login, local dev only (prod uses Google) -->
+        <UiDropdownMenuItem v-if="!user && isDev" class="flex gap-[.5ch] items-center rounded-none" @click="emailLoginOpened = true">
+          <PhEnvelope size="18" weight="fill" />
+          <span>
+            {{ $t('ui.sidebarMenu.loginEmail') }}
+          </span>
+        </UiDropdownMenuItem>
       </UiDropdownMenuContent>
     </UiDropdownMenu>
+
+    <UserEmailLogin v-if="isDev" v-model:open="emailLoginOpened" />
   </ClientOnly>
 </template>
