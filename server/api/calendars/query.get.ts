@@ -5,6 +5,7 @@ import type { Calendar } from "@@/models/CalendarConfig"
 const querySchema = z.object({
   id: z.coerce.number().positive().int().optional(),
   shortId: z.string().optional(),
+  worldId: z.coerce.number().positive().int().optional(),
   full: z.coerce.boolean().optional()
 })
 
@@ -79,6 +80,10 @@ export default defineEventHandler(async (event) => {
 
   if (query.id) {
     return output.eq("id", query.id).limit(1).single<Calendar>()
+  }
+
+  if (query.worldId) {
+    output = output.eq("world_id", query.worldId)
   }
 
   return output.overrideTypes<Calendar[]>()

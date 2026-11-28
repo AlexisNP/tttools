@@ -21,21 +21,25 @@ definePageMeta({
   middleware: ["auth-guard"]
 })
 
+// useFetch forwards the user's cookies during SSR: a bare $fetch would query as a visitor,
+// and the GM's draft worlds would come back empty
 const {
   data: world,
   status,
   refresh
-} = await useAsyncData<{ data: World }>("user-world", () => {
-  return $fetch("/api/worlds/query", { query: { id } })
+} = await useFetch<{ data: World | null }>("/api/worlds/query", {
+  key: `user-world-${id}`,
+  query: { id }
 })
-const worldGmId = world.value?.data.gmId
+const worldGmId = computed(() => world.value?.data?.gmId)
 
 const {
   data: calendars,
   status: calendarStatus,
   refresh: refreshCalendars
 } = useLazyFetch<{ data: Calendar[] }>("/api/calendars/query", {
-  query: { worldId: world.value?.data.id, full: true }
+  key: `world-calendars-${id}`,
+  query: { worldId: id, full: true }
 })
 const sortedCalendars = computed(() =>
   calendars.value?.data ? calendars.value.data.sort((a, b) => (a.id ?? 0) - (b.id ?? 0)) : []
@@ -136,7 +140,7 @@ function hideEditModal() {
         </Spacing>
       </header>
     </template>
-    <template v-else-if="!world?.data && status === 'error'">
+    <template v-else-if="status === 'error' || (status === 'success' && !world?.data)">
       <div class="h-full w-full grid place-items-center">
         <Head>
           <Title>{{ $t("entity.world.notFound") }}</Title>

@@ -10,8 +10,7 @@ describe("creating a calendar in a browser", async () => {
 
   beforeAll(async () => {
     gm = await createUser("Calendar Maker")
-    // Published: the world page crashes when (re)loaded on a draft world (separate bug)
-    worldId = (await createWorld(gm, "published")).id
+    worldId = (await createWorld(gm, "draft")).id
   })
   afterAll(async () => {
     await deleteUser(gm)
@@ -30,8 +29,6 @@ describe("creating a calendar in a browser", async () => {
       ])
     await page.goto(url(`/my/worlds/${worldId}`), { waitUntil: "hydration" })
 
-    // "Add a calendar" or "Add your first calendar !": the world page currently lists every
-    // calendar the user can see, not only this world's (separate bug)
     // the card is covered by a transparent button that takes the click
     await page
       .locator("li", { has: page.getByText(/Add (a|your first) calendar/) })
@@ -80,6 +77,45 @@ describe("creating a calendar in a browser", async () => {
     await expect
       .poll(() => page.locator("header div.w-40 span").first().textContent())
       .toBe("Tertio 7")
+    await page.close()
+  })
+
+  it("starts from an empty form each time it is opened", async () => {
+    const page = await createPage(undefined, { viewport: { width: 1440, height: 900 } })
+    page.setDefaultTimeout(10_000)
+    await page
+      .context()
+      .addCookies([
+        { name: "tttools_lang", value: "en", url: url("/") },
+        ...gm.cookies.map((c) => ({ ...c, url: url("/") }))
+      ])
+    await page.goto(url(`/my/worlds/${worldId}`), { waitUntil: "hydration" })
+    const open = () =>
+      page
+        .locator("li", { has: page.getByText(/Add (a|your first) calendar/) })
+        .locator("button")
+        .first()
+        .click()
+    const dialog = page.getByRole("alertdialog")
+
+    await open()
+    await dialog.locator("#new-calendar-name").fill("Abandoned")
+    await dialog.getByRole("tab", { name: "Months" }).click()
+    await dialog.locator("#new-month-name").fill("Leftover")
+    await dialog.locator("#new-month-days").fill("30")
+    await dialog
+      .locator("#new-month-days")
+      .locator("xpath=../following-sibling::div//button")
+      .first()
+      .click()
+    await expect.poll(() => dialog.getByText("Leftover").count()).toBeGreaterThan(0)
+    await dialog.getByRole("button", { name: "Cancel" }).click()
+    await expect.poll(() => dialog.isVisible()).toBe(false)
+
+    await open()
+    expect(await dialog.locator("#new-calendar-name").inputValue()).toBe("")
+    await dialog.getByRole("tab", { name: "Months" }).click()
+    expect(await dialog.getByText("Leftover").count()).toBe(0)
     await page.close()
   })
 })

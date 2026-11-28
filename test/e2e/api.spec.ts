@@ -142,6 +142,15 @@ describe("API", async () => {
       expect((await call(other, "POST", "/api/calendars/create", body(world.id))).status).toBe(500)
     })
 
+    it("filters calendars by world", async () => {
+      const [first, second] = await Promise.all([createWorld(gm), createWorld(gm)])
+      const [inFirst] = await Promise.all([createCalendar(first.id), createCalendar(second.id)])
+
+      const res = await call(gm, "GET", `/api/calendars/query?worldId=${first.id}`)
+
+      expect(res.body.data.map((c: { id: number }) => c.id)).toEqual([inFirst.id])
+    })
+
     it("hides draft calendars from visitors, shows them to their GM", async () => {
       const draft = await createCalendar((await createWorld(gm)).id, "draft")
       const path = `/api/calendars/query?shortId=${draft.short_id}&full=true`
