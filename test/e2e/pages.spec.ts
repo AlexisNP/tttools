@@ -1,0 +1,87 @@
+import { afterAll, beforeAll, describe, expect, inject, it } from "vitest"
+import { $fetch, createPage, fetch, setup } from "@nuxt/test-utils/e2e"
+import {
+  createCalendar,
+  createUser,
+  createWorld,
+  deleteUser,
+  seedCalendarShortId,
+  type TestUser
+} from "./helpers/supabase"
+
+const inLang = (lang: "en" | "fr") => ({ headers: { cookie: `tttools_lang=${lang}` } })
+
+describe("server-rendered pages", async () => {
+  await setup({ host: inject("e2eHost"), browser: true })
+
+  let gm: TestUser
+  let draftWorldName: string
+
+  beforeAll(async () => {
+    gm = await createUser("Page Tester")
+    draftWorldName = (await createWorld(gm, "draft")).name
+  })
+
+  afterAll(async () => {
+    await deleteUser(gm)
+  })
+
+  it("renders the home page in English and French", async () => {
+    expect(await $fetch<string>("/", inLang("en"))).toContain("A home for your creativity")
+    expect(await $fetch<string>("/", inLang("fr"))).not.toContain("A home for your creativity")
+  })
+
+  it("renders the legal notice from Nuxt Content, per language", async () => {
+    expect(await $fetch<string>("/about", inLang("en"))).toContain("Legal notice")
+    expect(await $fetch<string>("/about", inLang("fr"))).toContain("Mentions légales")
+  })
+
+  it("lists published worlds on Explore, but not drafts", async () => {
+    const html = await $fetch<string>("/explore", inLang("en"))
+
+    expect(html).toContain("Léïm")
+    expect(html).not.toContain(draftWorldName)
+  })
+
+  it("renders a published calendar with its name as the title", async () => {
+    const html = await $fetch<string>(`/calendars/${await seedCalendarShortId()}`, inLang("en"))
+
+    expect(html).toMatch(/<title>Calendrier solaire[^<]*<\/title>/)
+  })
+
+  it("tells visitors when a calendar does not exist", async () => {
+    const html = await $fetch<string>("/calendars/does-not-exist", inLang("en"))
+
+    expect(html).toContain("<title>Calendar not found")
+  })
+
+  it("does not show a draft calendar to visitors", async () => {
+    const draft = await createCalendar((await createWorld(gm, "published")).id, "draft")
+
+    const html = await $fetch<string>(`/calendars/${draft.short_id}`, inLang("en"))
+
+    expect(html).toContain("<title>Calendar not found")
+    expect(html).not.toContain(draft.name)
+  })
+
+  it("resolves the logged-in user on the server", async () => {
+    const res = await fetch("/", { headers: { cookie: `${gm.cookie}; tttools_lang=en` } })
+    const html = await res.text()
+
+    // useSupabaseUser() claims are serialized in the page payload
+    expect(html).toContain(gm.id)
+    expect(html).toContain("Page Tester")
+  })
+
+  it("hydrates in a browser without errors", async () => {
+    const page = await createPage()
+    const errors: string[] = []
+    page.on("pageerror", (error) => errors.push(error.message))
+
+    await page.goto(new URL("/", inject("e2eHost")).href, { waitUntil: "hydration" })
+
+    expect(await page.title()).toContain("TTTools")
+    expect(errors).toEqual([])
+    await page.close()
+  })
+})

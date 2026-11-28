@@ -1,0 +1,87 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
+import { mockNuxtImport, mountSuspended } from "@nuxt/test-utils/runtime"
+import { flushPromises } from "@vue/test-utils"
+import { UserCTA } from "#components"
+import { claims, GM_ID } from "../fixtures"
+
+const { user, auth } = await vi.hoisted(async () => {
+  const { ref } = await import("vue")
+  return {
+    user: ref<Record<string, unknown> | null>(null),
+    auth: {
+      signInWithOAuth: vi.fn(async () => ({ error: null })),
+      signOut: vi.fn(async () => ({ error: null }))
+    }
+  }
+})
+mockNuxtImport("useSupabaseUser", () => () => user)
+mockNuxtImport("useSupabaseClient", () => () => ({ auth }))
+
+const menuItems = () =>
+  [...document.body.querySelectorAll('[role="menuitem"]')].map((i) => i.textContent?.trim())
+
+async function openMenu() {
+  const wrapper = await mountSuspended(UserCTA, { attachTo: document.body })
+  await flushPromises() // <ClientOnly> renders after mount
+  // Opened with the keyboard: happy-dom's synthetic pointer events don't satisfy Reka's trigger
+  await wrapper.find('button[aria-haspopup="menu"]').trigger("keydown", { key: "Enter" })
+  await flushPromises()
+  return wrapper
+}
+
+beforeEach(() => {
+  user.value = null
+  vi.clearAllMocks()
+})
+
+afterEach(() => {
+  document.body.innerHTML = ""
+})
+
+describe("user menu", () => {
+  it("offers to log in to visitors", async () => {
+    await openMenu()
+
+    expect(menuItems()).toContain("Log in")
+    expect(menuItems()).not.toContain("Log out")
+  })
+
+  it("logs in with Google and comes back to the dashboard", async () => {
+    await openMenu()
+
+    const login = [...document.body.querySelectorAll<HTMLElement>('[role="menuitem"]')].find(
+      (i) => i.textContent?.trim() === "Log in"
+    )!
+    login.click()
+    await flushPromises()
+
+    expect(auth.signInWithOAuth).toHaveBeenCalledWith(
+      expect.objectContaining({
+        provider: "google",
+        options: expect.objectContaining({ redirectTo: expect.stringMatching(/\/my\/$/) })
+      })
+    )
+  })
+
+  it("greets a logged-in user and offers to log out", async () => {
+    user.value = claims(GM_ID)
+    await openMenu()
+
+    expect(document.body.textContent).toContain(claims(GM_ID).email)
+    expect(menuItems()).toContain("Log out")
+    expect(menuItems()).not.toContain("Log in")
+  })
+
+  it("logs out", async () => {
+    user.value = claims(GM_ID)
+    await openMenu()
+
+    const logout = [...document.body.querySelectorAll<HTMLElement>('[role="menuitem"]')].find(
+      (i) => i.textContent?.trim() === "Log out"
+    )!
+    logout.click()
+    await flushPromises()
+
+    expect(auth.signOut).toHaveBeenCalledOnce()
+  })
+})

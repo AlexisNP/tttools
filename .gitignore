@@ -28,3 +28,6 @@ logs
 .temp
 
 .scannerwork/
+
+# Test coverage reports
+coverage

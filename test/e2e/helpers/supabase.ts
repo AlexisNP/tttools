@@ -1,0 +1,140 @@
+import { randomBytes } from "node:crypto"
+import { createClient, type Session } from "@supabase/supabase-js"
+import { inject } from "vitest"
+import type { RPGDate } from "@@/models/Date"
+
+const supabase = inject("supabase")
+
+/** Service-role client: bypasses RLS, used only to create and remove fixtures */
+export const admin = createClient(supabase.url, supabase.secretKey, {
+  auth: { persistSession: false, autoRefreshToken: false }
+})
+
+/** A client acting as a visitor (publishable key, no session) */
+export const anonClient = () =>
+  createClient(supabase.url, supabase.publishableKey, {
+    auth: { persistSession: false, autoRefreshToken: false }
+  })
+
+/** Unique per run, so parallel or leftover data never collides */
+export const uid = () => randomBytes(4).toString("hex")
+
+const COOKIE_NAME = `sb-${new URL(supabase.url).hostname.split(".")[0]}-auth-token`
+const CHUNK_SIZE = 3180
+
+/** The cookies @nuxtjs/supabase (via @supabase/ssr) reads the session from */
+export function sessionCookies(session: Session) {
+  const value = "base64-" + Buffer.from(JSON.stringify(session)).toString("base64url")
+  if (value.length <= CHUNK_SIZE) return [{ name: COOKIE_NAME, value }]
+
+  const chunks = value.match(new RegExp(`.{1,${CHUNK_SIZE}}`, "g"))!
+  return chunks.map((chunk, i) => ({ name: `${COOKIE_NAME}.${i}`, value: chunk }))
+}
+
+export interface TestUser {
+  id: string
+  email: string
+  session: Session
+  /** Ready-to-send Cookie header */
+  cookie: string
+  cookies: { name: string; value: string }[]
+}
+
+/** Creates a confirmed account and signs it in */
+export async function createUser(name = "Test User"): Promise<TestUser> {
+  const email = `e2e-${uid()}@example.com`
+  const password = randomBytes(12).toString("base64url")
+
+  const { data, error } = await admin.auth.admin.createUser({
+    email,
+    password,
+    email_confirm: true,
+    user_metadata: { full_name: name }
+  })
+  if (error) throw error
+
+  const { data: signIn, error: signInError } = await anonClient().auth.signInWithPassword({
+    email,
+    password
+  })
+  if (signInError) throw signInError
+
+  const cookies = sessionCookies(signIn.session)
+  return {
+    id: data.user.id,
+    email,
+    session: signIn.session,
+    cookies,
+    cookie: cookies.map((c) => `${c.name}=${c.value}`).join("; ")
+  }
+}
+
+/** Removes the account and, through ON DELETE CASCADE, its worlds, calendars and events */
+export async function deleteUser(user: TestUser | undefined) {
+  if (!user) return
+  await admin.from("users").delete().eq("id", user.id)
+  await admin.auth.admin.deleteUser(user.id)
+}
+
+async function insert<T>(table: string, row: Record<string, unknown>): Promise<T> {
+  const { data, error } = await admin.from(table).insert(row).select().single()
+  if (error) throw new Error(`${table}: ${error.message}`)
+  return data as T
+}
+
+export const today: RPGDate = { day: 10, month: 1, year: 5 }
+
+export async function createWorld(gm: TestUser, state: "published" | "draft" = "published") {
+  return insert<{ id: number; name: string }>("worlds", {
+    name: `World ${uid()}`,
+    gm_id: gm.id,
+    state
+  })
+}
+
+/** A calendar with three months (30, 28 and 31 days), "today" is 10 Secundo 5 */
+export async function createCalendar(worldId: number, state: "published" | "draft" = "published") {
+  const calendar = await insert<{ id: number; short_id: string; name: string }>("calendars", {
+    name: `Calendar ${uid()}`,
+    world_id: worldId,
+    today,
+    state
+  })
+  const { error } = await admin.from("calendar_months").insert([
+    { name: "Primo", days: 30, position: 0, calendar_id: calendar.id },
+    { name: "Secundo", days: 28, position: 1, calendar_id: calendar.id },
+    { name: "Tertio", days: 31, position: 2, calendar_id: calendar.id }
+  ])
+  if (error) throw error
+  return calendar
+}
+
+export async function createCategory(calendarId: number, name: string, color = "red") {
+  return insert<{ id: number; name: string }>("calendar_event_categories", {
+    name,
+    color,
+    calendar_id: calendarId
+  })
+}
+
+export async function createEvent(
+  calendarId: number,
+  title: string,
+  startDate: RPGDate = today,
+  extra: Record<string, unknown> = {}
+) {
+  return insert<{ id: number; title: string }>("calendar_events", {
+    title,
+    start_date: startDate,
+    calendar_id: calendarId,
+    ...extra
+  })
+}
+
+/** Short id of the seed calendar (random on every `supabase db reset`) */
+export async function seedCalendarShortId() {
+  const { data } = await admin.from("calendars").select("short_id").eq("id", 1).single()
+  return data!.short_id as string
+}
+
+export const mailpitUrl = supabase.mailpitUrl

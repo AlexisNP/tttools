@@ -1,0 +1,308 @@
+import { beforeEach, describe, expect, it, vi } from "vitest"
+import { mockNuxtImport, registerEndpoint } from "@nuxt/test-utils/runtime"
+import { createPinia, setActivePinia } from "pinia"
+import { readBody } from "h3"
+import type { CalendarEvent } from "@@/models/CalendarEvent"
+import { calendar, claims, GM_ID, OTHER_USER_ID } from "../fixtures"
+
+const { user } = await vi.hoisted(async () => {
+  const { ref } = await import("vue")
+  return { user: ref<ReturnType<typeof claims> | null>(null) }
+})
+mockNuxtImport("useSupabaseUser", () => () => user)
+
+function setup(data = calendar()) {
+  const store = useCalendar()
+  store.setActiveCalendar(data)
+  return store
+}
+
+beforeEach(() => {
+  setActivePinia(createPinia())
+  user.value = null
+  // the store keeps the viewed date in URL params: start each test from a clean URL
+  window.history.replaceState({}, "", "/")
+})
+
+describe("setActiveCalendar", () => {
+  it("loads months, events and categories", () => {
+    const store = setup()
+
+    expect(store.activeCalendar).toMatchObject({ id: 42, name: "Test calendar", gmId: GM_ID })
+    expect(store.sortedMonths.map((m) => m.name)).toEqual(["Primo", "Secundo", "Tertio"])
+    expect(store.monthsPerYear).toBe(3)
+    expect(store.daysPerYear).toBe(89)
+    expect(store.categories).toHaveLength(3)
+  })
+
+  it("starts on the calendar's today", () => {
+    const store = setup()
+
+    expect(store.defaultDate).toEqual({ day: 10, month: 1, year: 5 })
+    expect(store.selectedDate).toEqual({ day: 10, month: 1, year: 5 })
+    expect(store.currentRPGDate).toEqual({ day: 10, month: 1, year: 5 })
+  })
+
+  it("ignores a calendar without id", () => {
+    const store = setup(calendar({ id: undefined }))
+
+    expect(store.activeCalendar).toBeNull()
+  })
+})
+
+describe("read-only status", () => {
+  it("is read-only for visitors", () => {
+    expect(setup().isReadOnly).toBe(true)
+  })
+
+  it("is editable by the calendar's GM", () => {
+    user.value = claims(GM_ID)
+
+    expect(setup().isReadOnly).toBe(false)
+  })
+
+  it("is read-only for other users", () => {
+    user.value = claims(OTHER_USER_ID)
+
+    expect(setup().isReadOnly).toBe(true)
+  })
+})
+
+describe("navigation", () => {
+  it("moves month by month and rolls over to the next year", () => {
+    const store = setup()
+
+    store.incrementViewMonth()
+    expect(store.currentRPGDate).toMatchObject({ month: 2, year: 5 })
+
+    store.incrementViewMonth()
+    expect(store.currentRPGDate).toMatchObject({ month: 0, year: 6 })
+  })
+
+  it("rolls back to the previous year", () => {
+    const store = setup()
+
+    store.decrementViewMonth()
+    store.decrementViewMonth()
+    expect(store.currentRPGDate).toMatchObject({ month: 2, year: 4 })
+  })
+
+  it("moves by several years", () => {
+    const store = setup()
+
+    store.incrementViewYear(10)
+    expect(store.currentRPGDate.year).toBe(15)
+    store.decrementViewYear()
+    expect(store.currentRPGDate.year).toBe(14)
+  })
+
+  it("ignores a month outside the year", () => {
+    const store = setup()
+
+    store.setViewMonth(3)
+    store.setViewMonth(-1)
+    expect(store.currentRPGDate.month).toBe(1)
+
+    store.setViewMonth(2)
+    expect(store.currentRPGDate.month).toBe(2)
+  })
+
+  it("jumps to a date and back to today", () => {
+    const store = setup()
+
+    store.jumpToDate({ day: 3, month: 2, year: 7 })
+    expect(store.currentRPGDate).toEqual({ day: 3, month: 2, year: 7 })
+    expect(store.selectedDate).toEqual({ day: 3, month: 2, year: 7 })
+    expect(store.isCurrentScreenActive).toBe(false)
+
+    store.jumpToDefaultDate()
+    expect(store.currentRPGDate).toEqual({ day: 10, month: 1, year: 5 })
+    expect(store.isCurrentScreenActive).toBe(true)
+  })
+})
+
+describe("titles", () => {
+  it("formats dates with the calendar's month names", () => {
+    const store = setup()
+
+    expect(store.getFormattedDateTitle({ day: 3, month: 2, year: 7 }, true)).toBe("3 Tertio 7")
+    expect(store.getFormattedDateTitle({ day: 3, month: 2, year: 7 })).toBe("Tertio 7")
+    expect(store.getMonthName(9)).toBe("")
+  })
+
+  it("titles the current view", () => {
+    const store = setup()
+
+    expect(store.currentDate.currentDateTitle).toBe("Secundo 5")
+    store.setViewType("year")
+    expect(store.currentDate.currentDateTitle).toBe("Année 5")
+  })
+
+  it("describes dates relative to each other, translated", () => {
+    const store = setup()
+    const today = store.defaultDate
+
+    expect(store.getRelativeString(today, { day: 11, month: 1, year: 5 })).toBe("Tomorrow")
+    expect(store.getRelativeString(today, today)).toBe("Today")
+    expect(store.getRelativeString(today, { day: 10, month: 1, year: 7 })).toMatch(/2 year/)
+  })
+})
+
+describe("events", () => {
+  it("sorts events chronologically", () => {
+    const store = setup()
+
+    expect(store.allEvents.map((e) => e.title)).toEqual([
+      "Ancient times",
+      "Founding",
+      "Long war",
+      "Harvest",
+      "Far future"
+    ])
+  })
+
+  it("shows the events of the current month, including multi-month ones ending in it", async () => {
+    const store = setup()
+    await nextTick()
+
+    expect(store.currentEvents.map((e) => e.title)).toEqual(["Long war", "Harvest"])
+  })
+
+  it("shows the events starting in the current year in the year view", async () => {
+    const store = setup()
+
+    store.setViewType("year")
+    store.incrementViewMonth()
+    await nextTick()
+
+    expect(store.currentEvents.map((e) => e.title)).toEqual(["Founding", "Long war", "Harvest"])
+  })
+
+  it("finds the next and previous events, using end dates too", () => {
+    const store = setup()
+
+    expect(store.getRelativeEventFromDate({ day: 1, month: 1, year: 5 }, "next")).toMatchObject({
+      event: { title: "Long war" },
+      targetDate: { day: 5, month: 1, year: 5 }
+    })
+    expect(store.getRelativeEventFromDate({ day: 1, month: 1, year: 5 }, "prev")).toMatchObject({
+      event: { title: "Long war" },
+      targetDate: { day: 20, month: 0, year: 5 }
+    })
+  })
+
+  it("throws when there is no next event", () => {
+    const store = setup()
+
+    expect(() => store.getRelativeEventFromDate({ day: 1, month: 0, year: 100 }, "next")).toThrow()
+  })
+
+  it("updates the categories of loaded events when a category changes", async () => {
+    const store = setup()
+
+    store.categories = store.categories.map((c) => (c.id === 2 ? { ...c, name: "festival" } : c))
+    await nextTick()
+
+    expect(store.baseEvents.find((e) => e.id === 3)?.category?.name).toBe("festival")
+  })
+})
+
+describe("event requests", () => {
+  const created: CalendarEvent = { id: 99, title: "New", startDate: { day: 1, month: 2, year: 5 } }
+
+  it("creates an event from the skeleton", async () => {
+    const received: unknown[] = []
+    registerEndpoint("/api/calendars/events/create", {
+      method: "POST",
+      handler: async (event) => {
+        received.push(await readBody(event))
+        return created
+      }
+    })
+    const store = setup()
+    store.eventSkeleton = { title: "New", startDate: { day: 1, month: 2, year: 5 } }
+
+    const request = store.submitSkeleton()
+    expect(store.isCreatingEvent).toBe(true)
+    await request
+
+    expect(received[0]).toMatchObject({ calendarId: 42, event: { title: "New" } })
+    expect(store.baseEvents.map((e) => e.id)).toContain(99)
+    expect(store.isCreatingEvent).toBe(false)
+  })
+
+  it("replaces the event after an update", async () => {
+    registerEndpoint("/api/calendars/events/3", {
+      method: "PATCH",
+      handler: () => ({ id: 3, title: "Harvest feast", startDate: { day: 10, month: 1, year: 5 } })
+    })
+    const store = setup()
+    store.eventSkeleton = { ...store.baseEvents.find((e) => e.id === 3)!, title: "Harvest feast" }
+
+    await store.updateEventFromSkeleton()
+
+    expect(store.baseEvents.find((e) => e.id === 3)?.title).toBe("Harvest feast")
+    expect(store.isUpdatingEvent).toBe(false)
+  })
+
+  it("removes the event after a deletion", async () => {
+    registerEndpoint("/api/calendars/events/1", { method: "DELETE", handler: () => null })
+    const store = setup()
+    store.eventSkeleton = store.baseEvents.find((e) => e.id === 1)!
+
+    await store.deleteEventFromSkeleton()
+
+    expect(store.baseEvents.map((e) => e.id)).not.toContain(1)
+    expect(store.isDeletingEvent).toBe(false)
+  })
+
+  it("keeps the event and rejects when the deletion fails", async () => {
+    registerEndpoint("/api/calendars/events/2", {
+      method: "DELETE",
+      handler: () => {
+        throw createError({ status: 500 })
+      }
+    })
+    const store = setup()
+    store.eventSkeleton = store.baseEvents.find((e) => e.id === 2)!
+
+    await expect(store.deleteEventFromSkeleton()).rejects.toThrow()
+
+    expect(store.baseEvents.map((e) => e.id)).toContain(2)
+    expect(store.isDeletingEvent).toBe(false)
+  })
+
+  it("rejects when the creation fails", async () => {
+    registerEndpoint("/api/calendars/events/create", {
+      method: "POST",
+      handler: () => {
+        throw createError({ status: 400 })
+      }
+    })
+    const store = setup()
+    const count = store.baseEvents.length
+
+    await expect(store.submitSkeleton()).rejects.toThrow()
+
+    expect(store.baseEvents).toHaveLength(count)
+    expect(store.isCreatingEvent).toBe(false)
+  })
+
+  // registerEndpoint runs in-process and ignores abort signals, so only the store's side is
+  // checked here: cancelling aborts the pending request, and does nothing when idle
+  it("aborts the pending request when cancelled", async () => {
+    registerEndpoint("/api/calendars/events/create", { method: "POST", handler: () => created })
+    const abort = vi.spyOn(AbortController.prototype, "abort")
+    const store = setup()
+
+    store.cancelLatestRequest()
+    expect(abort).not.toHaveBeenCalled()
+
+    const request = store.submitSkeleton()
+    store.cancelLatestRequest()
+    await request
+
+    expect(abort).toHaveBeenCalledOnce()
+    abort.mockRestore()
+  })
+})

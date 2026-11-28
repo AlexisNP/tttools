@@ -6,6 +6,17 @@ import type { Calendar } from "@@/models/CalendarConfig"
 import type { CalendarEvent } from "@@/models/CalendarEvent"
 import type { CalendarMonth } from "@@/models/CalendarMonth"
 import type { Category } from "@@/models/Category"
+import {
+  compareRPGDates,
+  countDaysPerYear,
+  describeRelativeDate,
+  isSameRPGDate,
+  nextMonthIndex,
+  previousMonthIndex,
+  rpgDateToDays,
+  rpgDaysBetween,
+  sortMonths
+} from "~/utils/calendarDate"
 
 type CalendarViewType = "month" | "year" | "decade" | "century"
 
@@ -21,15 +32,9 @@ type CalendarCurrentDate = {
   currentDateTitle: ComputedRef<string>
 }
 
-type DateDirectionTranslationKeys = {
-  days: string
-  months: string
-  years: string
-  yearsAndMonths: string
-}
-
 export const useCalendar = defineStore("calendar", () => {
-  const { t } = useI18n()
+  // $i18n rather than useI18n(): a store can be created outside a component setup
+  const { t } = useNuxtApp().$i18n
   const user = useSupabaseUser()
 
   /**
@@ -96,11 +101,9 @@ export const useCalendar = defineStore("calendar", () => {
   /**
    * Sorted month data using the raw months
    */
-  const sortedMonths = computed<CalendarMonth[]>(() =>
-    months.value.toSorted((a, b) => a.position - b.position)
-  )
+  const sortedMonths = computed<CalendarMonth[]>(() => sortMonths(months.value))
   const monthsPerYear = computed<number>(() => months.value.length)
-  const daysPerYear = computed<number>(() => months.value.reduce((acc, o) => acc + o.days, 0))
+  const daysPerYear = computed<number>(() => countDaysPerYear(months.value))
 
   // Default date settings (current day in the world)
   // The base setting is the first day / month of year 0
@@ -242,13 +245,7 @@ export const useCalendar = defineStore("calendar", () => {
    * @returns The previous month number in the year
    */
   function getPreviousViewMonth(monthNumber: number): number {
-    const target: number = monthNumber - 1
-
-    if (target < 0) {
-      return monthsPerYear.value - 1
-    }
-
-    return target
+    return previousMonthIndex(monthNumber, monthsPerYear.value)
   }
 
   /**
@@ -258,13 +255,7 @@ export const useCalendar = defineStore("calendar", () => {
    * @returns The next month number in the year
    */
   function getNextViewMonth(monthNumber: number): number {
-    const target: number = monthNumber + 1
-
-    if (target + 1 > monthsPerYear.value) {
-      return 0
-    }
-
-    return target
+    return nextMonthIndex(monthNumber, monthsPerYear.value)
   }
 
   /**
@@ -406,253 +397,47 @@ export const useCalendar = defineStore("calendar", () => {
    * Used to convert dates, sort them and compare them
    */
   /**
-   * Converts a RPGDate to its equivalent in days
-   *
-   * @param dateToConvert The date object
-   * @returns How many days does it represent
+   * Converts a RPGDate to its equivalent in days (see utils/calendarDate)
    */
   function convertDateToDays(dateToConvert: RPGDate): number {
-    let numberOfDays: number = dateToConvert.day
-
-    // Get only the remaining months on the year
-    const remainingMonths = sortedMonths.value.filter((m) => dateToConvert.month >= m.position)
-    // From remaining months, reduce their days value
-    const monthDaysToAdd = remainingMonths.reduce((a, b) => {
-      return a + b.days
-    }, 0)
-
-    numberOfDays = numberOfDays + monthDaysToAdd
-    numberOfDays = numberOfDays + dateToConvert.year * daysPerYear.value
-
-    return numberOfDays - 1
+    return rpgDateToDays(dateToConvert, sortedMonths.value)
   }
 
   /**
-   * From two dates, get the difference in days between them
-   * @param baseDate The base date
-   * @param relativeDate The year to compare it to
-   * @returns The number of days separating the two dates (both positive and negative numbers)
+   * Days from baseDate to relativeDate: positive in the future, negative in the past
    */
   function getDifferenceInDays(baseDate: RPGDate, relativeDate: RPGDate): number {
-    return convertDateToDays(relativeDate) - convertDateToDays(baseDate)
+    return rpgDaysBetween(baseDate, relativeDate, sortedMonths.value)
   }
 
   /**
    * Check whether two dates are identical
-   *
-   * @param date1 First date
-   * @param date2 Second date
-   * @returns True if the dates are identical
    */
-  function areDatesIdentical(date1: RPGDate, date2: RPGDate): boolean {
-    return getDifferenceInDays({ ...date1 }, { ...date2 }) === 0
+  function areDatesIdentical(
+    date1: RPGDate | null | undefined,
+    date2: RPGDate | null | undefined
+  ): boolean {
+    return isSameRPGDate(date1, date2, sortedMonths.value)
   }
 
   /**
    * Compare dates (used for array sorting)
-   *
-   * @param date1 First date
-   * @param date2 Second date
-   * @returns 1 means the first date comes before the second, -1 means the second comes before the first, and 0 if they're identical
    */
   function compareDates(a: RPGDate, b: RPGDate, order: RPGDateOrder = "desc"): number {
-    // Reverses the order if specified
-    const orderFactor: number = order === "desc" ? 1 : -1
-
-    // If somehow one of the date isn't available
-    if (!b) {
-      return -1 * orderFactor
-    }
-    if (!a) {
-      return 1 * orderFactor
-    }
-
-    // Compare years
-    if (a.year < b.year) return -1 * orderFactor
-    if (a.year > b.year) return 1 * orderFactor
-
-    // Compare months
-    if (a.month < b.month) return -1 * orderFactor
-    if (a.month > b.month) return 1 * orderFactor
-
-    // Compare days
-    if (a.day < b.day) return -1 * orderFactor
-    if (a.day > b.day) return 1 * orderFactor
-
-    return 0
+    return compareRPGDates(a, b, order)
   }
 
   /**
-   * From two dates, gives information on how many years, months and days it has been / will be between them
-   *
-   * @param baseDate The base date
-   * @param relativeDate The year to compare it to
-   * @returns A string with info on how the relative date differs to the base date
+   * How far relativeDate is from baseDate, translated ("Tomorrow", "In 3 days", "2 years ago"…)
    */
   function getRelativeString(
     baseDate: RPGDate,
     relativeDate: RPGDate,
     formatting: "compact" | "complex" = "complex"
   ): string {
-    const differenceInDays: number = getDifferenceInDays(baseDate, relativeDate)
-    let output: string = ""
-    let direction: "past" | "present" | "future" = "present"
-    const futureKeys: DateDirectionTranslationKeys = {
-      days: "xDaysNext",
-      months: "xMonthsNext",
-      years: "xYearsNext",
-      yearsAndMonths: "xYearsAndMonthsNext"
-    }
-    const futureKeysCompact: DateDirectionTranslationKeys = {
-      days: "xDaysNextCompact",
-      months: "xMonthsNextCompact",
-      years: "xYearsNextCompact",
-      yearsAndMonths: "xYearsAndMonthsNextCompact"
-    }
-    const pastKeys: DateDirectionTranslationKeys = {
-      days: "xDaysAgo",
-      months: "xMonthsAgo",
-      years: "xYearsAgo",
-      yearsAndMonths: "xYearsAndMonthsAgo"
-    }
-    const pastKeysCompact: DateDirectionTranslationKeys = {
-      days: "xDaysAgoCompact",
-      months: "xMonthsAgoCompact",
-      years: "xYearsAgoCompact",
-      yearsAndMonths: "xYearsAndMonthsAgoCompact"
-    }
-    let directionKeys: DateDirectionTranslationKeys
+    const label = describeRelativeDate(baseDate, relativeDate, sortedMonths.value, formatting)
 
-    // Check whether it's a past or future date
-    if (differenceInDays > 0) {
-      direction = "future"
-    } else if (differenceInDays < 0) {
-      direction = "past"
-    }
-
-    if (formatting === "complex") {
-      // Handle if it's the same date
-      if (direction === "present") {
-        return t("entity.calendar.date.today")
-      }
-      if (differenceInDays === -2) {
-        return t("entity.calendar.date.beforeYesterday")
-      }
-      if (differenceInDays === -1) {
-        return t("entity.calendar.date.yesterday")
-      }
-      if (differenceInDays === 1) {
-        return t("entity.calendar.date.tomorrow")
-      }
-      if (differenceInDays === 2) {
-        return t("entity.calendar.date.afterTomorrow")
-      }
-
-      // Get relevant prefix for the string
-      if (direction === "future") {
-        directionKeys = futureKeys
-      } else {
-        directionKeys = pastKeys
-      }
-    } else {
-      // Get relevant prefix for the string (without the prefix)
-      if (direction === "future") {
-        directionKeys = futureKeysCompact
-      } else {
-        directionKeys = pastKeysCompact
-      }
-    }
-
-    const isSameMonth = baseDate.month === relativeDate.month
-    const isSameYear = baseDate.year === relativeDate.year
-
-    // At this point, we are beyond simple scenarios and must calculate the distance accurately
-
-    // Get which date should come first
-    let ancientDate: RPGDate
-    let futureDate: RPGDate
-
-    if (direction === "future") {
-      ancientDate = baseDate
-      futureDate = relativeDate
-    } else {
-      ancientDate = relativeDate
-      futureDate = baseDate
-    }
-
-    // The pivot point that will help proceed towards the relativeDate
-    const datePivot: RPGDate = { ...ancientDate }
-    // The accumulator that will hold the distance between the two dates
-    const dateAcc: RPGDate = { day: 0, month: 0, year: 0 }
-
-    // If we are on the same month / year during acceleration, just don't rev up
-    if (isSameMonth && isSameYear) {
-      dateAcc.day = futureDate.day - datePivot.day
-
-      output = t(`entity.calendar.date.${directionKeys.days}`, { days: dateAcc.day })
-
-      return output
-    }
-
-    // If we are on the same year during acceleration, just don't rev up the next month, it might overflow to the next year
-    else if (isSameYear) {
-      dateAcc.month = futureDate.month - datePivot.month
-
-      output = t(`entity.calendar.date.${directionKeys.months}`, { months: dateAcc.month })
-
-      return output
-    }
-
-    // Else, we need to accelerate and decelerate
-    else {
-      // First, get all the remaining days in the current month
-      const currentMonth = sortedMonths.value[datePivot.month]!
-      dateAcc.day = currentMonth.days - datePivot.day
-      if (direction === "future") {
-        datePivot.month = getNextViewMonth(datePivot.month)
-      } else {
-        datePivot.month = getPreviousViewMonth(datePivot.month)
-      }
-      datePivot.day = 1
-
-      // Then, get the remaining months in the year
-      const remainingMonthsStart = sortedMonths.value.filter((m) => datePivot.month < m.position)
-      if (direction === "future") {
-        dateAcc.month = remainingMonthsStart.length + 1
-      } else {
-        dateAcc.month = remainingMonthsStart.length - 1
-      }
-      datePivot.month = 0
-
-      // Then, Accelerate through years
-      dateAcc.month = dateAcc.month + (futureDate.year - datePivot.year - 1) * monthsPerYear.value
-      datePivot.year = futureDate.year
-
-      // Once we reached the relativeYear, decelerate and get through the extra months
-      const remainingMonthsEnd = futureDate.month
-      dateAcc.month = dateAcc.month + remainingMonthsEnd
-      datePivot.month = futureDate.month
-
-      // Then at the destination month, decelerate to get the rest of the days
-      dateAcc.day = dateAcc.day + futureDate.day
-      datePivot.day = futureDate.day
-
-      const computedYear = Math.trunc(dateAcc.month / monthsPerYear.value)
-      const remainderMonths = dateAcc.month % monthsPerYear.value
-
-      if (computedYear >= 1 && remainderMonths) {
-        output = t(`entity.calendar.date.${directionKeys.yearsAndMonths}`, {
-          years: computedYear,
-          months: remainderMonths
-        })
-      } else if (computedYear >= 1 && !remainderMonths) {
-        output = t(`entity.calendar.date.${directionKeys.years}`, { years: computedYear })
-      } else {
-        output = t(`entity.calendar.date.${directionKeys.months}`, { months: remainderMonths })
-      }
-
-      return output
-    }
+    return t(`entity.calendar.date.${label.key}`, label.params ?? {})
   }
 
   const baseEvents = ref<CalendarEvent[]>([])
@@ -878,7 +663,8 @@ export const useCalendar = defineStore("calendar", () => {
 
       baseEvents.value.push(res)
     } catch (err) {
-      console.log(err)
+      // A request cancelled by the user is not an error; anything else goes to the form
+      if (!abortController?.signal.aborted) throw err
     } finally {
       abortController = null
       isCreatingEvent.value = false
@@ -919,7 +705,8 @@ export const useCalendar = defineStore("calendar", () => {
       const eventIndex = baseEvents.value.findIndex((e) => e.id === eventSkeleton.value.id)
       baseEvents.value.splice(eventIndex, 1)
     } catch (err) {
-      console.log(err)
+      // A request cancelled by the user is not an error; anything else goes to the form
+      if (!abortController?.signal.aborted) throw err
     } finally {
       abortController = null
       isDeletingEvent.value = false
