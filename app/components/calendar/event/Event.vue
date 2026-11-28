@@ -24,10 +24,6 @@ const isEndEvent = computed(
     props.event.endDate &&
     areDatesIdentical(props.tileDate, props.event.endDate)
 )
-// A day between the start and the end of a multi-day event
-const isMiddleEvent = computed(
-  () => spansMultipleDays.value && !isStartEvent.value && !isEndEvent.value
-)
 
 const titleCharLimit = 50
 const eventTitle = computed<string>(() =>
@@ -38,6 +34,13 @@ const eventTitle = computed<string>(() =>
 
 // Popover code
 const isPopoverDetailsOpen = ref<boolean>(false)
+
+// Beside the event when there is room (w-96 + offset + collision padding), else above/below
+const DETAILS_ROOM = 384 + 8 + 50
+const detailsSide = ref<PopoverSide>("left")
+watch(isPopoverDetailsOpen, (open) => {
+  if (open) detailsSide.value = popoverSideOf(buttonRef.value, DETAILS_ROOM)
+})
 
 function handleDoubleClick() {
   isPopoverDetailsOpen.value = false
@@ -88,16 +91,13 @@ function handleDragEnd() {
     <UiPopoverTrigger as-child>
       <button
         ref="buttonRef"
-        class="event-button text-2xs md:text-xs px-1.25 py-1.25 md:px-2 md:py-1 block w-full text-left rounded-sm transition-opacity outline-offset-1 cursor-pointer"
+        class="event-button text-2xs md:text-xs h-6 px-1.25 md:px-2 block w-full text-left rounded-sm transition-opacity outline-offset-1 cursor-pointer"
         :draggable="event.endDate ? 'false' : 'true'"
         :class="
           cn(
             `element-${event.category?.color}`,
             {
-              'is-hidden': event.hidden,
-              'rounded-r-none': isStartEvent,
-              'rounded-l-none': isEndEvent,
-              'rounded-none': isMiddleEvent
+              'is-hidden': event.hidden
             },
             {
               'opacity-60': isTileDragging,
@@ -110,7 +110,8 @@ function handleDragEnd() {
         @dragstart="handleDragStart"
         @dragend="handleDragEnd"
       >
-        <div class="line-clamp-2 wrap-anywhere hyphens-auto">
+        <!-- One line: a multi-day bar has room for the whole title, a single day gets "…" -->
+        <div class="truncate">
           {{ eventTitle }}
         </div>
       </button>
@@ -121,6 +122,7 @@ function handleDragEnd() {
       :spans-multiple-days
       :is-start-event
       :is-end-event
+      :side="detailsSide"
       @query:close-popover="handleClosePopover"
     />
   </UiPopover>

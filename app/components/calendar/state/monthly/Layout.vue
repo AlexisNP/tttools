@@ -1,11 +1,72 @@
 <script lang="ts" setup>
 import { useCalendar } from "@/stores/CalendarStore"
-import { useThrottleFn } from "@vueuse/core"
+import { breakpointsTailwind, useMounted, useThrottleFn } from "@vueuse/core"
 import type { RPGDate } from "@@/models/Date"
 import { VisuallyHidden } from "reka-ui"
+import { rpgDateToDays, rpgSpanInDays } from "#shared/utils/calendarDate"
+import { layoutMonth, monthRows, type MonthLayoutItem } from "~/utils/monthLayout"
+import type { MonthEventItem } from "./EventRow.vue"
 
-const { currentDate, decrementViewMonth, incrementViewMonth, resetSkeleton } = useCalendar()
-const { currentMonthData, operationInProgress, eventSkeleton } = storeToRefs(useCalendar())
+const { currentDate, decrementViewMonth, incrementViewMonth, resetSkeleton, isDateDuringEvent } =
+  useCalendar()
+const {
+  currentMonthData,
+  operationInProgress,
+  eventSkeleton,
+  currentEvents,
+  sortedMonths,
+  isDraggingEvent
+} = storeToRefs(useCalendar())
+
+/**
+ * Days per row. The server cannot know the screen width, so the server render and hydration
+ * use the desktop layout, and the real one applies once mounted (no hydration mismatch)
+ */
+const isMounted = useMounted()
+const breakpoints = useBreakpoints(breakpointsTailwind)
+const columns = computed(() => {
+  if (!isMounted.value || breakpoints.lg.value) return 10
+  return breakpoints.md.value ? 7 : 5
+})
+
+/** Day the dragged event is over, to draw its drop preview */
+const dragOverDay = ref<number | null>(null)
+watch(isDraggingEvent, (dragging) => {
+  if (!dragging) dragOverDay.value = null
+})
+
+const daysInMonth = computed(() => currentMonthData.value?.days ?? 0)
+const rows = computed(() => monthRows(daysInMonth.value, columns.value))
+
+/** Each event as the first and last day it covers, relative to the month (1 = first day) */
+const layoutItems = computed<MonthLayoutItem<MonthEventItem>[]>(() => {
+  const { currentMonth: month, currentYear: year } = currentDate
+  const offset = rpgDateToDays({ day: 1, month, year }, sortedMonths.value) - 1
+
+  const items = currentEvents.value.map((event) => {
+    const [first, last] = rpgSpanInDays(event.startDate, event.endDate, sortedMonths.value)
+    return { item: { event, preview: false }, firstDay: first - offset, lastDay: last - offset }
+  })
+
+  const previewDay = dragOverDay.value
+  if (
+    isDraggingEvent.value &&
+    previewDay &&
+    !isDateDuringEvent(eventSkeleton.value, { day: previewDay, month, year })
+  ) {
+    items.push({
+      item: { event: eventSkeleton.value, preview: true },
+      firstDay: previewDay,
+      lastDay: previewDay
+    })
+  }
+
+  return items
+})
+
+const segmentsByRow = computed(() =>
+  layoutMonth(layoutItems.value, daysInMonth.value, columns.value)
+)
 
 function handleWheel(e: WheelEvent) {
   // Prevent scrolling
@@ -71,18 +132,40 @@ function handleClosing() {
 </script>
 
 <template>
-  <div class="grid grid-cols-5 md:grid-cols-7 lg:grid-cols-10" @wheel="handleWheel">
+  <div class="h-full flex flex-col" @wheel="handleWheel">
     <template v-if="currentMonthData">
-      <CalendarStateMonthlyDayTile
-        v-for="day in currentMonthData?.days"
-        :key="`layout-month-grid-${day}`"
-        :date="{
-          day: day,
-          month: currentDate.currentMonth,
-          year: currentDate.currentYear
-        }"
-        @on-open-create-dialog="handleDialogOpen"
-      />
+      <!-- One block per row: the day grid, with the row's events drawn on top of it -->
+      <div
+        v-for="(days, row) in rows"
+        :key="`month-row-${row}-${columns}`"
+        class="relative flex-1 min-h-0"
+      >
+        <div
+          class="grid h-full"
+          :style="{ gridTemplateColumns: `repeat(${columns}, minmax(0, 1fr))` }"
+        >
+          <CalendarStateMonthlyDayTile
+            v-for="day in days"
+            :key="`layout-month-grid-${day}`"
+            :date="{
+              day: day,
+              month: currentDate.currentMonth,
+              year: currentDate.currentYear
+            }"
+            @on-open-create-dialog="handleDialogOpen"
+            @drag-enter="(date) => (dragOverDay = date.day)"
+          />
+        </div>
+
+        <CalendarStateMonthlyEventRow
+          class="absolute inset-x-0 top-8 md:top-10 bottom-1 md:bottom-2 z-10"
+          :days
+          :columns
+          :month="currentDate.currentMonth"
+          :year="currentDate.currentYear"
+          :segments="segmentsByRow[row] ?? []"
+        />
+      </div>
 
       <UiDialog v-model:open="isDialogOpen">
         <UiDialogContent

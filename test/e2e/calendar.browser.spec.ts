@@ -96,7 +96,7 @@ describe("calendar in a browser, as a visitor (seed calendar)", async () => {
       await dialog.getByPlaceholder("Categories").click()
       await page.getByRole("option", { name: "Naissance" }).click()
       await expect
-        .poll(() => dialog.getByRole("button", { name: "Naissance" }).isVisible())
+        .poll(() => dialog.getByRole("button", { name: "Naissance", exact: true }).isVisible())
         .toBe(true)
 
       await page.getByRole("button", { name: "Close" }).last().click()

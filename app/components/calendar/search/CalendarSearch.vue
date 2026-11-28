@@ -297,7 +297,9 @@ function handleCategoryUnselect(e: Category) {
             class="pl-10 py-6 text-lg"
             autocomplete="off"
           />
-          <span class="absolute inset-s-1 inset-y-0 flex items-center justify-center px-2 opacity-50">
+          <span
+            class="absolute inset-s-1 inset-y-0 flex items-center justify-center px-2 opacity-50"
+          >
             <PhMagnifyingGlass size="20" />
           </span>
         </div>

@@ -38,39 +38,43 @@ describe("events spanning several months, in the month view", async () => {
     await page?.close()
   })
 
-  const chips = () => page.locator("button.event-button", { hasText: "Long winter" })
-  const corners = () =>
-    chips().evaluateAll((buttons) =>
-      buttons.map((b) =>
-        b.classList.contains("rounded-none")
-          ? "middle"
-          : b.classList.contains("rounded-r-none")
-            ? "start"
-            : b.classList.contains("rounded-l-none")
-              ? "end"
-              : "single"
-      )
+  const bars = () => page.locator("button.event-button", { hasText: "Long winter" })
+  // Each bar sits in a wrapper placed with `grid-column: <first column> / span <days>`
+  const spans = () =>
+    bars().evaluateAll((buttons) =>
+      buttons.map((b) => (b.parentElement as HTMLElement).style.gridColumn.replace(/\s+/g, " "))
     )
 
-  // Regression: the event used to be missing from Secundo entirely
-  it("shows the event on every day of a month it covers", async () => {
-    await expect.poll(() => chips().count()).toBe(28)
-    expect(new Set(await corners())).toEqual(new Set(["middle"]))
+  it("draws one bar per row of a month it covers, cut at the end of each row", async () => {
+    // Secundo has 28 days, 10 per row: 1-10, 11-20, 21-28
+    await expect.poll(() => spans()).toEqual(["1 / span 10", "1 / span 10", "1 / span 8"])
   })
 
-  // Regression: only its start day used to show it
-  it("shows it from its start day to the end of the month it starts in", async () => {
+  it("opens the details of a full-row bar above or below it, inside the screen", async () => {
+    await bars().first().click()
+    const popover = page.locator(".event-popover")
+
+    await expect.poll(() => popover.getAttribute("data-side")).toMatch(/^(top|bottom)$/)
+    const box = (await popover.boundingBox())!
+    expect(box.x).toBeGreaterThanOrEqual(0)
+    expect(box.x + box.width).toBeLessThanOrEqual(1440)
+
+    await page.keyboard.press("Escape")
+    await expect.poll(() => popover.count()).toBe(0)
+  })
+
+  it("starts the bar on its start day", async () => {
     const previous = page
       .locator("header div.w-40")
       .locator("xpath=following-sibling::div//button")
       .nth(1)
     await previous.click()
 
-    await expect.poll(() => chips().count()).toBe(6) // 25 → 30 Primo
-    expect(await corners()).toEqual(["start", "middle", "middle", "middle", "middle", "middle"])
+    // Primo: 25 → 30, in the row 21-30
+    await expect.poll(() => spans()).toEqual(["5 / span 6"])
   })
 
-  it("ends it on its end day in the month it ends in", async () => {
+  it("ends the bar on its end day", async () => {
     const next = page
       .locator("header div.w-40")
       .locator("xpath=following-sibling::div//button")
@@ -78,7 +82,7 @@ describe("events spanning several months, in the month view", async () => {
     await next.click()
     await next.click()
 
-    await expect.poll(() => chips().count()).toBe(2) // 1 → 2 Tertio
-    expect(await corners()).toEqual(["middle", "end"])
+    // Tertio: 1 → 2
+    await expect.poll(() => spans()).toEqual(["1 / span 2"])
   })
 })

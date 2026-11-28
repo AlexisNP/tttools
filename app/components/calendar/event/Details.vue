@@ -31,6 +31,8 @@ const props = defineProps<{
   spansMultipleDays: boolean
   isStartEvent?: boolean
   isEndEvent?: boolean
+  /** Side on large screens, picked from the room around the event */
+  side?: PopoverSide
 }>()
 
 const breakpoints = useBreakpoints(breakpointsTailwind)
@@ -93,7 +95,7 @@ function deployDeleteModal() {
     :align="'center'"
     :align-offset="breakpoints.lg.value ? 50 : 25"
     :side-offset="8"
-    :side="breakpoints.lg.value ? 'left' : 'top'"
+    :side="breakpoints.lg.value ? (side ?? 'left') : 'top'"
     :collision-padding="breakpoints.lg.value ? collisionPadLg : collisionPad"
     :class="cn(event.category ? `element-${event.category.color}` : '')"
     @focus-outside.prevent

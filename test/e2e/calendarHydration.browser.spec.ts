@@ -93,7 +93,8 @@ describe("calendar server render and hydration, as the GM", async () => {
 
   let gm: TestUser
   let calendar: { id: number; short_id: string }
-  const titles = Array.from({ length: 6 }, (_, i) => `Crowded day event ${i + 1}`)
+  // 10: more than a desktop row fits (about 7 lanes of 24 px)
+  const titles = Array.from({ length: 10 }, (_, i) => `Crowded day event ${i + 1}`)
 
   beforeAll(async () => {
     gm = await createUser("Hydration GM")
