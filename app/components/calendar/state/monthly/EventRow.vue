@@ -80,7 +80,7 @@ const eventsOn = (column: number) =>
         gridRow: segment.lane + 1
       }"
     >
-      <CalendarEventButton :event="segment.item.event" :tile-date="dateOf(segment.column)" />
+      <CalendarEventButton :event="segment.item.event" />
     </div>
 
     <template v-for="(hidden, column) in overflow.hiddenPerColumn" :key="`more-${column}`">
@@ -118,7 +118,7 @@ const eventsOn = (column: number) =>
             </div>
             <ul class="grid auto-rows-min gap-1">
               <li v-for="event in eventsOn(column)" :key="event.id" class="grid">
-                <CalendarEventButton :event :tile-date="dateOf(column)" />
+                <CalendarEventButton :event />
               </li>
             </ul>
           </UiPopoverContent>

@@ -28,9 +28,6 @@ const { lastActiveEvent, isReadOnly } = storeToRefs(useCalendar())
 
 const props = defineProps<{
   event: CalendarEvent
-  spansMultipleDays: boolean
-  isStartEvent?: boolean
-  isEndEvent?: boolean
   /** Side on large screens, picked from the room around the event */
   side?: PopoverSide
 }>()

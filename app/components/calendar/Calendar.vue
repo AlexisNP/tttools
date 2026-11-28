@@ -41,6 +41,7 @@ onMounted(() => {
       <component :is="currentViewComponent" />
 
       <CalendarSearch />
+      <CalendarEventDetailsPopover />
       <LazyCalendarDialogCategories v-if="!isReadOnly" />
       <LazyCalendarDialogUpdateEvent v-if="!isReadOnly" />
       <LazyCalendarDialogDeleteEvent v-if="!isReadOnly" />

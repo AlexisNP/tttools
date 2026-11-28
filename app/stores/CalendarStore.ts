@@ -1,7 +1,7 @@
 import type { RPGDate, RPGDateOrder } from "@@/models/Date"
 import { useUrlSearchParams } from "@vueuse/core"
 import { defineStore } from "pinia"
-import { computed, ref, type ComputedRef } from "vue"
+import { computed, ref, shallowRef, type ComputedRef } from "vue"
 import type { Calendar } from "@@/models/CalendarConfig"
 import type { CalendarEvent } from "@@/models/CalendarEvent"
 import type { CalendarMonth } from "@@/models/CalendarMonth"
@@ -619,6 +619,30 @@ export const useCalendar = defineStore("calendar", () => {
   }
 
   /**
+   * Event details: one popover for the whole calendar, moved to the event button clicked.
+   * Closing keeps the event so the popover can play its exit animation.
+   */
+  const isEventDetailsOpen = ref<boolean>(false)
+  const detailsEvent = shallowRef<CalendarEvent | null>(null)
+  const detailsAnchor = shallowRef<HTMLElement | null>(null)
+
+  function openEventDetails(event: CalendarEvent, anchor: HTMLElement) {
+    detailsEvent.value = event
+    detailsAnchor.value = anchor
+    isEventDetailsOpen.value = true
+  }
+
+  function closeEventDetails() {
+    isEventDetailsOpen.value = false
+  }
+
+  /** Click on an event button: opens its details, or closes them if they are already open */
+  function toggleEventDetails(event: CalendarEvent, anchor: HTMLElement) {
+    if (isEventDetailsOpen.value && detailsAnchor.value === anchor) closeEventDetails()
+    else openEventDetails(event, anchor)
+  }
+
+  /**
    * EVENT CREATION FUNCTIONS
    */
   const lastActiveEvent = ref<CalendarEvent | null>()
@@ -812,6 +836,12 @@ export const useCalendar = defineStore("calendar", () => {
     revealEditEventModal,
     isDeleteEventModalOpen,
     revealDeleteEventModal,
+    isEventDetailsOpen,
+    detailsEvent,
+    detailsAnchor,
+    openEventDetails,
+    closeEventDetails,
+    toggleEventDetails,
     isCategoriesModalOpen,
     toggleCategoriesModal
   }
