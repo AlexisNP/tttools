@@ -1,7 +1,7 @@
 <script lang="ts" setup>
-import type { Category } from "@@/models/Category";
+import type { Category } from "@@/models/Category"
 
-import { PhCaretDown, PhCheck } from "@phosphor-icons/vue";
+import { PhCaretDown, PhCheck } from "@phosphor-icons/vue"
 
 const isPopoverOpen = ref<boolean>(false)
 
@@ -13,7 +13,7 @@ const model = defineModel<Category[]>({ default: () => [] })
 const modelBuffer = ref<Category[]>([])
 
 watch(modelBuffer.value, () => {
-  model.value = [ ...modelBuffer.value ]
+  model.value = [...modelBuffer.value]
 })
 
 const { categories: availableCategories } = useCalendar()
@@ -24,8 +24,8 @@ const filteredCategories = computed(() =>
   searchTerm.value === ""
     ? availableCategories
     : availableCategories.filter((category) => {
-      return category.name.toLowerCase().includes(searchTerm.value.toLowerCase())
-    })
+        return category.name.toLowerCase().includes(searchTerm.value.toLowerCase())
+      })
 )
 </script>
 
@@ -64,7 +64,7 @@ const filteredCategories = computed(() =>
     >
       <UiCommand v-model="modelBuffer" v-model:search-term="searchTerm" :multiple="true">
         <UiCommandInput :placeholder="$t('entity.category.search')" />
-        <UiCommandEmpty>{{ $t('entity.category.notFoundAny') }}</UiCommandEmpty>
+        <UiCommandEmpty>{{ $t("entity.category.notFoundAny") }}</UiCommandEmpty>
         <UiCommandList>
           <UiCommandGroup>
             <UiCommandItem
@@ -77,7 +77,7 @@ const filteredCategories = computed(() =>
                 {{ category.name }}
               </span>
 
-              <PhCheck v-if="model.find(cat => cat.id === category.id)" />
+              <PhCheck v-if="model.find((cat) => cat.id === category.id)" />
             </UiCommandItem>
           </UiCommandGroup>
         </UiCommandList>

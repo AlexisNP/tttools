@@ -1,17 +1,19 @@
-import { serverSupabaseClient } from "#supabase/server";
-import type { Calendar} from "@@/models/CalendarConfig";
-import { postCalendarSchema } from "@@/models/CalendarConfig";
+import { serverSupabaseClient } from "#supabase/server"
+import type { Calendar } from "@@/models/CalendarConfig"
+import { postCalendarSchema } from "@@/models/CalendarConfig"
 
 export default defineEventHandler(async (event) => {
   const client = await serverSupabaseClient(event)
-  const { data: bodyData, error: schemaError } = await readValidatedBody(event, body => postCalendarSchema.safeParse(body))
+  const { data: bodyData, error: schemaError } = await readValidatedBody(event, (body) =>
+    postCalendarSchema.safeParse(body)
+  )
 
   if (schemaError) {
     throw createError({
       cause: "Utilisateur",
       fatal: false,
       message: "Le schéma de la requête n'est pas complet ou mal renseigné.",
-      status: 401,
+      status: 401
     })
   }
 
@@ -22,15 +24,13 @@ export default defineEventHandler(async (event) => {
   try {
     const { data, error } = await client
       .from("calendars")
-      .insert(
-        {
-          name: bodyData.name,
-          today: bodyData.today,
-          color: bodyData.color,
-          state: bodyData.state,
-          world_id: bodyData.worldId
-        } as never
-      )
+      .insert({
+        name: bodyData.name,
+        today: bodyData.today,
+        color: bodyData.color,
+        state: bodyData.state,
+        world_id: bodyData.worldId
+      } as never)
       .select("id")
       .single()
 
@@ -45,7 +45,7 @@ export default defineEventHandler(async (event) => {
       cause: "Serveur",
       fatal: false,
       message: "Une erreur inconnue s'est produite pendant la création du calendrier.",
-      status: 500,
+      status: 500
     })
   }
 
@@ -57,43 +57,32 @@ export default defineEventHandler(async (event) => {
 
   // Bulk insert the months
   try {
-    const { error } = await client
-      .from("calendar_months")
-      .insert(bodyData.months as never)
+    const { error } = await client.from("calendar_months").insert(bodyData.months as never)
 
     if (error) throw error
   } catch {
     // If we found an error, rollback the calendar
     if (calendarId) {
-      await client
-        .from("calendars")
-        .delete()
-        .eq("id", calendarId)
-        .single()
+      await client.from("calendars").delete().eq("id", calendarId).single()
     }
 
     throw createError({
       cause: "Serveur",
       fatal: false,
       message: "Une erreur inconnue s'est produite pendant la création des mois du calendrier.",
-      status: 500,
+      status: 500
     })
   }
 
   if (calendarId) {
     try {
-      return client
-        .from("calendars")
-        .select("*")
-        .eq("id", calendarId)
-        .limit(1)
-        .single<Calendar>()
+      return client.from("calendars").select("*").eq("id", calendarId).limit(1).single<Calendar>()
     } catch {
       throw createError({
         cause: "Serveur",
         fatal: false,
         message: "Impossible de récupérer les données du calendrier créé.",
-        status: 500,
+        status: 500
       })
     }
   }

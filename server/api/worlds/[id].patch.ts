@@ -9,15 +9,20 @@ const paramsSchema = z.object({
 export default defineEventHandler(async (event) => {
   const client = await serverSupabaseClient(event)
 
-  const { data: params, error: paramsError} = await getValidatedRouterParams(event, paramsSchema.safeParse)
-  const { data: bodyData, error: bodyError } = await readValidatedBody(event, body => postWorldSchema.safeParse(body))
+  const { data: params, error: paramsError } = await getValidatedRouterParams(
+    event,
+    paramsSchema.safeParse
+  )
+  const { data: bodyData, error: bodyError } = await readValidatedBody(event, (body) =>
+    postWorldSchema.safeParse(body)
+  )
 
   if (paramsError) {
     throw createError({
       cause: "Utilisateur",
       fatal: false,
       message: "L'identifiant du monde est manquant ou mal renseigné.",
-      status: 401,
+      status: 401
     })
   }
 
@@ -29,7 +34,7 @@ export default defineEventHandler(async (event) => {
       statusMessage: "Validation Error",
       message: "Erreur de validation du schéma, probablement dûe à une erreur utilisateur.",
       data: {
-        errors: bodyError.issues.map(issue => ({
+        errors: bodyError.issues.map((issue) => ({
           path: issue.path,
           message: issue.message,
           code: issue.code
@@ -43,17 +48,16 @@ export default defineEventHandler(async (event) => {
   try {
     const { data, error } = await client
       .from("worlds")
-      .update(
-        {
-          name: bodyData.name,
-          description: bodyData.description,
-          state: bodyData.state,
-          gm_id: bodyData.gmId,
-          color: bodyData.color
-        } as never
-      )
+      .update({
+        name: bodyData.name,
+        description: bodyData.description,
+        state: bodyData.state,
+        gm_id: bodyData.gmId,
+        color: bodyData.color
+      } as never)
       .eq("id", params.id)
-      .select(`
+      .select(
+        `
         id,
         name,
         description,
@@ -62,7 +66,8 @@ export default defineEventHandler(async (event) => {
         updatedAt:updated_at,
         gmId:gm_id,
         state
-      `)
+      `
+      )
       .single<World>()
 
     if (error) throw error

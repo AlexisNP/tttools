@@ -25,12 +25,18 @@ const { t } = useI18n()
 const calendarTile = ref()
 const calendarEventsList = ref()
 
-const { defaultDate, selectDate, areDatesIdentical, getFormattedDateTitle, updateEventFromSkeleton, resetSkeleton } = useCalendar()
-const { selectedDate, currentEvents, isReadOnly, eventSkeleton, isDraggingEvent } = storeToRefs(useCalendar())
+const {
+  defaultDate,
+  selectDate,
+  areDatesIdentical,
+  getFormattedDateTitle,
+  updateEventFromSkeleton,
+  resetSkeleton
+} = useCalendar()
+const { selectedDate, currentEvents, isReadOnly, eventSkeleton, isDraggingEvent } =
+  storeToRefs(useCalendar())
 
-const breakpoints = useBreakpoints(
-  breakpointsTailwind
-)
+const breakpoints = useBreakpoints(breakpointsTailwind)
 
 /**
  * All events with a startDate / endDate that starts or ends on the tile
@@ -75,11 +81,13 @@ const numberOfEventsToFit: ComputedRef<number> = computed(() => {
   return Math.trunc((tileHeight.value - (tileListTop.value - tileTop.value)) / 40) - offset
 })
 
-const skeletonInsideCurrentDay = computed(() => eventsForTheDay.value.find((e) => e.id === eventSkeleton.value.id))
+const skeletonInsideCurrentDay = computed(() =>
+  eventsForTheDay.value.find((e) => e.id === eventSkeleton.value.id)
+)
 
 /**
  * Events that can fit in the tile's space
-*/
+ */
 const eventsToDisplay: ComputedRef<CalendarEvent[]> = computed<CalendarEvent[]>(() => {
   return [...eventsForTheDay.value].splice(0, numberOfEventsToFit.value)
 })
@@ -88,8 +96,10 @@ const eventsToDisplay: ComputedRef<CalendarEvent[]> = computed<CalendarEvent[]>(
  * Remaining events that are not displayed
  *
  * Used if not all events can be seen in the tile's space
-*/
-const eventsNotDisplayed: ComputedRef<number>  = computed<number>(() => eventsForTheDay.value.length - eventsToDisplay.value.length)
+ */
+const eventsNotDisplayed: ComputedRef<number> = computed<number>(
+  () => eventsForTheDay.value.length - eventsToDisplay.value.length
+)
 
 // Handle drop events
 const { isOutside: tileNotHovered } = useMouseInElement(calendarTile)
@@ -114,7 +124,7 @@ async function handleTileDrop() {
         title: t("entity.calendar.event.editErrors.toastTitle"),
         variant: "destructive",
         description: t(`entity.calendar.event.editErrors.${error.path[1]}_${error.code}`),
-        duration: ToastLifetime.MEDIUM,
+        duration: ToastLifetime.MEDIUM
       })
     })
 
@@ -189,10 +199,12 @@ async function handleTileDrop() {
                 class="text-2xs md:text-xs px-[5px] py-[5px] md:px-2 md:py-1 block w-full text-left font-bold rounded-sm whitespace-nowrap overflow-hidden text-ellipsis cursor-pointer transition-colors hover:text-foreground hover:bg-foreground/10"
               >
                 <template v-if="eventsNotDisplayed === 1">
-                  {{ $t('entity.calendar.event.oneOtherEvent') }}
+                  {{ $t("entity.calendar.event.oneOtherEvent") }}
                 </template>
                 <template v-else>
-                  {{ $t('entity.calendar.event.multipleOtherEvents', { count: eventsNotDisplayed }) }}
+                  {{
+                    $t("entity.calendar.event.multipleOtherEvents", { count: eventsNotDisplayed })
+                  }}
                 </template>
               </button>
             </UiPopoverTrigger>
@@ -202,11 +214,9 @@ async function handleTileDrop() {
               :align-offset="breakpoints.lg.value ? 50 : 25"
               :collision-padding="breakpoints.lg.value ? 50 : 25"
               :side="breakpoints.lg.value ? 'left' : 'bottom'"
-              >
+            >
               <div class="text-center mb-2">
-                <span
-                  class="text-lg font-semibold rounded-full"
-                >
+                <span class="text-lg font-semibold rounded-full">
                   {{ getFormattedDateTitle(date, true) }}
                 </span>
               </div>
@@ -226,7 +236,11 @@ async function handleTileDrop() {
     </ClientOnly>
 
     <ClientOnly>
-      <LazyCalendarDialogCreateEvent v-if="!isReadOnly && breakpoints.lg.value" :date btn-class="absolute inset-0 w-full h-full cursor-default z-0" />
+      <LazyCalendarDialogCreateEvent
+        v-if="!isReadOnly && breakpoints.lg.value"
+        :date
+        btn-class="absolute inset-0 w-full h-full cursor-default z-0"
+      />
 
       <button
         v-else-if="!isReadOnly && !breakpoints.lg.value"
@@ -256,9 +270,9 @@ async function handleTileDrop() {
   opacity: 0;
 }
 .event-enter-from {
-  transform: translateX(.15rem);
+  transform: translateX(0.15rem);
 }
 .event-leave-to {
-  transform: translateX(-.5rem);
+  transform: translateX(-0.5rem);
 }
 </style>

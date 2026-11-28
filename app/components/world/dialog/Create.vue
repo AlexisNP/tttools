@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-import { PhX } from "@phosphor-icons/vue";
+import { PhX } from "@phosphor-icons/vue"
 
 defineProps<{
   modalState?: boolean
@@ -26,20 +26,26 @@ function handleClose() {
         <UiAlertDialogTitle>
           <span class="text-2xl">
             <span v-if="worldSkeletonName">
-              {{ $t('entity.world.createDialog.title') }} — {{ worldSkeletonName }}
+              {{ $t("entity.world.createDialog.title") }} — {{ worldSkeletonName }}
             </span>
             <span v-else>
-              {{ $t('entity.world.createDialog.title') }}
+              {{ $t("entity.world.createDialog.title") }}
             </span>
           </span>
         </UiAlertDialogTitle>
 
         <UiAlertDialogDescription>
-          {{ $t('entity.world.createDialog.subtitle') }}
+          {{ $t("entity.world.createDialog.subtitle") }}
         </UiAlertDialogDescription>
       </header>
 
-      <UiButton size="icon" variant="ghost" class="absolute top-4 right-4" title="Fermer la fenêtre" @click="handleClose">
+      <UiButton
+        size="icon"
+        variant="ghost"
+        class="absolute top-4 right-4"
+        title="Fermer la fenêtre"
+        @click="handleClose"
+      >
         <PhX size="20" />
       </UiButton>
 

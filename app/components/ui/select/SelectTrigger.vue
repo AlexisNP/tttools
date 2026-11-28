@@ -2,7 +2,7 @@
 import { type HTMLAttributes, computed } from "vue"
 import { SelectIcon, SelectTrigger, type SelectTriggerProps, useForwardProps } from "radix-vue"
 import { cn } from "@/lib/utils"
-import { PhCaretDown } from "@phosphor-icons/vue";
+import { PhCaretDown } from "@phosphor-icons/vue"
 
 const props = defineProps<SelectTriggerProps & { class?: HTMLAttributes["class"] }>()
 

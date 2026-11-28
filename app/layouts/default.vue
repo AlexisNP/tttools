@@ -4,9 +4,7 @@
   >
     <Sidebar />
 
-    <div
-      class="wrapper max-h-screen transition-all overflow-y-auto"
-    >
+    <div class="wrapper max-h-screen transition-all overflow-y-auto">
       <slot />
     </div>
   </div>

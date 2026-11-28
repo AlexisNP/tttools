@@ -1,10 +1,10 @@
 <script setup lang="ts">
 import { breakpointsTailwind, useBreakpoints } from "@vueuse/core"
-import { PhPlus } from "@phosphor-icons/vue";
-import { VisuallyHidden } from "radix-vue";
+import { PhPlus } from "@phosphor-icons/vue"
+import { VisuallyHidden } from "radix-vue"
 
-const isDialogOpen = ref<boolean>(false);
-const { resetSkeleton } = useCalendar();
+const isDialogOpen = ref<boolean>(false)
+const { resetSkeleton } = useCalendar()
 
 // Watch the popover state
 watch(isDialogOpen, (hasOpened, _o) => {
@@ -15,8 +15,8 @@ watch(isDialogOpen, (hasOpened, _o) => {
 
 // Toggles the dialog
 function toggleDialog() {
-  isDialogOpen.value = !isDialogOpen.value;
-};
+  isDialogOpen.value = !isDialogOpen.value
+}
 
 /**
  * Prevents the modal from closing if's still loading
@@ -25,9 +25,7 @@ function handleClosing() {
   setTimeout(() => resetSkeleton(), 100)
 }
 
-const breakpoints = useBreakpoints(
-  breakpointsTailwind
-)
+const breakpoints = useBreakpoints(breakpointsTailwind)
 </script>
 
 <template>

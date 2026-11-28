@@ -8,7 +8,7 @@ import {
   useForwardPropsEmits
 } from "radix-vue"
 import { cn } from "@/lib/utils"
-import { PhCheck } from "@phosphor-icons/vue";
+import { PhCheck } from "@phosphor-icons/vue"
 
 const props = defineProps<DropdownMenuCheckboxItemProps & { class?: HTMLAttributes["class"] }>()
 const emits = defineEmits<DropdownMenuCheckboxItemEmits>()

@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-import { PhX } from "@phosphor-icons/vue";
+import { PhX } from "@phosphor-icons/vue"
 
 const { toggleCategoriesModal } = useCalendar()
 const { categories, isCategoriesModalOpen } = storeToRefs(useCalendar())
@@ -22,16 +22,22 @@ function handleClosing() {
       <header>
         <UiAlertDialogTitle>
           <span class="text-2xl">
-            {{ $t('entity.category.manageDialog.title') }}
+            {{ $t("entity.category.manageDialog.title") }}
           </span>
         </UiAlertDialogTitle>
 
         <UiAlertDialogDescription>
-          {{ $t('entity.category.manageDialog.subtitle') }}
+          {{ $t("entity.category.manageDialog.subtitle") }}
         </UiAlertDialogDescription>
       </header>
 
-      <UiButton size="icon" variant="ghost" class="absolute top-4 right-4" title="Fermer la fenêtre" @click="handleClosing">
+      <UiButton
+        size="icon"
+        variant="ghost"
+        class="absolute top-4 right-4"
+        title="Fermer la fenêtre"
+        @click="handleClosing"
+      >
         <PhX size="20" />
       </UiButton>
 

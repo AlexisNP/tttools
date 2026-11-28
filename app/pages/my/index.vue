@@ -1,6 +1,6 @@
 <script lang="ts" setup>
 import type { RealtimeChannel } from "@supabase/supabase-js"
-import type { World, WorldChannelPayload } from "@@/models/World";
+import type { World, WorldChannelPayload } from "@@/models/World"
 
 const supabase = useSupabaseClient()
 const user = useSupabaseUser()
@@ -9,8 +9,18 @@ definePageMeta({
   middleware: ["auth-guard", "reset-menu"]
 })
 
-const { data: worlds, status: worldStatus, refresh } = await useLazyFetch<{ data: World[] }>("/api/worlds/query", { query: { gmId:  user?.value!.id }, key: "user-worlds", keepalive: true })
-const sortedWorlds = computed(() => worlds.value?.data ? worlds.value.data.sort((a, b) => (a.id ?? 0) - (b.id ?? 0)) : [])
+const {
+  data: worlds,
+  status: worldStatus,
+  refresh
+} = await useLazyFetch<{ data: World[] }>("/api/worlds/query", {
+  query: { gmId: user?.value!.id },
+  key: "user-worlds",
+  keepalive: true
+})
+const sortedWorlds = computed(() =>
+  worlds.value?.data ? worlds.value.data.sort((a, b) => (a.id ?? 0) - (b.id ?? 0)) : []
+)
 
 const isLoading = computed(() => worldStatus.value === "pending")
 
@@ -34,14 +44,11 @@ function hideCreateDialog() {
 let worldChannel: RealtimeChannel
 
 onMounted(() => {
-  worldChannel = supabase.channel("realtime-worlds-channel")
-    .on(
-      "postgres_changes",
-      { event: "*", schema: "public", table: "worlds" },
-      async (payload) => {
-        refresh()
-      }
-    )
+  worldChannel = supabase
+    .channel("realtime-worlds-channel")
+    .on("postgres_changes", { event: "*", schema: "public", table: "worlds" }, async (payload) => {
+      refresh()
+    })
     .subscribe()
 })
 
@@ -95,7 +102,7 @@ function hideEditModal() {
       <Spacing size="lg">
         <div class="flex items-center gap-3">
           <Heading level="h2">
-            {{ $t('entity.world.namePlural') }}
+            {{ $t("entity.world.namePlural") }}
           </Heading>
         </div>
 
@@ -104,15 +111,19 @@ function hideEditModal() {
         </div>
         <ul v-else-if="worlds?.data" class="grid grid-cols-1 lg:grid-cols-2 xl:grid-cols-3 gap-2">
           <li v-for="world in sortedWorlds" :key="world.id">
-            <WorldPreviewCard :world="world" @on-edit="() => deployEditModal(world)" @on-delete="() => deployDeleteModal(world)" />
+            <WorldPreviewCard
+              :world="world"
+              @on-edit="() => deployEditModal(world)"
+              @on-delete="() => deployDeleteModal(world)"
+            />
           </li>
           <li class="xl:w-fit">
-            <LazyCardAdd @on-click="() => isCreateWorldModalOpen = true">
+            <LazyCardAdd @on-click="() => (isCreateWorldModalOpen = true)">
               <template v-if="worlds?.data?.length > 0">
-                {{ $t('entity.world.addSingle') }}
+                {{ $t("entity.world.addSingle") }}
               </template>
               <template v-else>
-                {{ $t('entity.world.addSingleFirst') }}
+                {{ $t("entity.world.addSingleFirst") }}
               </template>
             </LazyCardAdd>
           </li>
@@ -121,7 +132,15 @@ function hideEditModal() {
     </section>
 
     <WorldDialogCreate :modal-state="isCreateWorldModalOpen" @on-close="hideCreateDialog" />
-    <WorldDialogEdit :world="markedWorld" :modal-state="isEditWorldModalOpen" @on-close="hideEditModal" />
-    <WorldDialogDelete :world="markedWorld" :modal-state="isDeleteWorldModalOpen" @on-close="hideDeleteModal" />
+    <WorldDialogEdit
+      :world="markedWorld"
+      :modal-state="isEditWorldModalOpen"
+      @on-close="hideEditModal"
+    />
+    <WorldDialogDelete
+      :world="markedWorld"
+      :modal-state="isDeleteWorldModalOpen"
+      @on-close="hideDeleteModal"
+    />
   </main>
 </template>

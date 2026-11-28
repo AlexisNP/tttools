@@ -1,16 +1,16 @@
 <script setup lang="ts">
-import { PhCaretRight } from "@phosphor-icons/vue";
+import { PhCaretRight } from "@phosphor-icons/vue"
 
 const route = useRoute()
 
 export type BreadcrumbItem = {
-  label?: string;
-  translateKey?: string;
-  to?: string;
+  label?: string
+  translateKey?: string
+  to?: string
 }
 
 defineProps<{
-  items?: BreadcrumbItem[];
+  items?: BreadcrumbItem[]
 }>()
 </script>
 

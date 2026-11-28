@@ -1,9 +1,9 @@
 .content {
   > * + * {
-    margin-top: .5em;
+    margin-top: 0.5em;
 
     @variant md {
-      margin-top: .75rem;
+      margin-top: 0.75rem;
     }
   }
 
@@ -40,14 +40,16 @@
     }
   }
 
-  p, ul, ol {
+  p,
+  ul,
+  ol {
     font-size: var(--text-sm);
   }
 
   /* Normal link */
   p a:not([class]) {
     color: var(--color-primary);
-    text-underline-offset: .25rem;
+    text-underline-offset: 0.25rem;
 
     &:hover {
       color: var(--color-accent);

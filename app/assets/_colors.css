@@ -118,7 +118,7 @@
 
 ::selection {
   color: var(--color-background);
-  background: color-mix(in srgb, var(--color-primary), var(--color-foreground) 20%)
+  background: color-mix(in srgb, var(--color-primary), var(--color-foreground) 20%);
 }
 
 .event-button,
@@ -142,7 +142,7 @@
 .event-button {
   color: var(--fg-color);
   background-color: var(--bg-color);
-  text-underline-offset: .15rem;
+  text-underline-offset: 0.15rem;
   transition-property: background-color, color;
 }
 .event-button:hover {
@@ -173,8 +173,8 @@
 .event-callout {
   position: relative;
   background-color: color-mix(in srgb, var(--bg-color) 10%, var(--color-background));
-  border-top-right-radius: .2rem;
-  border-bottom-right-radius: .2rem;
+  border-top-right-radius: 0.2rem;
+  border-bottom-right-radius: 0.2rem;
   transition-property: background-color, color;
 
   hr {
@@ -183,15 +183,15 @@
 }
 .event-callout::before {
   display: block;
-  content: '';
+  content: "";
   position: absolute;
   height: 100%;
   inset-block: 0;
   left: -0.5rem;
-  width: .5rem;
+  width: 0.5rem;
   background-color: color-mix(in srgb, var(--bg-color) 70%, var(--color-background));
-  border-top-left-radius: .2rem;
-  border-bottom-left-radius: .2rem;
+  border-top-left-radius: 0.2rem;
+  border-bottom-left-radius: 0.2rem;
   transition-property: background-color;
   transition-duration: var(--default-transition-duration);
   transition-timing-function: var(--default-transition-timing-function);
@@ -224,7 +224,7 @@
   background-color: color-mix(in srgb, var(--bg-color) 10%, var(--color-background));
 
   hr {
-    border-color: color-mix(in srgb, var(--bg-color) 30%, var(--color-background))
+    border-color: color-mix(in srgb, var(--bg-color) 30%, var(--color-background));
   }
 }
 .card-color:is(:hover, :focus-visible) {
@@ -232,7 +232,7 @@
   background-color: color-mix(in srgb, var(--bg-color) 20%, var(--color-background));
 
   hr {
-    border-color: color-mix(in srgb, var(--bg-color) 40%, var(--color-background))
+    border-color: color-mix(in srgb, var(--bg-color) 40%, var(--color-background));
   }
 }
 
@@ -245,10 +245,10 @@
 .bgc::before {
   content: "";
   display: inline-block;
-  width: .75rem;
+  width: 0.75rem;
   aspect-ratio: 1;
   margin-right: 0.5em;
-  border-radius: .25rem;
+  border-radius: 0.25rem;
   background-color: var(--bg-color);
   border: 1px solid transparent;
 }

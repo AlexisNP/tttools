@@ -102,18 +102,18 @@ function handleQueryDelete() {
   <div ref="rowRef" class="relative">
     <form
       class="grid grid-cols-12 items-center gap-4 p-1 border-b-[1px] border-b-foreground/10"
-      :class="cn(
-        { 'bg-primary/10 hover:bg-primary/20': currentMode === 'edit' },
-        { 'bg-primary/0 hover:bg-primary/15': currentMode !== 'edit' }
-      )"
+      :class="
+        cn(
+          { 'bg-primary/10 hover:bg-primary/20': currentMode === 'edit' },
+          { 'bg-primary/0 hover:bg-primary/15': currentMode !== 'edit' }
+        )
+      "
       @submit.prevent="submitUpdate"
     >
       <div class="col-span-1 pointer-events-none">
         <span class="opacity-50 p-2">{{ category.id }}</span>
       </div>
-      <div
-        class="col-span-5"
-      >
+      <div class="col-span-5">
         <template v-if="currentMode === 'view'">
           <button
             class="py-2 px-1 h-full w-full text-left underline-offset-4 hover:underline cursor-pointer"
@@ -128,19 +128,13 @@ function handleQueryDelete() {
             v-model="categorySkeleton.name"
             type="text"
             class="p-1 h-full w-full bg-transparent focus-visible:outline-hidden italic"
-          >
+          />
         </template>
       </div>
       <div class="col-span-4">
         <template v-if="currentMode === 'view'">
-          <button
-            class="p-1 h-full w-full text-left text-sm cursor-pointer"
-            @click="toggleEdit"
-          >
-            <span
-              class="bgc"
-              :class="cn(`element-${category.color}`)"
-            >
+          <button class="p-1 h-full w-full text-left text-sm cursor-pointer" @click="toggleEdit">
+            <span class="bgc" :class="cn(`element-${category.color}`)">
               {{ $t(`ui.colors.${category.color}`) }}
             </span>
           </button>
@@ -158,9 +152,7 @@ function handleQueryDelete() {
       </div>
     </form>
     <menu class="w-fit absolute top-1/2 -translate-y-1/2 right-2 flex items-center gap-2">
-      <li
-        v-if="currentMode === 'edit' && categorySkeleton"
-      >
+      <li v-if="currentMode === 'edit' && categorySkeleton">
         <UiButton
           variant="default"
           size="icon"

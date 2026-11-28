@@ -1,10 +1,16 @@
 <script lang="ts" setup>
-import { PhCircleNotch } from "@phosphor-icons/vue";
-import type { World } from "@@/models/World";
+import { PhCircleNotch } from "@phosphor-icons/vue"
+import type { World } from "@@/models/World"
 
 const user = useSupabaseUser()
 
-const defaultWorld: World = { name: "", description: "", gmId: user.value?.id, color: "white", state: "draft" }
+const defaultWorld: World = {
+  name: "",
+  description: "",
+  gmId: user.value?.id,
+  color: "white",
+  state: "draft"
+}
 const worldSkeleton = ref<World>({ ...defaultWorld })
 
 onMounted(() => {
@@ -64,8 +70,8 @@ function handleFormCancel() {
     <form class="h-full grid grid-rows-[1fr_auto]" @submit.prevent="handleSubmit">
       <div class="grid gap-4">
         <input
-          ref="newWorldName"
           id="new-world-name"
+          ref="newWorldName"
           v-model="worldSkeleton.name"
           type="text"
           name="new-world-name"
@@ -73,16 +79,13 @@ function handleFormCancel() {
           :placeholder="$t('common.title')"
           class="w-full -my-1 py-2 -mx-1 px-1 text-xl border-b-[1px] bg-transparent focus-visible:outline-hidden focus-visible:border-primary invalid:border-destructive"
           @input="handleNameChange"
-        >
-
-        <InputEditor
-          disable-blocks
-          v-model="worldSkeleton.description"
         />
+
+        <InputEditor v-model="worldSkeleton.description" disable-blocks />
 
         <div class="-mx-1 grid gap-3">
           <UiLabel for="new-world-state">
-            {{ $t('ui.contentState.label') }}
+            {{ $t("ui.contentState.label") }}
           </UiLabel>
 
           <InputContentState id="new-world-state" v-model="worldSkeleton.state" />
@@ -90,7 +93,7 @@ function handleFormCancel() {
 
         <div class="-mx-1 grid gap-3">
           <UiLabel for="new-world-color">
-            {{ $t('ui.colors.label') }}
+            {{ $t("ui.colors.label") }}
           </UiLabel>
 
           <InputColor id="new-world-color" v-model="worldSkeleton.color" />
@@ -99,15 +102,15 @@ function handleFormCancel() {
 
       <footer class="flex justify-end gap-2 mt-6">
         <UiButton type="button" variant="destructive" @click="handleFormCancel">
-          {{ $t('ui.action.cancel') }}
+          {{ $t("ui.action.cancel") }}
         </UiButton>
 
         <UiButton type="submit" :disabled="!validSkeleton || isLoading">
           <Transition name="fade">
-            <PhCircleNotch v-if="isLoading" size="20" class="opacity-50 animate-spin"/>
+            <PhCircleNotch v-if="isLoading" size="20" class="opacity-50 animate-spin" />
           </Transition>
 
-          {{ $t('ui.action.save') }}
+          {{ $t("ui.action.save") }}
         </UiButton>
       </footer>
     </form>

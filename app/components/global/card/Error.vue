@@ -1,12 +1,14 @@
 <script lang="ts" setup>
-import { PhCloudX } from '@phosphor-icons/vue';
+import { PhCloudX } from "@phosphor-icons/vue"
 </script>
 
 <template>
-  <UiCard class="w-full h-full flex flex-col border-rose-200 bg-rose-50 dark:border-rose-900 dark:bg-rose-950">
+  <UiCard
+    class="w-full h-full flex flex-col border-rose-200 bg-rose-50 dark:border-rose-900 dark:bg-rose-950"
+  >
     <template v-if="$slots.title">
       <UiCardHeader class="flex-row items-center gap-2">
-        <PhCloudX :size="32"/>
+        <PhCloudX :size="32" />
 
         <UiCardTitle>
           <slot name="title" />

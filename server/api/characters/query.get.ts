@@ -1,6 +1,6 @@
 import { z } from "zod"
-import { serverSupabaseClient } from "#supabase/server";
-import type { Character } from "@@/models/Characters";
+import { serverSupabaseClient } from "#supabase/server"
+import type { Character } from "@@/models/Characters"
 
 const querySchema = z.object({
   worldId: z.coerce.number().positive().int()
@@ -10,9 +10,7 @@ export default defineEventHandler(async (event) => {
   const client = await serverSupabaseClient(event)
   const query = await getValidatedQuery(event, querySchema.parse)
 
-  const output = client
-    .from("characters")
-    .select(`
+  const output = client.from("characters").select(`
       id,
       name,
       description,

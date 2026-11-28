@@ -1,6 +1,6 @@
 <script lang="ts" setup>
-import { PhArrowBendDoubleUpLeft, PhCalendarX, PhCircleNotch } from "@phosphor-icons/vue";
-import type { Calendar } from "@@/models/CalendarConfig";
+import { PhArrowBendDoubleUpLeft, PhCalendarX, PhCircleNotch } from "@phosphor-icons/vue"
+import type { Calendar } from "@@/models/CalendarConfig"
 
 const route = useRoute()
 const shortId = route.params.id
@@ -11,26 +11,27 @@ const {
   data: calendar,
   status: calendarStatus,
   refresh: calRefresh
-} = await useLazyFetch<{ data: Calendar }>("/api/calendars/query",
-  {
-    key: "active-calendar",
-    query: {
-      shortId,
-      full: true
-    }
+} = await useLazyFetch<{ data: Calendar }>("/api/calendars/query", {
+  key: "active-calendar",
+  query: {
+    shortId,
+    full: true
   }
-)
+})
 
 const isLoading = computed(() => calendarStatus.value === "pending")
 
 watch(user, () => calRefresh())
 
 const { setActiveCalendar } = useCalendar()
-watch(isLoading, (n) => {
-  if (!n && calendar.value?.data) {
-    setActiveCalendar(calendar.value?.data)
-  }
-}, { immediate: true }
+watch(
+  isLoading,
+  (n) => {
+    if (!n && calendar.value?.data) {
+      setActiveCalendar(calendar.value?.data)
+    }
+  },
+  { immediate: true }
 )
 </script>
 
@@ -42,9 +43,9 @@ watch(isLoading, (n) => {
 
     <div class="grid gap-2 justify-items-center opacity-50">
       <p>
-        {{ $t('entity.calendar.isLoading') }}
+        {{ $t("entity.calendar.isLoading") }}
       </p>
-      <PhCircleNotch size="50" class="opacity-33 animate-spin"/>
+      <PhCircleNotch size="50" class="opacity-33 animate-spin" />
     </div>
   </div>
 
@@ -69,14 +70,14 @@ watch(isLoading, (n) => {
       </Heading>
 
       <p>
-        {{ $t('entity.calendar.notFoundDescription') }}
+        {{ $t("entity.calendar.notFoundDescription") }}
       </p>
 
       <UiButton variant="default" class="mt-4 gap-2" as-child>
         <RouterLink to="/explore">
           <PhArrowBendDoubleUpLeft size="24" />
 
-          {{ $t('entity.calendar.backToList') }}
+          {{ $t("entity.calendar.backToList") }}
         </RouterLink>
       </UiButton>
     </div>

@@ -42,12 +42,12 @@ async function handleEmailLogin() {
   <UiDialog v-model:open="open">
     <UiDialogContent class="max-w-sm">
       <UiDialogHeader>
-        <UiDialogTitle>{{ $t('ui.emailLogin.title') }}</UiDialogTitle>
-        <UiDialogDescription>{{ $t('ui.emailLogin.description') }}</UiDialogDescription>
+        <UiDialogTitle>{{ $t("ui.emailLogin.title") }}</UiDialogTitle>
+        <UiDialogDescription>{{ $t("ui.emailLogin.description") }}</UiDialogDescription>
       </UiDialogHeader>
 
       <p v-if="sent" class="text-sm text-emerald-600">
-        {{ $t('ui.emailLogin.sent') }}
+        {{ $t("ui.emailLogin.sent") }}
       </p>
 
       <form v-else class="flex flex-col gap-3" @submit.prevent="handleEmailLogin">
@@ -62,7 +62,7 @@ async function handleEmailLogin() {
           {{ errorMessage }}
         </p>
         <UiButton type="submit" :disabled="sending">
-          {{ $t('ui.emailLogin.submit') }}
+          {{ $t("ui.emailLogin.submit") }}
         </UiButton>
       </form>
     </UiDialogContent>

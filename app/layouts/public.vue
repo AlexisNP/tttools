@@ -1,7 +1,5 @@
 <template>
-  <div
-    class="wrapper max-h-screen h-full transition-all overflow-y-auto grid grid-rows-[auto_1fr]"
-  >
+  <div class="wrapper max-h-screen h-full transition-all overflow-y-auto grid grid-rows-[auto_1fr]">
     <Navbar />
 
     <div class="inner-content">
@@ -19,8 +17,8 @@
     inset-inline: 0;
     top: 0;
     display: block;
-    content: '';
-    height: .1rem;
+    content: "";
+    height: 0.1rem;
     max-width: 100%;
     background: linear-gradient(
       90deg,

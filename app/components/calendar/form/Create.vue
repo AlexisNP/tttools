@@ -1,12 +1,20 @@
 <script lang="ts" setup>
-import type { Calendar } from "@@/models/CalendarConfig";
-import { PhAlarm, PhCalendarDots, PhCircleNotch, PhWrench } from "@phosphor-icons/vue";
+import type { Calendar } from "@@/models/CalendarConfig"
+import { PhAlarm, PhCalendarDots, PhCircleNotch, PhWrench } from "@phosphor-icons/vue"
 
 const props = defineProps<{
   worldId: number
 }>()
 
-const defaultSkeleton: Calendar = { name: "", today: { day: 1, month: 0, year: 0 }, months: [], events: [], categories: [], state: "draft", color: "white" }
+const defaultSkeleton: Calendar = {
+  name: "",
+  today: { day: 1, month: 0, year: 0 },
+  months: [],
+  events: [],
+  categories: [],
+  state: "draft",
+  color: "white"
+}
 const calendarSkeleton = ref<Calendar>({ ...defaultSkeleton })
 
 onMounted(() => {
@@ -24,9 +32,13 @@ useFocus(newCalendarName, { initialValue: true })
  */
 // If the months data change, just reset today's month
 // This is a failsafe mainly because of 1) month positions and 2) month names
-watch(calendarSkeleton.value.months, () => {
-  calendarSkeleton.value.today.month = 0
-}, { deep: true })
+watch(
+  calendarSkeleton.value.months,
+  () => {
+    calendarSkeleton.value.today.month = 0
+  },
+  { deep: true }
+)
 
 /**
  * === Form Validation ===
@@ -47,7 +59,12 @@ const isCreatingCalendar = ref<boolean>(false)
 async function handleSubmit() {
   isCreatingCalendar.value = true
 
-  const { error } = await tryCatch($fetch("/api/calendars/create", { method: "POST", body: { ...calendarSkeleton.value, worldId: props.worldId } }))
+  const { error } = await tryCatch(
+    $fetch("/api/calendars/create", {
+      method: "POST",
+      body: { ...calendarSkeleton.value, worldId: props.worldId }
+    })
+  )
 
   if (error) {
     console.log(error.message)
@@ -86,28 +103,28 @@ function handleFormCancel() {
             <div class="flex items-center gap-1">
               <PhWrench size="18" weight="fill" />
 
-              {{ $t('entity.calendar.actionDialog.tabs.general.title') }}
+              {{ $t("entity.calendar.actionDialog.tabs.general.title") }}
             </div>
           </UiTabsTrigger>
           <UiTabsTrigger value="months" class="font-bold">
             <div class="flex items-center gap-1">
               <PhCalendarDots size="18" weight="fill" />
 
-              {{ $t('entity.calendar.actionDialog.tabs.months.title') }}
+              {{ $t("entity.calendar.actionDialog.tabs.months.title") }}
             </div>
           </UiTabsTrigger>
           <UiTabsTrigger value="today" class="font-bold">
             <div class="flex items-center gap-1">
               <PhAlarm size="18" weight="fill" />
 
-              {{ $t('entity.calendar.actionDialog.tabs.today.title') }}
+              {{ $t("entity.calendar.actionDialog.tabs.today.title") }}
             </div>
           </UiTabsTrigger>
         </UiTabsList>
         <UiTabsContent value="global" class="grid gap-4">
           <input
-            ref="newCalendarName"
             id="new-calendar-name"
+            ref="newCalendarName"
             v-model="calendarSkeleton.name"
             type="text"
             name="new-calendar-name"
@@ -115,11 +132,11 @@ function handleFormCancel() {
             :placeholder="$t('common.title')"
             class="w-full py-2 -mx-1 px-1 text-xl border-b-[1px] bg-transparent focus-visible:outline-hidden focus-visible:border-primary invalid:border-destructive"
             @input="handleNameChange"
-          >
+          />
 
           <div class="-mx-1 px-1 grid gap-3">
             <UiLabel for="new-calendar-state">
-              {{ $t('ui.contentState.label') }}
+              {{ $t("ui.contentState.label") }}
             </UiLabel>
 
             <InputContentState id="new-calendar-state" v-model="calendarSkeleton.state" />
@@ -127,7 +144,7 @@ function handleFormCancel() {
 
           <div class="-mx-1 grid gap-3">
             <UiLabel for="new-calendar-color">
-              {{ $t('ui.colors.label') }}
+              {{ $t("ui.colors.label") }}
             </UiLabel>
 
             <InputColor id="new-calendar-color" v-model="calendarSkeleton.color" />
@@ -137,21 +154,24 @@ function handleFormCancel() {
           <CalendarInputMonthList v-model:model-value="calendarSkeleton.months" />
         </UiTabsContent>
         <UiTabsContent value="today">
-          <CalendarInputTodaySelect v-model:model-value="calendarSkeleton.today" :available-months="calendarSkeleton.months"/>
+          <CalendarInputTodaySelect
+            v-model:model-value="calendarSkeleton.today"
+            :available-months="calendarSkeleton.months"
+          />
         </UiTabsContent>
       </UiTabs>
 
       <footer class="flex justify-end gap-2 mt-6">
         <UiButton type="button" variant="destructive" @click="handleFormCancel">
-          {{ $t('ui.action.cancel') }}
+          {{ $t("ui.action.cancel") }}
         </UiButton>
 
         <UiButton type="submit" :disabled="!validSkeleton || isCreatingCalendar">
           <Transition name="fade">
-            <PhCircleNotch v-if="isCreatingCalendar" size="20" class="opacity-50 animate-spin"/>
+            <PhCircleNotch v-if="isCreatingCalendar" size="20" class="opacity-50 animate-spin" />
           </Transition>
 
-          {{ $t('ui.action.save') }}
+          {{ $t("ui.action.save") }}
         </UiButton>
       </footer>
     </form>

@@ -26,11 +26,14 @@ export const postEventBodySchema = z.object({
     startDate: dateSchema.required(),
     endDate: dateSchema.optional().nullable(),
     hidden: z.boolean().optional().nullable(),
-    category: z.object({
-      id: z.number().int(),
-      name: z.string(),
-      color: z.string().default("black")
-    }).optional().nullable(),
+    category: z
+      .object({
+        id: z.number().int(),
+        name: z.string(),
+        color: z.string().default("black")
+      })
+      .optional()
+      .nullable()
   }),
   calendarId: z.number({ coerce: true }).int().positive()
 })

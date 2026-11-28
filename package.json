@@ -46,7 +46,6 @@
   "devDependencies": {
     "@nuxtjs/color-mode": "^3.5.2",
     "@nuxtjs/supabase": "^1.6.2",
-    "@stylistic/eslint-plugin-js": "^4.4.1",
     "@types/luxon": "^3.7.6",
     "eslint": "^9.39.5",
     "prettier": "^3.10.1",

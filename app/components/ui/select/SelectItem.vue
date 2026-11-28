@@ -8,7 +8,7 @@ import {
   useForwardProps
 } from "radix-vue"
 import { cn } from "@/lib/utils"
-import { PhCheck } from "@phosphor-icons/vue";
+import { PhCheck } from "@phosphor-icons/vue"
 
 const props = defineProps<SelectItemProps & { class?: HTMLAttributes["class"] }>()
 

@@ -1,19 +1,18 @@
 <script lang="ts" setup>
-import {
-  isCharacter,
-  type Character,
-} from "@@/models/Characters"
+import { isCharacter, type Character } from "@@/models/Characters"
 import type { RPGDateOrder } from "@@/models/Date"
-import {
-  isCalendarEvent,
-  type CalendarEvent,
-} from "@@/models/CalendarEvent"
+import { isCalendarEvent, type CalendarEvent } from "@@/models/CalendarEvent"
 import { capitalize } from "~/utils/Strings"
 import { useMagicKeys, useScroll, useStorage, whenever } from "@vueuse/core"
 import { computed, ref, watch } from "vue"
 import { searchUnifier, type SearchMode } from "../SearchMode"
 
-import { PhCaretDown, PhClockClockwise, PhClockCounterClockwise, PhMagnifyingGlass } from "@phosphor-icons/vue"
+import {
+  PhCaretDown,
+  PhClockClockwise,
+  PhClockCounterClockwise,
+  PhMagnifyingGlass
+} from "@phosphor-icons/vue"
 import {
   ComboboxAnchor,
   ComboboxInput,
@@ -209,7 +208,7 @@ watch([currentPage, selectedEntity], () => {
 // Compute categories based on current selectedEntity
 const currentCategories = computed(() => categories.value)
 
-const selectedCategories = ref<(Category)[]>([])
+const selectedCategories = ref<Category[]>([])
 const categoryFilterOpened = ref<boolean>(false)
 const searchCategory = ref<string>("")
 
@@ -218,11 +217,15 @@ const filteredCategories = computed(() => {
   if (!currentCategories.value) return []
 
   // If current categories are selected, ignore them
-  if (!searchCategory.value) return currentCategories.value.filter((i) => !selectedCategories.value.includes(i))
+  if (!searchCategory.value)
+    return currentCategories.value.filter((i) => !selectedCategories.value.includes(i))
 
   // If we also have a query to filter them by, do that
   return currentCategories.value.filter((i) => {
-    return !selectedCategories.value.includes(i) && i.name.toLocaleLowerCase().includes(searchCategory.value.toLocaleLowerCase())
+    return (
+      !selectedCategories.value.includes(i) &&
+      i.name.toLocaleLowerCase().includes(searchCategory.value.toLocaleLowerCase())
+    )
   })
 })
 
@@ -253,7 +256,10 @@ function handleCategorySelect(e: Category) {
  * Removes a category from selection from the TagInput component
  */
 function handleCategoryUnselect(e: Category) {
-  selectedCategories.value.splice(selectedCategories.value.findIndex(sc => sc.name === e.name), 1)
+  selectedCategories.value.splice(
+    selectedCategories.value.findIndex((sc) => sc.name === e.name),
+    1
+  )
 
   if (filteredCategories.value.length === 0) {
     categoryFilterOpened.value = false
@@ -265,16 +271,18 @@ function handleCategoryUnselect(e: Category) {
   <UiDialog v-model:open="isAdvancedSearchOpen" @update:open="resetSearch()">
     <UiDialogContent
       class="flex flex-col flex-nowrap top-10 -translate-y-0 data-[state=closed]:slide-out-to-top-[5%] data-[state=open]:slide-in-from-top-[5%] max-md:rounded-none"
-      :class="cn({
-        'max-md:w-full bottom-0 md:bottom-10 top-0 md:top-10': searchResults.length > 0
-      })"
+      :class="
+        cn({
+          'max-md:w-full bottom-0 md:bottom-10 top-0 md:top-10': searchResults.length > 0
+        })
+      "
     >
       <VisuallyHidden>
-        <UiDialogTitle> {{ $t('entity.advancedSearch.title') }} </UiDialogTitle>
+        <UiDialogTitle> {{ $t("entity.advancedSearch.title") }} </UiDialogTitle>
       </VisuallyHidden>
       <VisuallyHidden>
         <UiDialogDescription>
-          {{ $t('entity.advancedSearch.title') }}
+          {{ $t("entity.advancedSearch.title") }}
         </UiDialogDescription>
       </VisuallyHidden>
 
@@ -303,14 +311,17 @@ function handleCategoryUnselect(e: Category) {
               @update:model-value="handleEntitySwitch()"
             >
               <UiToggleGroupItem value="events" aria-label="Uniquement les évènements">
-                {{ $t('entity.calendar.event.namePlural') }}
+                {{ $t("entity.calendar.event.namePlural") }}
               </UiToggleGroupItem>
             </UiToggleGroup>
           </div>
 
           <div class="grow flex justify-end items-center gap-1">
             <UiTagsInput class="grow px-0 gap-y-1 md:w-80">
-              <div v-if="selectedCategories.length > 0" class="flex gap-2 flex-wrap items-center px-3">
+              <div
+                v-if="selectedCategories.length > 0"
+                class="flex gap-2 flex-wrap items-center px-3"
+              >
                 <UiTagsInputItem v-for="cat in selectedCategories" :key="cat.id" :value="cat.name">
                   <button
                     class="bgc px-2 capitalize cursor-pointer"
@@ -357,10 +368,7 @@ function handleCategoryUnselect(e: Category) {
                         :value="cat"
                         @select.prevent="handleCategorySelect(cat)"
                       >
-                        <span
-                          class="bgc"
-                          :class="cn(`element-${cat.color}`)"
-                        >
+                        <span class="bgc" :class="cn(`element-${cat.color}`)">
                           {{ capitalize(cat.name) }}
                         </span>
                       </UiCommandItem>
@@ -382,7 +390,7 @@ function handleCategoryUnselect(e: Category) {
                   </UiButton>
                 </UiTooltipTrigger>
                 <UiTooltipContent>
-                  <p>{{ $t('entity.advancedSearch.older') }}</p>
+                  <p>{{ $t("entity.advancedSearch.older") }}</p>
                 </UiTooltipContent>
               </UiTooltip>
             </UiTooltipProvider>
@@ -399,7 +407,7 @@ function handleCategoryUnselect(e: Category) {
                   </UiButton>
                 </UiTooltipTrigger>
                 <UiTooltipContent>
-                  <p>{{ $t('entity.advancedSearch.newer') }}</p>
+                  <p>{{ $t("entity.advancedSearch.newer") }}</p>
                 </UiTooltipContent>
               </UiTooltip>
             </UiTooltipProvider>
@@ -407,7 +415,7 @@ function handleCategoryUnselect(e: Category) {
         </div>
       </div>
 
-      <hr>
+      <hr />
 
       <div v-if="searchResults.length > 0" ref="searchResultsRef" class="grow overflow-y-auto">
         <SearchList

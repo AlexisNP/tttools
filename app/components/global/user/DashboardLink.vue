@@ -1,7 +1,7 @@
 <script lang="ts" setup>
-import type { PrimitiveProps } from 'radix-vue'
-import type { HTMLAttributes } from 'vue'
-import type { ButtonVariants } from '@/components/ui/button'
+import type { PrimitiveProps } from "radix-vue"
+import type { HTMLAttributes } from "vue"
+import type { ButtonVariants } from "@/components/ui/button"
 
 const { auth } = useSupabaseClient()
 const user = useSupabaseUser()
@@ -33,11 +33,7 @@ async function handleGoogleLogin() {
 
 <template>
   <UiButton v-if="user" :size as-child>
-    <NuxtLink to="/my">
-      Dashboard
-    </NuxtLink>
+    <NuxtLink to="/my"> Dashboard </NuxtLink>
   </UiButton>
-  <UiButton v-else @click="handleGoogleLogin" :size>
-    Log in
-  </UiButton>
+  <UiButton v-else :size @click="handleGoogleLogin"> Log in </UiButton>
 </template>

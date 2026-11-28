@@ -26,11 +26,7 @@ const moveCalendarRight = useThrottleFn(() => {
 <template>
   <div class="container mx-auto mt-[10vh] mb-auto" @wheel="handleWheel">
     <div class="grid grid-cols-5 gap-x-8 gap-y-16">
-      <CalendarStateYearlyMonthTile
-        v-for="month in months"
-        :key="month.id"
-        :month
-      />
+      <CalendarStateYearlyMonthTile v-for="month in months" :key="month.id" :month />
     </div>
   </div>
 </template>

@@ -2,24 +2,36 @@
 import { cn } from "@/lib/utils"
 import type { RPGDate } from "@@/models/Date"
 import type { CalendarEvent } from "@@/models/CalendarEvent"
-import { ja } from "zod/v4/locales";
+import { ja } from "zod/v4/locales"
 
 const props = defineProps<{
   event: CalendarEvent
   tileDate: RPGDate
 }>()
 
-const buttonRef = useTemplateRef<HTMLButtonElement>('buttonRef')
+const buttonRef = useTemplateRef<HTMLButtonElement>("buttonRef")
 
-const { areDatesIdentical, revealEditEventModal, revealDeleteEventModal, resetSkeleton } = useCalendar()
+const { areDatesIdentical, revealEditEventModal, revealDeleteEventModal, resetSkeleton } =
+  useCalendar()
 const { lastActiveEvent, eventSkeleton, isDraggingEvent } = storeToRefs(useCalendar())
 
 const spansMultipleDays = computed(() => Boolean(props.event.startDate && props.event.endDate))
-const isStartEvent = computed(() => spansMultipleDays.value && areDatesIdentical(props.tileDate, props.event.startDate))
-const isEndEvent = computed(() => spansMultipleDays.value && props.event.endDate && areDatesIdentical(props.tileDate, props.event.endDate))
+const isStartEvent = computed(
+  () => spansMultipleDays.value && areDatesIdentical(props.tileDate, props.event.startDate)
+)
+const isEndEvent = computed(
+  () =>
+    spansMultipleDays.value &&
+    props.event.endDate &&
+    areDatesIdentical(props.tileDate, props.event.endDate)
+)
 
-const titleCharLimit = 50;
-const eventTitle = computed<string>(() => props.event.title.length <= titleCharLimit ? props.event.title : `${props.event.title.slice(0, titleCharLimit)}…`)
+const titleCharLimit = 50
+const eventTitle = computed<string>(() =>
+  props.event.title.length <= titleCharLimit
+    ? props.event.title
+    : `${props.event.title.slice(0, titleCharLimit)}…`
+)
 
 // Popover code
 const isPopoverDetailsOpen = ref<boolean>(false)
@@ -81,7 +93,7 @@ function handleDragEnd() {
             {
               'is-hidden': event.hidden,
               'rounded-r-none': isStartEvent,
-              'rounded-l-none': isEndEvent,
+              'rounded-l-none': isEndEvent
             },
             {
               'opacity-60': isTileDragging,

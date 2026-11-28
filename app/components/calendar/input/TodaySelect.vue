@@ -1,8 +1,8 @@
 <script lang="ts" setup>
-import type { CalendarMonth } from "@@/models/CalendarMonth";
-import type { RPGDate } from "@@/models/Date";
+import type { CalendarMonth } from "@@/models/CalendarMonth"
+import type { RPGDate } from "@@/models/Date"
 
-import { PhCalendarBlank } from "@phosphor-icons/vue";
+import { PhCalendarBlank } from "@phosphor-icons/vue"
 
 const model = defineModel<RPGDate>({ required: true })
 
@@ -33,7 +33,16 @@ watch(model.value, (n, _o) => {
 
 <template>
   <div class="flex gap-2 items-stretch">
-    <UiInput id="new-month-current-day" v-model="model.day" type="number" name="newMonthCurrentDay" :placeholder="$t('entity.calendar.months.daysNameSingular')" min="1" step="1" class="invalid:border-red-600" />
+    <UiInput
+      id="new-month-current-day"
+      v-model="model.day"
+      type="number"
+      name="newMonthCurrentDay"
+      :placeholder="$t('entity.calendar.months.daysNameSingular')"
+      min="1"
+      step="1"
+      class="invalid:border-red-600"
+    />
 
     <UiDropdownMenu>
       <UiDropdownMenuTrigger as-child :disabled="props.availableMonths.length < 1">
@@ -41,19 +50,19 @@ watch(model.value, (n, _o) => {
           <PhCalendarBlank size="18" weight="fill" />
 
           <template v-if="props.availableMonths.length < 1">
-            {{ $t('entity.calendar.months.noneAvailable') }}
+            {{ $t("entity.calendar.months.noneAvailable") }}
           </template>
           <template v-else-if="model.month && typeof model.month === 'number'">
             {{ props.availableMonths[model.month - 1].name }}
           </template>
           <template v-else>
-            {{ $t('entity.calendar.months.chooseOne') }}
+            {{ $t("entity.calendar.months.chooseOne") }}
           </template>
         </UiButton>
       </UiDropdownMenuTrigger>
       <UiDropdownMenuContent :side="'bottom'" :collision-padding="30">
         <UiDropdownMenuLabel>
-          {{ $t('entity.calendar.months.available') }}
+          {{ $t("entity.calendar.months.available") }}
         </UiDropdownMenuLabel>
         <UiDropdownMenuSeparator />
         <UiDropdownMenuItem
@@ -66,6 +75,14 @@ watch(model.value, (n, _o) => {
       </UiDropdownMenuContent>
     </UiDropdownMenu>
 
-    <UiInput id="new-month-current-day" v-model="model.year" type="number" name="newMonthCurrentYear" :placeholder="$t('entity.calendar.years.nameSingular')" step="1" class="invalid:border-red-600" />
+    <UiInput
+      id="new-month-current-day"
+      v-model="model.year"
+      type="number"
+      name="newMonthCurrentYear"
+      :placeholder="$t('entity.calendar.years.nameSingular')"
+      step="1"
+      class="invalid:border-red-600"
+    />
   </div>
 </template>

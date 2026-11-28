@@ -1,8 +1,8 @@
 <script lang="ts" setup>
 import type { RealtimeChannel } from "@supabase/supabase-js"
-import type { World } from "@@/models/World";
-import type { Calendar, CalendarChannelPayload } from "@@/models/CalendarConfig";
-import { PhArrowBendDoubleUpLeft, PhGlobeHemisphereWest, PhPencil } from "@phosphor-icons/vue";
+import type { World } from "@@/models/World"
+import type { Calendar, CalendarChannelPayload } from "@@/models/CalendarConfig"
+import { PhArrowBendDoubleUpLeft, PhGlobeHemisphereWest, PhPencil } from "@phosphor-icons/vue"
 
 const supabase = useSupabaseClient()
 const route = useRoute()
@@ -21,13 +21,25 @@ definePageMeta({
   middleware: ["auth-guard"]
 })
 
-const { data: world, status, refresh } = await useAsyncData<{ data: World }>('user-world', () => {
-  return $fetch("/api/worlds/query", { query: { id }})
+const {
+  data: world,
+  status,
+  refresh
+} = await useAsyncData<{ data: World }>("user-world", () => {
+  return $fetch("/api/worlds/query", { query: { id } })
 })
 const worldGmId = world.value?.data.gmId
 
-const { data: calendars, status: calendarStatus, refresh: refreshCalendars } = useLazyFetch<{ data: Calendar[] }>('/api/calendars/query', { query: { worldId: world.value?.data.id, full: true }})
-const sortedCalendars = computed(() => calendars.value?.data ? calendars.value.data.sort((a, b) => (a.id ?? 0) - (b.id ?? 0)) : [])
+const {
+  data: calendars,
+  status: calendarStatus,
+  refresh: refreshCalendars
+} = useLazyFetch<{ data: Calendar[] }>("/api/calendars/query", {
+  query: { worldId: world.value?.data.id, full: true }
+})
+const sortedCalendars = computed(() =>
+  calendars.value?.data ? calendars.value.data.sort((a, b) => (a.id ?? 0) - (b.id ?? 0)) : []
+)
 
 /**
  * === Subscriptions ===
@@ -37,18 +49,16 @@ let worldChannel: RealtimeChannel
 
 // Register channels
 onMounted(() => {
-  worldChannel = supabase.channel("realtime-world-channel")
-    .on(
-      "postgres_changes",
-      { event: "*", schema: "public", table: "worlds" },
-      async () => refresh()
+  worldChannel = supabase
+    .channel("realtime-world-channel")
+    .on("postgres_changes", { event: "*", schema: "public", table: "worlds" }, async () =>
+      refresh()
     )
     .subscribe()
-  calendarChannel = supabase.channel("realtime-calendar-channel")
-    .on(
-      "postgres_changes",
-      { event: "*", schema: "public", table: "calendars" },
-      async () => refreshCalendars()
+  calendarChannel = supabase
+    .channel("realtime-calendar-channel")
+    .on("postgres_changes", { event: "*", schema: "public", table: "calendars" }, async () =>
+      refreshCalendars()
     )
     .subscribe()
 })
@@ -104,9 +114,7 @@ function hideEditModal() {
 
       <header class="mb-8">
         <Spacing size="lg">
-          <Breadcrumb
-            :items="[]"
-          />
+          <Breadcrumb :items="[]" />
 
           <div class="lg:w-1/2">
             <div class="flex items-center gap-2 mb-2">
@@ -142,14 +150,14 @@ function hideEditModal() {
           </Heading>
 
           <p>
-            {{ $t('entity.world.notFoundDescription') }}
+            {{ $t("entity.world.notFoundDescription") }}
           </p>
 
           <UiButton variant="default" class="mt-4 gap-2" as-child>
             <RouterLink to="/my">
               <PhArrowBendDoubleUpLeft size="24" />
 
-              {{ $t('entity.world.backToList') }}
+              {{ $t("entity.world.backToList") }}
             </RouterLink>
           </UiButton>
         </div>
@@ -162,11 +170,7 @@ function hideEditModal() {
 
       <header class="mb-8">
         <Spacing size="lg">
-          <Breadcrumb
-            :items="[
-              { label: world.data.name }
-            ]"
-          />
+          <Breadcrumb :items="[{ label: world.data.name }]" />
 
           <div class="lg:w-1/2">
             <div class="flex items-center gap-2 mb-2">
@@ -183,7 +187,7 @@ function hideEditModal() {
                   </UiTooltipTrigger>
                   <UiTooltipContent :side-offset="12" side="right">
                     <p>
-                      {{ $t('entity.world.editSingle') }}
+                      {{ $t("entity.world.editSingle") }}
                     </p>
                   </UiTooltipContent>
                 </UiTooltip>
@@ -197,17 +201,34 @@ function hideEditModal() {
     </template>
 
     <template v-if="world?.data">
-      <LazyWorldDialogEdit :world="world.data" :modal-state="isEditWorldModalOpen" @on-close="hideEditModal" />
-      <LazyCalendarDialogCreate :world="world.data" :modal-state="isCreateCalendarModalOpen" @on-close="hideCreateDialog" />
-      <LazyCalendarDialogUpdate :world="world.data" :calendar="markedCalendar" :modal-state="isUpdateCalendarModalOpen" @on-close="hideUpdateDialog" />
-      <LazyCalendarDialogDelete :calendar="markedCalendar" :modal-state="isDeleteCalendarModalOpen" @on-close="hideDeleteCalendarModal"/>
+      <LazyWorldDialogEdit
+        :world="world.data"
+        :modal-state="isEditWorldModalOpen"
+        @on-close="hideEditModal"
+      />
+      <LazyCalendarDialogCreate
+        :world="world.data"
+        :modal-state="isCreateCalendarModalOpen"
+        @on-close="hideCreateDialog"
+      />
+      <LazyCalendarDialogUpdate
+        :world="world.data"
+        :calendar="markedCalendar"
+        :modal-state="isUpdateCalendarModalOpen"
+        @on-close="hideUpdateDialog"
+      />
+      <LazyCalendarDialogDelete
+        :calendar="markedCalendar"
+        :modal-state="isDeleteCalendarModalOpen"
+        @on-close="hideDeleteCalendarModal"
+      />
     </template>
 
     <section>
       <Spacing size="lg">
         <div class="flex items-center gap-3">
           <Heading level="h2">
-            {{ $t('entity.calendar.namePlural') }}
+            {{ $t("entity.calendar.namePlural") }}
           </Heading>
         </div>
 
@@ -226,10 +247,10 @@ function hideEditModal() {
           <div class="grid grid-cols-1 lg:grid-cols-2 xl:grid-cols-3">
             <LazyCardError>
               <template #title>
-                {{ $t('error.default.title') }}
+                {{ $t("error.default.title") }}
               </template>
               <template #content>
-                {{ $t('entity.calendar.error.cannotFindAny') }}
+                {{ $t("entity.calendar.error.cannotFindAny") }}
               </template>
             </LazyCardError>
           </div>
@@ -243,16 +264,17 @@ function hideEditModal() {
                 :gm-id="worldGmId"
                 show-actions
                 @on-edit="() => deployUpdateDialog(calendar)"
-                @on-delete="() => deployDeleteCalendarModal(calendar)" />
+                @on-delete="() => deployDeleteCalendarModal(calendar)"
+              />
             </li>
 
             <li class="xl:w-fit">
-              <LazyCardAdd @on-click="() => isCreateCalendarModalOpen = true">
+              <LazyCardAdd @on-click="() => (isCreateCalendarModalOpen = true)">
                 <template v-if="sortedCalendars.length > 0">
-                  {{ $t('entity.calendar.addSingle') }}
+                  {{ $t("entity.calendar.addSingle") }}
                 </template>
                 <template v-else>
-                  {{ $t('entity.calendar.addSingleFirst') }}
+                  {{ $t("entity.calendar.addSingleFirst") }}
                 </template>
               </LazyCardAdd>
             </li>

@@ -1,6 +1,13 @@
 <script lang="ts" setup>
-import type { RPGDate } from "@@/models/Date";
-import { PhAlarm, PhCircleNotch, PhEye, PhEyeClosed, PhMapPinArea, PhTag } from "@phosphor-icons/vue"
+import type { RPGDate } from "@@/models/Date"
+import {
+  PhAlarm,
+  PhCircleNotch,
+  PhEye,
+  PhEyeClosed,
+  PhMapPinArea,
+  PhTag
+} from "@phosphor-icons/vue"
 
 const { t } = useI18n()
 
@@ -67,20 +74,17 @@ function handleCancel() {
           :maxlength="120"
           pattern="([A-Za-zÀ-ÖØ-öø-ÿ0-9\s\&\-\~]+){3,120}"
           class="w-full -my-1 py-1 -mx-1 px-1 text-lg border-b-[1px] bg-transparent focus-visible:outline-hidden focus-visible:border-primary invalid:border-destructive"
-        >
+        />
         <div class="mt-2 mb-1 text-xs opacity-50">
-          {{ t('entity.calendar.event.patterns.title') }}
+          {{ t("entity.calendar.event.patterns.title") }}
         </div>
       </div>
 
       <div class="col-span-2 my-2 pl-8">
-        <InputEditor
-          disable-blocks
-          v-model="eventSkeleton.description"
-        />
+        <InputEditor v-model="eventSkeleton.description" disable-blocks />
 
         <div class="mt-2 mb-1 text-xs opacity-50">
-          {{ t('entity.calendar.event.patterns.description') }}
+          {{ t("entity.calendar.event.patterns.description") }}
         </div>
       </div>
 
@@ -130,9 +134,9 @@ function handleCancel() {
               :maxlength="160"
               pattern="([A-Za-zÀ-ÖØ-öø-ÿ0-9\s\&\-\~]+){3,160}"
               class="w-full -my-1 py-2 px-2 text-sm border-b-[1px] bg-transparent focus-visible:outline-hidden focus-visible:border-primary invalid:border-destructive"
-            >
+            />
             <div class="mt-2 mb-1 text-xs opacity-50">
-              {{ t('entity.calendar.event.patterns.location') }}
+              {{ t("entity.calendar.event.patterns.location") }}
             </div>
           </div>
         </div>
@@ -146,7 +150,7 @@ function handleCancel() {
           <div class="flex items-center gap-x-2">
             <UiCheckbox id="new-event-visibility" v-model:checked="eventSkeleton.hidden" />
             <UiLabel for="new-event-visibility">
-              {{ $t('entity.calendar.event.hiddenLabel') }}
+              {{ $t("entity.calendar.event.hiddenLabel") }}
             </UiLabel>
           </div>
         </div>
@@ -160,17 +164,23 @@ function handleCancel() {
 
       <div class="flex gap-2 justify-end">
         <Transition name="fade-delay">
-          <UiButton v-if="isLoading" type="button" size="sm" variant="destructive" @click.prevent="handleCancel">
-            {{ $t('ui.action.cancel') }}
+          <UiButton
+            v-if="isLoading"
+            type="button"
+            size="sm"
+            variant="destructive"
+            @click.prevent="handleCancel"
+          >
+            {{ $t("ui.action.cancel") }}
           </UiButton>
         </Transition>
 
         <UiButton size="sm" :disabled="isLoading">
           <Transition name="fade">
-            <PhCircleNotch v-if="isLoading" size="20" class="opacity-50 animate-spin"/>
+            <PhCircleNotch v-if="isLoading" size="20" class="opacity-50 animate-spin" />
           </Transition>
 
-          {{ $t('ui.action.save') }}
+          {{ $t("ui.action.save") }}
         </UiButton>
       </div>
     </div>

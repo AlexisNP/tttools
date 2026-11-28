@@ -33,10 +33,10 @@ function handleClosing(e: Event): void {
       @interact-outside="handleClosing"
       @pointer-down-outside="handleClosing"
     >
-      <UiAlertDialogTitle>{{ $t('entity.calendar.event.deleteDialog.title') }}</UiAlertDialogTitle>
+      <UiAlertDialogTitle>{{ $t("entity.calendar.event.deleteDialog.title") }}</UiAlertDialogTitle>
 
       <UiAlertDialogDescription>
-        {{ $t('entity.calendar.event.deleteDialog.subtitle') }}
+        {{ $t("entity.calendar.event.deleteDialog.subtitle") }}
       </UiAlertDialogDescription>
 
       <CalendarFormDeleteEvent />

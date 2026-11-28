@@ -14,7 +14,10 @@ const { lineNb = 3 } = defineProps<{
     <UiCardContent class="grow grid gap-2">
       <UiSkeleton class="w-full max-w-full h-6" />
       <template v-for="(l, i) in lineNb" :key="i">
-        <UiSkeleton class="max-w-full h-6" :style="`width: ${Math.floor(Math.random() * 100) + 1}%`" />
+        <UiSkeleton
+          class="max-w-full h-6"
+          :style="`width: ${Math.floor(Math.random() * 100) + 1}%`"
+        />
       </template>
     </UiCardContent>
   </UiCard>

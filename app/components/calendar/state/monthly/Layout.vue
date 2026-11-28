@@ -27,7 +27,7 @@ const moveCalendarRight = useThrottleFn(() => {
   incrementViewMonth()
 }, 100)
 
-const isDialogOpen = ref<boolean>(false);
+const isDialogOpen = ref<boolean>(false)
 
 /**
  * Opens event creation's popover
@@ -50,8 +50,8 @@ function handleDialogOpen(date: RPGDate) {
 }
 
 function toggleDialog() {
-  isDialogOpen.value = !isDialogOpen.value;
-};
+  isDialogOpen.value = !isDialogOpen.value
+}
 
 /**
  * Prevents the modal from closing if's still loading

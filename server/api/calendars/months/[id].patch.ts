@@ -9,15 +9,20 @@ const paramsSchema = z.object({
 export default defineEventHandler(async (event) => {
   const client = await serverSupabaseClient(event)
 
-  const { data: params, error: paramsError} = await getValidatedRouterParams(event, paramsSchema.safeParse)
-  const { data: bodyData, error: bodyError } = await readValidatedBody(event, body => calendarMonthSchema.safeParse(body))
+  const { data: params, error: paramsError } = await getValidatedRouterParams(
+    event,
+    paramsSchema.safeParse
+  )
+  const { data: bodyData, error: bodyError } = await readValidatedBody(event, (body) =>
+    calendarMonthSchema.safeParse(body)
+  )
 
   if (paramsError) {
     throw createError({
       cause: "Utilisateur",
       fatal: false,
       message: "L'identifiant du mois est manquant ou mal renseigné.",
-      status: 401,
+      status: 401
     })
   }
 
@@ -26,29 +31,29 @@ export default defineEventHandler(async (event) => {
       cause: "Utilisateur",
       fatal: false,
       message: "Le schéma de la requête n'est pas complet ou mal renseigné.",
-      status: 401,
+      status: 401
     })
   }
 
   try {
     const { data, error } = await client
       .from("calendar_months")
-      .update(
-        {
-          name: bodyData?.name,
-          days: bodyData.days,
-          position: bodyData?.position,
-          calendar_id: bodyData.calendar_id,
-        } as never
-      )
+      .update({
+        name: bodyData?.name,
+        days: bodyData.days,
+        position: bodyData?.position,
+        calendar_id: bodyData.calendar_id
+      } as never)
       .eq("id", params.id)
-      .select(`
+      .select(
+        `
         id,
         name,
         days,
         position,
         calendar_id
-      `)
+      `
+      )
       .single<CalendarMonth>()
 
     if (error) throw error

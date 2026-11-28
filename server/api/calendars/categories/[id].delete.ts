@@ -9,14 +9,17 @@ const paramsSchema = z.object({
 export default defineEventHandler(async (event) => {
   const client = await serverSupabaseClient(event)
 
-  const { data: params, error: paramsError} = await getValidatedRouterParams(event, paramsSchema.safeParse)
+  const { data: params, error: paramsError } = await getValidatedRouterParams(
+    event,
+    paramsSchema.safeParse
+  )
 
   if (paramsError) {
     throw createError({
       cause: "Utilisateur",
       fatal: false,
       message: "L'identifiant de l'évènement est manquant ou mal renseigné.",
-      status: 401,
+      status: 401
     })
   }
 

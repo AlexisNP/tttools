@@ -2,9 +2,9 @@ import { z } from "zod"
 
 export interface CalendarMonth {
   id?: number
-  days: number,
-  name: string,
-  position: number,
+  days: number
+  name: string
+  position: number
 }
 
 export const calendarMonthSchema = z.object({

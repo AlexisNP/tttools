@@ -1,9 +1,7 @@
 import { breakpointsTailwind } from "@vueuse/core"
 import type { SidebarMenuItem } from "~/components/global/sidebar/SidebarProps"
 
-const breakpoints = useBreakpoints(
-  breakpointsTailwind
-)
+const breakpoints = useBreakpoints(breakpointsTailwind)
 
 export const useUiStore = defineStore("ui", () => {
   const currentMenu = ref<SidebarMenuItem[]>([])

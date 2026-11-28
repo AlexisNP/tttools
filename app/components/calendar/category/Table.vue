@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import type { Category } from "@@/models/Category";
+import type { Category } from "@@/models/Category"
 import { ScrollAreaRoot, ScrollAreaViewport, ScrollAreaScrollbar, ScrollAreaThumb } from "radix-vue"
 
 const { categories } = defineProps<{
@@ -23,7 +23,7 @@ function closeDeleteDialog() {
   <div class="flex flex-col h-full">
     <CalendarCategoryTableHeader />
 
-    <ScrollAreaRoot class="h-36 grow overflow-hidden ">
+    <ScrollAreaRoot class="h-36 grow overflow-hidden">
       <ScrollAreaViewport class="w-full h-full pr-4" as-child>
         <div class="last:border-0">
           <CalendarCategoryTableRow
@@ -58,10 +58,10 @@ function closeDeleteDialog() {
       @pointer-down-outside="closeDeleteDialog"
     >
       <UiDialogTitle>
-        {{ $t('entity.category.deleteDialog.title') }}
+        {{ $t("entity.category.deleteDialog.title") }}
       </UiDialogTitle>
       <UiDialogDescription>
-        {{ $t('entity.category.deleteDialog.subtitle') }}
+        {{ $t("entity.category.deleteDialog.subtitle") }}
       </UiDialogDescription>
 
       <CalendarFormDeleteCategory />

@@ -1,7 +1,7 @@
 <script lang="ts" setup>
-import { PhCircleNotch } from "@phosphor-icons/vue";
-import { useToast } from "~/components/ui/toast";
-import { ToastLifetime } from "~/components/ui/toast/use-toast";
+import { PhCircleNotch } from "@phosphor-icons/vue"
+import { useToast } from "~/components/ui/toast"
+import { ToastLifetime } from "~/components/ui/toast/use-toast"
 
 const { resetSkeleton, deleteEventFromSkeleton, cancelLatestRequest } = useCalendar()
 const { isDeleteEventModalOpen, eventSkeleton } = storeToRefs(useCalendar())
@@ -63,23 +63,34 @@ function handleCancel(): void {
     </div>
 
     <footer class="flex gap-2 justify-between">
-      <UiButton type="button" size="sm" variant="outline" @click="() => isDeleteEventModalOpen = false">
-        {{ $t('ui.action.back') }}
+      <UiButton
+        type="button"
+        size="sm"
+        variant="outline"
+        @click="() => (isDeleteEventModalOpen = false)"
+      >
+        {{ $t("ui.action.back") }}
       </UiButton>
 
       <div class="flex gap-2 justify-end">
         <Transition name="fade-delay">
-          <UiButton v-if="isLoading" type="button" size="sm" variant="destructive" @click.prevent="handleCancel">
-            {{ $t('ui.action.cancel') }}
+          <UiButton
+            v-if="isLoading"
+            type="button"
+            size="sm"
+            variant="destructive"
+            @click.prevent="handleCancel"
+          >
+            {{ $t("ui.action.cancel") }}
           </UiButton>
         </Transition>
 
         <UiButton size="sm" variant="destructive" :disabled="isLoading">
           <Transition name="fade">
-            <PhCircleNotch v-if="isLoading" size="20" class="animate-spin"/>
+            <PhCircleNotch v-if="isLoading" size="20" class="animate-spin" />
           </Transition>
 
-          {{ $t('ui.action.delete') }}
+          {{ $t("ui.action.delete") }}
         </UiButton>
       </div>
     </footer>

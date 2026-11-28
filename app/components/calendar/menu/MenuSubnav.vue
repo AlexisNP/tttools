@@ -1,5 +1,10 @@
 <script lang="ts" setup>
-import { PhCaretDoubleLeft, PhCaretDoubleRight, PhCaretLeft, PhCaretRight } from "@phosphor-icons/vue"
+import {
+  PhCaretDoubleLeft,
+  PhCaretDoubleRight,
+  PhCaretLeft,
+  PhCaretRight
+} from "@phosphor-icons/vue"
 
 const { currentDate } = useCalendar()
 
@@ -12,8 +17,13 @@ interface DirectionLabels {
   futureFar: string
 }
 
-const { currentConfig, decrementViewMonth, incrementViewMonth, decrementViewYear, incrementViewYear } =
-  useCalendar()
+const {
+  currentConfig,
+  decrementViewMonth,
+  incrementViewMonth,
+  decrementViewYear,
+  incrementViewYear
+} = useCalendar()
 
 const activeDirectionLabels: ComputedRef<DirectionLabels> = computed(() => {
   switch (currentConfig.viewType) {
@@ -139,7 +149,9 @@ function toFutureFar(): void {
 
 <template>
   <div class="flex gap-2">
-    <div class="grid items-center w-40 px-3 md:px-4 py-2 bg-background border-border border-x-[1px] border-t-[1px] rounded-t-sm text-sm max-md:text-xs transition-colors">
+    <div
+      class="grid items-center w-40 px-3 md:px-4 py-2 bg-background border-border border-x-[1px] border-t-[1px] rounded-t-sm text-sm max-md:text-xs transition-colors"
+    >
       <ClientOnly>
         <span>{{ currentDate.currentDateTitle }}</span>
 

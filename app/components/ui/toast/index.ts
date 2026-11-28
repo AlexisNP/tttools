@@ -19,14 +19,15 @@ export const toastVariants = cva(
     variants: {
       variant: {
         default: "border bg-background text-foreground",
-        destructive: "destructive group border-destructive bg-destructive text-destructive-foreground",
+        destructive:
+          "destructive group border-destructive bg-destructive text-destructive-foreground",
         success: "success group border-success bg-success-muted text-success-foreground"
-      },
+      }
     },
     defaultVariants: {
-      variant: "default",
-    },
-  },
+      variant: "default"
+    }
+  }
 )
 
 type ToastVariants = VariantProps<typeof toastVariants>
@@ -34,5 +35,5 @@ type ToastVariants = VariantProps<typeof toastVariants>
 export interface ToastProps extends ToastRootProps {
   class?: HTMLAttributes["class"]
   variant?: ToastVariants["variant"]
-  onOpenChange?: ((value: boolean) => void)
+  onOpenChange?: (value: boolean) => void
 }

@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-import { cn } from "@/lib/utils";
+import { cn } from "@/lib/utils"
 
 interface SpacingProps {
   size?: "xs" | "sm" | "md" | "lg" | "xlg" | "2xl" | "3xl"
@@ -12,19 +12,17 @@ let spacingClass: string
 switch (props.size) {
   case "lg":
     spacingClass = "space-y-4"
-    break;
+    break
 
   case "md":
   default:
     spacingClass = "space-y-2"
-    break;
+    break
 }
 </script>
 
 <template>
-  <div
-    :class="cn(spacingClass)"
-  >
+  <div :class="cn(spacingClass)">
     <slot />
   </div>
 </template>

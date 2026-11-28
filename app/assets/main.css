@@ -1,4 +1,4 @@
-@import 'tailwindcss';
+@import "tailwindcss";
 
 @config '../../tailwind.config.js';
 
@@ -37,13 +37,13 @@ body {
 .fade-leave-active,
 .fade-group-enter-active,
 .fade-group-leave-active {
-  transition: all .5s ease;
+  transition: all 0.5s ease;
 }
 .fade-delay-enter-active,
 .fade-delay-leave-active,
 .fade-group-delay-enter-active,
 .fade-group-delay-leave-active {
-  transition: all .5s ease 1s;
+  transition: all 0.5s ease 1s;
 }
 
 .fade-enter-from,

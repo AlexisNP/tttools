@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { PhInfo } from '@phosphor-icons/vue';
+import { PhInfo } from "@phosphor-icons/vue"
 </script>
 
 <template>
@@ -8,11 +8,15 @@ import { PhInfo } from '@phosphor-icons/vue';
       <UserCTA />
     </div>
 
-    <UiButton size="icon" class="size-8 hover:bg-secondary hover:text-secondary-foreground" variant="ghost" as-child>
+    <UiButton
+      size="icon"
+      class="size-8 hover:bg-secondary hover:text-secondary-foreground"
+      variant="ghost"
+      as-child
+    >
       <NuxtLink to="/about">
         <PhInfo size="18" />
       </NuxtLink>
     </UiButton>
   </div>
 </template>
-

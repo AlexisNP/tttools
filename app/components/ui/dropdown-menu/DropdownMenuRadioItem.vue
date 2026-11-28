@@ -8,7 +8,7 @@ import {
   useForwardPropsEmits
 } from "radix-vue"
 import { cn } from "@/lib/utils"
-import { PhCircle } from "@phosphor-icons/vue";
+import { PhCircle } from "@phosphor-icons/vue"
 
 const props = defineProps<DropdownMenuRadioItemProps & { class?: HTMLAttributes["class"] }>()
 

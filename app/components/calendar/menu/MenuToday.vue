@@ -7,12 +7,12 @@ const { defaultDate, jumpToDefaultDate, getFormattedDateTitle, currentDate } = u
 const defaultDateFormatted: string = getFormattedDateTitle(defaultDate, true)
 
 const buttonDisabledState: ComputedRef<boolean> = computed<boolean>(() => {
-  return currentDate.currentMonth === defaultDate.month && currentDate.currentYear === defaultDate.year
+  return (
+    currentDate.currentMonth === defaultDate.month && currentDate.currentYear === defaultDate.year
+  )
 })
 
-const breakpoints = useBreakpoints(
-  breakpointsTailwind
-)
+const breakpoints = useBreakpoints(breakpointsTailwind)
 </script>
 
 <template>
@@ -23,12 +23,13 @@ const breakpoints = useBreakpoints(
           <UiButton
             :size="breakpoints.md.value ? 'default' : 'icon'"
             variant="secondary"
-            :disabled="buttonDisabledState" @click="jumpToDefaultDate"
+            :disabled="buttonDisabledState"
+            @click="jumpToDefaultDate"
           >
             <PhCalendar v-if="!breakpoints.md.value" size="20" weight="fill" />
 
             <span v-if="breakpoints.md.value">
-              {{ $t('entity.calendar.date.today') }}
+              {{ $t("entity.calendar.date.today") }}
             </span>
           </UiButton>
         </UiTooltipTrigger>

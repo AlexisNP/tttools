@@ -6,7 +6,7 @@ import {
   useForwardProps
 } from "radix-vue"
 import { cn } from "@/lib/utils"
-import { PhCaretDown } from "@phosphor-icons/vue";
+import { PhCaretDown } from "@phosphor-icons/vue"
 
 const props = defineProps<SelectScrollDownButtonProps & { class?: HTMLAttributes["class"] }>()
 

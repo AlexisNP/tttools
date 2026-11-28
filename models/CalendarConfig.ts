@@ -16,7 +16,7 @@ export interface Calendar extends CalendarConfig {
   id?: number
   shortId?: string
   name: string
-  events: CalendarEvent[],
+  events: CalendarEvent[]
   categories: Category[]
   eventNb?: Array<{ count: number }>
   state: ContentState
@@ -35,5 +35,5 @@ export const postCalendarSchema = z.object({
   color: z.string().optional().nullable(),
   months: z.array(calendarMonthSchema).min(1),
   worldId: z.number().int(),
-  state: z.string().optional().nullable().default("draft"),
+  state: z.string().optional().nullable().default("draft")
 })
