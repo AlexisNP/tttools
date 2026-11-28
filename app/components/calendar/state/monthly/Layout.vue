@@ -2,7 +2,7 @@
 import { useCalendar } from "@/stores/CalendarStore"
 import { useThrottleFn } from "@vueuse/core"
 import type { RPGDate } from "@@/models/Date"
-import { VisuallyHidden } from "radix-vue"
+import { VisuallyHidden } from "reka-ui"
 
 const { currentDate, decrementViewMonth, incrementViewMonth, resetSkeleton } = useCalendar()
 const { currentMonthData, operationInProgress, eventSkeleton } = storeToRefs(useCalendar())

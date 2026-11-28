@@ -6,7 +6,7 @@ import {
   type DropdownMenuCheckboxItemProps,
   DropdownMenuItemIndicator,
   useForwardPropsEmits
-} from "radix-vue"
+} from "reka-ui"
 import { cn } from "@/lib/utils"
 import { PhCheck } from "@phosphor-icons/vue"
 

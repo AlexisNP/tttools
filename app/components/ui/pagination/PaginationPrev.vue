@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { type HTMLAttributes, computed } from "vue"
-import { PaginationPrev, type PaginationPrevProps } from "radix-vue"
+import { PaginationPrev, type PaginationPrevProps } from "reka-ui"
 import { Button } from "~/components/ui/button"
 import { cn } from "@/lib/utils"
 import { PhCaretLeft } from "@phosphor-icons/vue"

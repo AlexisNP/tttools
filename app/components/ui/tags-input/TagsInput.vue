@@ -5,7 +5,7 @@ import {
   type TagsInputRootEmits,
   type TagsInputRootProps,
   useForwardPropsEmits
-} from "radix-vue"
+} from "reka-ui"
 import { cn } from "@/lib/utils"
 
 const props = defineProps<TagsInputRootProps & { class?: HTMLAttributes["class"] }>()

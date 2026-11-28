@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { type HTMLAttributes, computed } from "vue"
-import { PaginationEllipsis, type PaginationEllipsisProps } from "radix-vue"
+import { PaginationEllipsis, type PaginationEllipsisProps } from "reka-ui"
 import { cn } from "@/lib/utils"
 import { PhArrowsHorizontal } from "@phosphor-icons/vue"
 

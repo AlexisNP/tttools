@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ConfigProvider } from "radix-vue"
+import { ConfigProvider } from "reka-ui"
 
 useHead({
   titleTemplate: (titleChunk) => {
@@ -24,15 +24,13 @@ useHead({
     { rel: "mask-icon", href: "/safari-pinned-tab.svg", color: "#6595b4" }
   ]
 })
-
-const useIdFunction = () => useId()
 </script>
 
 <template>
   <div class="h-screen">
     <NuxtLoadingIndicator />
 
-    <ConfigProvider :use-id="useIdFunction">
+    <ConfigProvider>
       <NuxtLayout>
         <NuxtPage />
       </NuxtLayout>

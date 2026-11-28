@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { breakpointsTailwind, useBreakpoints } from "@vueuse/core"
 import { PhPlus } from "@phosphor-icons/vue"
-import { VisuallyHidden } from "radix-vue"
+import { VisuallyHidden } from "reka-ui"
 
 const isDialogOpen = ref<boolean>(false)
 const { resetSkeleton } = useCalendar()

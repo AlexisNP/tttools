@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { type HTMLAttributes, computed } from "vue"
-import type { CheckboxRootEmits, CheckboxRootProps } from "radix-vue"
-import { CheckboxIndicator, CheckboxRoot, useForwardPropsEmits } from "radix-vue"
+import type { CheckboxRootEmits, CheckboxRootProps } from "reka-ui"
+import { CheckboxIndicator, CheckboxRoot, useForwardPropsEmits } from "reka-ui"
 import { cn } from "@/lib/utils"
 import { PhCheck } from "@phosphor-icons/vue"
 

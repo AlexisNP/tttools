@@ -1,4 +1,4 @@
-export { PaginationRoot as Pagination, PaginationList, PaginationListItem } from "radix-vue"
+export { PaginationRoot as Pagination, PaginationList, PaginationListItem } from "reka-ui"
 export { default as PaginationEllipsis } from "@/components/ui/pagination/PaginationEllipsis.vue"
 export { default as PaginationFirst } from "@/components/ui/pagination/PaginationFirst.vue"
 export { default as PaginationLast } from "@/components/ui/pagination/PaginationLast.vue"

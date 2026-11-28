@@ -1,4 +1,4 @@
-export { DropdownMenuPortal } from "radix-vue"
+export { DropdownMenuPortal } from "reka-ui"
 
 export { default as DropdownMenu } from "@/components/ui/dropdown-menu/DropdownMenu.vue"
 export { default as DropdownMenuArrow } from "@/components/ui/dropdown-menu/DropdownMenuArrow.vue"

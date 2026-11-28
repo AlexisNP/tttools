@@ -1,4 +1,5 @@
 <script lang="ts" setup>
+import type { AcceptableValue } from "reka-ui"
 import type { RPGDate } from "@@/models/Date"
 
 import { PhXCircle } from "@phosphor-icons/vue"
@@ -54,7 +55,7 @@ function setModelDay(day: number) {
   }
 }
 
-function handleMonthChange(e: string) {
+function handleMonthChange(e: AcceptableValue) {
   const monthId = Number(e)
 
   if (model.value) {

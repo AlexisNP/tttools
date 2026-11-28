@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { type HTMLAttributes, computed } from "vue"
-import { ComboboxInput, type ComboboxInputProps, useForwardProps } from "radix-vue"
+import { ComboboxInput, type ComboboxInputProps, useForwardProps } from "reka-ui"
 import { cn } from "@/lib/utils"
 import { PhMagnifyingGlass } from "@phosphor-icons/vue"
 

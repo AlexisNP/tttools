@@ -8,7 +8,7 @@ import {
   DialogOverlay,
   DialogPortal,
   useForwardPropsEmits
-} from "radix-vue"
+} from "reka-ui"
 import { cn } from "@/lib/utils"
 import { PhX } from "@phosphor-icons/vue"
 

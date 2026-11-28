@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { DropdownMenuArrow, type DropdownMenuArrowProps, useForwardProps } from "radix-vue"
+import { DropdownMenuArrow, type DropdownMenuArrowProps, useForwardProps } from "reka-ui"
 
 const props = defineProps<DropdownMenuArrowProps>()
 

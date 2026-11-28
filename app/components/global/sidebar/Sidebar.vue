@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-import { PanelsLeftBottom } from "lucide-vue-next"
+import { PanelsLeftBottom } from "@lucide/vue"
 import { cn } from "@/lib/utils"
 import { PhInfo } from "@phosphor-icons/vue"
 

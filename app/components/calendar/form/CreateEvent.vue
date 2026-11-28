@@ -148,7 +148,7 @@ function handleCancel() {
           <PhEyeClosed v-else size="18" />
 
           <div class="flex items-center gap-x-2">
-            <UiCheckbox id="new-event-visibility" v-model:checked="eventSkeleton.hidden" />
+            <UiCheckbox id="new-event-visibility" v-model="eventSkeleton.hidden" />
             <UiLabel for="new-event-visibility">
               {{ $t("entity.calendar.event.hiddenLabel") }}
             </UiLabel>

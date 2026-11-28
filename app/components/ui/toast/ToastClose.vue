@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { type HTMLAttributes, computed } from "vue"
-import { ToastClose, type ToastCloseProps } from "radix-vue"
+import { ToastClose, type ToastCloseProps } from "reka-ui"
 import { cn } from "@/lib/utils"
 import { PhX } from "@phosphor-icons/vue"
 

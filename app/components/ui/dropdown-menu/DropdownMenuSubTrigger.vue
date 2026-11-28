@@ -1,10 +1,6 @@
 <script setup lang="ts">
 import { type HTMLAttributes, computed } from "vue"
-import {
-  DropdownMenuSubTrigger,
-  type DropdownMenuSubTriggerProps,
-  useForwardProps
-} from "radix-vue"
+import { DropdownMenuSubTrigger, type DropdownMenuSubTriggerProps, useForwardProps } from "reka-ui"
 import { cn } from "@/lib/utils"
 import { PhCaretLeft, PhCaretRight } from "@phosphor-icons/vue"
 

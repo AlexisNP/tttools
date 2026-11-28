@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { PanelsLeftBottom } from "lucide-vue-next"
+import { PanelsLeftBottom } from "@lucide/vue"
 </script>
 
 <template>

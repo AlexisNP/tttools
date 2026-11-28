@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import type { Category } from "@@/models/Category"
-import { ScrollAreaRoot, ScrollAreaViewport, ScrollAreaScrollbar, ScrollAreaThumb } from "radix-vue"
+import { ScrollAreaRoot, ScrollAreaViewport, ScrollAreaScrollbar, ScrollAreaThumb } from "reka-ui"
 
 const { categories } = defineProps<{
   categories: Category[]

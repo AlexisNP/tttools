@@ -62,8 +62,8 @@ const filteredCategories = computed(() =>
       :collision-padding="50"
       class="w-fit h-[33vh] p-0"
     >
-      <UiCommand v-model="modelBuffer" v-model:search-term="searchTerm" :multiple="true">
-        <UiCommandInput :placeholder="$t('entity.category.search')" />
+      <UiCommand v-model="modelBuffer" :multiple="true" ignore-filter>
+        <UiCommandInput v-model="searchTerm" :placeholder="$t('entity.category.search')" />
         <UiCommandEmpty>{{ $t("entity.category.notFoundAny") }}</UiCommandEmpty>
         <UiCommandList>
           <UiCommandGroup>

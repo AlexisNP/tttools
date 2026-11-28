@@ -14,6 +14,7 @@
     "typecheck": "nuxt typecheck"
   },
   "dependencies": {
+    "@lucide/vue": "^1.82.0",
     "@nuxt/content": "^3.17.0",
     "@nuxt/eslint": "^1.17.0",
     "@nuxtjs/i18n": "^10.7.0",
@@ -30,11 +31,9 @@
     "better-sqlite3": "^12.11.1",
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
-    "lucide-vue-next": "^0.541.0",
     "luxon": "^3.7.2",
     "nuxt": "^4.7.0",
     "pinia": "^4.1.0",
-    "radix-vue": "^1.9.17",
     "reka-ui": "^2.11.0",
     "shadcn-nuxt": "^2.9.0",
     "sortablejs": "^1.15.7",

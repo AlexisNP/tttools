@@ -20,7 +20,7 @@ import {
   ComboboxRoot,
   ComboboxTrigger,
   VisuallyHidden
-} from "radix-vue"
+} from "reka-ui"
 
 import SearchList from "./lists/SearchList.vue"
 import type { Category } from "@@/models/Category"
@@ -336,11 +336,15 @@ function handleCategoryUnselect(e: Category) {
               <ComboboxRoot
                 v-model="selectedCategories"
                 v-model:open="categoryFilterOpened"
-                v-model:search-term="searchCategory"
+                ignore-filter
                 class="grow flex items-center gap-y-1 pr-2"
               >
                 <ComboboxAnchor as-child>
-                  <ComboboxInput :placeholder="$t('entity.category.namePlural')" as-child>
+                  <ComboboxInput
+                    v-model="searchCategory"
+                    :placeholder="$t('entity.category.namePlural')"
+                    as-child
+                  >
                     <UiTagsInputInput
                       ref="categoryInput"
                       v-model="categoryInputValue"
@@ -357,8 +361,7 @@ function handleCategoryUnselect(e: Category) {
                 <ComboboxPortal :to="'#searchForm'">
                   <UiCommandList
                     position="popper"
-                    class="w-(--radix-popper-anchor-width) rounded-md mt-2 border bg-popover text-popover-foreground shadow-md outline-hidden data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 data-[state=closed]:zoom-out-95 data-[state=open]:zoom-in-95 data-[side=bottom]:slide-in-from-top-2 data-[side=left]:slide-in-from-right-2 data-[side=right]:slide-in-from-left-2 data-[side=top]:slide-in-from-bottom-2 z-50"
-                    :dismissable="true"
+                    class="w-(--reka-popper-anchor-width) rounded-md mt-2 border bg-popover text-popover-foreground shadow-md outline-hidden data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 data-[state=closed]:zoom-out-95 data-[state=open]:zoom-in-95 data-[side=bottom]:slide-in-from-top-2 data-[side=left]:slide-in-from-right-2 data-[side=right]:slide-in-from-left-2 data-[side=top]:slide-in-from-bottom-2 z-50"
                   >
                     <UiCommandEmpty />
                     <UiCommandGroup>
