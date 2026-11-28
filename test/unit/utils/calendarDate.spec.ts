@@ -1,0 +1,237 @@
+import { describe, expect, it } from "vitest"
+import type { CalendarMonth } from "@@/models/CalendarMonth"
+import type { RPGDate } from "@@/models/Date"
+import {
+  compareRPGDates,
+  countDaysPerYear,
+  describeRelativeDate,
+  isSameRPGDate,
+  nextMonthIndex,
+  previousMonthIndex,
+  rpgDateToDays,
+  rpgDaysBetween,
+  sortMonths
+} from "~/utils/calendarDate"
+
+// A 3-month year with unequal months: 30 + 28 + 31 = 89 days
+const months: CalendarMonth[] = [
+  { name: "Primo", days: 30, position: 0 },
+  { name: "Secundo", days: 28, position: 1 },
+  { name: "Tertio", days: 31, position: 2 }
+]
+const date = (day: number, month: number, year: number): RPGDate => ({ day, month, year })
+
+describe("sortMonths", () => {
+  it("orders months by position without touching the input", () => {
+    const shuffled = [months[2]!, months[0]!, months[1]!]
+
+    expect(sortMonths(shuffled).map((m) => m.name)).toEqual(["Primo", "Secundo", "Tertio"])
+    expect(shuffled[0]!.name).toBe("Tertio")
+  })
+})
+
+describe("countDaysPerYear", () => {
+  it("sums the days of every month", () => {
+    expect(countDaysPerYear(months)).toBe(89)
+  })
+})
+
+describe("nextMonthIndex / previousMonthIndex", () => {
+  it("moves within the year", () => {
+    expect(nextMonthIndex(0, 3)).toBe(1)
+    expect(previousMonthIndex(2, 3)).toBe(1)
+  })
+
+  it("wraps around the ends of the year", () => {
+    expect(nextMonthIndex(2, 3)).toBe(0)
+    expect(previousMonthIndex(0, 3)).toBe(2)
+  })
+})
+
+describe("rpgDateToDays", () => {
+  it("counts from day 1 of the first month of year 0", () => {
+    expect(rpgDateToDays(date(1, 0, 0), months)).toBe(0)
+    expect(rpgDateToDays(date(30, 0, 0), months)).toBe(29)
+  })
+
+  it("adds only the months before the date's month", () => {
+    expect(rpgDateToDays(date(1, 1, 0), months)).toBe(30)
+    expect(rpgDateToDays(date(1, 2, 0), months)).toBe(58)
+    expect(rpgDateToDays(date(31, 2, 0), months)).toBe(88)
+  })
+
+  it("adds whole years, including negative ones", () => {
+    expect(rpgDateToDays(date(1, 0, 1), months)).toBe(89)
+    expect(rpgDateToDays(date(1, 0, -1), months)).toBe(-89)
+    expect(rpgDateToDays(date(31, 2, -1), months)).toBe(-1)
+  })
+
+  it("does not depend on how positions are numbered", () => {
+    const oneBased = months.map((m, i) => ({ ...m, position: i + 1 }))
+    const sparse = months.map((m, i) => ({ ...m, position: (i + 1) * 10 }))
+
+    for (const d of [date(1, 1, 0), date(15, 2, 3), date(28, 1, -2)]) {
+      expect(rpgDateToDays(d, sortMonths(oneBased))).toBe(rpgDateToDays(d, months))
+      expect(rpgDateToDays(d, sortMonths(sparse))).toBe(rpgDateToDays(d, months))
+    }
+  })
+
+  it("accepts numeric strings coming from form inputs", () => {
+    const fromInput = { day: "1", month: "1", year: "2" } as unknown as RPGDate
+
+    expect(rpgDateToDays(fromInput, months)).toBe(rpgDateToDays(date(1, 1, 2), months))
+  })
+})
+
+describe("rpgDaysBetween", () => {
+  it("is positive towards the future and negative towards the past", () => {
+    expect(rpgDaysBetween(date(1, 0, 0), date(1, 1, 0), months)).toBe(30)
+    expect(rpgDaysBetween(date(1, 1, 0), date(1, 0, 0), months)).toBe(-30)
+  })
+
+  it("crosses year boundaries", () => {
+    expect(rpgDaysBetween(date(31, 2, 0), date(1, 0, 1), months)).toBe(1)
+    expect(rpgDaysBetween(date(1, 0, -1), date(1, 0, 1), months)).toBe(178)
+  })
+})
+
+describe("isSameRPGDate", () => {
+  it("compares dates", () => {
+    expect(isSameRPGDate(date(5, 1, 3), date(5, 1, 3), months)).toBe(true)
+    expect(isSameRPGDate(date(5, 1, 3), date(6, 1, 3), months)).toBe(false)
+    expect(isSameRPGDate(date(5, 1, 3), date(5, 1, 4), months)).toBe(false)
+  })
+
+  it("is false when a date is missing, like an event without end date", () => {
+    expect(isSameRPGDate(date(5, 1, 3), null, months)).toBe(false)
+    expect(isSameRPGDate(undefined, date(5, 1, 3), months)).toBe(false)
+  })
+
+  it("treats a numeric string year as the same date", () => {
+    const fromInput = { day: 5, month: 1, year: "3" } as unknown as RPGDate
+
+    expect(isSameRPGDate(fromInput, date(5, 1, 3), months)).toBe(true)
+  })
+})
+
+describe("compareRPGDates", () => {
+  const dates = [date(1, 0, 2), date(5, 2, -1), date(3, 1, 2), date(1, 1, 2)]
+
+  it("sorts oldest first with 'desc' (the default)", () => {
+    expect(dates.toSorted((a, b) => compareRPGDates(a, b))).toEqual([
+      date(5, 2, -1),
+      date(1, 0, 2),
+      date(1, 1, 2),
+      date(3, 1, 2)
+    ])
+  })
+
+  it("sorts newest first with 'asc'", () => {
+    expect(dates.toSorted((a, b) => compareRPGDates(a, b, "asc"))[0]).toEqual(date(3, 1, 2))
+  })
+
+  it("returns 0 for identical dates", () => {
+    expect(compareRPGDates(date(1, 1, 1), date(1, 1, 1))).toBe(0)
+  })
+
+  it("puts missing dates last in 'desc' and first in 'asc'", () => {
+    expect(compareRPGDates(date(1, 1, 1), undefined)).toBe(-1)
+    expect(compareRPGDates(undefined, date(1, 1, 1))).toBe(1)
+    expect(compareRPGDates(date(1, 1, 1), null, "asc")).toBe(1)
+  })
+})
+
+describe("describeRelativeDate", () => {
+  const base = date(10, 1, 5)
+  const describe_ = (target: RPGDate, formatting?: "compact" | "complex", from = base) =>
+    describeRelativeDate(from, target, months, formatting)
+
+  describe("complex formatting", () => {
+    it("names today and the closest days", () => {
+      expect(describe_(date(10, 1, 5))).toEqual({ key: "today" })
+      expect(describe_(date(11, 1, 5))).toEqual({ key: "tomorrow" })
+      expect(describe_(date(12, 1, 5))).toEqual({ key: "afterTomorrow" })
+      expect(describe_(date(9, 1, 5))).toEqual({ key: "yesterday" })
+      expect(describe_(date(8, 1, 5))).toEqual({ key: "beforeYesterday" })
+    })
+
+    it("names the closest days across month and year boundaries", () => {
+      expect(describe_(date(1, 2, 5), "complex", date(28, 1, 5))).toEqual({ key: "tomorrow" })
+      expect(describe_(date(1, 0, 6), "complex", date(31, 2, 5))).toEqual({ key: "tomorrow" })
+      expect(describe_(date(30, 2, 5), "complex", date(1, 0, 6))).toEqual({
+        key: "beforeYesterday"
+      })
+    })
+
+    it("counts days within the same month", () => {
+      expect(describe_(date(20, 1, 5))).toEqual({ key: "xDaysNext", params: { days: 10 } })
+      expect(describe_(date(1, 1, 5))).toEqual({ key: "xDaysAgo", params: { days: 9 } })
+    })
+
+    it("counts months within the same year, ignoring days", () => {
+      expect(describe_(date(1, 2, 5))).toEqual({ key: "xMonthsNext", params: { months: 1 } })
+      expect(describe_(date(30, 0, 5))).toEqual({ key: "xMonthsAgo", params: { months: 1 } })
+    })
+
+    it("groups months into years across years", () => {
+      expect(describe_(date(10, 1, 7))).toEqual({ key: "xYearsNext", params: { years: 2 } })
+      expect(describe_(date(10, 2, 7))).toEqual({
+        key: "xYearsAndMonthsNext",
+        params: { years: 2, months: 1 }
+      })
+      expect(describe_(date(10, 0, 6))).toEqual({ key: "xMonthsNext", params: { months: 2 } })
+      expect(describe_(date(10, 1, 2))).toEqual({ key: "xYearsAgo", params: { years: 3 } })
+    })
+
+    it("handles negative years", () => {
+      expect(describe_(date(1, 0, -3), "complex", date(1, 0, 3))).toEqual({
+        key: "xYearsAgo",
+        params: { years: 6 }
+      })
+    })
+  })
+
+  // These were wrong before the logic moved out of CalendarStore
+  describe("year boundaries (regressions)", () => {
+    it("counts a full year back from the first month of a year", () => {
+      expect(describe_(date(1, 0, 4), "complex", date(1, 0, 5))).toEqual({
+        key: "xYearsAgo",
+        params: { years: 1 }
+      })
+    })
+
+    it("does not add a year when starting from the last month of a year", () => {
+      expect(describe_(date(15, 0, 6), "complex", date(15, 2, 5))).toEqual({
+        key: "xMonthsNext",
+        params: { months: 1 }
+      })
+    })
+  })
+
+  describe("compact formatting", () => {
+    it("never uses today / tomorrow / yesterday", () => {
+      expect(describe_(date(11, 1, 5), "compact")).toEqual({
+        key: "xDaysNextCompact",
+        params: { days: 1 }
+      })
+      expect(describe_(date(9, 1, 5), "compact")).toEqual({
+        key: "xDaysAgoCompact",
+        params: { days: 1 }
+      })
+    })
+
+    it("uses the compact keys for months and years", () => {
+      expect(describe_(date(10, 2, 8), "compact")).toEqual({
+        key: "xYearsAndMonthsNextCompact",
+        params: { years: 3, months: 1 }
+      })
+    })
+
+    it("describes a zero-length span as zero days", () => {
+      expect(describe_(date(10, 1, 5), "compact")).toEqual({
+        key: "xDaysAgoCompact",
+        params: { days: 0 }
+      })
+    })
+  })
+})

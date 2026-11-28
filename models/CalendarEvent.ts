@@ -35,7 +35,7 @@ export const postEventBodySchema = z.object({
       .optional()
       .nullable()
   }),
-  calendarId: z.number({ coerce: true }).int().positive()
+  calendarId: z.coerce.number().int().positive()
 })
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any

@@ -12,5 +12,5 @@ export const categorySchema = z.object({
     name: z.string(),
     color: z.string().default("black")
   }),
-  calendarId: z.number({ coerce: true }).int().positive()
+  calendarId: z.coerce.number().int().positive()
 })
