@@ -11,24 +11,14 @@ const props = defineProps<{
 }>()
 
 /**
- *
- * @param e The name of today's month
+ * Months are listed in their final order, so a month's index here is the index dates use
+ * (0 = first month of the year)
  */
-function setTodayMonth(e: string) {
-  model.value.month = e
+function setTodayMonth(index: number) {
+  model.value.month = index
 }
 
-// When the model changes, get the month index from the month name
-watch(model.value, (n, _o) => {
-  // If the month value is already an index, return early
-  if (!isNaN(+model.value.month)) return
-
-  const monthId = props.availableMonths.findIndex((m) => m.name === n.month)
-
-  if (monthId !== -1) {
-    model.value.month = monthId + 1
-  }
-})
+const todayMonthName = computed(() => props.availableMonths[model.value.month]?.name)
 </script>
 
 <template>
@@ -52,8 +42,8 @@ watch(model.value, (n, _o) => {
           <template v-if="props.availableMonths.length < 1">
             {{ $t("entity.calendar.months.noneAvailable") }}
           </template>
-          <template v-else-if="model.month && typeof model.month === 'number'">
-            {{ props.availableMonths[model.month - 1].name }}
+          <template v-else-if="todayMonthName">
+            {{ todayMonthName }}
           </template>
           <template v-else>
             {{ $t("entity.calendar.months.chooseOne") }}
@@ -66,9 +56,9 @@ watch(model.value, (n, _o) => {
         </UiDropdownMenuLabel>
         <UiDropdownMenuSeparator />
         <UiDropdownMenuItem
-          v-for="m in props.availableMonths"
+          v-for="(m, index) in props.availableMonths"
           :key="m.name"
-          @click="setTodayMonth(m.name)"
+          @click="setTodayMonth(index)"
         >
           {{ m.name }}
         </UiDropdownMenuItem>

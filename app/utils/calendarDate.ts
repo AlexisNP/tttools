@@ -5,8 +5,8 @@ import type { RPGDate, RPGDateOrder } from "@@/models/Date"
  * Pure date arithmetic for RPG calendars.
  *
  * A date's `month` is the month's index in the calendar sorted by `position`
- * (0 = first month of the year). `position` itself is only an ordering key:
- * calendars created by the app use 0-based positions, the seed uses 1-based ones.
+ * (0 = first month of the year). Positions are numbered from 0 too, but treat them only as a
+ * sort key: never use a position as a month number (older data numbered them from 1).
  */
 
 /** Months in calendar order */

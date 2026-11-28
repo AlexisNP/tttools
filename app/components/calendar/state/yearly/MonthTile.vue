@@ -3,6 +3,8 @@ import type { CalendarMonth } from "@@/models/CalendarMonth"
 
 defineProps<{
   month: CalendarMonth
+  /** The month's place in the year (0 = first month), which is what dates use; not its position */
+  monthIndex: number
 }>()
 </script>
 
@@ -15,7 +17,7 @@ defineProps<{
       <CalendarStateYearlyDayTile
         v-for="day in month.days"
         :key="day"
-        :month-number="month.position"
+        :month-number="monthIndex"
         :day-number="day"
       />
     </div>
