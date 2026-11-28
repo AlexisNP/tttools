@@ -11,7 +11,15 @@
     "lint": "eslint .",
     "lint:fix": "eslint . --fix",
     "lint:prettier": "prettier . --check",
-    "typecheck": "nuxt typecheck"
+    "typecheck": "nuxt typecheck",
+    "test": "vitest run --project unit --project nuxt",
+    "test:watch": "vitest --project unit --project nuxt",
+    "test:unit": "vitest run --project unit",
+    "test:nuxt": "vitest run --project nuxt",
+    "test:e2e": "vitest run --project e2e",
+    "test:db": "supabase test db",
+    "test:coverage": "vitest run --project unit --project nuxt --coverage",
+    "test:all": "pnpm test && pnpm test:db && pnpm test:e2e"
   },
   "dependencies": {
     "@lucide/vue": "^1.82.0",
@@ -43,16 +51,23 @@
     "zod": "^4.6.7"
   },
   "devDependencies": {
+    "@nuxt/test-utils": "^4.4.0",
     "@nuxtjs/color-mode": "^4.1.0",
     "@nuxtjs/supabase": "^2.1.0",
+    "@pinia/testing": "^2.0.2",
     "@types/luxon": "^3.7.6",
     "@types/sortablejs": "^1.15.9",
+    "@vitest/coverage-v8": "^5.1.2",
+    "@vue/test-utils": "^2.6.0",
     "eslint": "^10.15.0",
+    "happy-dom": "^21.0.4",
+    "playwright-core": "^1.65.1",
     "prettier": "^3.10.1",
     "sass": "^1.108.2",
     "supabase": "^3.4.0",
     "tailwindcss": "^4.3.5",
     "typescript": "^6.0.3",
+    "vitest": "^5.1.2",
     "vue-tsc": "^3.3.14"
   }
 }

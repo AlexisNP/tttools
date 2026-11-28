@@ -8,9 +8,9 @@ Built with Nuxt 4, Supabase (auth, Postgres, row level security), Tailwind 4, sh
 
 ## Requirements
 
-- Node 24, version pinned in `.nvmrc` (`nvm use`)
+- Node 24
 - pnpm 11
-- Docker, for the local Supabase stack
+- Docker
 
 ## Getting started
 
@@ -19,7 +19,7 @@ pnpm install
 pnpm exec supabase start
 ```
 
-The first `supabase start` pulls the images and takes a while. When it's done, it applies the migrations and the seed data (one world with one calendar).
+The first `supabase start` pulls the images and takes a while. When it's done, it applies the migrations and the seed data.
 
 Create a `.env` file at the root:
 
@@ -68,6 +68,23 @@ The Supabase ports are moved to 544xx so they don't clash with other local Supab
 | `pnpm lint:prettier`          | Prettier check (`pnpm exec prettier . --write` to fix) |
 
 Prettier handles formatting (double quotes, no semicolons), ESLint only checks code quality.
+
+## Tests
+
+Vitest with `@nuxt/test-utils`, split the way the Nuxt docs recommend:
+
+| Folder            | Runs in                     | Command          |
+| ----------------- | --------------------------- | ---------------- |
+| `test/unit/`      | Node, no Nuxt               | `pnpm test:unit` |
+| `test/nuxt/`      | a Nuxt app (happy-dom)      | `pnpm test:nuxt` |
+| `test/e2e/`       | production build + browser  | `pnpm test:e2e`  |
+| `supabase/tests/` | Postgres (pgTAP), RLS rules | `pnpm test:db`   |
+
+`pnpm test` runs unit and nuxt tests, which need nothing else running. `pnpm test:coverage` adds a coverage report in `coverage/`.
+
+The e2e and database tests need the local Supabase stack (`pnpm exec supabase start`). The e2e suite builds the app once and serves it on port 3199; set `E2E_SKIP_BUILD=1` to reuse the last build, or `E2E_HOST=http://localhost:3000` to test a server you already have running. The browser is Playwright's Chromium, installed once with `pnpm exec playwright-core install chromium`.
+
+`pnpm test:all` runs everything.
 
 ## Database
 

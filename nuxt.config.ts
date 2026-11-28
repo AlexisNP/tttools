@@ -62,5 +62,12 @@ export default defineNuxtConfig({
   },
 
   eslint: {},
+
+  typescript: {
+    // test/nuxt is in the app context by default; add the other test folders
+    tsConfig: {
+      include: ["../test/unit/**/*", "../test/e2e/**/*", "../vitest.config.ts"]
+    }
+  },
   compatibilityDate: "latest"
 })
