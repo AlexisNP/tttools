@@ -2,6 +2,7 @@ import { afterAll, beforeAll, describe, expect, inject, it } from "vitest"
 import { fetch, setup } from "@nuxt/test-utils/e2e"
 import {
   admin,
+  anonClient,
   createCalendar,
   createCategory,
   createEvent,
@@ -271,6 +272,39 @@ describe("API", async () => {
       })
 
       expect(res.status).toBe(500)
+    })
+  })
+
+  describe("characters", () => {
+    it("are public in published worlds, visible only to the GM in drafts", async () => {
+      const [published, draft] = await Promise.all([
+        createWorld(gm, "published"),
+        createWorld(gm, "draft")
+      ])
+      await admin.from("characters").insert([
+        { name: "Asménys", birth: today, world_id: published.id },
+        { name: "Secret NPC", birth: today, world_id: draft.id }
+      ])
+      const names = async (user: TestUser | null, worldId: number) =>
+        (await call(user, "GET", `/api/characters/query?worldId=${worldId}`)).body.data.map(
+          (c: { name: string }) => c.name
+        )
+
+      expect(await names(null, published.id)).toEqual(["Asménys"])
+      expect(await names(other, draft.id)).toEqual([])
+      expect(await names(gm, draft.id)).toEqual(["Secret NPC"])
+    })
+
+    it("cannot be added to someone else's world through Supabase directly", async () => {
+      const world = await createWorld(gm, "published")
+      const client = anonClient()
+      await client.auth.setSession(other.session)
+
+      const { error } = await client
+        .from("characters")
+        .insert({ name: "Intruder", birth: today, world_id: world.id })
+
+      expect(error?.code).toBe("42501")
     })
   })
 })

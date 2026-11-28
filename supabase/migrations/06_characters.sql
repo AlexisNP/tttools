@@ -45,21 +45,74 @@ alter table public.character_categories_links enable row level security;
 alter table public.characters enable row level security;
 
 -- Character policies
-create policy "Allow individual read access for GMs" on public.characters for select using (
+-- Characters of published worlds are public; only the world's GM can see drafts and write
+create policy "Allow public access to characters of published worlds" on public.characters
+    for select
+    to authenticated, anon
+    using (
+        exists (
+            select 1
+            from public.worlds w
+            where w.id = characters.world_id
+            and w.state = 'published'
+        )
+    );
+
+create policy "Allow GMs to see their characters"
+  on public.characters
+  for select
+  using (
     exists (
-        select 1 from worlds
-        where worlds.id = characters.world_id
+      select 1
+      from public.worlds w
+      where
+        w.id = characters.world_id
+        and w.gm_id = auth.uid()
     )
 );
-create policy "Allow individual insert access for GMs" on public.characters for insert with check (
+create policy "Allow GMs to add characters to their worlds"
+  on public.characters
+  for insert
+  with check (
     exists (
-        select 1 from worlds
-        where worlds.id = characters.world_id
+      select 1
+      from public.worlds w
+      where
+        w.id = characters.world_id
+        and w.gm_id = auth.uid()
     )
 );
-create policy "Allow individual update access for GMs" on public.characters for update with check (
+-- using: which rows the GM may edit; with check: they cannot move them to someone else's world
+create policy "Allow GMs to update their characters"
+  on public.characters
+  for update
+  using (
     exists (
-        select 1 from worlds
-        where worlds.id = characters.world_id
+      select 1
+      from public.worlds w
+      where
+        w.id = characters.world_id
+        and w.gm_id = auth.uid()
+    )
+  )
+  with check (
+    exists (
+      select 1
+      from public.worlds w
+      where
+        w.id = characters.world_id
+        and w.gm_id = auth.uid()
+    )
+);
+create policy "Allow GMs to delete their characters"
+  on public.characters
+  for delete
+  using (
+    exists (
+      select 1
+      from public.worlds w
+      where
+        w.id = characters.world_id
+        and w.gm_id = auth.uid()
     )
 );
