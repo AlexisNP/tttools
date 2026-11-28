@@ -101,7 +101,9 @@ function handleClosing() {
             </UiDialogDescription>
           </VisuallyHidden>
 
-          <CalendarFormCreateEvent @event-created="toggleDialog" />
+          <!-- Lazy: the form pulls in the Tiptap editor, which read-only visitors never need.
+               The dialog content only mounts once opened, so the chunk loads on first open. -->
+          <LazyCalendarFormCreateEvent @event-created="toggleDialog" />
         </UiDialogContent>
       </UiDialog>
     </template>

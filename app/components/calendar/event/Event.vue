@@ -2,7 +2,6 @@
 import { cn } from "@/lib/utils"
 import type { RPGDate } from "@@/models/Date"
 import type { CalendarEvent } from "@@/models/CalendarEvent"
-import { ja } from "zod/v4/locales"
 
 const props = defineProps<{
   event: CalendarEvent
