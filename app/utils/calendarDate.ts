@@ -44,6 +44,69 @@ export function rpgDateToDays(date: RPGDate, sortedMonths: CalendarMonth[]): num
   )
 }
 
+/** First and last day of a month */
+export function monthBounds(
+  month: number,
+  year: number,
+  sortedMonths: CalendarMonth[]
+): [RPGDate, RPGDate] {
+  const days = sortedMonths[month]?.days ?? 1
+  return [
+    { day: 1, month, year },
+    { day: days, month, year }
+  ]
+}
+
+/** First day of `fromYear` and last day of `toYear` (defaults to the same year) */
+export function yearBounds(
+  fromYear: number,
+  sortedMonths: CalendarMonth[],
+  toYear: number = fromYear
+): [RPGDate, RPGDate] {
+  const last = sortedMonths.length - 1
+  return [
+    { day: 1, month: 0, year: fromYear },
+    { day: sortedMonths[last]?.days ?? 1, month: last, year: toYear }
+  ]
+}
+
+/**
+ * An event's span in days, both ends included. Without an end date, or with an end before
+ * the start, the event lasts its start day only.
+ */
+export function rpgSpanInDays(
+  start: RPGDate,
+  end: RPGDate | null | undefined,
+  sortedMonths: CalendarMonth[]
+): [number, number] {
+  const first = rpgDateToDays(start, sortedMonths)
+  const last = end ? rpgDateToDays(end, sortedMonths) : first
+  return [first, Math.max(first, last)]
+}
+
+/** Whether `date` falls within the span from `start` to `end` (both included) */
+export function isRPGDateInSpan(
+  date: RPGDate,
+  start: RPGDate,
+  end: RPGDate | null | undefined,
+  sortedMonths: CalendarMonth[]
+): boolean {
+  const day = rpgDateToDays(date, sortedMonths)
+  const [first, last] = rpgSpanInDays(start, end, sortedMonths)
+  return first <= day && day <= last
+}
+
+/** Whether two spans share at least one day */
+export function rpgSpansOverlap(
+  a: [RPGDate, RPGDate | null | undefined],
+  b: [RPGDate, RPGDate | null | undefined],
+  sortedMonths: CalendarMonth[]
+): boolean {
+  const [aFirst, aLast] = rpgSpanInDays(a[0], a[1], sortedMonths)
+  const [bFirst, bLast] = rpgSpanInDays(b[0], b[1], sortedMonths)
+  return aFirst <= bLast && bFirst <= aLast
+}
+
 /** Days from `base` to `target`: positive when `target` is later, negative when earlier */
 export function rpgDaysBetween(
   base: RPGDate,

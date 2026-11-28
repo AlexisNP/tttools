@@ -40,8 +40,15 @@ describe("year view", () => {
 
       // Today is 10 Secundo 5
       expect(highlighted(wrapper.element)).toEqual(["Secundo 10"])
-      // Year 5 events start on 1 Primo, 20 Primo and 10 Secundo
-      expect(withEvents(wrapper.element)).toEqual(["Primo 1", "Primo 20", "Secundo 10"])
+      // Year 5: "Founding" on 1 Primo, "Long war" from 20 Primo to 5 Secundo, "Harvest" on 10 Secundo
+      const range = (month: string, from: number, to: number) =>
+        Array.from({ length: to - from + 1 }, (_, i) => `${month} ${from + i}`)
+      expect(withEvents(wrapper.element)).toEqual([
+        "Primo 1",
+        ...range("Primo", 20, 30),
+        ...range("Secundo", 1, 5),
+        "Secundo 10"
+      ])
     })
   }
 })

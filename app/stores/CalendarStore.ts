@@ -10,12 +10,16 @@ import {
   compareRPGDates,
   countDaysPerYear,
   describeRelativeDate,
+  isRPGDateInSpan,
   isSameRPGDate,
+  monthBounds,
   nextMonthIndex,
   previousMonthIndex,
   rpgDateToDays,
   rpgDaysBetween,
-  sortMonths
+  rpgSpansOverlap,
+  sortMonths,
+  yearBounds
 } from "~/utils/calendarDate"
 
 type CalendarViewType = "month" | "year" | "decade" | "century"
@@ -470,35 +474,34 @@ export const useCalendar = defineStore("calendar", () => {
    * @returns Whether the event should appear in the current view
    */
   function shouldEventBeDisplayed(event: CalendarEvent): boolean {
-    const isEventOnCurrentScreen =
-      (event.startDate.year === currentRPGDate.value.year &&
-        event.startDate.month === currentRPGDate.value.month) ||
-      (event.endDate &&
-        event.endDate.year === currentRPGDate.value.year &&
-        event.endDate.month === currentRPGDate.value.month)
+    const { month, year } = currentRPGDate.value
+    const months = sortedMonths.value
+    const eventSpan: [RPGDate, RPGDate | undefined] = [event.startDate, event.endDate]
 
+    // An event belongs to a view when any of its days falls in the viewed period
     switch (currentConfig.value.viewType) {
       case "month":
-        return !!isEventOnCurrentScreen
+        return rpgSpansOverlap(eventSpan, monthBounds(month, year, months), months)
 
       case "year":
-        return event.startDate.year === currentRPGDate.value.year
+        return rpgSpansOverlap(eventSpan, yearBounds(year, months), months)
 
       case "decade":
-        return (
-          event.startDate.year >= currentRPGDate.value.year &&
-          event.startDate.year <= currentRPGDate.value.year + 10
-        )
+        return rpgSpansOverlap(eventSpan, yearBounds(year, months, year + 10), months)
 
       case "century":
-        return (
-          event.startDate.year >= currentRPGDate.value.year &&
-          event.startDate.year <= currentRPGDate.value.year + 100
-        )
+        return rpgSpansOverlap(eventSpan, yearBounds(year, months, year + 100), months)
 
       default:
         return false
     }
+  }
+
+  /**
+   * Whether the event is happening on that date (from its start to its end, both included)
+   */
+  function isDateDuringEvent(event: CalendarEvent, date: RPGDate): boolean {
+    return isRPGDateInSpan(date, event.startDate, event.endDate, sortedMonths.value)
   }
 
   /**
@@ -785,6 +788,7 @@ export const useCalendar = defineStore("calendar", () => {
     convertDateToDays,
     getDifferenceInDays,
     areDatesIdentical,
+    isDateDuringEvent,
     compareDates,
     getRelativeString,
     baseEvents,

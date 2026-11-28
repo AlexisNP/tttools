@@ -29,6 +29,7 @@ const {
   defaultDate,
   selectDate,
   areDatesIdentical,
+  isDateDuringEvent,
   getFormattedDateTitle,
   updateEventFromSkeleton,
   resetSkeleton
@@ -39,15 +40,10 @@ const { selectedDate, currentEvents, isReadOnly, eventSkeleton, isDraggingEvent 
 const breakpoints = useBreakpoints(breakpointsTailwind)
 
 /**
- * All events with a startDate / endDate that starts or ends on the tile
+ * All events happening on the tile's day, including the days between a start and an end
  */
 const eventsForTheDay = computed(() => {
-  return currentEvents.value.filter((currentEvent) => {
-    return (
-      areDatesIdentical(currentEvent.startDate, props.date) ||
-      areDatesIdentical(currentEvent.endDate!, props.date)
-    )
-  })
+  return currentEvents.value.filter((currentEvent) => isDateDuringEvent(currentEvent, props.date))
 })
 
 /**

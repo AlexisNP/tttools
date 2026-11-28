@@ -5,12 +5,17 @@ import {
   compareRPGDates,
   countDaysPerYear,
   describeRelativeDate,
+  isRPGDateInSpan,
   isSameRPGDate,
+  monthBounds,
   nextMonthIndex,
   previousMonthIndex,
   rpgDateToDays,
   rpgDaysBetween,
-  sortMonths
+  rpgSpanInDays,
+  rpgSpansOverlap,
+  sortMonths,
+  yearBounds
 } from "~/utils/calendarDate"
 
 // A 3-month year with unequal months: 30 + 28 + 31 = 89 days
@@ -233,5 +238,53 @@ describe("describeRelativeDate", () => {
         params: { days: 0 }
       })
     })
+  })
+})
+
+describe("monthBounds / yearBounds", () => {
+  it("gives the first and last day of a month", () => {
+    expect(monthBounds(1, 5, months)).toEqual([date(1, 1, 5), date(28, 1, 5)])
+  })
+
+  it("gives the first and last day of a year, or of several", () => {
+    expect(yearBounds(5, months)).toEqual([date(1, 0, 5), date(31, 2, 5)])
+    expect(yearBounds(5, months, 15)).toEqual([date(1, 0, 5), date(31, 2, 15)])
+  })
+})
+
+describe("spans", () => {
+  it("counts a missing end, or an end before the start, as a one-day span", () => {
+    const start = rpgDateToDays(date(10, 1, 5), months)
+
+    expect(rpgSpanInDays(date(10, 1, 5), undefined, months)).toEqual([start, start])
+    expect(rpgSpanInDays(date(10, 1, 5), date(2, 1, 5), months)).toEqual([start, start])
+  })
+
+  it("tells whether a date is within a span, ends included", () => {
+    const [start, end] = [date(25, 0, 5), date(2, 2, 5)]
+
+    expect(isRPGDateInSpan(date(25, 0, 5), start, end, months)).toBe(true)
+    expect(isRPGDateInSpan(date(14, 1, 5), start, end, months)).toBe(true)
+    expect(isRPGDateInSpan(date(2, 2, 5), start, end, months)).toBe(true)
+    expect(isRPGDateInSpan(date(24, 0, 5), start, end, months)).toBe(false)
+    expect(isRPGDateInSpan(date(3, 2, 5), start, end, months)).toBe(false)
+  })
+
+  it("follows spans across years", () => {
+    expect(isRPGDateInSpan(date(1, 0, 6), date(20, 2, 5), date(5, 0, 6), months)).toBe(true)
+  })
+
+  it("detects overlapping periods", () => {
+    const secundo = monthBounds(1, 5, months)
+
+    // starts before, ends after: covers the whole month
+    expect(rpgSpansOverlap([date(25, 0, 5), date(2, 2, 5)], secundo, months)).toBe(true)
+    // ends on the first day of the month
+    expect(rpgSpansOverlap([date(20, 0, 5), date(1, 1, 5)], secundo, months)).toBe(true)
+    // one-day event inside
+    expect(rpgSpansOverlap([date(10, 1, 5), undefined], secundo, months)).toBe(true)
+    // entirely before / after
+    expect(rpgSpansOverlap([date(1, 0, 5), date(30, 0, 5)], secundo, months)).toBe(false)
+    expect(rpgSpansOverlap([date(1, 2, 5), undefined], secundo, months)).toBe(false)
   })
 })

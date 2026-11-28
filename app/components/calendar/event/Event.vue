@@ -25,6 +25,10 @@ const isEndEvent = computed(
     props.event.endDate &&
     areDatesIdentical(props.tileDate, props.event.endDate)
 )
+// A day between the start and the end of a multi-day event
+const isMiddleEvent = computed(
+  () => spansMultipleDays.value && !isStartEvent.value && !isEndEvent.value
+)
 
 const titleCharLimit = 50
 const eventTitle = computed<string>(() =>
@@ -93,7 +97,8 @@ function handleDragEnd() {
             {
               'is-hidden': event.hidden,
               'rounded-r-none': isStartEvent,
-              'rounded-l-none': isEndEvent
+              'rounded-l-none': isEndEvent,
+              'rounded-none': isMiddleEvent
             },
             {
               'opacity-60': isTileDragging,

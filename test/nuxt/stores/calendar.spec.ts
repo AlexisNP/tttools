@@ -207,6 +207,65 @@ describe("events", () => {
   })
 })
 
+describe("events spanning several days", () => {
+  // 25 Primo 5 → 2 Tertio 5: covers the whole of Secundo
+  const winter: CalendarEvent = {
+    id: 20,
+    title: "Long winter",
+    startDate: { day: 25, month: 0, year: 5 },
+    endDate: { day: 2, month: 2, year: 5 }
+  }
+  // 20 Tertio 4 → 3 Primo 5: crosses the year boundary
+  const newYear: CalendarEvent = {
+    id: 21,
+    title: "New year festival",
+    startDate: { day: 20, month: 2, year: 4 },
+    endDate: { day: 3, month: 0, year: 5 }
+  }
+  const withSpans = () => calendar({ events: [...calendar().events, winter, newYear] })
+
+  it("shows an event in a month it covers without starting or ending in it", async () => {
+    const store = setup(withSpans())
+    await nextTick()
+
+    expect(store.currentEvents.map((e) => e.title)).toContain("Long winter")
+  })
+
+  it("shows an event crossing the year boundary in both years", async () => {
+    const store = setup(withSpans())
+    store.setViewType("year")
+    await nextTick()
+    expect(store.currentEvents.map((e) => e.title)).toContain("New year festival")
+
+    store.decrementViewYear()
+    await nextTick()
+    expect(store.currentEvents.map((e) => e.title)).toContain("New year festival")
+  })
+
+  it("shows events overlapping a decade or a century, not only those starting in it", async () => {
+    const store = setup(withSpans())
+    store.setViewType("decade")
+    store.incrementViewYear(-1) // view 4 → 14: "New year festival" starts in 4
+    await nextTick()
+    expect(store.currentEvents.map((e) => e.title)).toContain("New year festival")
+
+    store.setViewType("century")
+    store.incrementViewYear(1) // view 5 → 105: it ends in 5
+    await nextTick()
+    expect(store.currentEvents.map((e) => e.title)).toContain("New year festival")
+  })
+
+  it("tells which days an event is happening on", () => {
+    const store = setup(withSpans())
+
+    expect(store.isDateDuringEvent(winter, { day: 25, month: 0, year: 5 })).toBe(true)
+    expect(store.isDateDuringEvent(winter, { day: 14, month: 1, year: 5 })).toBe(true)
+    expect(store.isDateDuringEvent(winter, { day: 2, month: 2, year: 5 })).toBe(true)
+    expect(store.isDateDuringEvent(winter, { day: 3, month: 2, year: 5 })).toBe(false)
+    expect(store.isDateDuringEvent(newYear, { day: 1, month: 0, year: 5 })).toBe(true)
+  })
+})
+
 describe("event requests", () => {
   const created: CalendarEvent = { id: 99, title: "New", startDate: { day: 1, month: 2, year: 5 } }
 
