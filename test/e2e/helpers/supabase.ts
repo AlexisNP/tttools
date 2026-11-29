@@ -92,13 +92,21 @@ export async function createWorld(gm: TestUser, state: "published" | "draft" = "
   })
 }
 
-/** A calendar with three months (30, 28 and 31 days), "today" is 10 Secundo 5 */
-export async function createCalendar(worldId: number, state: "published" | "draft" = "published") {
+/**
+ * A calendar with three months (30, 28 and 31 days), "today" is 10 Secundo 5. `extra` sets
+ * other columns (e.g. `weekdays` and `week_start`)
+ */
+export async function createCalendar(
+  worldId: number,
+  state: "published" | "draft" = "published",
+  extra: Record<string, unknown> = {}
+) {
   const calendar = await insert<{ id: number; short_id: string; name: string }>("calendars", {
     name: `Calendar ${uid()}`,
     world_id: worldId,
     today,
-    state
+    state,
+    ...extra
   })
   const { error } = await admin.from("calendar_months").insert([
     { name: "Primo", days: 30, position: 0, calendar_id: calendar.id },

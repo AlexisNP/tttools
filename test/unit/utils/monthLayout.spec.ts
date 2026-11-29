@@ -23,6 +23,17 @@ describe("monthRows", () => {
     ])
     expect(monthRows(14, 7)).toHaveLength(2)
   })
+
+  it("starts the first row with `offset` blank cells, for the weekday of day 1", () => {
+    expect(monthRows(12, 7, 3)).toEqual([
+      [null, null, null, 1, 2, 3, 4],
+      [5, 6, 7, 8, 9, 10, 11],
+      [12]
+    ])
+    // A month ending on the last weekday needs no extra row
+    expect(monthRows(11, 7, 3)).toHaveLength(2)
+    expect(monthRows(14, 7, 0)).toEqual(monthRows(14, 7))
+  })
 })
 
 describe("layoutMonth", () => {
@@ -63,6 +74,29 @@ describe("layoutMonth", () => {
     const rows = layoutMonth([item("short", 3), item("long", 3, 9)], 10, 10)
 
     expect(brief(rows)[0]).toEqual(["long@2+7#0<>", "short@2+1#1<>"])
+  })
+
+  describe("with blank cells before day 1", () => {
+    // 18 days in 7-day rows, day 1 on the 4th column: rows 1-4, 5-11, 12-18
+    it("puts first-row days after the blank cells, and later rows from column 0", () => {
+      expect(brief(layoutMonth([item("a", 1), item("b", 4), item("c", 5)], 18, 7, 3))).toEqual([
+        ["a@3+1#0<>", "b@6+1#0<>"],
+        ["c@0+1#0<>"],
+        []
+      ])
+    })
+
+    it("cuts a multi-day event at the end of the shortened first row", () => {
+      expect(brief(layoutMonth([item("war", 2, 13)], 18, 7, 3))).toEqual([
+        ["war@4+3#0<"],
+        ["war@0+7#0"],
+        ["war@0+2#0>"]
+      ])
+    })
+
+    it("clips an event starting before the month to day 1's column", () => {
+      expect(brief(layoutMonth([item("winter", -5, 2)], 18, 7, 3))[0]).toEqual(["winter@3+2#0>"])
+    })
   })
 })
 

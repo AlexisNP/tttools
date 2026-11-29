@@ -5,6 +5,9 @@
  * Days are numbered 1…daysInMonth. An event is given as the first and last day it covers,
  * relative to the month: values below 1 or above daysInMonth mean it starts before or ends
  * after the month, and get clipped.
+ *
+ * With weeks, the first row starts with `offset` blank cells (the weekday of day 1), so each
+ * column is one weekday. Without weeks the offset is 0.
  */
 
 export interface MonthLayoutItem<T> {
@@ -27,13 +30,21 @@ export interface MonthSegment<T> {
   lane: number
 }
 
-/** Day numbers of each row: [[1…10], [11…20], …] */
-export function monthRows(daysInMonth: number, columns: number): number[][] {
-  const rows: number[][] = []
-  for (let first = 1; first <= daysInMonth; first += columns) {
-    rows.push(
-      Array.from({ length: Math.min(columns, daysInMonth - first + 1) }, (_, i) => first + i)
-    )
+/** A day number, or null for a blank cell before day 1 */
+export type MonthCell = number | null
+
+/**
+ * Day numbers of each row: [[1…10], [11…20], …]. The first row starts with `offset` blank
+ * cells (less than `columns`); the last row is shorter when the month ends before it does.
+ */
+export function monthRows(daysInMonth: number, columns: number, offset = 0): MonthCell[][] {
+  const cells: MonthCell[] = [
+    ...Array.from({ length: offset }, () => null),
+    ...Array.from({ length: daysInMonth }, (_, i) => i + 1)
+  ]
+  const rows: MonthCell[][] = []
+  for (let start = 0; start < cells.length; start += columns) {
+    rows.push(cells.slice(start, start + columns))
   }
   return rows
 }
@@ -45,11 +56,15 @@ export function monthRows(daysInMonth: number, columns: number): number[][] {
 export function layoutMonth<T>(
   items: MonthLayoutItem<T>[],
   daysInMonth: number,
-  columns: number
+  columns: number,
+  offset = 0
 ): MonthSegment<T>[][] {
-  return monthRows(daysInMonth, columns).map((days, row) => {
+  return monthRows(daysInMonth, columns, offset).map((cells, row) => {
+    const days = cells.filter((day) => day !== null)
     const rowFirst = days[0]!
     const rowLast = days[days.length - 1]!
+    // Column of the row's first day: after the blank cells in the first row
+    const firstColumn = cells.length - days.length
 
     const segments = items
       .map((entry, order) => ({ entry, order }))
@@ -62,7 +77,7 @@ export function layoutMonth<T>(
           segment: {
             item: entry.item,
             row,
-            column: first - rowFirst,
+            column: firstColumn + first - rowFirst,
             span: last - first + 1,
             startsHere: entry.firstDay === first,
             endsHere: entry.lastDay === last,
