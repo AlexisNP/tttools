@@ -244,7 +244,23 @@ export default defineI18nConfig(() => ({
               occurrence: "Occurrence {number}",
               occurrenceOf: "Occurrence {number} of {total}",
               first: "First",
-              gotoFirst: "Go to the first occurrence of this event"
+              gotoFirst: "Go to the first occurrence of this event",
+              form: {
+                every: "Repeat every",
+                unitLabel: "Repeat",
+                none: "Does not repeat",
+                units: {
+                  day: "day | days",
+                  month: "month | months",
+                  year: "year | years"
+                },
+                endLabel: "Repeat ends",
+                never: "Forever",
+                until: "Until",
+                count: "A number of times",
+                times: "time | times",
+                preview: "Dates: {dates}"
+              }
             },
             isHidden: "Hidden",
             isPublic: "Public",
@@ -647,7 +663,23 @@ export default defineI18nConfig(() => ({
               occurrence: "Occurrence n°{number}",
               occurrenceOf: "Occurrence {number} sur {total}",
               first: "Première",
-              gotoFirst: "Aller à la première occurrence de l'évènement"
+              gotoFirst: "Aller à la première occurrence de l'évènement",
+              form: {
+                every: "Répéter tous les",
+                unitLabel: "Répétition",
+                none: "Ne se répète pas",
+                units: {
+                  day: "jour | jours",
+                  month: "mois | mois",
+                  year: "an | ans"
+                },
+                endLabel: "Fin de la répétition",
+                never: "Pour toujours",
+                until: "Jusqu'au",
+                count: "Un nombre de fois",
+                times: "fois | fois",
+                preview: "Dates : {dates}"
+              }
             },
             isHidden: "Privé",
             isPublic: "Public",

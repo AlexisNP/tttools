@@ -18,11 +18,22 @@ describe("repeated events, in the month view", async () => {
   let gm: TestUser
   let page: Page
   let eventId: number
+  let calendarId: number
+  const councilRow = async () =>
+    (
+      await admin
+        .from("calendar_events")
+        .select("repeat")
+        .eq("calendar_id", calendarId)
+        .eq("title", "Council")
+        .maybeSingle()
+    ).data
 
   beforeAll(async () => {
     gm = await createUser("Repeat GM")
     // "today" is 10 Secundo 5; months are Primo (30), Secundo (28), Tertio (31)
     const calendar = await createCalendar((await createWorld(gm)).id)
+    calendarId = calendar.id
     eventId = (
       await createEvent(
         calendar.id,
@@ -138,6 +149,50 @@ describe("repeated events, in the month view", async () => {
     await page.keyboard.press("Escape")
   })
 
+  it("creates a repeated event from the form, previewing its dates", async () => {
+    await page.getByRole("button", { name: "New event" }).click()
+    const dialog = page.getByRole("dialog")
+    await dialog.locator("#new-event-title").fill("Council")
+
+    // Starts on "today", 10 Secundo 5: every 2 months, 3 times
+    await dialog.getByRole("combobox", { name: "Repeat", exact: true }).click()
+    await page.getByRole("option", { name: "month" }).click()
+    await dialog.getByLabel("Repeat every").fill("2")
+    await expect
+      .poll(() => dialog.getByRole("combobox", { name: "Repeat", exact: true }).textContent())
+      .toBe("months")
+    await dialog.getByRole("combobox", { name: "Repeat ends" }).click()
+    await page.getByRole("option", { name: "A number of times" }).click()
+    await dialog.getByRole("spinbutton").last().fill("3")
+
+    await expect
+      .poll(() => dialog.textContent())
+      .toContain("Dates: 10 Secundo 5, 10 Primo 6, 10 Tertio 6")
+    expect(await dialog.textContent()).not.toContain("…")
+
+    await dialog.getByRole("button", { name: "Save" }).click()
+    await expect.poll(() => dialog.isVisible()).toBe(false)
+
+    await expect
+      .poll(async () => (await councilRow())?.repeat)
+      .toEqual({ unit: "month", every: 2, until: null, count: 3 })
+  })
+
+  it("stops an event repeating from the edit form", async () => {
+    await next().click() // Secundo 5
+    await page.locator("button.event-button", { hasText: "Council" }).click()
+    await page.locator(".event-popover").locator("menu button").first().click()
+    await page.getByRole("option", { name: "Edit" }).click()
+
+    const dialog = page.getByRole("dialog", { name: "Edit event" })
+    await dialog.getByRole("combobox", { name: "Repeat", exact: true }).click()
+    await page.getByRole("option", { name: "Does not repeat" }).click()
+    await dialog.getByRole("button", { name: "Save" }).click()
+    await expect.poll(() => dialog.isVisible()).toBe(false)
+
+    await expect.poll(async () => (await councilRow())?.repeat).toBeNull()
+  })
+
   it("marks every occurrence's days in the year view", async () => {
     await page.getByRole("button", { name: "Calendar options" }).click()
     await page.getByRole("menuitem", { name: "Display" }).first().hover()
@@ -156,6 +211,15 @@ describe("repeated events, in the month view", async () => {
       )
     await expect
       .poll(marked)
-      .toEqual(["Primo 3", "Primo 4", "Secundo 3", "Secundo 4", "Tertio 3", "Tertio 4"])
+      // Council, no longer repeating, on 10 Secundo only
+      .toEqual([
+        "Primo 3",
+        "Primo 4",
+        "Secundo 3",
+        "Secundo 4",
+        "Secundo 10",
+        "Tertio 3",
+        "Tertio 4"
+      ])
   })
 })

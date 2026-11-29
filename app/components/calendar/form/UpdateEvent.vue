@@ -129,6 +129,14 @@ function handleCancel() {
       </div>
 
       <div class="col-span-2">
+        <CalendarInputRepeat
+          v-model="eventSkeleton.repeat"
+          :start-date="eventSkeleton.startDate"
+          :end-date="eventSkeleton.endDate"
+        />
+      </div>
+
+      <div class="col-span-2">
         <div class="flex items-center gap-4">
           <PhTag size="18" weight="fill" />
 
