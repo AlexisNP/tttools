@@ -193,6 +193,22 @@ describe("repeated events, in the month view", async () => {
     await expect.poll(async () => (await councilRow())?.repeat).toBeNull()
   })
 
+  it("finds a repeated event once in the search, and jumps to its next occurrence", async () => {
+    await page.getByRole("button", { name: "Search" }).first().click()
+    const dialog = page.getByRole("dialog")
+    await dialog.getByPlaceholder("Search an event").fill("Market")
+
+    // Today is 10 Secundo 5: the Secundo occurrence (3 → 4) is over, the next is in Tertio
+    const result = dialog.locator("button.event-callout")
+    await expect.poll(() => result.count()).toBe(1)
+    await expect.poll(() => result.textContent()).toContain("From 3 Tertio 5 to 4 Tertio 5")
+    expect(await result.textContent()).toContain("Every month · Occurrence 3")
+
+    await result.click()
+    await expect.poll(() => dialog.isVisible()).toBe(false)
+    await expect.poll(() => page.locator("header div.w-40").textContent()).toContain("Tertio 5")
+  })
+
   it("marks every occurrence's days in the year view", async () => {
     await page.getByRole("button", { name: "Calendar options" }).click()
     await page.getByRole("menuitem", { name: "Display" }).first().hover()

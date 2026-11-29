@@ -2,7 +2,6 @@
 import { cn } from "@/lib/utils"
 import type { RPGDate } from "@@/models/Date"
 import { seriesOf, type CalendarEvent, type CalendarEventOccurrence } from "@@/models/CalendarEvent"
-import { seriesLength } from "#shared/utils/eventRepeat"
 import { useCalendar } from "@/stores/CalendarStore"
 import { breakpointsTailwind, useBreakpoints } from "@vueuse/core"
 
@@ -27,8 +26,7 @@ const {
   revealEditEventModal,
   revealDeleteEventModal
 } = useCalendar()
-const { lastActiveEvent, isReadOnly, sortedMonths } = storeToRefs(useCalendar())
-const { t } = useI18n()
+const { lastActiveEvent, isReadOnly } = storeToRefs(useCalendar())
 
 const props = defineProps<{
   /** The occurrence clicked (or an event, as its own first occurrence) */
@@ -69,30 +67,13 @@ const dateDuration = computed<string | null>(() =>
 const series = computed(() => seriesOf(props.event))
 const occurrenceNumber = computed(() => (props.event.occurrence ?? 0) + 1)
 
-const repeatText = computed<string | null>(() => {
-  const repeat = series.value.repeat
-  if (!repeat) return null
-
-  const every = t(
-    `entity.calendar.event.repeat.${repeat.unit}`,
-    { count: repeat.every },
-    repeat.every
-  )
-  if (repeat.count) {
-    return `${every}, ${t("entity.calendar.event.repeat.times", { count: repeat.count }, repeat.count)}`
-  }
-  if (repeat.until) {
-    return `${every}, ${t("entity.calendar.event.repeat.until", { date: getFormattedDateTitle(repeat.until, true) })}`
-  }
-  return every
-})
-
-const occurrenceText = computed<string>(() => {
-  const total = seriesLength(series.value, sortedMonths.value)
-  return total
-    ? t("entity.calendar.event.repeat.occurrenceOf", { number: occurrenceNumber.value, total })
-    : t("entity.calendar.event.repeat.occurrence", { number: occurrenceNumber.value })
-})
+const { describeRule, describeOccurrence } = useRepeatText()
+const repeatText = computed<string | null>(() =>
+  series.value.repeat ? describeRule(series.value.repeat) : null
+)
+const occurrenceText = computed<string>(() =>
+  describeOccurrence(series.value, occurrenceNumber.value - 1)
+)
 
 function handleJumpToDate(date: RPGDate) {
   jumpToDate(date)

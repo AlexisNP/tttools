@@ -382,6 +382,26 @@ describe("repeated events", () => {
     expect(occurrencesOf(store, "Market")).toEqual([])
   })
 
+  it("picks the occurrence to show in search: the next from today, else the last", () => {
+    const store = setup(withRepeats())
+    const nearest = (event: CalendarEvent) => {
+      const { occurrence, startDate } = store.nearestOccurrence(event)
+      return { occurrence, startDate }
+    }
+
+    // Today is 10 Secundo 5
+    expect(nearest(market)).toEqual({ occurrence: 2, startDate: { day: 3, month: 2, year: 5 } })
+    expect(nearest({ ...market, repeat: { unit: "month", every: 1, count: 2 } })).toEqual({
+      occurrence: 1,
+      startDate: { day: 3, month: 1, year: 5 }
+    })
+    // Not repeating, in the past: itself
+    expect(nearest(store.allEvents.find((e) => e.title === "Founding")!)).toEqual({
+      occurrence: 0,
+      startDate: { day: 1, month: 0, year: 5 }
+    })
+  })
+
   it("finds the next and previous occurrences", () => {
     const store = setup(withRepeats())
 

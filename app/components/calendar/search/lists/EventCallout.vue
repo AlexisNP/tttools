@@ -8,10 +8,12 @@ import {
   PhHourglassMedium,
   PhAlarm,
   PhMapPinArea,
-  PhEye
+  PhEye,
+  PhRepeat
 } from "@phosphor-icons/vue"
 
 const props = defineProps<{
+  /** The event as saved: a repeated one is shown as its next occurrence */
   event: CalendarEvent
 }>()
 
@@ -19,12 +21,21 @@ defineEmits<{
   "query:date-jump": [payload: RPGDate]
 }>()
 
-const { getRelativeString, defaultDate, getFormattedDateTitle } = useCalendar()
+const { getRelativeString, defaultDate, getFormattedDateTitle, nearestOccurrence } = useCalendar()
+const { describeRule, describeOccurrence } = useRepeatText()
 
-const dateDifference: string = getRelativeString(defaultDate, props.event.startDate)
+// Next occurrence from today (the event itself when it does not repeat)
+const shown = computed(() => nearestOccurrence(props.event))
+
+const dateDifference = computed<string>(() => getRelativeString(defaultDate, shown.value.startDate))
 const dateDuration = computed<string | null>(() =>
-  props.event.endDate
-    ? getRelativeString(props.event.startDate, props.event.endDate, "compact")
+  shown.value.endDate
+    ? getRelativeString(shown.value.startDate, shown.value.endDate, "compact")
+    : null
+)
+const repeatText = computed<string | null>(() =>
+  props.event.repeat
+    ? `${describeRule(props.event.repeat)} · ${describeOccurrence(props.event, shown.value.occurrence)}`
     : null
 )
 </script>
@@ -37,7 +48,7 @@ const dateDuration = computed<string | null>(() =>
         'pt-4 is-hidden': event.hidden
       })
     "
-    @click="$emit('query:date-jump', event.startDate)"
+    @click="$emit('query:date-jump', shown.startDate)"
   >
     <div class="flex gap-2 items-center mb-1">
       <h2 class="font-semibold md:font-bold md:text-lg underline-offset-4 group-hover:underline">
@@ -54,17 +65,17 @@ const dateDuration = computed<string | null>(() =>
     </div>
 
     <div class="flex gap-2 items-center justify-between mb-2 md:mb-1">
-      <template v-if="!event.endDate">
+      <template v-if="!shown.endDate">
         <p class="font-semibold text-sm opacity-75">
-          {{ getFormattedDateTitle(event.startDate, true) }}
+          {{ getFormattedDateTitle(shown.startDate, true) }}
         </p>
       </template>
       <template v-else>
         <p class="font-semibold text-sm opacity-75">
           {{
             $t("entity.calendar.date.fromTo", {
-              startDate: getFormattedDateTitle(event.startDate, true),
-              endDate: getFormattedDateTitle(event.endDate, true)
+              startDate: getFormattedDateTitle(shown.startDate, true),
+              endDate: getFormattedDateTitle(shown.endDate, true)
             })
           }}
         </p>
@@ -102,6 +113,12 @@ const dateDuration = computed<string | null>(() =>
           {{ $t("entity.calendar.date.while", { duration: dateDuration }) }}
         </p>
       </template>
+      <p
+        v-if="repeatText"
+        class="w-fit text-xs md:text-sm italic opacity-75 flex items-center gap-1"
+      >
+        <PhRepeat size="16" weight="bold" /> {{ repeatText }}
+      </p>
     </div>
 
     <div v-if="event.category || event.secondaryCategories" class="absolute top-3 right-4">

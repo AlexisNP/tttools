@@ -26,7 +26,8 @@ import {
   eventOccurrences,
   nextOccurrence,
   OCCURRENCES_LIMIT,
-  previousOccurrence
+  previousOccurrence,
+  type EventOccurrence
 } from "#shared/utils/eventRepeat"
 
 type CalendarViewType = "month" | "year" | "decade" | "century"
@@ -519,6 +520,35 @@ export const useCalendar = defineStore("calendar", () => {
     return isRPGDateInSpan(date, event.startDate, event.endDate, sortedMonths.value)
   }
 
+  /** An event drawn as one of its occurrences */
+  function asOccurrence(
+    event: CalendarEvent,
+    occurrence: EventOccurrence
+  ): CalendarEventOccurrence {
+    return {
+      ...event,
+      startDate: occurrence.startDate,
+      endDate: occurrence.endDate,
+      occurrence: occurrence.index,
+      series: event
+    }
+  }
+
+  /**
+   * The occurrence to show for an event outside the calendar grid (search results): its next
+   * one from today (or the one going on), else its last one when the series is over
+   */
+  function nearestOccurrence(event: CalendarEvent): CalendarEventOccurrence {
+    const months = sortedMonths.value
+    const occurrence = nextOccurrence(event, defaultDate.value, months) ??
+      previousOccurrence(event, defaultDate.value, months) ?? {
+        index: 0,
+        startDate: event.startDate,
+        endDate: event.endDate
+      }
+    return asOccurrence(event, occurrence)
+  }
+
   /** Occurrences of every event overlapping the current view, in chronological order */
   function computeCurrentEvents(): CalendarEventOccurrence[] {
     const [from, to] = viewBounds.value
@@ -527,13 +557,9 @@ export const useCalendar = defineStore("calendar", () => {
 
     return allEvents.value
       .flatMap((event) =>
-        eventOccurrences(event, from, to, sortedMonths.value, limit).map((occurrence) => ({
-          ...event,
-          startDate: occurrence.startDate,
-          endDate: occurrence.endDate,
-          occurrence: occurrence.index,
-          series: event
-        }))
+        eventOccurrences(event, from, to, sortedMonths.value, limit).map((occurrence) =>
+          asOccurrence(event, occurrence)
+        )
       )
       .sort((a, b) => compareDates(a.startDate, b.startDate, "desc"))
   }
@@ -595,17 +621,7 @@ export const useCalendar = defineStore("calendar", () => {
         if (position === "next" ? distance <= 0 : distance >= 0) continue
         if (closest && Math.abs(distance) >= Math.abs(closest.distance)) continue
 
-        closest = {
-          event: {
-            ...event,
-            startDate: occurrence.startDate,
-            endDate: occurrence.endDate,
-            occurrence: occurrence.index,
-            series: event
-          },
-          targetDate,
-          distance
-        }
+        closest = { event: asOccurrence(event, occurrence), targetDate, distance }
       }
     }
 
@@ -838,6 +854,7 @@ export const useCalendar = defineStore("calendar", () => {
     categories,
     currentEvents,
     getRelativeEventFromDate,
+    nearestOccurrence,
     getRelativeEventFromEvent,
     cancelLatestRequest,
     isCreatingEvent,
