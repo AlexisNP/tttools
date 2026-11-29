@@ -71,7 +71,7 @@ function handleDragEnd() {
     :data-state="isDetailsOpen ? 'open' : 'closed'"
     :class="
       cn(
-        `element-${event.category?.color}`,
+        `element-${event.category?.color ?? 'none'}`,
         {
           'is-hidden': event.hidden
         },

@@ -62,6 +62,18 @@ describe("repeated events, in the month view", async () => {
     await expect.poll(() => spans()).toEqual(["3 / span 2"])
   })
 
+  it("gives an uncategorised event a visible bar", async () => {
+    // The bar and the page share a background colour when it has none
+    const colours = await bars()
+      .first()
+      .evaluate((b) => [
+        getComputedStyle(b).backgroundColor,
+        getComputedStyle(document.body).backgroundColor
+      ])
+    expect(colours[0]).not.toBe(colours[1])
+    expect(colours[0]).not.toBe("rgba(0, 0, 0, 0)")
+  })
+
   it("cannot be dragged", async () => {
     expect(await bars().first().getAttribute("draggable")).toBe("false")
   })
