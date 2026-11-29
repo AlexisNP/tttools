@@ -1,4 +1,5 @@
 import type { SupabaseClient } from "@supabase/supabase-js"
+import type { EventRepeat } from "@@/models/CalendarEvent"
 import type { CalendarMonth } from "@@/models/CalendarMonth"
 import type { RPGDate } from "@@/models/Date"
 import { eventDateIssues, sortMonths } from "#shared/utils/calendarDate"
@@ -6,17 +7,18 @@ import { eventDateIssues, sortMonths } from "#shared/utils/calendarDate"
 const messages = {
   month_out_of_year: "Ce mois n'existe pas dans ce calendrier.",
   day_out_of_month: "Ce jour n'existe pas dans ce mois.",
-  before_start: "La date de fin est avant la date de début."
+  before_start: "La date de fin est avant la date de début.",
+  longer_than_interval: "L'évènement dure plus longtemps que l'intervalle entre deux répétitions."
 }
 
 /**
- * Checks an event's dates against its calendar's months, and throws a validation error
+ * Checks an event's dates (and repeat rule) against its calendar's months, and throws a validation error
  * (same shape as schema errors: `data.errors[]` with `path` and `code`) when they do not fit.
  */
 export async function assertValidEventDates(
   client: SupabaseClient,
   calendarId: number,
-  event: { startDate: RPGDate; endDate?: RPGDate | null }
+  event: { startDate: RPGDate; endDate?: RPGDate | null; repeat?: EventRepeat | null }
 ) {
   const { data: months } = await client
     .from("calendar_months")
@@ -29,7 +31,8 @@ export async function assertValidEventDates(
   const issues = eventDateIssues(
     event.startDate,
     event.endDate,
-    sortMonths(months as CalendarMonth[])
+    sortMonths(months as CalendarMonth[]),
+    event.repeat
   )
   if (!issues.length) return
 

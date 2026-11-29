@@ -3,12 +3,14 @@ import { useUrlSearchParams } from "@vueuse/core"
 import { defineStore } from "pinia"
 import { computed, ref, shallowRef, type ComputedRef } from "vue"
 import type { Calendar } from "@@/models/CalendarConfig"
-import type { CalendarEvent } from "@@/models/CalendarEvent"
+import type { CalendarEvent, CalendarEventOccurrence } from "@@/models/CalendarEvent"
 import type { CalendarMonth } from "@@/models/CalendarMonth"
 import type { Category } from "@@/models/Category"
 import {
   compareRPGDates,
   countDaysPerYear,
+  daysToRPGDate,
+  describeDuration,
   describeRelativeDate,
   isRPGDateInSpan,
   isSameRPGDate,
@@ -17,10 +19,17 @@ import {
   previousMonthIndex,
   rpgDateToDays,
   rpgDaysBetween,
-  rpgSpansOverlap,
+  rpgSpanInDays,
   sortMonths,
   yearBounds
 } from "#shared/utils/calendarDate"
+import {
+  eventOccurrences,
+  nextOccurrence,
+  OCCURRENCES_LIMIT,
+  previousOccurrence,
+  type EventOccurrence
+} from "#shared/utils/eventRepeat"
 
 type CalendarViewType = "month" | "year" | "decade" | "century"
 
@@ -450,6 +459,29 @@ export const useCalendar = defineStore("calendar", () => {
     return t(`entity.calendar.date.${label.key}`, label.params ?? {})
   }
 
+  /**
+   * How long an event lasts, both ends included, translated ("2 days", "1 year and 3 months")
+   */
+  function getDurationString(startDate: RPGDate, endDate: RPGDate): string {
+    const label = describeDuration(startDate, endDate, sortedMonths.value)
+    const unit = (key: "days" | "months" | "years", count: number) =>
+      t(`entity.calendar.date.duration.${key}`, { count }, count)
+
+    switch (label.key) {
+      case "days":
+        return unit("days", label.days)
+      case "months":
+        return unit("months", label.months)
+      case "years":
+        return unit("years", label.years)
+      case "yearsAndMonths":
+        return t("entity.calendar.date.duration.yearsAndMonths", {
+          years: unit("years", label.years),
+          months: unit("months", label.months)
+        })
+    }
+  }
+
   const baseEvents = ref<CalendarEvent[]>([])
   const categories = ref<Category[]>([])
 
@@ -458,42 +490,51 @@ export const useCalendar = defineStore("calendar", () => {
     [...baseEvents.value].sort((a, b) => compareDates(a.startDate, b.startDate, "desc"))
   )
 
-  // Events of the current view. A computed rather than a watched ref: during the server
-  // render a watcher only runs once, before the calendar data is set, so the server would
-  // render (and the payload would carry) no events. It still follows .push/.splice on the
-  // events and changes to their dates, since it reads them all.
-  const currentEvents = computed<CalendarEvent[]>(() => computeCurrentEvents())
-
-  /**
-   * Determines if the event can appear in the front end
-   *
-   * This function takes into consideration the viewType of the calendar config
-   *
-   * @param event The event to analyze
-   * @returns Whether the event should appear in the current view
-   */
-  function shouldEventBeDisplayed(event: CalendarEvent): boolean {
+  // First and last day of the current view
+  const viewBounds = computed<[RPGDate, RPGDate]>(() => {
     const { month, year } = currentRPGDate.value
     const months = sortedMonths.value
-    const eventSpan: [RPGDate, RPGDate | undefined] = [event.startDate, event.endDate]
 
-    // An event belongs to a view when any of its days falls in the viewed period
     switch (currentConfig.value.viewType) {
       case "month":
-        return rpgSpansOverlap(eventSpan, monthBounds(month, year, months), months)
-
-      case "year":
-        return rpgSpansOverlap(eventSpan, yearBounds(year, months), months)
-
+        return monthBounds(month, year, months)
       case "decade":
-        return rpgSpansOverlap(eventSpan, yearBounds(year, months, year + 10), months)
-
+        return yearBounds(year, months, year + 10)
       case "century":
-        return rpgSpansOverlap(eventSpan, yearBounds(year, months, year + 100), months)
-
+        return yearBounds(year, months, year + 100)
+      case "year":
       default:
-        return false
+        return yearBounds(year, months)
     }
+  })
+
+  // Occurrences of the events in the current view: an event belongs to a view when any of its
+  // days falls in the viewed period. A repeated event appears once per occurrence in the month
+  // and year views; the decade and century views do not draw events, so there it appears once
+  // (its first occurrence in the period) instead of up to a century of daily occurrences.
+  // A computed rather than a watched ref: during the server render a watcher only runs once,
+  // before the calendar data is set, so the server would render (and the payload would carry)
+  // no events. It still follows .push/.splice on the events and changes to their dates, since
+  // it reads them all.
+  const currentEvents = computed<CalendarEventOccurrence[]>(() => computeCurrentEvents())
+
+  // Days (as day numbers, see rpgDateToDays) of the current view with at least one event
+  // happening, for views marking days rather than drawing events (one lookup per day instead of
+  // a pass over every occurrence). Only worked out when a view reads it.
+  const daysWithEvents = computed<Set<number>>(() => {
+    const [from, to] = viewBounds.value.map((date) => convertDateToDays(date)) as [number, number]
+    const days = new Set<number>()
+
+    for (const event of currentEvents.value) {
+      const [first, last] = rpgSpanInDays(event.startDate, event.endDate, sortedMonths.value)
+      for (let day = Math.max(first, from); day <= Math.min(last, to); day++) days.add(day)
+    }
+    return days
+  })
+
+  /** Whether at least one event is happening on that date (within the current view) */
+  function hasEventOn(date: RPGDate): boolean {
+    return daysWithEvents.value.has(convertDateToDays(date))
   }
 
   /**
@@ -503,13 +544,48 @@ export const useCalendar = defineStore("calendar", () => {
     return isRPGDateInSpan(date, event.startDate, event.endDate, sortedMonths.value)
   }
 
+  /** An event drawn as one of its occurrences */
+  function asOccurrence(
+    event: CalendarEvent,
+    occurrence: EventOccurrence
+  ): CalendarEventOccurrence {
+    return {
+      ...event,
+      startDate: occurrence.startDate,
+      endDate: occurrence.endDate,
+      occurrence: occurrence.index,
+      series: event
+    }
+  }
+
   /**
-   * Fetches all the current events for the current view
-   *
-   * @returns A list of events that can appear in the current view
+   * The occurrence to show for an event outside the calendar grid (search results): its next
+   * one from today (or the one going on), else its last one when the series is over
    */
-  function computeCurrentEvents(): CalendarEvent[] {
-    return [...allEvents.value].filter((event) => shouldEventBeDisplayed(event))
+  function nearestOccurrence(event: CalendarEvent): CalendarEventOccurrence {
+    const months = sortedMonths.value
+    const occurrence = nextOccurrence(event, defaultDate.value, months) ??
+      previousOccurrence(event, defaultDate.value, months) ?? {
+        index: 0,
+        startDate: event.startDate,
+        endDate: event.endDate
+      }
+    return asOccurrence(event, occurrence)
+  }
+
+  /** Occurrences of every event overlapping the current view, in chronological order */
+  function computeCurrentEvents(): CalendarEventOccurrence[] {
+    const [from, to] = viewBounds.value
+    const { viewType } = currentConfig.value
+    const limit = viewType === "decade" || viewType === "century" ? 1 : OCCURRENCES_LIMIT
+
+    return allEvents.value
+      .flatMap((event) =>
+        eventOccurrences(event, from, to, sortedMonths.value, limit).map((occurrence) =>
+          asOccurrence(event, occurrence)
+        )
+      )
+      .sort((a, b) => compareDates(a.startDate, b.startDate, "desc"))
   }
 
   /**
@@ -546,58 +622,40 @@ export const useCalendar = defineStore("calendar", () => {
     date: RPGDate,
     position: "next" | "prev" = "next"
   ): { event: CalendarEvent; targetDate: RPGDate } {
-    const pivotValue = convertDateToDays(date)
-    let t: { eventData: CalendarEvent; distance: number; targetKey: "startDate" | "endDate" }[] = []
+    const pivot = convertDateToDays(date)
+    let closest: { event: CalendarEventOccurrence; targetDate: RPGDate; distance: number } | null =
+      null
 
-    // Loop over all event once to convert the structure to a usable one
-    for (let i = 0; i < allEvents.value.length; i++) {
-      const e: CalendarEvent = allEvents.value[i]!
+    // For each event, only its occurrence nearest to the date (in that direction) can be closest:
+    // occurrences of one event never overlap
+    for (const event of allEvents.value) {
+      const occurrence =
+        position === "next"
+          ? nextOccurrence(event, daysToRPGDate(pivot + 1, sortedMonths.value), sortedMonths.value)
+          : previousOccurrence(
+              event,
+              daysToRPGDate(pivot - 1, sortedMonths.value),
+              sortedMonths.value
+            )
+      if (!occurrence) continue
 
-      // Estimate distance from pivot
-      const startDateDays: number = convertDateToDays(e.startDate)
-      const startDistance: number = startDateDays - pivotValue
+      for (const targetDate of [occurrence.startDate, occurrence.endDate]) {
+        if (!targetDate) continue
+        const distance = convertDateToDays(targetDate) - pivot
+        if (position === "next" ? distance <= 0 : distance >= 0) continue
+        if (closest && Math.abs(distance) >= Math.abs(closest.distance)) continue
 
-      // Push startDate to comparator array
-      t.push({
-        eventData: e,
-        distance: startDistance,
-        targetKey: "startDate"
-      })
-
-      // Check the same things for endDate
-      if (e.endDate) {
-        const endDateDays: number = convertDateToDays(e.endDate)
-        const endDistance: number = endDateDays - pivotValue
-
-        // Push optional endDate to comparator array
-        t.push({
-          eventData: e,
-          distance: endDistance,
-          targetKey: "endDate"
-        })
+        closest = { event: asOccurrence(event, occurrence), targetDate, distance }
       }
     }
 
-    // Based on the direction, either ignore negative distance (past) or positive distance (future)
-    t = t.filter((i) => {
-      return position === "next" ? i.distance > 0 : i.distance < 0
-    })
-
-    if (!t.length) {
+    if (!closest) {
       throw new Error(
         "Aucun évènement suivant ou précédent trouvé ; Peut-être l'évènement se situe au début ou à la fin du calendrier ?"
       )
     }
 
-    // Get event with remaining minimum distance
-    const closestEvent = t.reduce((a, b) => {
-      return Math.abs(b.distance) < Math.abs(a.distance) ? b : a
-    })
-
-    return {
-      event: closestEvent.eventData,
-      targetDate: closestEvent.eventData[closestEvent.targetKey]!
-    }
+    return { event: closest.event, targetDate: closest.targetDate }
   }
 
   /**
@@ -812,13 +870,16 @@ export const useCalendar = defineStore("calendar", () => {
     getDifferenceInDays,
     areDatesIdentical,
     isDateDuringEvent,
+    hasEventOn,
     compareDates,
     getRelativeString,
+    getDurationString,
     baseEvents,
     allEvents,
     categories,
     currentEvents,
     getRelativeEventFromDate,
+    nearestOccurrence,
     getRelativeEventFromEvent,
     cancelLatestRequest,
     isCreatingEvent,

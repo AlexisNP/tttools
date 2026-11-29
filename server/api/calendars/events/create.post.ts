@@ -40,22 +40,10 @@ export default defineEventHandler(async (event) => {
         location: bodyData.event.location,
         hidden: bodyData.event.hidden,
         category: bodyData.event.category?.id,
+        repeat: bodyData.event.repeat ?? null,
         calendar_id: bodyData?.calendarId
       } as never)
-      .select(
-        `
-        id,
-        title,
-        description,
-        location,
-        hidden,
-        startDate:start_date,
-        endDate:end_date,
-        wiki,
-        category:calendar_event_categories!calendar_events_category_fkey (*),
-        secondaryCategories:calendar_event_categories!calendar_event_categories_links (*)
-      `
-      )
+      .select(EVENT_FIELDS)
       .single<CalendarEvent>()
 
     if (error) throw error

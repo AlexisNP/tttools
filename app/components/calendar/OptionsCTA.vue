@@ -20,7 +20,7 @@ const viewTypeTitle = computed(() => getViewTypeTitle(currentConfig.viewType))
 <template>
   <UiDropdownMenu>
     <UiDropdownMenuTrigger as-child>
-      <UiButton variant="secondary" size="icon">
+      <UiButton variant="secondary" size="icon" :aria-label="$t('entity.calendar.seeOptions')">
         <PhGear class="max-md:hidden" size="20" weight="fill" />
         <PhDotsThreeVertical class="md:hidden" size="26" weight="bold" />
       </UiButton>

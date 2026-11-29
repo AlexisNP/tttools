@@ -55,6 +55,10 @@
 
   --event-white-foreground: var(--color-slate-900);
   --event-white-background: var(--color-lime-100);
+
+  /* Events without a category: a neutral grey, readable on light and dark backgrounds */
+  --event-none-foreground: var(--color-slate-900);
+  --event-none-background: var(--color-slate-400);
 }
 
 @theme inline {
@@ -108,6 +112,9 @@
 
   --color-event-rose-foreground: var(--event-rose-foreground);
   --color-event-rose-background: var(--event-rose-background);
+
+  --color-event-none-foreground: var(--event-none-foreground);
+  --color-event-none-background: var(--event-none-background);
 
   --color-event-black-foreground: var(--event-black-foreground);
   --color-event-black-background: var(--event-black-background);
@@ -328,4 +335,8 @@
 .element-white {
   --fg-color: var(--color-event-white-foreground);
   --bg-color: var(--color-event-white-background);
+}
+.element-none {
+  --fg-color: var(--color-event-none-foreground);
+  --bg-color: var(--color-event-none-background);
 }

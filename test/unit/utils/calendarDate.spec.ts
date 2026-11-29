@@ -4,6 +4,8 @@ import type { RPGDate } from "@@/models/Date"
 import {
   compareRPGDates,
   countDaysPerYear,
+  daysToRPGDate,
+  describeDuration,
   describeRelativeDate,
   eventDateIssues,
   isRPGDateInSpan,
@@ -15,6 +17,7 @@ import {
   rpgDaysBetween,
   rpgSpanInDays,
   rpgSpansOverlap,
+  shortestRepeatGap,
   wholeMonthsBetween,
   sortMonths,
   yearBounds
@@ -374,10 +377,108 @@ describe("eventDateIssues", () => {
     ])
   })
 
+  it("checks the repeat's end date like the others, and not before the start", () => {
+    const repeat = (until: RPGDate) => ({ unit: "month" as const, every: 1, until })
+
+    expect(eventDateIssues(date(1, 0, 5), null, months, repeat(date(1, 0, 9)))).toEqual([])
+    expect(eventDateIssues(date(1, 0, 5), null, months, repeat(date(29, 1, 9)))).toEqual([
+      { field: "repeatUntil", code: "day_out_of_month" }
+    ])
+    expect(eventDateIssues(date(1, 0, 5), null, months, repeat(date(30, 2, 4)))).toEqual([
+      { field: "repeatUntil", code: "before_start" }
+    ])
+  })
+
+  it("rejects occurrences lasting longer than the gap to the next one", () => {
+    const monthly = { unit: "month" as const, every: 1 }
+
+    // From the 1st, the shortest month is 28 days: a 28-day event fits, 29 days overlap
+    expect(eventDateIssues(date(1, 0, 5), date(28, 0, 5), months, monthly)).toEqual([])
+    expect(eventDateIssues(date(1, 0, 5), date(29, 0, 5), months, monthly)).toEqual([
+      { field: "repeat", code: "longer_than_interval" }
+    ])
+    expect(
+      eventDateIssues(date(1, 0, 5), date(3, 0, 5), months, { unit: "day", every: 2 })
+    ).toEqual([{ field: "repeat", code: "longer_than_interval" }])
+    // A single-day event always fits
+    expect(eventDateIssues(date(1, 0, 5), null, months, { unit: "day", every: 1 })).toEqual([])
+  })
+
   it("reports problems on both dates", () => {
     expect(eventDateIssues(date(31, 1, 5), date(1, 7, 5), months)).toEqual([
       { field: "startDate", code: "day_out_of_month" },
       { field: "endDate", code: "month_out_of_year" }
     ])
+  })
+})
+
+describe("shortestRepeatGap", () => {
+  it("counts days and years directly", () => {
+    expect(shortestRepeatGap({ unit: "day", every: 3 }, 1, months)).toBe(3)
+    expect(shortestRepeatGap({ unit: "year", every: 2 }, 1, months)).toBe(178)
+  })
+
+  it("takes the shortest run of months between two occurrences", () => {
+    expect(shortestRepeatGap({ unit: "month", every: 1 }, 1, months)).toBe(28)
+    // Primo + Secundo = 58, Secundo + Tertio = 59, Tertio + Primo = 61
+    expect(shortestRepeatGap({ unit: "month", every: 2 }, 1, months)).toBe(58)
+    // A year (89) and one more month
+    expect(shortestRepeatGap({ unit: "month", every: 4 }, 1, months)).toBe(117)
+  })
+
+  it("lengthens the gap over months skipped for being too short", () => {
+    // The 30th: Secundo (28 days) is skipped, Tertio → Primo is 31 days
+    expect(shortestRepeatGap({ unit: "month", every: 1 }, 30, months)).toBe(31)
+    // The 31st only exists in Tertio: once a year
+    expect(shortestRepeatGap({ unit: "month", every: 1 }, 31, months)).toBe(89)
+  })
+})
+
+describe("daysToRPGDate", () => {
+  it("is the inverse of rpgDateToDays, before and after year 0", () => {
+    for (const d of [
+      date(1, 0, 0),
+      date(30, 0, 5),
+      date(1, 1, 5),
+      date(28, 1, 5),
+      date(31, 2, 5),
+      date(1, 0, -1),
+      date(31, 2, -1),
+      date(15, 1, -350)
+    ]) {
+      expect(daysToRPGDate(rpgDateToDays(d, months), months)).toEqual(d)
+    }
+  })
+
+  it("counts from day 1 of year 0", () => {
+    expect(daysToRPGDate(0, months)).toEqual(date(1, 0, 0))
+    expect(daysToRPGDate(-1, months)).toEqual(date(31, 2, -1))
+    expect(daysToRPGDate(30, months)).toEqual(date(1, 1, 0))
+  })
+})
+
+describe("describeDuration", () => {
+  const duration = (start: RPGDate, end: RPGDate) => describeDuration(start, end, months)
+
+  it("counts both the first and the last day", () => {
+    expect(duration(date(3, 0, 5), date(3, 0, 5))).toEqual({ key: "days", days: 1 })
+    expect(duration(date(3, 0, 5), date(4, 0, 5))).toEqual({ key: "days", days: 2 })
+    // Across the end of Primo (30 days)
+    expect(duration(date(28, 0, 5), date(2, 1, 5))).toEqual({ key: "days", days: 5 })
+  })
+
+  it("speaks in months once a whole one is covered", () => {
+    expect(duration(date(1, 0, 5), date(29, 0, 5))).toEqual({ key: "days", days: 29 })
+    expect(duration(date(1, 0, 5), date(30, 0, 5))).toEqual({ key: "months", months: 1 })
+    expect(duration(date(20, 0, 5), date(19, 1, 5))).toEqual({ key: "months", months: 1 })
+  })
+
+  it("speaks in years, and years and months", () => {
+    expect(duration(date(1, 0, 5), date(31, 2, 5))).toEqual({ key: "years", years: 1 })
+    expect(duration(date(1, 0, 5), date(28, 1, 7))).toEqual({
+      key: "yearsAndMonths",
+      years: 2,
+      months: 2
+    })
   })
 })

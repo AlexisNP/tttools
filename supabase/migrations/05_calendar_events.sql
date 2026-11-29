@@ -23,11 +23,14 @@ create table public.calendar_events (
   category          bigint references public.calendar_event_categories on delete set null,
   hidden            boolean default false,
   wiki              text,
+  repeat            jsonb,
   created_at        timestamptz default now(),
   updated_at        timestamptz,
   calendar_id       bigint references public.calendars on delete cascade not null
 );
 comment on table public.calendar_events is 'Events linked to a world';
+comment on column public.calendar_events.repeat is
+  'How the event repeats: {"unit": "day" | "month" | "year", "every": 1-1000, "until"?: date, "count"?: 1-1000}. Null: it does not.';
 
 -- Calendar Events restrictions
 alter table public.calendar_events
@@ -37,6 +40,42 @@ alter table public.calendar_events
     (description IS NULL OR char_length(description) <= 1200) AND
     (location IS NULL OR char_length(location) <= 160)
   );
+
+-- Shape of a repeat rule (dates inside are checked against the calendar by the API).
+-- CASE keeps the casts behind the type checks: a malformed rule fails the check instead of erroring.
+create function public.is_valid_event_repeat(r jsonb)
+returns boolean
+language sql
+immutable
+set search_path = ''
+as $$
+  select case
+    when r is null then true
+    when jsonb_typeof(r) <> 'object' then false
+    when coalesce(r ->> 'unit', '') not in ('day', 'month', 'year') then false
+    when jsonb_typeof(r -> 'every') is distinct from 'number' then false
+    when (r ->> 'every')::numeric % 1 <> 0
+      or (r ->> 'every')::numeric not between 1 and 1000 then false
+    when coalesce(jsonb_typeof(r -> 'count'), 'null') not in ('null', 'number') then false
+    when jsonb_typeof(r -> 'count') = 'number'
+      and ((r ->> 'count')::numeric % 1 <> 0
+        or (r ->> 'count')::numeric not between 1 and 1000) then false
+    when coalesce(jsonb_typeof(r -> 'until'), 'null') not in ('null', 'object') then false
+    when jsonb_typeof(r -> 'until') = 'object'
+      and (
+        jsonb_typeof(r -> 'until' -> 'day') is distinct from 'number'
+        or jsonb_typeof(r -> 'until' -> 'month') is distinct from 'number'
+        or jsonb_typeof(r -> 'until' -> 'year') is distinct from 'number'
+      ) then false
+    -- Ends on a date or after a number of times, not both
+    when jsonb_typeof(r -> 'until') = 'object' and jsonb_typeof(r -> 'count') = 'number' then false
+    else true
+  end
+$$;
+
+alter table public.calendar_events
+  add constraint calendar_events_repeat_check
+  check (public.is_valid_event_repeat(repeat));
 
 -- Link table for events - categories
 create table public.calendar_event_categories_links (

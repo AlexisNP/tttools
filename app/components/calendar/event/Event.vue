@@ -1,6 +1,6 @@
 <script lang="ts" setup>
 import { cn } from "@/lib/utils"
-import type { CalendarEvent } from "@@/models/CalendarEvent"
+import { seriesOf, type CalendarEvent } from "@@/models/CalendarEvent"
 
 /**
  * An event chip. Its details open in the calendar's shared popover (CalendarEventDetailsPopover),
@@ -35,13 +35,13 @@ function handleClick() {
 
 function handleDoubleClick() {
   closeEventDetails()
-  lastActiveEvent.value = structuredClone(toRaw(props.event))
+  lastActiveEvent.value = structuredClone(toRaw(seriesOf(props.event)))
   revealEditEventModal()
 }
 
 function handleDelete() {
   closeEventDetails()
-  lastActiveEvent.value = structuredClone(toRaw(props.event))
+  lastActiveEvent.value = structuredClone(toRaw(seriesOf(props.event)))
   revealDeleteEventModal()
 }
 
@@ -51,7 +51,7 @@ const isTileDragging = shallowRef(false)
 function handleDragStart() {
   isTileDragging.value = true
   isDraggingEvent.value = true
-  eventSkeleton.value = structuredClone(toRaw(props.event))
+  eventSkeleton.value = structuredClone(toRaw(seriesOf(props.event)))
   closeEventDetails()
 }
 function handleDragEnd() {
@@ -65,13 +65,13 @@ function handleDragEnd() {
     ref="buttonRef"
     type="button"
     class="event-button text-2xs md:text-xs h-6 px-1.25 md:px-2 block w-full text-left rounded-sm transition-opacity outline-offset-1 cursor-pointer"
-    :draggable="event.endDate ? 'false' : 'true'"
+    :draggable="event.endDate || event.repeat ? 'false' : 'true'"
     aria-haspopup="dialog"
     :aria-expanded="isDetailsOpen"
     :data-state="isDetailsOpen ? 'open' : 'closed'"
     :class="
       cn(
-        `element-${event.category?.color}`,
+        `element-${event.category?.color ?? 'none'}`,
         {
           'is-hidden': event.hidden
         },

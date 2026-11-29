@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest"
 import { mockNuxtImport, registerEndpoint } from "@nuxt/test-utils/runtime"
 import { createPinia, setActivePinia } from "pinia"
 import { readBody } from "h3"
-import type { CalendarEvent } from "@@/models/CalendarEvent"
+import { seriesOf, type CalendarEvent } from "@@/models/CalendarEvent"
 import { calendar, claims, GM_ID, OTHER_USER_ID } from "../fixtures"
 
 const { user } = await vi.hoisted(async () => {
@@ -157,6 +157,21 @@ describe("titles", () => {
     expect(store.getRelativeString(today, today)).toBe("Today")
     expect(store.getRelativeString(today, { day: 10, month: 1, year: 7 })).toMatch(/2 year/)
   })
+
+  it("describes how long an event lasts, both ends included, with plurals", () => {
+    const store = setup()
+    const duration = (start: [number, number, number], end: [number, number, number]) =>
+      store.getDurationString(
+        { day: start[0], month: start[1], year: start[2] },
+        { day: end[0], month: end[1], year: end[2] }
+      )
+
+    expect(duration([3, 0, 5], [3, 0, 5])).toBe("1 day")
+    expect(duration([3, 0, 5], [4, 0, 5])).toBe("2 days")
+    expect(duration([1, 0, 5], [30, 0, 5])).toBe("1 month")
+    expect(duration([1, 0, 5], [31, 2, 5])).toBe("1 year")
+    expect(duration([1, 0, 5], [28, 1, 7])).toBe("2 years and 2 months")
+  })
 })
 
 describe("events", () => {
@@ -274,6 +289,151 @@ describe("events spanning several days", () => {
     expect(store.isDateDuringEvent(winter, { day: 2, month: 2, year: 5 })).toBe(true)
     expect(store.isDateDuringEvent(winter, { day: 3, month: 2, year: 5 })).toBe(false)
     expect(store.isDateDuringEvent(newYear, { day: 1, month: 0, year: 5 })).toBe(true)
+  })
+})
+
+describe("repeated events", () => {
+  // From 3 Primo 5, every month
+  const market: CalendarEvent = {
+    id: 30,
+    title: "Market",
+    startDate: { day: 3, month: 0, year: 5 },
+    repeat: { unit: "month", every: 1 }
+  }
+  // 27 Primo 5 → 3 Secundo 5, every month
+  const fair: CalendarEvent = {
+    id: 31,
+    title: "Fair",
+    startDate: { day: 27, month: 0, year: 5 },
+    endDate: { day: 3, month: 1, year: 5 },
+    repeat: { unit: "month", every: 1 }
+  }
+  const withRepeats = () => calendar({ events: [...calendar().events, market, fair] })
+  const occurrencesOf = (store: ReturnType<typeof setup>, title: string) =>
+    store.currentEvents
+      .filter((e) => e.title === title)
+      .map((e) => ({ occurrence: e.occurrence, startDate: e.startDate, endDate: e.endDate }))
+
+  it("shows the occurrence falling in the month, with its own dates", async () => {
+    const store = setup(withRepeats())
+    await nextTick()
+
+    expect(occurrencesOf(store, "Market")).toEqual([
+      { occurrence: 1, startDate: { day: 3, month: 1, year: 5 }, endDate: undefined }
+    ])
+  })
+
+  it("keeps the saved event behind each occurrence", async () => {
+    const store = setup(withRepeats())
+    await nextTick()
+
+    const occurrence = store.currentEvents.find((e) => e.title === "Market")!
+    expect(occurrence.series).toMatchObject({ id: 30, startDate: market.startDate })
+    expect(seriesOf(occurrence).startDate).toEqual(market.startDate)
+  })
+
+  it("shows a multi-day occurrence started the month before, and the next one", async () => {
+    const store = setup(withRepeats())
+    await nextTick()
+
+    expect(occurrencesOf(store, "Fair")).toEqual([
+      {
+        occurrence: 0,
+        startDate: { day: 27, month: 0, year: 5 },
+        endDate: { day: 3, month: 1, year: 5 }
+      },
+      {
+        occurrence: 1,
+        startDate: { day: 27, month: 1, year: 5 },
+        endDate: { day: 5, month: 2, year: 5 }
+      }
+    ])
+    expect(
+      store.currentEvents.filter(
+        (e) => e.title === "Fair" && store.isDateDuringEvent(e, { day: 2, month: 2, year: 5 })
+      )
+    ).toHaveLength(1)
+  })
+
+  it("shows every occurrence in the year view", async () => {
+    const store = setup(withRepeats())
+    store.setViewType("year")
+    await nextTick()
+
+    expect(occurrencesOf(store, "Market").map((o) => o.occurrence)).toEqual([0, 1, 2])
+  })
+
+  it("lists a repeated event once in the decade and century views", async () => {
+    const store = setup(withRepeats())
+    store.setViewType("decade") // years 5 → 15
+    store.incrementViewYear(-1) // years 4 → 14: the first occurrence is still in it
+    await nextTick()
+    expect(occurrencesOf(store, "Market")).toEqual([
+      { occurrence: 0, startDate: market.startDate, endDate: undefined }
+    ])
+
+    store.setViewType("century")
+    await nextTick()
+    expect(occurrencesOf(store, "Market")).toHaveLength(1)
+  })
+
+  it("marks the days with an event, occurrences included, for the year view", async () => {
+    const store = setup(withRepeats())
+    store.setViewType("year")
+    await nextTick()
+
+    expect(store.hasEventOn({ day: 3, month: 2, year: 5 })).toBe(true) // Market
+    expect(store.hasEventOn({ day: 4, month: 2, year: 5 })).toBe(true) // Fair, 27 Secundo → 5 Tertio
+    expect(store.hasEventOn({ day: 6, month: 2, year: 5 })).toBe(false)
+    expect(store.hasEventOn({ day: 1, month: 1, year: 5 })).toBe(true) // Long war
+  })
+
+  it("does not show occurrences before the event starts", async () => {
+    const store = setup(withRepeats())
+    store.setViewType("year")
+    store.decrementViewYear()
+    await nextTick()
+
+    expect(occurrencesOf(store, "Market")).toEqual([])
+  })
+
+  it("picks the occurrence to show in search: the next from today, else the last", () => {
+    const store = setup(withRepeats())
+    const nearest = (event: CalendarEvent) => {
+      const { occurrence, startDate } = store.nearestOccurrence(event)
+      return { occurrence, startDate }
+    }
+
+    // Today is 10 Secundo 5
+    expect(nearest(market)).toEqual({ occurrence: 2, startDate: { day: 3, month: 2, year: 5 } })
+    expect(nearest({ ...market, repeat: { unit: "month", every: 1, count: 2 } })).toEqual({
+      occurrence: 1,
+      startDate: { day: 3, month: 1, year: 5 }
+    })
+    // Not repeating, in the past: itself
+    expect(nearest(store.allEvents.find((e) => e.title === "Founding")!)).toEqual({
+      occurrence: 0,
+      startDate: { day: 1, month: 0, year: 5 }
+    })
+  })
+
+  it("finds the next and previous occurrences", () => {
+    const store = setup(withRepeats())
+
+    // From 10 Secundo 5: Fair on 27 Secundo, before Market on 3 Tertio
+    expect(store.getRelativeEventFromDate({ day: 10, month: 1, year: 5 }, "next")).toMatchObject({
+      event: { title: "Fair", occurrence: 1 },
+      targetDate: { day: 27, month: 1, year: 5 }
+    })
+    // From 2 Secundo 5: Fair (still going on) started 27 Primo, after Long war and Market
+    expect(store.getRelativeEventFromDate({ day: 2, month: 1, year: 5 }, "prev")).toMatchObject({
+      event: { title: "Fair", occurrence: 0 },
+      targetDate: { day: 27, month: 0, year: 5 }
+    })
+    expect(store.getRelativeEventFromDate({ day: 1, month: 0, year: 100 }, "prev")).toMatchObject({
+      event: { title: "Fair" },
+      targetDate: { day: 27, month: 2, year: 99 }
+    })
   })
 })
 

@@ -38,6 +38,10 @@ function handleClosing() {
 
         <UiDialogDescription>
           {{ $t("entity.calendar.event.editDialog.subtitle") }}
+          <template v-if="lastActiveEvent?.repeat">
+            <br />
+            {{ $t("entity.calendar.event.editDialog.seriesNote") }}
+          </template>
         </UiDialogDescription>
       </header>
 

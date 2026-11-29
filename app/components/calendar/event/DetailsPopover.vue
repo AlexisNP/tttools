@@ -2,6 +2,7 @@
 import { PopoverAnchor } from "reka-ui"
 import { storeToRefs } from "pinia"
 import { onKeyStroke } from "@vueuse/core"
+import { seriesOf } from "@@/models/CalendarEvent"
 
 /**
  * The calendar's only event details popover. Event buttons don't each carry one: clicking
@@ -50,7 +51,7 @@ function handleCloseAutoFocus(event: Event) {
 // "Delete" deletes the event whose details are open
 onKeyStroke("Delete", () => {
   if (!isEventDetailsOpen.value || !detailsEvent.value || isReadOnly.value) return
-  lastActiveEvent.value = structuredClone(toRaw(detailsEvent.value))
+  lastActiveEvent.value = structuredClone(toRaw(seriesOf(detailsEvent.value)))
   closeEventDetails()
   revealDeleteEventModal()
 })

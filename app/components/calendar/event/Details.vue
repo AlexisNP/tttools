@@ -1,7 +1,7 @@
 <script lang="ts" setup>
 import { cn } from "@/lib/utils"
 import type { RPGDate } from "@@/models/Date"
-import type { CalendarEvent } from "@@/models/CalendarEvent"
+import { seriesOf, type CalendarEvent, type CalendarEventOccurrence } from "@@/models/CalendarEvent"
 import { useCalendar } from "@/stores/CalendarStore"
 import { breakpointsTailwind, useBreakpoints } from "@vueuse/core"
 
@@ -12,7 +12,9 @@ import {
   PhHourglassLow,
   PhMapPinArea,
   PhDotsThreeOutlineVertical,
-  PhEye
+  PhEye,
+  PhRepeat,
+  PhClockCounterClockwise
 } from "@phosphor-icons/vue"
 import type { CollisionPadding } from "@@/models/Popover"
 
@@ -21,13 +23,15 @@ const {
   getFormattedDateTitle,
   jumpToDate,
   getRelativeString,
+  getDurationString,
   revealEditEventModal,
   revealDeleteEventModal
 } = useCalendar()
 const { lastActiveEvent, isReadOnly } = storeToRefs(useCalendar())
 
 const props = defineProps<{
-  event: CalendarEvent
+  /** The occurrence clicked (or an event, as its own first occurrence) */
+  event: CalendarEvent & Partial<Pick<CalendarEventOccurrence, "occurrence">>
   /** Side on large screens, picked from the room around the event */
   side?: PopoverSide
 }>()
@@ -53,9 +57,21 @@ const emit = defineEmits(["query:close-popover"])
 
 const dateDifference = computed<string>(() => getRelativeString(defaultDate, props.event.startDate))
 const dateDuration = computed<string | null>(() =>
-  props.event.endDate
-    ? getRelativeString(props.event.startDate, props.event.endDate, "compact")
-    : null
+  props.event.endDate ? getDurationString(props.event.startDate, props.event.endDate) : null
+)
+
+/**
+ * Repeated events: the rule in words ("Every 2 months, 12 times") and which occurrence this is
+ */
+const series = computed(() => seriesOf(props.event))
+const occurrenceNumber = computed(() => (props.event.occurrence ?? 0) + 1)
+
+const { describeRule, describeOccurrence } = useRepeatText()
+const repeatText = computed<string | null>(() =>
+  series.value.repeat ? describeRule(series.value.repeat) : null
+)
+const occurrenceText = computed<string>(() =>
+  describeOccurrence(series.value, occurrenceNumber.value - 1)
 )
 
 function handleJumpToDate(date: RPGDate) {
@@ -69,7 +85,7 @@ function handleJumpToDate(date: RPGDate) {
 const commandMenuOpened = ref(false)
 
 function deployEditModal() {
-  lastActiveEvent.value = structuredClone(toRaw(props.event))
+  lastActiveEvent.value = structuredClone(toRaw(seriesOf(props.event)))
   revealEditEventModal()
   commandMenuOpened.value = false
   emit("query:close-popover")
@@ -79,7 +95,7 @@ function deployEditModal() {
  * Confirm event deletion
  */
 function deployDeleteModal() {
-  lastActiveEvent.value = structuredClone(toRaw(props.event))
+  lastActiveEvent.value = structuredClone(toRaw(seriesOf(props.event)))
   revealDeleteEventModal()
   commandMenuOpened.value = false
   emit("query:close-popover")
@@ -143,6 +159,17 @@ function deployDeleteModal() {
             <p>{{ $t("entity.calendar.date.while", { duration: dateDuration }) }}</p>
           </div>
         </template>
+        <template v-if="repeatText">
+          <div class="text-sm italic dark:opacity-75 flex items-center gap-1">
+            <div>
+              <PhRepeat size="16" weight="bold" />
+            </div>
+            <p>
+              {{ repeatText }}
+              <span class="not-italic opacity-75 whitespace-nowrap">· {{ occurrenceText }}</span>
+            </p>
+          </div>
+        </template>
       </div>
 
       <template v-if="event.category || event.secondaryCategories">
@@ -204,25 +231,37 @@ function deployDeleteModal() {
       </UiPopover>
     </menu>
 
-    <nav v-if="event.startDate && event.endDate" class="mt-2 flex gap-2">
-      <UiBadge as-child>
+    <nav v-if="event.endDate || occurrenceNumber > 1" class="mt-2 flex gap-2">
+      <UiBadge v-if="occurrenceNumber > 1" as-child>
         <button
           class="flex gap-1 cursor-pointer"
-          :title="$t('entity.calendar.event.gotoStart')"
-          @click="handleJumpToDate(event.startDate!)"
+          :title="$t('entity.calendar.event.repeat.gotoFirst')"
+          @click="handleJumpToDate(series.startDate)"
         >
-          <PhHourglassHigh size="16" weight="fill" /> {{ $t("entity.calendar.event.isStart") }}
+          <PhClockCounterClockwise size="16" weight="bold" />
+          {{ $t("entity.calendar.event.repeat.first") }}
         </button>
       </UiBadge>
-      <UiBadge as-child>
-        <button
-          class="flex gap-1 cursor-pointer"
-          :title="$t('entity.calendar.event.gotoEnd')"
-          @click="handleJumpToDate(event.endDate!)"
-        >
-          <PhHourglassLow size="16" weight="fill" /> {{ $t("entity.calendar.event.isEnd") }}
-        </button>
-      </UiBadge>
+      <template v-if="event.endDate">
+        <UiBadge as-child>
+          <button
+            class="flex gap-1 cursor-pointer"
+            :title="$t('entity.calendar.event.gotoStart')"
+            @click="handleJumpToDate(event.startDate!)"
+          >
+            <PhHourglassHigh size="16" weight="fill" /> {{ $t("entity.calendar.event.isStart") }}
+          </button>
+        </UiBadge>
+        <UiBadge as-child>
+          <button
+            class="flex gap-1 cursor-pointer"
+            :title="$t('entity.calendar.event.gotoEnd')"
+            @click="handleJumpToDate(event.endDate!)"
+          >
+            <PhHourglassLow size="16" weight="fill" /> {{ $t("entity.calendar.event.isEnd") }}
+          </button>
+        </UiBadge>
+      </template>
     </nav>
 
     <UiTooltipProvider v-if="event.hidden" :delay-duration="250">

@@ -175,7 +175,7 @@ describe("calendar in a browser, as the GM of a draft calendar", async () => {
       await page.getByRole("option", { name: "Edit" }).click()
 
       const dialog = page.getByRole("dialog", { name: "Edit event" })
-      await dialog.getByRole("combobox").first().click()
+      await dialog.getByText("Add a primary category").click()
       await page.getByRole("option", { name: "Gamma" }).click()
       await dialog.getByRole("button", { name: "Save" }).click()
 

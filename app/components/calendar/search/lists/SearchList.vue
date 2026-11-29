@@ -20,7 +20,7 @@ const props = defineProps<{
 
 const emit = defineEmits(["jumpedToDate"])
 
-const { jumpToDate, compareDates } = useCalendar()
+const { jumpToDate, compareDates, nearestOccurrence } = useCalendar()
 
 function handleJumpToDate(date?: RPGDate) {
   if (!date) return
@@ -29,31 +29,25 @@ function handleJumpToDate(date?: RPGDate) {
   emit("jumpedToDate")
 }
 
-// Initial sorting of the results
-const sortedResults = computed(() => {
-  return [...props.results].sort((a, b) => {
-    let firstDate: RPGDate
-    let secondDate: RPGDate
+// Date each result is sorted by: an event's shown occurrence (the next one for a repeated
+// event), a character's birth. Worked out once per result, not on every comparison.
+function sortDate(result: Character | CalendarEvent): RPGDate | null {
+  if (isCalendarEvent(result)) return nearestOccurrence(result).startDate
+  if (isCharacter(result) && result.birth) return result.birth
+  return null
+}
 
-    if (isCalendarEvent(a)) {
-      firstDate = a.startDate
-    } else if (isCharacter(a) && a.birth) {
-      firstDate = a.birth
-    } else {
-      return 1
-    }
-
-    if (isCalendarEvent(b)) {
-      secondDate = b.startDate
-    } else if (isCharacter(b) && b.birth) {
-      secondDate = b.birth
-    } else {
-      return -1
-    }
-
-    return compareDates(firstDate, secondDate, props.order)
-  })
-})
+// Initial sorting of the results; undated ones go last
+const sortedResults = computed(() =>
+  props.results
+    .map((result) => ({ result, date: sortDate(result) }))
+    .sort((a, b) => {
+      if (!a.date) return 1
+      if (!b.date) return -1
+      return compareDates(a.date, b.date, props.order)
+    })
+    .map(({ result }) => result)
+)
 
 // Page the sorted results
 const pagedResults = computed(() => sortedResults.value.slice(props.startAt, props.endAt))
@@ -61,7 +55,10 @@ const pagedResults = computed(() => sortedResults.value.slice(props.startAt, pro
 
 <template>
   <ul class="grid gap-3 md:gap-4 pl-4 pr-6 md:pl-8 md:pr-12">
-    <li v-for="r in pagedResults" :key="isCalendarEvent(r) ? r.title : r.name">
+    <li
+      v-for="r in pagedResults"
+      :key="isCalendarEvent(r) ? `event-${r.id ?? r.title}` : `character-${r.name}`"
+    >
       <EventCallout v-if="isCalendarEvent(r)" :event="r" @query:date-jump="handleJumpToDate" />
 
       <CharacterCallout

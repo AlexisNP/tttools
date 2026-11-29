@@ -270,6 +270,93 @@ describe("API", async () => {
       })
     })
 
+    describe("repeated events", () => {
+      const monthly = { unit: "month", every: 1 }
+      const errors = (res: { body: { data?: { errors?: unknown } } }) => res.body.data?.errors
+      const create = (event: object) =>
+        call(gm, "POST", "/api/calendars/events/create", {
+          event: { title: "Repeated", startDate: { day: 1, month: 0, year: 5 }, ...event },
+          calendarId
+        })
+      const storedRepeat = async (id: number) =>
+        (await admin.from("calendar_events").select("repeat").eq("id", id).single()).data?.repeat
+
+      it("saves the rule and sends it back, on creation and in queries", async () => {
+        const repeat = { unit: "day", every: 10, until: { day: 1, month: 0, year: 6 } }
+        const res = await create({ repeat })
+
+        expect(res.status).toBe(200)
+        expect(res.body.repeat).toEqual(repeat)
+        // As the calendar page loads it
+        const calendar = await call(gm, "GET", `/api/calendars/query?id=${calendarId}&full=true`)
+        const listed = calendar.body.data.events.find((e: { id: number }) => e.id === res.body.id)
+        expect(listed?.repeat).toEqual(repeat)
+      })
+
+      it("saves events without a rule as not repeating", async () => {
+        const res = await create({})
+
+        expect(res.body.repeat).toBeNull()
+      })
+
+      it("rejects a malformed rule, or one ending both on a date and after a count", async () => {
+        const both = await create({
+          repeat: { ...monthly, count: 3, until: { day: 1, month: 0, year: 6 } }
+        })
+        expect(both.status).toBe(401)
+        expect(errors(both)).toEqual([
+          { path: ["event", "repeat", "count"], code: "custom", message: expect.any(String) }
+        ])
+
+        expect((await create({ repeat: { unit: "week", every: 1 } })).status).toBe(401)
+      })
+
+      it("rejects an end date before the start, or a day the month does not have", async () => {
+        const res = await create({ repeat: { ...monthly, until: { day: 29, month: 1, year: 4 } } })
+
+        expect(res.status).toBe(401)
+        expect(errors(res)).toEqual([
+          {
+            path: ["event", "repeatUntil"],
+            code: "day_out_of_month",
+            message: expect.any(String)
+          }
+        ])
+      })
+
+      it("rejects occurrences longer than the time between them", async () => {
+        // Monthly from the 1st: the shortest month has 28 days
+        const res = await create({ endDate: { day: 29, month: 0, year: 5 }, repeat: monthly })
+
+        expect(res.status).toBe(401)
+        expect(errors(res)).toEqual([
+          { path: ["event", "repeat"], code: "longer_than_interval", message: expect.any(String) }
+        ])
+      })
+
+      it("keeps the rule on updates without one, and removes it with null", async () => {
+        const { body: event } = await create({ repeat: monthly })
+        const edit = (changes: object) =>
+          call(gm, "PATCH", `/api/calendars/events/${event.id}`, {
+            event: { title: "Repeated", startDate: { day: 1, month: 0, year: 5 }, ...changes },
+            calendarId
+          })
+
+        const kept = await edit({ title: "Renamed" })
+        expect(kept.status).toBe(200)
+        expect(kept.body.repeat).toEqual(monthly)
+
+        // The kept rule still applies to the new dates
+        const tooLong = await edit({ endDate: { day: 29, month: 0, year: 5 } })
+        expect(tooLong.status).toBe(401)
+        expect(await storedRepeat(event.id)).toEqual(monthly)
+
+        const removed = await edit({ repeat: null })
+        expect(removed.body.repeat).toBeNull()
+        expect(await storedRepeat(event.id)).toBeNull()
+      })
+    })
+
     it("does not let another user add, edit or delete events", async () => {
       const event = await createEvent(calendarId, "Protected")
 

@@ -207,6 +207,12 @@ export default defineI18nConfig(() => ({
             beforeYesterday: "2 days ago",
             fromTo: "From {startDate} to {endDate}",
             while: "During {duration}",
+            duration: {
+              days: "{count} day | {count} days",
+              months: "{count} month | {count} months",
+              years: "{count} year | {count} years",
+              yearsAndMonths: "{years} and {months}"
+            },
             xDaysNext: "In {days} days",
             xMonthsNext: "In {months} month(s)",
             xYearsNext: "In {years} year(s)",
@@ -235,6 +241,33 @@ export default defineI18nConfig(() => ({
             isEnd: "End",
             gotoStart: "Go to the start of this event",
             gotoEnd: "Go to the end of this event",
+            repeat: {
+              day: "Every day | Every {count} days",
+              month: "Every month | Every {count} months",
+              year: "Every year | Every {count} years",
+              times: "once | {count} times",
+              until: "until {date}",
+              occurrence: "Occurrence {number}",
+              occurrenceOf: "Occurrence {number} of {total}",
+              first: "First",
+              gotoFirst: "Go to the first occurrence of this event",
+              form: {
+                every: "Repeat every",
+                unitLabel: "Repeat",
+                none: "Does not repeat",
+                units: {
+                  day: "day | days",
+                  month: "month | months",
+                  year: "year | years"
+                },
+                endLabel: "Repeat ends",
+                never: "Forever",
+                until: "Until",
+                count: "A number of times",
+                times: "time | times",
+                preview: "Dates: {dates}"
+              }
+            },
             isHidden: "Hidden",
             isPublic: "Public",
             hiddenLabel: "Hide this event",
@@ -247,13 +280,14 @@ export default defineI18nConfig(() => ({
             outOfBoundsTitle: "No next or previous events were found",
             outOfBoundsMessage: "Maybe the event is the first or last one ?",
             patterns: {
-              title: "Between 3 and 120 caracters.",
-              description: "1200 caracters max.",
-              location: "Between 3 and 160 caracters."
+              title: "Between 3 and 120 characters.",
+              description: "1200 characters max.",
+              location: "Between 3 and 160 characters."
             },
             editDialog: {
               title: "Edit event",
-              subtitle: "Update event data"
+              subtitle: "Update event data",
+              seriesNote: "This event repeats: changes apply to every occurrence."
             },
             updatedToast: {
               title: 'Event "{event}" has been successfuly updated.'
@@ -267,12 +301,22 @@ export default defineI18nConfig(() => ({
               startDate_day_out_of_month: "The start day does not exist in that month.",
               endDate_month_out_of_year: "The end month does not exist in this calendar.",
               endDate_day_out_of_month: "The end day does not exist in that month.",
-              endDate_before_start: "The end date is before the start date."
+              endDate_before_start: "The end date is before the start date.",
+              repeatUntil_month_out_of_year:
+                "The repeat's last month does not exist in this calendar.",
+              repeatUntil_day_out_of_month: "The repeat's last day does not exist in that month.",
+              repeatUntil_before_start: "The repeat ends before the event starts.",
+              repeat_longer_than_interval:
+                "The event lasts longer than the time between two repeats.",
+              repeat_too_small: "The repeat interval and number of times must be at least 1.",
+              repeat_too_big: "The repeat interval and number of times must be at most 1000.",
+              repeat_custom: "A repeat ends on a date or after a number of times, not both."
             },
             deleteDialog: {
               title: "Delete this event",
               subtitle:
-                "Data associated with this event will be lost and you won't be able to retrieve it !"
+                "Data associated with this event will be lost and you won't be able to retrieve it !",
+              seriesNote: "This event repeats: every occurrence will be deleted."
             },
             deletedToast: {
               title: 'The event "{event}" has been successfuly deleted.'
@@ -588,6 +632,12 @@ export default defineI18nConfig(() => ({
             beforeYesterday: "Avant-hier",
             fromTo: "Du {startDate} au {endDate}",
             while: "Pendant {duration}",
+            duration: {
+              days: "{count} jour | {count} jours",
+              months: "{count} mois | {count} mois",
+              years: "{count} an | {count} ans",
+              yearsAndMonths: "{years} et {months}"
+            },
             xDaysNext: "Dans {days} jours",
             xMonthsNext: "Dans {months} mois",
             xYearsNext: "Dans {years} an(s)",
@@ -616,6 +666,33 @@ export default defineI18nConfig(() => ({
             isEnd: "Fin",
             gotoStart: "Aller au début de l'évènement",
             gotoEnd: "Aller à la fin de l'évènement",
+            repeat: {
+              day: "Tous les jours | Tous les {count} jours",
+              month: "Tous les mois | Tous les {count} mois",
+              year: "Tous les ans | Tous les {count} ans",
+              times: "une fois | {count} fois",
+              until: "jusqu'au {date}",
+              occurrence: "Occurrence {number}",
+              occurrenceOf: "Occurrence {number} sur {total}",
+              first: "Première",
+              gotoFirst: "Aller à la première occurrence de l'évènement",
+              form: {
+                every: "Répéter tous les",
+                unitLabel: "Répétition",
+                none: "Ne se répète pas",
+                units: {
+                  day: "jour | jours",
+                  month: "mois | mois",
+                  year: "an | ans"
+                },
+                endLabel: "Fin de la répétition",
+                never: "Pour toujours",
+                until: "Jusqu'au",
+                count: "Un nombre de fois",
+                times: "fois | fois",
+                preview: "Dates : {dates}"
+              }
+            },
             isHidden: "Privé",
             isPublic: "Public",
             hiddenLabel: "Rendre l'évènement privé",
@@ -629,13 +706,15 @@ export default defineI18nConfig(() => ({
             outOfBoundsMessage:
               "Peut-être l'évènement se situe au début ou à la fin du calendrier ?",
             patterns: {
-              title: "Entre 3 et 120 charactères.",
-              description: "Maximum 1200 charactères.",
-              location: "Entre 3 et 160 charactères."
+              title: "Entre 3 et 120 caractères.",
+              description: "Maximum 1200 caractères.",
+              location: "Entre 3 et 160 caractères."
             },
             editDialog: {
               title: "Modifier l'évènement",
-              subtitle: "Mettre à jour les données de l'évènement"
+              subtitle: "Mettre à jour les données de l'évènement",
+              seriesNote:
+                "Cet évènement se répète : les modifications s'appliquent à toutes ses occurrences."
             },
             updatedToast: {
               title: 'L\'évènement "{event}" a été modifié avec succès.'
@@ -649,12 +728,26 @@ export default defineI18nConfig(() => ({
               startDate_day_out_of_month: "Le jour de début n'existe pas dans ce mois.",
               endDate_month_out_of_year: "Le mois de fin n'existe pas dans ce calendrier.",
               endDate_day_out_of_month: "Le jour de fin n'existe pas dans ce mois.",
-              endDate_before_start: "La date de fin est avant la date de début."
+              endDate_before_start: "La date de fin est avant la date de début.",
+              repeatUntil_month_out_of_year:
+                "Le mois de fin de la répétition n'existe pas dans ce calendrier.",
+              repeatUntil_day_out_of_month:
+                "Le jour de fin de la répétition n'existe pas dans ce mois.",
+              repeatUntil_before_start: "La répétition se termine avant le début de l'évènement.",
+              repeat_longer_than_interval:
+                "L'évènement dure plus longtemps que l'intervalle entre deux répétitions.",
+              repeat_too_small:
+                "L'intervalle et le nombre de répétitions doivent être d'au moins 1.",
+              repeat_too_big:
+                "L'intervalle et le nombre de répétitions ne peuvent pas dépasser 1000.",
+              repeat_custom:
+                "Une répétition se termine à une date ou après un nombre de fois, pas les deux."
             },
             deleteDialog: {
               title: "Supprimer l'évènement",
               subtitle:
-                "Les données associés à cet évènement seront supprimées et vous ne pourrez plus les récupérer !"
+                "Les données associés à cet évènement seront supprimées et vous ne pourrez plus les récupérer !",
+              seriesNote: "Cet évènement se répète : toutes ses occurrences seront supprimées."
             },
             deletedToast: {
               title: 'L\'évènement "{event}" a été supprimé avec succès.'

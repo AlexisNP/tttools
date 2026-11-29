@@ -132,6 +132,47 @@ describe("postEventBodySchema", () => {
     expect(postEventBodySchema.safeParse({ ...body, calendarId: "abc" }).success).toBe(false)
     expect(postEventBodySchema.safeParse({ ...body, calendarId: 0 }).success).toBe(false)
   })
+
+  describe("repeat", () => {
+    const withRepeat = (repeat: unknown) => ({ ...body, event: { ...body.event, repeat } })
+
+    it("accepts a rule ending never, on a date, or after a number of times", () => {
+      expect(postEventBodySchema.safeParse(withRepeat(null)).success).toBe(true)
+      expect(postEventBodySchema.safeParse(withRepeat({ unit: "month", every: 1 })).success).toBe(
+        true
+      )
+      expect(
+        postEventBodySchema.safeParse(
+          withRepeat({ unit: "day", every: 10, until: { day: 1, month: 0, year: -700 } })
+        ).success
+      ).toBe(true)
+      expect(
+        postEventBodySchema.safeParse(withRepeat({ unit: "year", every: 2, count: 5 })).success
+      ).toBe(true)
+    })
+
+    it("rejects an end both on a date and after a number of times", () => {
+      const both = withRepeat({
+        unit: "year",
+        every: 1,
+        until: { day: 1, month: 0, year: -700 },
+        count: 3
+      })
+
+      expect(issuePaths(postEventBodySchema.safeParse(both))).toEqual(["event.repeat.count"])
+    })
+
+    it("rejects unknown units and out of range intervals or counts", () => {
+      const paths = (repeat: unknown) =>
+        issuePaths(postEventBodySchema.safeParse(withRepeat(repeat)))
+
+      expect(paths({ unit: "week", every: 1 })).toEqual(["event.repeat.unit"])
+      expect(paths({ unit: "day", every: 0 })).toEqual(["event.repeat.every"])
+      expect(paths({ unit: "day", every: 1.5 })).toEqual(["event.repeat.every"])
+      expect(paths({ unit: "day", every: 1001 })).toEqual(["event.repeat.every"])
+      expect(paths({ unit: "day", every: 1, count: 0 })).toEqual(["event.repeat.count"])
+    })
+  })
 })
 
 describe("categorySchema", () => {
