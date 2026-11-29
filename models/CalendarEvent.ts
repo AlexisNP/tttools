@@ -52,6 +52,22 @@ export interface CalendarEvent {
 }
 
 /**
+ * An event as drawn on the calendar: one of its occurrences, with that occurrence's dates.
+ * Not repeating events have a single occurrence, the event itself.
+ */
+export interface CalendarEventOccurrence extends CalendarEvent {
+  /** 0 for the event itself, then 1, 2… for its repeats */
+  occurrence: number
+  /** The event as saved: what edits, deletions and moves apply to */
+  series: CalendarEvent
+}
+
+/** The saved event behind an occurrence (an event that is not an occurrence is returned as is) */
+export function seriesOf(event: CalendarEvent | CalendarEventOccurrence): CalendarEvent {
+  return "series" in event ? event.series : event
+}
+
+/**
  * Body validation schema for post requests (insert and update)
  */
 export const postEventBodySchema = z.object({

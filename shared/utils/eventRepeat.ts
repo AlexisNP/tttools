@@ -46,13 +46,23 @@ export function eventOccurrences(
     sortedMonths
   )) {
     if (start > lastDay || occurrences.length >= limit) break
-    occurrences.push({
-      index,
-      startDate: daysToRPGDate(start, sortedMonths),
-      ...(event.endDate && { endDate: daysToRPGDate(start + length, sortedMonths) })
-    })
+    occurrences.push(toOccurrence(event, { index, start }, sortedMonths))
   }
   return occurrences
+}
+
+function toOccurrence(
+  event: RepeatableEvent,
+  { index, start }: { index: number; start: number },
+  sortedMonths: CalendarMonth[]
+): EventOccurrence {
+  return {
+    index,
+    startDate: daysToRPGDate(start, sortedMonths),
+    ...(event.endDate && {
+      endDate: daysToRPGDate(start + eventLength(event, sortedMonths), sortedMonths)
+    })
+  }
 }
 
 /** Whether any occurrence of `event` overlaps the period from `from` to `to` */
@@ -72,6 +82,31 @@ export function nextOccurrence(
   sortedMonths: CalendarMonth[]
 ): EventOccurrence | null {
   return eventOccurrences(event, from, null, sortedMonths, 1)[0] ?? null
+}
+
+/** Last occurrence of `event` starting on `before` or earlier, if any */
+export function previousOccurrence(
+  event: RepeatableEvent,
+  before: RPGDate,
+  sortedMonths: CalendarMonth[]
+): EventOccurrence | null {
+  const first = rpgDateToDays(event.startDate, sortedMonths)
+  const until = event.repeat?.until ? rpgDateToDays(event.repeat.until, sortedMonths) : Infinity
+  const last = Math.min(rpgDateToDays(before, sortedMonths), until)
+  if (last < first) return null
+
+  // Look back over a period doubling each time, rather than walking from the event's start
+  for (let span = 64; ; span *= 2) {
+    const from = Math.max(first, last - span)
+    let found: { index: number; start: number } | null = null
+    for (const occurrence of occurrenceStarts(event, from, sortedMonths)) {
+      if (occurrence.start > last) break
+      found = occurrence
+    }
+    if (found) return toOccurrence(event, found, sortedMonths)
+    // Back to the event's start without finding any: the series ended earlier (count)
+    if (from === first) return null
+  }
 }
 
 /** Days from an occurrence's first day to its last (0 for a single-day event) */

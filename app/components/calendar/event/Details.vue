@@ -1,7 +1,7 @@
 <script lang="ts" setup>
 import { cn } from "@/lib/utils"
 import type { RPGDate } from "@@/models/Date"
-import type { CalendarEvent } from "@@/models/CalendarEvent"
+import { seriesOf, type CalendarEvent } from "@@/models/CalendarEvent"
 import { useCalendar } from "@/stores/CalendarStore"
 import { breakpointsTailwind, useBreakpoints } from "@vueuse/core"
 
@@ -69,7 +69,7 @@ function handleJumpToDate(date: RPGDate) {
 const commandMenuOpened = ref(false)
 
 function deployEditModal() {
-  lastActiveEvent.value = structuredClone(toRaw(props.event))
+  lastActiveEvent.value = structuredClone(toRaw(seriesOf(props.event)))
   revealEditEventModal()
   commandMenuOpened.value = false
   emit("query:close-popover")
@@ -79,7 +79,7 @@ function deployEditModal() {
  * Confirm event deletion
  */
 function deployDeleteModal() {
-  lastActiveEvent.value = structuredClone(toRaw(props.event))
+  lastActiveEvent.value = structuredClone(toRaw(seriesOf(props.event)))
   revealDeleteEventModal()
   commandMenuOpened.value = false
   emit("query:close-popover")

@@ -43,7 +43,7 @@ const layoutItems = computed<MonthLayoutItem<MonthEventItem>[]>(() => {
   const { currentMonth: month, currentYear: year } = currentDate
   const offset = rpgDateToDays({ day: 1, month, year }, sortedMonths.value) - 1
 
-  const items = currentEvents.value.map((event) => {
+  const items: MonthLayoutItem<MonthEventItem>[] = currentEvents.value.map((event) => {
     const [first, last] = rpgSpanInDays(event.startDate, event.endDate, sortedMonths.value)
     return { item: { event, preview: false }, firstDay: first - offset, lastDay: last - offset }
   })

@@ -3,7 +3,12 @@ import type { CalendarEvent, EventRepeat } from "@@/models/CalendarEvent"
 import type { CalendarMonth } from "@@/models/CalendarMonth"
 import type { RPGDate } from "@@/models/Date"
 import { monthBounds, yearBounds } from "#shared/utils/calendarDate"
-import { eventOccurrences, hasOccurrenceBetween, nextOccurrence } from "#shared/utils/eventRepeat"
+import {
+  eventOccurrences,
+  hasOccurrenceBetween,
+  nextOccurrence,
+  previousOccurrence
+} from "#shared/utils/eventRepeat"
 
 // A 3-month year with unequal months: 30 + 28 + 31 = 89 days
 const months: CalendarMonth[] = [
@@ -192,5 +197,52 @@ describe("nextOccurrence", () => {
 
     expect(nextOccurrence(twice, date(2, 0, 6), months)).toBeNull()
     expect(nextOccurrence(event(date(1, 0, 5)), date(2, 0, 5), months)).toBeNull()
+  })
+})
+
+describe("previousOccurrence", () => {
+  it("finds the last occurrence starting on or before a date", () => {
+    const monthly = event(date(1, 0, 5), { unit: "month", every: 1 })
+
+    expect(previousOccurrence(monthly, date(1, 1, 5), months)).toEqual({
+      index: 1,
+      startDate: date(1, 1, 5)
+    })
+    expect(previousOccurrence(monthly, date(20, 2, 105), months)).toEqual({
+      index: 302,
+      startDate: date(1, 2, 105)
+    })
+  })
+
+  it("goes back past long gaps and skipped months", () => {
+    const thirtieth = event(date(30, 0, 5), { unit: "month", every: 1 })
+    const rare = event(date(1, 0, 5), { unit: "month", every: 900 })
+
+    // 30 Secundo does not exist: the previous one is 30 Primo
+    expect(previousOccurrence(thirtieth, date(28, 1, 5), months)?.startDate).toEqual(date(30, 0, 5))
+    // 900 months = 300 years later
+    expect(previousOccurrence(rare, date(1, 0, 400), months)).toEqual({
+      index: 1,
+      startDate: date(1, 0, 305)
+    })
+  })
+
+  it("stops at the end of the series", () => {
+    const counted = event(date(1, 0, 5), { unit: "day", every: 1, count: 3 })
+    const until = event(date(1, 0, 5), { unit: "day", every: 1, until: date(10, 0, 5) })
+
+    expect(previousOccurrence(counted, date(1, 0, 50), months)?.startDate).toEqual(date(3, 0, 5))
+    expect(previousOccurrence(until, date(1, 0, 50), months)?.startDate).toEqual(date(10, 0, 5))
+  })
+
+  it("is null before the event, and keeps the end of multi-day events", () => {
+    const fair = event(date(27, 0, 5), { unit: "month", every: 1 }, date(3, 1, 5))
+
+    expect(previousOccurrence(fair, date(26, 0, 5), months)).toBeNull()
+    expect(previousOccurrence(fair, date(28, 1, 5), months)).toEqual({
+      index: 1,
+      startDate: date(27, 1, 5),
+      endDate: date(5, 2, 5)
+    })
   })
 })
