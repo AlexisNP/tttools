@@ -7,7 +7,8 @@ import {
   eventOccurrences,
   hasOccurrenceBetween,
   nextOccurrence,
-  previousOccurrence
+  previousOccurrence,
+  seriesLength
 } from "#shared/utils/eventRepeat"
 
 // A 3-month year with unequal months: 30 + 28 + 31 = 89 days
@@ -244,5 +245,23 @@ describe("previousOccurrence", () => {
       startDate: date(27, 1, 5),
       endDate: date(5, 2, 5)
     })
+  })
+})
+
+describe("seriesLength", () => {
+  it("is 1 without repeat, the count when there is one, null when endless", () => {
+    expect(seriesLength(event(date(1, 0, 5)), months)).toBe(1)
+    expect(seriesLength(event(date(1, 0, 5), { unit: "year", every: 1, count: 12 }), months)).toBe(
+      12
+    )
+    expect(seriesLength(event(date(1, 0, 5), { unit: "day", every: 1 }), months)).toBeNull()
+  })
+
+  it("counts the occurrences up to the end date, skipped months excluded", () => {
+    const until = (repeat: EventRepeat) => seriesLength(event(date(30, 0, 5), repeat), months)
+
+    // 30 Primo 5, 30 Tertio 5, 30 Primo 6 (no 30 Secundo)
+    expect(until({ unit: "month", every: 1, until: date(15, 1, 6) })).toBe(3)
+    expect(until({ unit: "day", every: 10, until: date(30, 0, 5) })).toBe(1)
   })
 })

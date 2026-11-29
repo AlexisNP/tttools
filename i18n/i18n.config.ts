@@ -235,6 +235,17 @@ export default defineI18nConfig(() => ({
             isEnd: "End",
             gotoStart: "Go to the start of this event",
             gotoEnd: "Go to the end of this event",
+            repeat: {
+              day: "Every day | Every {count} days",
+              month: "Every month | Every {count} months",
+              year: "Every year | Every {count} years",
+              times: "once | {count} times",
+              until: "until {date}",
+              occurrence: "Occurrence {number}",
+              occurrenceOf: "Occurrence {number} of {total}",
+              first: "First",
+              gotoFirst: "Go to the first occurrence of this event"
+            },
             isHidden: "Hidden",
             isPublic: "Public",
             hiddenLabel: "Hide this event",
@@ -253,7 +264,8 @@ export default defineI18nConfig(() => ({
             },
             editDialog: {
               title: "Edit event",
-              subtitle: "Update event data"
+              subtitle: "Update event data",
+              seriesNote: "This event repeats: changes apply to every occurrence."
             },
             updatedToast: {
               title: 'Event "{event}" has been successfuly updated.'
@@ -281,7 +293,8 @@ export default defineI18nConfig(() => ({
             deleteDialog: {
               title: "Delete this event",
               subtitle:
-                "Data associated with this event will be lost and you won't be able to retrieve it !"
+                "Data associated with this event will be lost and you won't be able to retrieve it !",
+              seriesNote: "This event repeats: every occurrence will be deleted."
             },
             deletedToast: {
               title: 'The event "{event}" has been successfuly deleted.'
@@ -625,6 +638,17 @@ export default defineI18nConfig(() => ({
             isEnd: "Fin",
             gotoStart: "Aller au début de l'évènement",
             gotoEnd: "Aller à la fin de l'évènement",
+            repeat: {
+              day: "Tous les jours | Tous les {count} jours",
+              month: "Tous les mois | Tous les {count} mois",
+              year: "Tous les ans | Tous les {count} ans",
+              times: "une fois | {count} fois",
+              until: "jusqu'au {date}",
+              occurrence: "Occurrence n°{number}",
+              occurrenceOf: "Occurrence {number} sur {total}",
+              first: "Première",
+              gotoFirst: "Aller à la première occurrence de l'évènement"
+            },
             isHidden: "Privé",
             isPublic: "Public",
             hiddenLabel: "Rendre l'évènement privé",
@@ -644,7 +668,9 @@ export default defineI18nConfig(() => ({
             },
             editDialog: {
               title: "Modifier l'évènement",
-              subtitle: "Mettre à jour les données de l'évènement"
+              subtitle: "Mettre à jour les données de l'évènement",
+              seriesNote:
+                "Cet évènement se répète : les modifications s'appliquent à toutes ses occurrences."
             },
             updatedToast: {
               title: 'L\'évènement "{event}" a été modifié avec succès.'
@@ -676,7 +702,8 @@ export default defineI18nConfig(() => ({
             deleteDialog: {
               title: "Supprimer l'évènement",
               subtitle:
-                "Les données associés à cet évènement seront supprimées et vous ne pourrez plus les récupérer !"
+                "Les données associés à cet évènement seront supprimées et vous ne pourrez plus les récupérer !",
+              seriesNote: "Cet évènement se répète : toutes ses occurrences seront supprimées."
             },
             deletedToast: {
               title: 'L\'évènement "{event}" a été supprimé avec succès.'

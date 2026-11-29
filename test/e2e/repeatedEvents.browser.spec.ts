@@ -86,6 +86,9 @@ describe("repeated events, in the month view", async () => {
     await details.locator("menu button").first().click()
     await page.getByRole("option", { name: "Edit" }).click()
     const dialog = page.getByRole("dialog", { name: "Edit event" })
+    await expect
+      .poll(() => dialog.textContent())
+      .toContain("This event repeats: changes apply to every occurrence.")
     await dialog.getByRole("button", { name: "Save" }).click()
     await expect.poll(() => dialog.isVisible()).toBe(false)
 
@@ -102,15 +105,49 @@ describe("repeated events, in the month view", async () => {
     await expect.poll(() => spans()).toEqual(["3 / span 2"])
   })
 
+  it("describes the rule and which occurrence this is", async () => {
+    await bars().first().click()
+    const details = page.locator(".event-popover")
+
+    // Tertio is the 3rd month from the start; the series has no end
+    await expect.poll(() => details.textContent()).toContain("Every month · Occurrence 3")
+    await expect.poll(() => details.textContent()).toContain("From 3 Tertio 5 to 4 Tertio 5")
+  })
+
+  it("warns that deleting removes every occurrence", async () => {
+    const details = page.locator(".event-popover")
+    await details.locator("menu button").first().click()
+    await page.getByRole("option", { name: "Delete" }).click()
+
+    const confirm = page.getByRole("alertdialog")
+    await expect
+      .poll(() => confirm.textContent())
+      .toContain("This event repeats: every occurrence will be deleted.")
+    await page.keyboard.press("Escape")
+    await expect.poll(() => confirm.isVisible()).toBe(false)
+  })
+
+  it("goes back to the first occurrence", async () => {
+    await bars().first().click()
+    await page.locator(".event-popover").getByRole("button", { name: "First" }).click()
+
+    await expect.poll(() => page.locator("header div.w-40").textContent()).toContain("Primo 5")
+    await expect.poll(() => spans()).toEqual(["3 / span 2"])
+    await bars().first().click()
+    await expect.poll(() => page.locator(".event-popover").textContent()).toContain("Occurrence 1")
+    await page.keyboard.press("Escape")
+  })
+
   it("marks every occurrence's days in the year view", async () => {
     await page.getByRole("button", { name: "Calendar options" }).click()
     await page.getByRole("menuitem", { name: "Display" }).first().hover()
     await page.getByRole("menuitem", { name: "Yearly" }).click()
 
-    // Day buttons with the event dot, as "month day"
+    // Day buttons with the event dot (after:bg-primary, or after:bg-primary-foreground on the
+    // selected day), as "month day"
     const marked = () =>
       page.evaluate(() =>
-        [...document.querySelectorAll("button.after\\:bg-primary")].map((b) =>
+        [...document.querySelectorAll('button[class*="after:bg-primary"]')].map((b) =>
           [
             b.parentElement?.previousElementSibling?.textContent?.trim(),
             b.textContent?.trim()

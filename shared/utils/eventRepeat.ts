@@ -109,6 +109,17 @@ export function previousOccurrence(
   }
 }
 
+/**
+ * Number of occurrences of `event`: its count, or how many fit before its end date. Null when
+ * it repeats forever; 1 when it does not repeat.
+ */
+export function seriesLength(event: RepeatableEvent, sortedMonths: CalendarMonth[]): number | null {
+  if (!event.repeat) return 1
+  if (event.repeat.count) return event.repeat.count
+  if (!event.repeat.until) return null
+  return (previousOccurrence(event, event.repeat.until, sortedMonths)?.index ?? 0) + 1
+}
+
 /** Days from an occurrence's first day to its last (0 for a single-day event) */
 function eventLength(event: RepeatableEvent, sortedMonths: CalendarMonth[]): number {
   if (!event.endDate) return 0
