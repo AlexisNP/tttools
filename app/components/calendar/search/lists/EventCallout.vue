@@ -21,7 +21,13 @@ defineEmits<{
   "query:date-jump": [payload: RPGDate]
 }>()
 
-const { getRelativeString, defaultDate, getFormattedDateTitle, nearestOccurrence } = useCalendar()
+const {
+  getRelativeString,
+  getDurationString,
+  defaultDate,
+  getFormattedDateTitle,
+  nearestOccurrence
+} = useCalendar()
 const { describeRule, describeOccurrence } = useRepeatText()
 
 // Next occurrence from today (the event itself when it does not repeat)
@@ -29,9 +35,7 @@ const shown = computed(() => nearestOccurrence(props.event))
 
 const dateDifference = computed<string>(() => getRelativeString(defaultDate, shown.value.startDate))
 const dateDuration = computed<string | null>(() =>
-  shown.value.endDate
-    ? getRelativeString(shown.value.startDate, shown.value.endDate, "compact")
-    : null
+  shown.value.endDate ? getDurationString(shown.value.startDate, shown.value.endDate) : null
 )
 const repeatText = computed<string | null>(() =>
   props.event.repeat

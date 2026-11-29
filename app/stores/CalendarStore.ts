@@ -10,6 +10,7 @@ import {
   compareRPGDates,
   countDaysPerYear,
   daysToRPGDate,
+  describeDuration,
   describeRelativeDate,
   isRPGDateInSpan,
   isSameRPGDate,
@@ -458,6 +459,29 @@ export const useCalendar = defineStore("calendar", () => {
     return t(`entity.calendar.date.${label.key}`, label.params ?? {})
   }
 
+  /**
+   * How long an event lasts, both ends included, translated ("2 days", "1 year and 3 months")
+   */
+  function getDurationString(startDate: RPGDate, endDate: RPGDate): string {
+    const label = describeDuration(startDate, endDate, sortedMonths.value)
+    const unit = (key: "days" | "months" | "years", count: number) =>
+      t(`entity.calendar.date.duration.${key}`, { count }, count)
+
+    switch (label.key) {
+      case "days":
+        return unit("days", label.days)
+      case "months":
+        return unit("months", label.months)
+      case "years":
+        return unit("years", label.years)
+      case "yearsAndMonths":
+        return t("entity.calendar.date.duration.yearsAndMonths", {
+          years: unit("years", label.years),
+          months: unit("months", label.months)
+        })
+    }
+  }
+
   const baseEvents = ref<CalendarEvent[]>([])
   const categories = ref<Category[]>([])
 
@@ -849,6 +873,7 @@ export const useCalendar = defineStore("calendar", () => {
     hasEventOn,
     compareDates,
     getRelativeString,
+    getDurationString,
     baseEvents,
     allEvents,
     categories,

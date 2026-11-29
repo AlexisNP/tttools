@@ -124,6 +124,8 @@ describe("repeated events, in the month view", async () => {
     // Tertio is the 3rd month from the start; the series has no end
     await expect.poll(() => details.textContent()).toContain("Every month · Occurrence 3")
     await expect.poll(() => details.textContent()).toContain("From 3 Tertio 5 to 4 Tertio 5")
+    // Both days counted
+    expect(await details.textContent()).toContain("During 2 days")
   })
 
   it("warns that deleting removes every occurrence", async () => {
@@ -258,6 +260,7 @@ describe("repeated events, in French", async () => {
     const details = page.locator(".event-popover")
     await expect.poll(() => details.textContent()).toContain("Tous les mois · Occurrence 9")
     await expect.poll(() => details.textContent()).toContain("Première")
+    expect(await details.textContent()).toContain("Pendant 2 jours")
     await page.keyboard.press("Escape")
 
     await page.keyboard.press("Control+Period")

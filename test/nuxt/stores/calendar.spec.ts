@@ -157,6 +157,21 @@ describe("titles", () => {
     expect(store.getRelativeString(today, today)).toBe("Today")
     expect(store.getRelativeString(today, { day: 10, month: 1, year: 7 })).toMatch(/2 year/)
   })
+
+  it("describes how long an event lasts, both ends included, with plurals", () => {
+    const store = setup()
+    const duration = (start: [number, number, number], end: [number, number, number]) =>
+      store.getDurationString(
+        { day: start[0], month: start[1], year: start[2] },
+        { day: end[0], month: end[1], year: end[2] }
+      )
+
+    expect(duration([3, 0, 5], [3, 0, 5])).toBe("1 day")
+    expect(duration([3, 0, 5], [4, 0, 5])).toBe("2 days")
+    expect(duration([1, 0, 5], [30, 0, 5])).toBe("1 month")
+    expect(duration([1, 0, 5], [31, 2, 5])).toBe("1 year")
+    expect(duration([1, 0, 5], [28, 1, 7])).toBe("2 years and 2 months")
+  })
 })
 
 describe("events", () => {

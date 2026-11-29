@@ -5,6 +5,7 @@ import {
   compareRPGDates,
   countDaysPerYear,
   daysToRPGDate,
+  describeDuration,
   describeRelativeDate,
   eventDateIssues,
   isRPGDateInSpan,
@@ -453,5 +454,31 @@ describe("daysToRPGDate", () => {
     expect(daysToRPGDate(0, months)).toEqual(date(1, 0, 0))
     expect(daysToRPGDate(-1, months)).toEqual(date(31, 2, -1))
     expect(daysToRPGDate(30, months)).toEqual(date(1, 1, 0))
+  })
+})
+
+describe("describeDuration", () => {
+  const duration = (start: RPGDate, end: RPGDate) => describeDuration(start, end, months)
+
+  it("counts both the first and the last day", () => {
+    expect(duration(date(3, 0, 5), date(3, 0, 5))).toEqual({ key: "days", days: 1 })
+    expect(duration(date(3, 0, 5), date(4, 0, 5))).toEqual({ key: "days", days: 2 })
+    // Across the end of Primo (30 days)
+    expect(duration(date(28, 0, 5), date(2, 1, 5))).toEqual({ key: "days", days: 5 })
+  })
+
+  it("speaks in months once a whole one is covered", () => {
+    expect(duration(date(1, 0, 5), date(29, 0, 5))).toEqual({ key: "days", days: 29 })
+    expect(duration(date(1, 0, 5), date(30, 0, 5))).toEqual({ key: "months", months: 1 })
+    expect(duration(date(20, 0, 5), date(19, 1, 5))).toEqual({ key: "months", months: 1 })
+  })
+
+  it("speaks in years, and years and months", () => {
+    expect(duration(date(1, 0, 5), date(31, 2, 5))).toEqual({ key: "years", years: 1 })
+    expect(duration(date(1, 0, 5), date(28, 1, 7))).toEqual({
+      key: "yearsAndMonths",
+      years: 2,
+      months: 2
+    })
   })
 })

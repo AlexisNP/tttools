@@ -226,6 +226,36 @@ export function describeRelativeDate(
   return { key: `xMonths${suffix}`, params: { months: remainder } }
 }
 
+/** How long something lasts, in the largest units that fit */
+export type DurationLabel =
+  | { key: "days"; days: number }
+  | { key: "months"; months: number }
+  | { key: "years"; years: number }
+  | { key: "yearsAndMonths"; years: number; months: number }
+
+/**
+ * How long an event lasts from `start` to `end`, both days included: the 3rd to the 4th is
+ * 2 days, the 1st to the last day of a month is 1 month. Leftover days after whole months are
+ * left out ("1 month", not "1 month and 3 days").
+ */
+export function describeDuration(
+  start: RPGDate,
+  end: RPGDate,
+  sortedMonths: CalendarMonth[]
+): DurationLabel {
+  // Counting up to the day after the end includes the end
+  const dayAfterEnd = daysToRPGDate(rpgDateToDays(end, sortedMonths) + 1, sortedMonths)
+  const days = Math.max(1, rpgDaysBetween(start, dayAfterEnd, sortedMonths))
+  const months = wholeMonthsBetween(start, dayAfterEnd, sortedMonths)
+  if (months === 0) return { key: "days", days }
+
+  const years = Math.trunc(months / sortedMonths.length)
+  const remainder = months % sortedMonths.length
+  if (years && remainder) return { key: "yearsAndMonths", years, months: remainder }
+  if (years) return { key: "years", years }
+  return { key: "months", months: remainder }
+}
+
 /** Complete months from `from` to a later `to` (0 when less than a month apart) */
 export function wholeMonthsBetween(
   from: RPGDate,

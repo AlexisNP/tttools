@@ -23,6 +23,7 @@ const {
   getFormattedDateTitle,
   jumpToDate,
   getRelativeString,
+  getDurationString,
   revealEditEventModal,
   revealDeleteEventModal
 } = useCalendar()
@@ -56,9 +57,7 @@ const emit = defineEmits(["query:close-popover"])
 
 const dateDifference = computed<string>(() => getRelativeString(defaultDate, props.event.startDate))
 const dateDuration = computed<string | null>(() =>
-  props.event.endDate
-    ? getRelativeString(props.event.startDate, props.event.endDate, "compact")
-    : null
+  props.event.endDate ? getDurationString(props.event.startDate, props.event.endDate) : null
 )
 
 /**

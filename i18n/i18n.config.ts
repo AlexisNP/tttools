@@ -207,6 +207,12 @@ export default defineI18nConfig(() => ({
             beforeYesterday: "2 days ago",
             fromTo: "From {startDate} to {endDate}",
             while: "During {duration}",
+            duration: {
+              days: "{count} day | {count} days",
+              months: "{count} month | {count} months",
+              years: "{count} year | {count} years",
+              yearsAndMonths: "{years} and {months}"
+            },
             xDaysNext: "In {days} days",
             xMonthsNext: "In {months} month(s)",
             xYearsNext: "In {years} year(s)",
@@ -626,6 +632,12 @@ export default defineI18nConfig(() => ({
             beforeYesterday: "Avant-hier",
             fromTo: "Du {startDate} au {endDate}",
             while: "Pendant {duration}",
+            duration: {
+              days: "{count} jour | {count} jours",
+              months: "{count} mois | {count} mois",
+              years: "{count} an | {count} ans",
+              yearsAndMonths: "{years} et {months}"
+            },
             xDaysNext: "Dans {days} jours",
             xMonthsNext: "Dans {months} mois",
             xYearsNext: "Dans {years} an(s)",
