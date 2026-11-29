@@ -4,6 +4,7 @@ import type { RPGDate } from "@@/models/Date"
 import {
   compareRPGDates,
   countDaysPerYear,
+  daysToRPGDate,
   describeRelativeDate,
   eventDateIssues,
   isRPGDateInSpan,
@@ -429,5 +430,28 @@ describe("shortestRepeatGap", () => {
     expect(shortestRepeatGap({ unit: "month", every: 1 }, 30, months)).toBe(31)
     // The 31st only exists in Tertio: once a year
     expect(shortestRepeatGap({ unit: "month", every: 1 }, 31, months)).toBe(89)
+  })
+})
+
+describe("daysToRPGDate", () => {
+  it("is the inverse of rpgDateToDays, before and after year 0", () => {
+    for (const d of [
+      date(1, 0, 0),
+      date(30, 0, 5),
+      date(1, 1, 5),
+      date(28, 1, 5),
+      date(31, 2, 5),
+      date(1, 0, -1),
+      date(31, 2, -1),
+      date(15, 1, -350)
+    ]) {
+      expect(daysToRPGDate(rpgDateToDays(d, months), months)).toEqual(d)
+    }
+  })
+
+  it("counts from day 1 of year 0", () => {
+    expect(daysToRPGDate(0, months)).toEqual(date(1, 0, 0))
+    expect(daysToRPGDate(-1, months)).toEqual(date(31, 2, -1))
+    expect(daysToRPGDate(30, months)).toEqual(date(1, 1, 0))
   })
 })

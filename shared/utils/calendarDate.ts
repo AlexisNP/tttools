@@ -45,6 +45,18 @@ export function rpgDateToDays(date: RPGDate, sortedMonths: CalendarMonth[]): num
   )
 }
 
+/** The date `days` days after day 1 of the first month of year 0 (inverse of `rpgDateToDays`) */
+export function daysToRPGDate(days: number, sortedMonths: CalendarMonth[]): RPGDate {
+  const year = Math.floor(days / countDaysPerYear(sortedMonths))
+  let rest = days - year * countDaysPerYear(sortedMonths)
+  let month = 0
+  while (month < sortedMonths.length - 1 && rest >= sortedMonths[month]!.days) {
+    rest -= sortedMonths[month]!.days
+    month++
+  }
+  return { day: rest + 1, month, year }
+}
+
 /** First and last day of a month */
 export function monthBounds(
   month: number,
