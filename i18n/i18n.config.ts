@@ -267,7 +267,16 @@ export default defineI18nConfig(() => ({
               startDate_day_out_of_month: "The start day does not exist in that month.",
               endDate_month_out_of_year: "The end month does not exist in this calendar.",
               endDate_day_out_of_month: "The end day does not exist in that month.",
-              endDate_before_start: "The end date is before the start date."
+              endDate_before_start: "The end date is before the start date.",
+              repeatUntil_month_out_of_year:
+                "The repeat's last month does not exist in this calendar.",
+              repeatUntil_day_out_of_month: "The repeat's last day does not exist in that month.",
+              repeatUntil_before_start: "The repeat ends before the event starts.",
+              repeat_longer_than_interval:
+                "The event lasts longer than the time between two repeats.",
+              repeat_too_small: "The repeat interval and number of times must be at least 1.",
+              repeat_too_big: "The repeat interval and number of times must be at most 1000.",
+              repeat_custom: "A repeat ends on a date or after a number of times, not both."
             },
             deleteDialog: {
               title: "Delete this event",
@@ -649,7 +658,20 @@ export default defineI18nConfig(() => ({
               startDate_day_out_of_month: "Le jour de début n'existe pas dans ce mois.",
               endDate_month_out_of_year: "Le mois de fin n'existe pas dans ce calendrier.",
               endDate_day_out_of_month: "Le jour de fin n'existe pas dans ce mois.",
-              endDate_before_start: "La date de fin est avant la date de début."
+              endDate_before_start: "La date de fin est avant la date de début.",
+              repeatUntil_month_out_of_year:
+                "Le mois de fin de la répétition n'existe pas dans ce calendrier.",
+              repeatUntil_day_out_of_month:
+                "Le jour de fin de la répétition n'existe pas dans ce mois.",
+              repeatUntil_before_start: "La répétition se termine avant le début de l'évènement.",
+              repeat_longer_than_interval:
+                "L'évènement dure plus longtemps que l'intervalle entre deux répétitions.",
+              repeat_too_small:
+                "L'intervalle et le nombre de répétitions doivent être d'au moins 1.",
+              repeat_too_big:
+                "L'intervalle et le nombre de répétitions ne peuvent pas dépasser 1000.",
+              repeat_custom:
+                "Une répétition se termine à une date ou après un nombre de fois, pas les deux."
             },
             deleteDialog: {
               title: "Supprimer l'évènement",

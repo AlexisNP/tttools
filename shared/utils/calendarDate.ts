@@ -1,3 +1,4 @@
+import type { EventRepeat } from "@@/models/CalendarEvent"
 import type { CalendarMonth } from "@@/models/CalendarMonth"
 import type { RPGDate, RPGDateOrder } from "@@/models/Date"
 
@@ -228,20 +229,63 @@ export function wholeMonthsBetween(
   return Math.max(0, dayReached ? months : months - 1)
 }
 
-/** A problem with an event's dates, against its calendar's months */
+/**
+ * Fewest days between the starts of two consecutive occurrences of a repeated event starting
+ * on day `day` of a month. Monthly repeats skip months too short for that day, which can only
+ * lengthen the gap.
+ */
+export function shortestRepeatGap(
+  repeat: Pick<EventRepeat, "unit" | "every">,
+  day: number,
+  sortedMonths: CalendarMonth[]
+): number {
+  const daysPerYear = countDaysPerYear(sortedMonths)
+  if (repeat.unit === "day") return repeat.every
+  if (repeat.unit === "year") return repeat.every * daysPerYear
+
+  const monthsPerYear = sortedMonths.length
+  const fits = (month: number) => (sortedMonths[month]?.days ?? 0) >= day
+  // Days in the `count` months from `month` on (wrapping into the next years)
+  const daysIn = (month: number, count: number) => {
+    let days = Math.floor(count / monthsPerYear) * daysPerYear
+    for (let i = 0; i < count % monthsPerYear; i++) {
+      days += sortedMonths[(month + i) % monthsPerYear]!.days
+    }
+    return days
+  }
+
+  let shortest = Infinity
+  for (let month = 0; month < monthsPerYear; month++) {
+    if (!fits(month)) continue
+    // Next month the event lands on: after `monthsPerYear` steps it is back to `month` at worst
+    for (let steps = 1; steps <= monthsPerYear; steps++) {
+      if (fits((month + steps * repeat.every) % monthsPerYear)) {
+        shortest = Math.min(shortest, daysIn(month, steps * repeat.every))
+        break
+      }
+    }
+  }
+  return shortest
+}
+
+/** A problem with an event's dates or repeat rule, against its calendar's months */
 export interface EventDateIssue {
-  field: "startDate" | "endDate"
-  code: "month_out_of_year" | "day_out_of_month" | "before_start"
+  field: "startDate" | "endDate" | "repeatUntil" | "repeat"
+  code: "month_out_of_year" | "day_out_of_month" | "before_start" | "longer_than_interval"
 }
 
 /**
  * Checks event dates against a calendar: each date's month must exist in the year and its day
  * in the month, and the end (if any) must not come before the start.
+ *
+ * For a repeated event, the repeat's end date is checked the same way, and an occurrence may
+ * not last longer than the gap to the next one (occurrences of a series never overlap).
  */
 export function eventDateIssues(
   start: RPGDate,
   end: RPGDate | null | undefined,
-  sortedMonths: CalendarMonth[]
+  sortedMonths: CalendarMonth[],
+  repeat?: Pick<EventRepeat, "unit" | "every" | "until"> | null
 ): EventDateIssue[] {
   const issues: EventDateIssue[] = []
 
@@ -249,16 +293,32 @@ export function eventDateIssues(
     const month = sortedMonths[date.month]
     if (!Number.isInteger(date.month) || !month) {
       issues.push({ field, code: "month_out_of_year" })
-    } else if (date.day < 1 || date.day > month.days) {
+      return false
+    }
+    if (date.day < 1 || date.day > month.days) {
       issues.push({ field, code: "day_out_of_month" })
+      return false
+    }
+    return true
+  }
+
+  const startIsValid = check("startDate", start)
+  const endIsValid = !end || check("endDate", end)
+  const untilIsValid = !repeat?.until || check("repeatUntil", repeat.until)
+
+  if (!startIsValid) return issues
+
+  if (end && endIsValid && rpgDaysBetween(start, end, sortedMonths) < 0) {
+    issues.push({ field: "endDate", code: "before_start" })
+  } else if (end && endIsValid && repeat) {
+    const length = rpgDaysBetween(start, end, sortedMonths) + 1
+    if (length > shortestRepeatGap(repeat, start.day, sortedMonths)) {
+      issues.push({ field: "repeat", code: "longer_than_interval" })
     }
   }
 
-  check("startDate", start)
-  if (end) check("endDate", end)
-
-  if (end && !issues.length && rpgDaysBetween(start, end, sortedMonths) < 0) {
-    issues.push({ field: "endDate", code: "before_start" })
+  if (repeat?.until && untilIsValid && rpgDaysBetween(start, repeat.until, sortedMonths) < 0) {
+    issues.push({ field: "repeatUntil", code: "before_start" })
   }
 
   return issues
