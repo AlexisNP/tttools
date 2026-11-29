@@ -7,6 +7,7 @@ import {
   createUser,
   createWorld,
   deleteUser,
+  seedCalendarShortId,
   type TestUser
 } from "./helpers/supabase"
 
@@ -237,5 +238,35 @@ describe("repeated events, in the month view", async () => {
         "Tertio 3",
         "Tertio 4"
       ])
+  })
+})
+
+describe("repeated events, in French", async () => {
+  await setup({ host: inject("e2eHost"), browser: true })
+
+  let page: Page
+  beforeAll(async () => {
+    page = await createPage(undefined, { viewport: { width: 1440, height: 900 } })
+    await page.context().addCookies([{ name: "tttools_lang", value: "fr", url: url("/") }])
+    await page.goto(url(`/calendars/${await seedCalendarShortId()}`), { waitUntil: "hydration" })
+  })
+  afterAll(() => page?.close())
+
+  it("describes the seed's monthly event in its details and in the search", async () => {
+    // Every month from Jalen (1st month) 3209: Farene (9th) holds occurrence 9
+    await page.locator("button.event-button", { hasText: "Évènement récurrent" }).first().click()
+    const details = page.locator(".event-popover")
+    await expect.poll(() => details.textContent()).toContain("Tous les mois · Occurrence 9")
+    await expect.poll(() => details.textContent()).toContain("Première")
+    await page.keyboard.press("Escape")
+
+    await page.keyboard.press("Control+Period")
+    const dialog = page.getByRole("dialog")
+    await dialog.getByPlaceholder(/./).first().fill("récurrent")
+    const result = dialog.locator("button.event-callout")
+    await expect.poll(() => result.count()).toBe(1)
+    // "Today" is 23 Farene: the Farene occurrence (20 → 21) is over, the next is in Dalvene
+    await expect.poll(() => result.textContent()).toContain("Du 20 Dalvene 3209 au 21 Dalvene 3209")
+    expect(await result.textContent()).toContain("Tous les mois · Occurrence 10")
   })
 })

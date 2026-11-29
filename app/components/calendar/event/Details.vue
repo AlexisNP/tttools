@@ -167,7 +167,7 @@ function deployDeleteModal() {
             </div>
             <p>
               {{ repeatText }}
-              <span class="not-italic opacity-75">· {{ occurrenceText }}</span>
+              <span class="not-italic opacity-75 whitespace-nowrap">· {{ occurrenceText }}</span>
             </p>
           </div>
         </template>

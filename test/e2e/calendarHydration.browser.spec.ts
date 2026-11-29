@@ -68,6 +68,11 @@ describe("calendar server render and hydration, as a visitor (seed calendar)", a
     expect(markup).toMatch(/rounded-full[^>]*>\s*1\s*<\/span>/)
   })
 
+  it("server-renders the occurrence of a repeated event falling in the month", async () => {
+    // The seed's monthly event starts in Jalen 3209: it is in Farene only as an occurrence
+    expect(await serverMarkup(path)).toContain("Évènement récurrent")
+  })
+
   it("server-renders in French when the cookie asks for it", async () => {
     const markup = await serverMarkup(path, "tttools_lang=fr")
     expect(markup).toMatch(/<h1[^>]*>[\s\S]*?\d+ Farene 3209/)
@@ -102,6 +107,15 @@ describe("calendar server render and hydration, as the GM", async () => {
     // More events on one day than a tile can show: the server renders them all (clipped),
     // and the client trims the list to what fits once the tile is measured
     for (const title of titles) await createEvent(calendar.id, title, today)
+    // Started in Primo: on screen only as one of its occurrences
+    await createEvent(
+      calendar.id,
+      "Weekly patrol",
+      { day: 1, month: 0, year: 5 },
+      {
+        repeat: { unit: "day", every: 7 }
+      }
+    )
   })
   afterAll(() => deleteUser(gm))
 
@@ -116,6 +130,7 @@ describe("calendar server render and hydration, as the GM", async () => {
       const markup = await serverMarkup(path(), ["tttools_lang=en", gm.cookie].join("; "))
 
       for (const title of titles) expect(markup).toContain(title)
+      expect(markup).toContain("Weekly patrol")
     })
 
     for (const [name, viewport] of Object.entries(viewports)) {

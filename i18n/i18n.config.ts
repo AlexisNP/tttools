@@ -274,9 +274,9 @@ export default defineI18nConfig(() => ({
             outOfBoundsTitle: "No next or previous events were found",
             outOfBoundsMessage: "Maybe the event is the first or last one ?",
             patterns: {
-              title: "Between 3 and 120 caracters.",
-              description: "1200 caracters max.",
-              location: "Between 3 and 160 caracters."
+              title: "Between 3 and 120 characters.",
+              description: "1200 characters max.",
+              location: "Between 3 and 160 characters."
             },
             editDialog: {
               title: "Edit event",
@@ -660,7 +660,7 @@ export default defineI18nConfig(() => ({
               year: "Tous les ans | Tous les {count} ans",
               times: "une fois | {count} fois",
               until: "jusqu'au {date}",
-              occurrence: "Occurrence n°{number}",
+              occurrence: "Occurrence {number}",
               occurrenceOf: "Occurrence {number} sur {total}",
               first: "Première",
               gotoFirst: "Aller à la première occurrence de l'évènement",
@@ -694,9 +694,9 @@ export default defineI18nConfig(() => ({
             outOfBoundsMessage:
               "Peut-être l'évènement se situe au début ou à la fin du calendrier ?",
             patterns: {
-              title: "Entre 3 et 120 charactères.",
-              description: "Maximum 1200 charactères.",
-              location: "Entre 3 et 160 charactères."
+              title: "Entre 3 et 120 caractères.",
+              description: "Maximum 1200 caractères.",
+              location: "Entre 3 et 160 caractères."
             },
             editDialog: {
               title: "Modifier l'évènement",
