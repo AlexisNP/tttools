@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-import type { CalendarEvent } from "@@/models/CalendarEvent"
+import type { CalendarEvent, CalendarEventOccurrence } from "@@/models/CalendarEvent"
 import type { RPGDate } from "@@/models/Date"
 import { breakpointsTailwind, useElementSize } from "@vueuse/core"
 import { storeToRefs } from "pinia"
@@ -9,7 +9,8 @@ import CalendarEventButton from "../../event/Event.vue"
 import { rowOverflow, type MonthSegment } from "~/utils/monthLayout"
 
 export interface MonthEventItem {
-  event: CalendarEvent
+  /** An occurrence, or the event being dragged */
+  event: CalendarEvent & Partial<Pick<CalendarEventOccurrence, "occurrence">>
   /** Drop preview of the event being dragged */
   preview: boolean
 }
@@ -46,6 +47,10 @@ const visibleSegments = computed(() =>
   props.segments.filter((segment) => segment.lane < overflow.value.visibleLanes)
 )
 
+/** One bar per occurrence and row; the drop preview has no id */
+const segmentKey = ({ item, column }: MonthSegment<MonthEventItem>) =>
+  item.preview ? "preview" : `${item.event.id}-${item.event.occurrence ?? 0}-${column}`
+
 const dateOf = (column: number): RPGDate => ({
   day: props.days[column]!,
   month: props.month,
@@ -69,7 +74,7 @@ const eventsOn = (column: number) =>
   >
     <div
       v-for="segment in visibleSegments"
-      :key="`${segment.item.preview ? 'preview' : segment.item.event.id}-${segment.column}`"
+      :key="segmentKey(segment)"
       class="min-w-0 px-1 md:px-2"
       :class="{
         'pointer-events-auto': !isDraggingEvent,

@@ -18,10 +18,16 @@ import {
   previousMonthIndex,
   rpgDateToDays,
   rpgDaysBetween,
+  rpgSpanInDays,
   sortMonths,
   yearBounds
 } from "#shared/utils/calendarDate"
-import { eventOccurrences, nextOccurrence, previousOccurrence } from "#shared/utils/eventRepeat"
+import {
+  eventOccurrences,
+  nextOccurrence,
+  OCCURRENCES_LIMIT,
+  previousOccurrence
+} from "#shared/utils/eventRepeat"
 
 type CalendarViewType = "month" | "year" | "decade" | "century"
 
@@ -478,12 +484,33 @@ export const useCalendar = defineStore("calendar", () => {
   })
 
   // Occurrences of the events in the current view: an event belongs to a view when any of its
-  // days falls in the viewed period, and a repeated event appears once per occurrence.
+  // days falls in the viewed period. A repeated event appears once per occurrence in the month
+  // and year views; the decade and century views do not draw events, so there it appears once
+  // (its first occurrence in the period) instead of up to a century of daily occurrences.
   // A computed rather than a watched ref: during the server render a watcher only runs once,
   // before the calendar data is set, so the server would render (and the payload would carry)
   // no events. It still follows .push/.splice on the events and changes to their dates, since
   // it reads them all.
   const currentEvents = computed<CalendarEventOccurrence[]>(() => computeCurrentEvents())
+
+  // Days (as day numbers, see rpgDateToDays) of the current view with at least one event
+  // happening, for views marking days rather than drawing events (one lookup per day instead of
+  // a pass over every occurrence). Only worked out when a view reads it.
+  const daysWithEvents = computed<Set<number>>(() => {
+    const [from, to] = viewBounds.value.map((date) => convertDateToDays(date)) as [number, number]
+    const days = new Set<number>()
+
+    for (const event of currentEvents.value) {
+      const [first, last] = rpgSpanInDays(event.startDate, event.endDate, sortedMonths.value)
+      for (let day = Math.max(first, from); day <= Math.min(last, to); day++) days.add(day)
+    }
+    return days
+  })
+
+  /** Whether at least one event is happening on that date (within the current view) */
+  function hasEventOn(date: RPGDate): boolean {
+    return daysWithEvents.value.has(convertDateToDays(date))
+  }
 
   /**
    * Whether the event is happening on that date (from its start to its end, both included)
@@ -492,13 +519,15 @@ export const useCalendar = defineStore("calendar", () => {
     return isRPGDateInSpan(date, event.startDate, event.endDate, sortedMonths.value)
   }
 
-  /** Every occurrence of every event overlapping the current view, latest first */
+  /** Occurrences of every event overlapping the current view, in chronological order */
   function computeCurrentEvents(): CalendarEventOccurrence[] {
     const [from, to] = viewBounds.value
+    const { viewType } = currentConfig.value
+    const limit = viewType === "decade" || viewType === "century" ? 1 : OCCURRENCES_LIMIT
 
     return allEvents.value
       .flatMap((event) =>
-        eventOccurrences(event, from, to, sortedMonths.value).map((occurrence) => ({
+        eventOccurrences(event, from, to, sortedMonths.value, limit).map((occurrence) => ({
           ...event,
           startDate: occurrence.startDate,
           endDate: occurrence.endDate,
@@ -801,6 +830,7 @@ export const useCalendar = defineStore("calendar", () => {
     getDifferenceInDays,
     areDatesIdentical,
     isDateDuringEvent,
+    hasEventOn,
     compareDates,
     getRelativeString,
     baseEvents,

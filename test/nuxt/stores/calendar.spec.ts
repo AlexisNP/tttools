@@ -340,15 +340,37 @@ describe("repeated events", () => {
     ).toHaveLength(1)
   })
 
-  it("shows every occurrence in the year and decade views", async () => {
+  it("shows every occurrence in the year view", async () => {
     const store = setup(withRepeats())
     store.setViewType("year")
     await nextTick()
-    expect(occurrencesOf(store, "Market").map((o) => o.occurrence)).toEqual([0, 1, 2])
 
+    expect(occurrencesOf(store, "Market").map((o) => o.occurrence)).toEqual([0, 1, 2])
+  })
+
+  it("lists a repeated event once in the decade and century views", async () => {
+    const store = setup(withRepeats())
     store.setViewType("decade") // years 5 → 15
+    store.incrementViewYear(-1) // years 4 → 14: the first occurrence is still in it
     await nextTick()
-    expect(occurrencesOf(store, "Market")).toHaveLength(33)
+    expect(occurrencesOf(store, "Market")).toEqual([
+      { occurrence: 0, startDate: market.startDate, endDate: undefined }
+    ])
+
+    store.setViewType("century")
+    await nextTick()
+    expect(occurrencesOf(store, "Market")).toHaveLength(1)
+  })
+
+  it("marks the days with an event, occurrences included, for the year view", async () => {
+    const store = setup(withRepeats())
+    store.setViewType("year")
+    await nextTick()
+
+    expect(store.hasEventOn({ day: 3, month: 2, year: 5 })).toBe(true) // Market
+    expect(store.hasEventOn({ day: 4, month: 2, year: 5 })).toBe(true) // Fair, 27 Secundo → 5 Tertio
+    expect(store.hasEventOn({ day: 6, month: 2, year: 5 })).toBe(false)
+    expect(store.hasEventOn({ day: 1, month: 1, year: 5 })).toBe(true) // Long war
   })
 
   it("does not show occurrences before the event starts", async () => {

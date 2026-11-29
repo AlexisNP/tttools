@@ -89,4 +89,24 @@ describe("repeated events, in the month view", async () => {
     })
     await expect.poll(() => spans()).toEqual(["3 / span 2"])
   })
+
+  it("marks every occurrence's days in the year view", async () => {
+    await page.getByRole("button", { name: "Calendar options" }).click()
+    await page.getByRole("menuitem", { name: "Display" }).first().hover()
+    await page.getByRole("menuitem", { name: "Yearly" }).click()
+
+    // Day buttons with the event dot, as "month day"
+    const marked = () =>
+      page.evaluate(() =>
+        [...document.querySelectorAll("button.after\\:bg-primary")].map((b) =>
+          [
+            b.parentElement?.previousElementSibling?.textContent?.trim(),
+            b.textContent?.trim()
+          ].join(" ")
+        )
+      )
+    await expect
+      .poll(marked)
+      .toEqual(["Primo 3", "Primo 4", "Secundo 3", "Secundo 4", "Tertio 3", "Tertio 4"])
+  })
 })
