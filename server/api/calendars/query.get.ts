@@ -41,18 +41,7 @@ export default defineEventHandler(async (event) => {
     color,
     createdAt:created_at,
     updatedAt:updated_at,
-    events:calendar_events (
-      id,
-      title,
-      description,
-      location,
-      hidden,
-      startDate:start_date,
-      endDate:end_date,
-      wiki,
-      category:calendar_event_categories!calendar_events_category_fkey (*),
-      secondaryCategories:calendar_event_categories!calendar_event_categories_links (*)
-    ),
+    events:calendar_events (${EVENT_FIELDS}),
     categories:calendar_event_categories (
       id,
       name,

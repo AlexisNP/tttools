@@ -10,17 +10,7 @@ export default defineEventHandler(async (event) => {
   const client = await serverSupabaseClient(event)
   const query = await getValidatedQuery(event, querySchema.parse)
 
-  const output = client.from("calendar_events").select(`
-      id,
-      title,
-      description,
-      location,
-      startDate:start_date,
-      endDate:end_date,
-      wiki,
-      category:calendar_event_categories!calendar_events_category_fkey (*),
-      secondaryCategories:calendar_event_categories!calendar_event_categories_links (*)
-    `)
+  const output = client.from("calendar_events").select(EVENT_FIELDS)
 
   if (query.calendarId) {
     output.eq("calendar_id", query.calendarId)

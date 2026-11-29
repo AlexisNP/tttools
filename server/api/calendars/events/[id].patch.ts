@@ -1,6 +1,6 @@
 import { z } from "zod"
 import { serverSupabaseClient } from "#supabase/server"
-import { postEventBodySchema, type CalendarEvent } from "@@/models/CalendarEvent"
+import { postEventBodySchema, type CalendarEvent, type EventRepeat } from "@@/models/CalendarEvent"
 
 const paramsSchema = z.object({
   id: z.coerce.number().positive().int()
@@ -45,7 +45,18 @@ export default defineEventHandler(async (event) => {
     throw error
   }
 
-  await assertValidEventDates(client, bodyData.calendarId, bodyData.event)
+  // No `repeat` in the body keeps the event's rule (null removes it): check the dates against it
+  let repeat = bodyData.event.repeat
+  if (repeat === undefined) {
+    const { data: current } = await client
+      .from("calendar_events")
+      .select("repeat")
+      .eq("id", params.id)
+      .maybeSingle<{ repeat: EventRepeat | null }>()
+    repeat = current?.repeat
+  }
+
+  await assertValidEventDates(client, bodyData.calendarId, { ...bodyData.event, repeat })
 
   try {
     const { data, error } = await client
@@ -58,23 +69,11 @@ export default defineEventHandler(async (event) => {
         location: bodyData.event.location,
         hidden: bodyData.event.hidden,
         category: bodyData.event.category?.id,
+        ...(bodyData.event.repeat !== undefined && { repeat: bodyData.event.repeat }),
         calendar_id: bodyData?.calendarId
       } as never)
       .eq("id", params.id)
-      .select(
-        `
-        id,
-        title,
-        description,
-        location,
-        hidden,
-        startDate:start_date,
-        endDate:end_date,
-        wiki,
-        category:calendar_event_categories!calendar_events_category_fkey (*),
-        secondaryCategories:calendar_event_categories!calendar_event_categories_links (*)
-      `
-      )
+      .select(EVENT_FIELDS)
       .single<CalendarEvent>()
 
     if (error) throw error
