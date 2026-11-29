@@ -161,6 +161,82 @@ describe("API", async () => {
         months: expect.any(Array)
       })
     })
+
+    describe("weeks", () => {
+      const weeks = { weekdays: ["Lun", "Mar", "Mer"], weekStart: 2 }
+      const storedWeeks = async (id: number) =>
+        (await admin.from("calendars").select("weekdays, week_start").eq("id", id).single()).data
+
+      it("saves the weeks on creation and sends them back in queries", async () => {
+        const world = await createWorld(gm)
+
+        const res = await call(gm, "POST", "/api/calendars/create", { ...body(world.id), ...weeks })
+
+        expect(res.status).toBe(200)
+        expect(await storedWeeks(res.body.data.id)).toEqual({
+          weekdays: weeks.weekdays,
+          week_start: 2
+        })
+        // As the calendar page loads it
+        const calendar = await call(
+          gm,
+          "GET",
+          `/api/calendars/query?id=${res.body.data.id}&full=true`
+        )
+        expect(calendar.body.data).toMatchObject(weeks)
+        // As the world page lists it
+        const listed = await call(gm, "GET", `/api/worlds/query?id=${world.id}&full=true`)
+        expect(listed.body.data.calendars[0]).toMatchObject(weeks)
+      })
+
+      it("creates a calendar without weeks when none are sent", async () => {
+        const world = await createWorld(gm)
+
+        const res = await call(gm, "POST", "/api/calendars/create", body(world.id))
+
+        expect(await storedWeeks(res.body.data.id)).toEqual({ weekdays: [], week_start: 0 })
+      })
+
+      it("rejects invalid weeks with 401", async () => {
+        const world = await createWorld(gm)
+        const create = (extra: object) =>
+          call(gm, "POST", "/api/calendars/create", { ...body(world.id), ...extra })
+
+        expect((await create({ weekdays: ["Lun"], weekStart: 0 })).status).toBe(401)
+        expect((await create({ weekdays: ["Lun", "Mar"], weekStart: 2 })).status).toBe(401)
+        expect((await create({ weekdays: ["Lun", "Mar"] })).status).toBe(401)
+      })
+
+      it("keeps the weeks on an update without them, and removes them with an empty list", async () => {
+        const world = await createWorld(gm)
+        const created = await call(gm, "POST", "/api/calendars/create", {
+          ...body(world.id),
+          ...weeks
+        })
+        const id = created.body.data.id
+
+        const renamed = await call(gm, "PATCH", `/api/calendars/${id}`, {
+          ...body(world.id),
+          name: "Renamed"
+        })
+        expect(renamed.status).toBe(200)
+        expect(renamed.body).toMatchObject({ name: "Renamed", ...weeks })
+
+        const edited = await call(gm, "PATCH", `/api/calendars/${id}`, {
+          ...body(world.id),
+          weekdays: ["Un", "Deux"],
+          weekStart: 1
+        })
+        expect(edited.body).toMatchObject({ weekdays: ["Un", "Deux"], weekStart: 1 })
+
+        await call(gm, "PATCH", `/api/calendars/${id}`, {
+          ...body(world.id),
+          weekdays: [],
+          weekStart: 0
+        })
+        expect(await storedWeeks(id)).toEqual({ weekdays: [], week_start: 0 })
+      })
+    })
   })
 
   describe("events", () => {

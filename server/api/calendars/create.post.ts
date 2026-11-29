@@ -29,7 +29,12 @@ export default defineEventHandler(async (event) => {
         today: bodyData.today,
         color: bodyData.color,
         state: bodyData.state,
-        world_id: bodyData.worldId
+        world_id: bodyData.worldId,
+        // Left out: the calendar has no weeks (column defaults)
+        ...(bodyData.weekdays !== undefined && {
+          weekdays: bodyData.weekdays,
+          week_start: bodyData.weekStart
+        })
       } as never)
       .select("id")
       .single()
