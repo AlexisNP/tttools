@@ -50,6 +50,50 @@ describe("setActiveCalendar", () => {
   })
 })
 
+describe("weeks", () => {
+  const weeks = { weekdays: ["Lun", "Mar", "Mer", "Jeu", "Ven", "Sam", "Dim"], weekStart: 3 }
+
+  it("loads the calendar's weeks", () => {
+    const store = setup(calendar(weeks))
+
+    expect(store.weekdays).toEqual(weeks.weekdays)
+    expect(store.weekStart).toBe(3)
+    expect(store.weekLength).toBe(7)
+    expect(store.hasWeeks).toBe(true)
+  })
+
+  it("has no weeks when the calendar has none, or does not say", () => {
+    for (const data of [calendar({ weekdays: [], weekStart: 0 }), calendar()]) {
+      const store = setup(data)
+
+      expect(store.hasWeeks).toBe(false)
+      expect(store.weekLength).toBe(0)
+      expect(store.weekStart).toBe(0)
+      expect(store.getWeekday({ day: 1, month: 0, year: 0 })).toBeNull()
+      expect(store.getWeekdayName({ day: 1, month: 0, year: 0 })).toBe("")
+    }
+  })
+
+  it("tells the weekday of a date, across months and years", () => {
+    const store = setup(calendar(weeks))
+
+    // Year 0 starts on Jeu, and weeks run on: 30 days in Primo, 89 in a year
+    expect(store.getWeekdayName({ day: 1, month: 0, year: 0 })).toBe("Jeu")
+    expect(store.getWeekday({ day: 2, month: 0, year: 0 })).toBe(4)
+    expect(store.getWeekdayName({ day: 1, month: 1, year: 0 })).toBe("Sam")
+    expect(store.getWeekdayName({ day: 1, month: 0, year: 1 })).toBe("Mar")
+    expect(store.getWeekdayName({ day: 31, month: 2, year: -1 })).toBe("Mer")
+  })
+
+  it("forgets the weeks of the previous calendar", () => {
+    const store = setup(calendar(weeks))
+    store.setActiveCalendar(calendar({ id: 43 }))
+
+    expect(store.hasWeeks).toBe(false)
+    expect(store.weekStart).toBe(0)
+  })
+})
+
 describe("read-only status", () => {
   it("is read-only for visitors", () => {
     expect(setup().isReadOnly).toBe(true)
