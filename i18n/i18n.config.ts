@@ -397,7 +397,9 @@ export default defineI18nConfig(() => ({
             none: "No months for now",
             noneAvailable: "No months available",
             chooseOne: "Choose a month",
-            deleteOne: "Remove {month} from this calendar"
+            deleteOne: "Remove {month} from this calendar",
+            outsideWeek: "Days outside the week",
+            leapDay: "Leap day: only in some years"
           },
           weeks: {
             description:
@@ -850,7 +852,9 @@ export default defineI18nConfig(() => ({
             none: "Aucun mois pour l'instant",
             noneAvailable: "Aucun mois disponible",
             chooseOne: "Choisir un mois",
-            deleteOne: "Supprimer {month} du calendrier"
+            deleteOne: "Supprimer {month} du calendrier",
+            outsideWeek: "Jours hors de la semaine",
+            leapDay: "Jour bissextile : seulement certaines années"
           },
           weeks: {
             description:
