@@ -2,7 +2,7 @@ import type { SupabaseClient } from "@supabase/supabase-js"
 import type { EventRepeat } from "@@/models/CalendarEvent"
 import type { CalendarMonth } from "@@/models/CalendarMonth"
 import type { RPGDate } from "@@/models/Date"
-import { eventDateIssues, sortMonths } from "#shared/utils/calendarDate"
+import { calendarFrame, eventDateIssues } from "#shared/utils/calendarDate"
 
 const messages = {
   month_out_of_year: "Ce mois n'existe pas dans ce calendrier.",
@@ -31,7 +31,7 @@ export async function assertValidEventDates(
   const issues = eventDateIssues(
     event.startDate,
     event.endDate,
-    sortMonths(months as CalendarMonth[]),
+    calendarFrame(months as CalendarMonth[]),
     event.repeat
   )
   if (!issues.length) return

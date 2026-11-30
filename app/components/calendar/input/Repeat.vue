@@ -19,7 +19,7 @@ const props = defineProps<{
 
 const { t } = useI18n()
 const { getFormattedDateTitle, defaultDate } = useCalendar()
-const { sortedMonths } = storeToRefs(useCalendar())
+const { frame } = storeToRefs(useCalendar())
 const id = useId()
 
 type End = "never" | "until" | "count"
@@ -79,7 +79,7 @@ const count = computed<number>({
 const issues = computed<string[]>(() => {
   if (!model.value || !props.startDate) return []
 
-  return eventDateIssues(props.startDate, props.endDate, sortedMonths.value, model.value)
+  return eventDateIssues(props.startDate, props.endDate, frame.value, model.value)
     .filter((issue) => issue.field === "repeat" || issue.field === "repeatUntil")
     .map((issue) => t(`entity.calendar.event.editErrors.${issue.field}_${issue.code}`))
 })
@@ -100,7 +100,7 @@ const preview = computed<string | null>(() => {
     { startDate: props.startDate, endDate: props.endDate ?? undefined, repeat: model.value },
     props.startDate,
     null,
-    sortedMonths.value,
+    frame.value,
     PREVIEW_DATES + 1
   )
   const dates = occurrences

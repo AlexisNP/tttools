@@ -8,7 +8,7 @@ import { seriesLength } from "#shared/utils/eventRepeat"
 export function useRepeatText() {
   const { t } = useI18n()
   const { getFormattedDateTitle } = useCalendar()
-  const { sortedMonths } = storeToRefs(useCalendar())
+  const { frame } = storeToRefs(useCalendar())
 
   function describeRule(repeat: EventRepeat): string {
     const every = t(
@@ -30,7 +30,7 @@ export function useRepeatText() {
   /** `index` counts from 0 (the event itself) */
   function describeOccurrence(series: CalendarEvent, index: number): string {
     const number = index + 1
-    const total = seriesLength(series, sortedMonths.value)
+    const total = seriesLength(series, frame.value)
     return total
       ? t("entity.calendar.event.repeat.occurrenceOf", { number, total })
       : t("entity.calendar.event.repeat.occurrence", { number })

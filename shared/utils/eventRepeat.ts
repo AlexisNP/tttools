@@ -1,7 +1,6 @@
 import type { CalendarEvent } from "@@/models/CalendarEvent"
-import type { CalendarMonth } from "@@/models/CalendarMonth"
 import type { RPGDate } from "@@/models/Date"
-import { daysToRPGDate, rpgDateToDays } from "./calendarDate"
+import { daysToRPGDate, rpgDateToDays, type CalendarFrame } from "./calendarDate"
 
 /**
  * Occurrences of repeated events, worked out from their rule for the period being looked at
@@ -33,20 +32,20 @@ export function eventOccurrences(
   event: RepeatableEvent,
   from: RPGDate,
   to: RPGDate | null,
-  sortedMonths: CalendarMonth[],
+  frame: CalendarFrame,
   limit = OCCURRENCES_LIMIT
 ): EventOccurrence[] {
-  const lastDay = to ? rpgDateToDays(to, sortedMonths) : Infinity
-  const length = eventLength(event, sortedMonths)
+  const lastDay = to ? rpgDateToDays(to, frame) : Infinity
+  const length = eventLength(event, frame)
   const occurrences: EventOccurrence[] = []
 
   for (const { index, start } of occurrenceStarts(
     event,
-    rpgDateToDays(from, sortedMonths) - length,
-    sortedMonths
+    rpgDateToDays(from, frame) - length,
+    frame
   )) {
     if (start > lastDay || occurrences.length >= limit) break
-    occurrences.push(toOccurrence(event, { index, start }, sortedMonths))
+    occurrences.push(toOccurrence(event, { index, start }, frame))
   }
   return occurrences
 }
@@ -54,13 +53,13 @@ export function eventOccurrences(
 function toOccurrence(
   event: RepeatableEvent,
   { index, start }: { index: number; start: number },
-  sortedMonths: CalendarMonth[]
+  frame: CalendarFrame
 ): EventOccurrence {
   return {
     index,
-    startDate: daysToRPGDate(start, sortedMonths),
+    startDate: daysToRPGDate(start, frame),
     ...(event.endDate && {
-      endDate: daysToRPGDate(start + eventLength(event, sortedMonths), sortedMonths)
+      endDate: daysToRPGDate(start + eventLength(event, frame), frame)
     })
   }
 }
@@ -70,40 +69,40 @@ export function hasOccurrenceBetween(
   event: RepeatableEvent,
   from: RPGDate,
   to: RPGDate,
-  sortedMonths: CalendarMonth[]
+  frame: CalendarFrame
 ): boolean {
-  return eventOccurrences(event, from, to, sortedMonths, 1).length > 0
+  return eventOccurrences(event, from, to, frame, 1).length > 0
 }
 
 /** First occurrence of `event` still going on `from` or starting after it, if any */
 export function nextOccurrence(
   event: RepeatableEvent,
   from: RPGDate,
-  sortedMonths: CalendarMonth[]
+  frame: CalendarFrame
 ): EventOccurrence | null {
-  return eventOccurrences(event, from, null, sortedMonths, 1)[0] ?? null
+  return eventOccurrences(event, from, null, frame, 1)[0] ?? null
 }
 
 /** Last occurrence of `event` starting on `before` or earlier, if any */
 export function previousOccurrence(
   event: RepeatableEvent,
   before: RPGDate,
-  sortedMonths: CalendarMonth[]
+  frame: CalendarFrame
 ): EventOccurrence | null {
-  const first = rpgDateToDays(event.startDate, sortedMonths)
-  const until = event.repeat?.until ? rpgDateToDays(event.repeat.until, sortedMonths) : Infinity
-  const last = Math.min(rpgDateToDays(before, sortedMonths), until)
+  const first = rpgDateToDays(event.startDate, frame)
+  const until = event.repeat?.until ? rpgDateToDays(event.repeat.until, frame) : Infinity
+  const last = Math.min(rpgDateToDays(before, frame), until)
   if (last < first) return null
 
   // Look back over a period doubling each time, rather than walking from the event's start
   for (let span = 64; ; span *= 2) {
     const from = Math.max(first, last - span)
     let found: { index: number; start: number } | null = null
-    for (const occurrence of occurrenceStarts(event, from, sortedMonths)) {
+    for (const occurrence of occurrenceStarts(event, from, frame)) {
       if (occurrence.start > last) break
       found = occurrence
     }
-    if (found) return toOccurrence(event, found, sortedMonths)
+    if (found) return toOccurrence(event, found, frame)
     // Back to the event's start without finding any: the series ended earlier (count)
     if (from === first) return null
   }
@@ -113,18 +112,17 @@ export function previousOccurrence(
  * Number of occurrences of `event`: its count, or how many fit before its end date. Null when
  * it repeats forever; 1 when it does not repeat.
  */
-export function seriesLength(event: RepeatableEvent, sortedMonths: CalendarMonth[]): number | null {
+export function seriesLength(event: RepeatableEvent, frame: CalendarFrame): number | null {
   if (!event.repeat) return 1
   if (event.repeat.count) return event.repeat.count
   if (!event.repeat.until) return null
-  return (previousOccurrence(event, event.repeat.until, sortedMonths)?.index ?? 0) + 1
+  return (previousOccurrence(event, event.repeat.until, frame)?.index ?? 0) + 1
 }
 
 /** Days from an occurrence's first day to its last (0 for a single-day event) */
-function eventLength(event: RepeatableEvent, sortedMonths: CalendarMonth[]): number {
+function eventLength(event: RepeatableEvent, frame: CalendarFrame): number {
   if (!event.endDate) return 0
-  const days =
-    rpgDateToDays(event.endDate, sortedMonths) - rpgDateToDays(event.startDate, sortedMonths)
+  const days = rpgDateToDays(event.endDate, frame) - rpgDateToDays(event.startDate, frame)
   return Math.max(0, days)
 }
 
@@ -136,9 +134,9 @@ function eventLength(event: RepeatableEvent, sortedMonths: CalendarMonth[]): num
 function* occurrenceStarts(
   event: RepeatableEvent,
   earliest: number,
-  sortedMonths: CalendarMonth[]
+  frame: CalendarFrame
 ): Generator<{ index: number; start: number }> {
-  const first = rpgDateToDays(event.startDate, sortedMonths)
+  const first = rpgDateToDays(event.startDate, frame)
   const repeat = event.repeat
 
   if (!repeat) {
@@ -147,7 +145,7 @@ function* occurrenceStarts(
   }
 
   const count = repeat.count ?? Infinity
-  const until = repeat.until ? rpgDateToDays(repeat.until, sortedMonths) : Infinity
+  const until = repeat.until ? rpgDateToDays(repeat.until, frame) : Infinity
 
   if (repeat.unit === "day") {
     for (let k = Math.max(0, Math.ceil((earliest - first) / repeat.every)); k < count; k++) {
@@ -159,6 +157,8 @@ function* occurrenceStarts(
   }
 
   // Months and years: a year is `monthsPerYear` months, and lands on the same month every time
+  // Leap days and extra days are not taken into account yet: months keep their base length
+  const sortedMonths = frame.months
   const monthsPerYear = sortedMonths.length
   const step = repeat.unit === "year" ? repeat.every * monthsPerYear : repeat.every
   const day = Number(event.startDate.day)
@@ -176,7 +176,7 @@ function* occurrenceStarts(
   const indexOf = (n: number) => Math.floor(n / cycle) * perCycle + fittingBefore[n % cycle]!
 
   // Start at the step whose month holds `earliest`, or the one before it
-  const earliestDate = daysToRPGDate(earliest, sortedMonths)
+  const earliestDate = daysToRPGDate(earliest, frame)
   const earliestMonth = earliestDate.year * monthsPerYear + earliestDate.month
   for (let n = Math.max(0, Math.floor((earliestMonth - firstMonth) / step)); ; n++) {
     if (!fits(n)) continue
@@ -186,7 +186,7 @@ function* occurrenceStarts(
     const month = firstMonth + n * step
     const start = rpgDateToDays(
       { day, month: monthIn(month), year: Math.floor(month / monthsPerYear) },
-      sortedMonths
+      frame
     )
     if (start > until) return
     if (start >= earliest) yield { index, start }

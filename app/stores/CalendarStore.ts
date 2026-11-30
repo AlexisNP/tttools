@@ -6,9 +6,11 @@ import type { Calendar } from "@@/models/CalendarConfig"
 import type { CalendarEvent, CalendarEventOccurrence } from "@@/models/CalendarEvent"
 import type { CalendarMonth } from "@@/models/CalendarMonth"
 import type { Category } from "@@/models/Category"
+import type { LeapRule } from "@@/models/LeapRule"
 import {
+  calendarFrame,
+  type CalendarFrame,
   compareRPGDates,
-  countDaysPerYear,
   daysToRPGDate,
   describeDuration,
   describeRelativeDate,
@@ -20,7 +22,6 @@ import {
   rpgDateToDays,
   rpgDaysBetween,
   rpgSpanInDays,
-  sortMonths,
   weekdayOf,
   yearBounds
 } from "#shared/utils/calendarDate"
@@ -77,6 +78,8 @@ export const useCalendar = defineStore("calendar", () => {
    * Month list (queried from API)
    */
   const months = ref<CalendarMonth[]>([])
+  /** Days some years add to months (or remove from them) */
+  const leapRules = ref<LeapRule[]>([])
 
   function setActiveCalendar(calendarData: Calendar) {
     if (!calendarData.id) return
@@ -103,6 +106,7 @@ export const useCalendar = defineStore("calendar", () => {
     }
 
     months.value = calendarData.months
+    leapRules.value = calendarData.leapRules ?? []
     // Missing in older data: no weeks
     weekdays.value = calendarData.weekdays ?? []
     weekStart.value = calendarData.weekStart ?? 0
@@ -118,9 +122,10 @@ export const useCalendar = defineStore("calendar", () => {
   /**
    * Sorted month data using the raw months
    */
-  const sortedMonths = computed<CalendarMonth[]>(() => sortMonths(months.value))
+  const frame = computed<CalendarFrame>(() => calendarFrame(months.value, leapRules.value))
+  const sortedMonths = computed<CalendarMonth[]>(() => frame.value.months)
   const monthsPerYear = computed<number>(() => months.value.length)
-  const daysPerYear = computed<number>(() => countDaysPerYear(months.value))
+  const daysPerYear = computed<number>(() => frame.value.baseDaysPerYear)
 
   /**
    * Weeks: weekday names in order (the week is as long as the list) and the weekday year 0
@@ -338,7 +343,7 @@ export const useCalendar = defineStore("calendar", () => {
   /** Index of the weekday `date` falls on, or null when the calendar has no weeks */
   function getWeekday(date: RPGDate): number | null {
     if (!hasWeeks.value) return null
-    return weekdayOf(date, sortedMonths.value, weekLength.value, weekStart.value)
+    return weekdayOf(date, frame.value, weekLength.value, weekStart.value)
   }
 
   /** Name of the weekday `date` falls on, or "" when the calendar has no weeks */
@@ -448,14 +453,14 @@ export const useCalendar = defineStore("calendar", () => {
    * Converts a RPGDate to its equivalent in days (see shared/utils/calendarDate)
    */
   function convertDateToDays(dateToConvert: RPGDate): number {
-    return rpgDateToDays(dateToConvert, sortedMonths.value)
+    return rpgDateToDays(dateToConvert, frame.value)
   }
 
   /**
    * Days from baseDate to relativeDate: positive in the future, negative in the past
    */
   function getDifferenceInDays(baseDate: RPGDate, relativeDate: RPGDate): number {
-    return rpgDaysBetween(baseDate, relativeDate, sortedMonths.value)
+    return rpgDaysBetween(baseDate, relativeDate, frame.value)
   }
 
   /**
@@ -465,7 +470,7 @@ export const useCalendar = defineStore("calendar", () => {
     date1: RPGDate | null | undefined,
     date2: RPGDate | null | undefined
   ): boolean {
-    return isSameRPGDate(date1, date2, sortedMonths.value)
+    return isSameRPGDate(date1, date2, frame.value)
   }
 
   /**
@@ -483,7 +488,7 @@ export const useCalendar = defineStore("calendar", () => {
     relativeDate: RPGDate,
     formatting: "compact" | "complex" = "complex"
   ): string {
-    const label = describeRelativeDate(baseDate, relativeDate, sortedMonths.value, formatting)
+    const label = describeRelativeDate(baseDate, relativeDate, frame.value, formatting)
 
     return t(`entity.calendar.date.${label.key}`, label.params ?? {})
   }
@@ -492,7 +497,7 @@ export const useCalendar = defineStore("calendar", () => {
    * How long an event lasts, both ends included, translated ("2 days", "1 year and 3 months")
    */
   function getDurationString(startDate: RPGDate, endDate: RPGDate): string {
-    const label = describeDuration(startDate, endDate, sortedMonths.value)
+    const label = describeDuration(startDate, endDate, frame.value)
     const unit = (key: "days" | "months" | "years", count: number) =>
       t(`entity.calendar.date.duration.${key}`, { count }, count)
 
@@ -522,18 +527,17 @@ export const useCalendar = defineStore("calendar", () => {
   // First and last day of the current view
   const viewBounds = computed<[RPGDate, RPGDate]>(() => {
     const { month, year } = currentRPGDate.value
-    const months = sortedMonths.value
 
     switch (currentConfig.value.viewType) {
       case "month":
-        return monthBounds(month, year, months)
+        return monthBounds(month, year, frame.value)
       case "decade":
-        return yearBounds(year, months, year + 10)
+        return yearBounds(year, frame.value, year + 10)
       case "century":
-        return yearBounds(year, months, year + 100)
+        return yearBounds(year, frame.value, year + 100)
       case "year":
       default:
-        return yearBounds(year, months)
+        return yearBounds(year, frame.value)
     }
   })
 
@@ -555,7 +559,7 @@ export const useCalendar = defineStore("calendar", () => {
     const days = new Set<number>()
 
     for (const event of currentEvents.value) {
-      const [first, last] = rpgSpanInDays(event.startDate, event.endDate, sortedMonths.value)
+      const [first, last] = rpgSpanInDays(event.startDate, event.endDate, frame.value)
       for (let day = Math.max(first, from); day <= Math.min(last, to); day++) days.add(day)
     }
     return days
@@ -570,7 +574,7 @@ export const useCalendar = defineStore("calendar", () => {
    * Whether the event is happening on that date (from its start to its end, both included)
    */
   function isDateDuringEvent(event: CalendarEvent, date: RPGDate): boolean {
-    return isRPGDateInSpan(date, event.startDate, event.endDate, sortedMonths.value)
+    return isRPGDateInSpan(date, event.startDate, event.endDate, frame.value)
   }
 
   /** An event drawn as one of its occurrences */
@@ -592,9 +596,8 @@ export const useCalendar = defineStore("calendar", () => {
    * one from today (or the one going on), else its last one when the series is over
    */
   function nearestOccurrence(event: CalendarEvent): CalendarEventOccurrence {
-    const months = sortedMonths.value
-    const occurrence = nextOccurrence(event, defaultDate.value, months) ??
-      previousOccurrence(event, defaultDate.value, months) ?? {
+    const occurrence = nextOccurrence(event, defaultDate.value, frame.value) ??
+      previousOccurrence(event, defaultDate.value, frame.value) ?? {
         index: 0,
         startDate: event.startDate,
         endDate: event.endDate
@@ -610,7 +613,7 @@ export const useCalendar = defineStore("calendar", () => {
 
     return allEvents.value
       .flatMap((event) =>
-        eventOccurrences(event, from, to, sortedMonths.value, limit).map((occurrence) =>
+        eventOccurrences(event, from, to, frame.value, limit).map((occurrence) =>
           asOccurrence(event, occurrence)
         )
       )
@@ -660,12 +663,8 @@ export const useCalendar = defineStore("calendar", () => {
     for (const event of allEvents.value) {
       const occurrence =
         position === "next"
-          ? nextOccurrence(event, daysToRPGDate(pivot + 1, sortedMonths.value), sortedMonths.value)
-          : previousOccurrence(
-              event,
-              daysToRPGDate(pivot - 1, sortedMonths.value),
-              sortedMonths.value
-            )
+          ? nextOccurrence(event, daysToRPGDate(pivot + 1, frame.value), frame.value)
+          : previousOccurrence(event, daysToRPGDate(pivot - 1, frame.value), frame.value)
       if (!occurrence) continue
 
       for (const targetDate of [occurrence.startDate, occurrence.endDate]) {
@@ -867,6 +866,8 @@ export const useCalendar = defineStore("calendar", () => {
     setActiveCalendar,
     activeCalendar,
     months,
+    leapRules,
+    frame,
     sortedMonths,
     daysPerYear,
     monthsPerYear,

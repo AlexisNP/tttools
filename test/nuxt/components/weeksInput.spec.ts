@@ -3,7 +3,7 @@ import { mountSuspended } from "@nuxt/test-utils/runtime"
 import { flushPromises } from "@vue/test-utils"
 import { CalendarInputWeeks } from "#components"
 import type { RPGDate } from "@@/models/Date"
-import { weekdayOf } from "#shared/utils/calendarDate"
+import { calendarFrame, weekdayOf } from "#shared/utils/calendarDate"
 
 // The months as the calendar forms hold them, in calendar order: 30 + 28 + 31 = 89 days
 const months = [
@@ -35,7 +35,9 @@ async function mountWeeks(weekdays: string[], weekStart: number, today: RPGDate)
   })
   /** Today's weekday name, as the calendar will store it */
   const todayName = () =>
-    state.weekdays[weekdayOf(state.today, months, state.weekdays.length, state.weekStart)]
+    state.weekdays[
+      weekdayOf(state.today, calendarFrame(months), state.weekdays.length, state.weekStart)!
+    ]
   const pickToday = async (index: number) => {
     wrapper.findComponent({ name: "SelectRoot" }).vm.$emit("update:modelValue", String(index))
     await flushPromises()

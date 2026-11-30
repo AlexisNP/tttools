@@ -20,7 +20,7 @@ const {
   operationInProgress,
   eventSkeleton,
   currentEvents,
-  sortedMonths,
+  frame,
   isDraggingEvent,
   weekdays,
   weekLength,
@@ -61,10 +61,10 @@ const rows = computed(() => monthRows(daysInMonth.value, columns.value, offset.v
 /** Each event as the first and last day it covers, relative to the month (1 = first day) */
 const layoutItems = computed<MonthLayoutItem<MonthEventItem>[]>(() => {
   const { currentMonth: month, currentYear: year } = currentDate
-  const offset = rpgDateToDays({ day: 1, month, year }, sortedMonths.value) - 1
+  const offset = rpgDateToDays({ day: 1, month, year }, frame.value) - 1
 
   const items: MonthLayoutItem<MonthEventItem>[] = currentEvents.value.map((event) => {
-    const [first, last] = rpgSpanInDays(event.startDate, event.endDate, sortedMonths.value)
+    const [first, last] = rpgSpanInDays(event.startDate, event.endDate, frame.value)
     return { item: { event, preview: false }, firstDay: first - offset, lastDay: last - offset }
   })
 

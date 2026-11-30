@@ -1,6 +1,7 @@
 import type { EventRepeat } from "@@/models/CalendarEvent"
-import type { CalendarMonth } from "@@/models/CalendarMonth"
+import { isMonthInWeek, isRegularMonth, type CalendarMonth } from "@@/models/CalendarMonth"
 import type { RPGDate, RPGDateOrder } from "@@/models/Date"
+import { leapRuleAppliesIn, type LeapRule } from "@@/models/LeapRule"
 
 /**
  * Pure date arithmetic for RPG calendars.
@@ -8,6 +9,10 @@ import type { RPGDate, RPGDateOrder } from "@@/models/Date"
  * A date's `month` is the month's index in the calendar sorted by `position`
  * (0 = first month of the year). Positions are numbered from 0 too, but treat them only as a
  * sort key: never use a position as a month number (older data numbered them from 1).
+ *
+ * "Months" include blocks of extra days (days outside the regular months): they have dates
+ * like any month, but month counts ("2 months ago") skip them. Leap rules make some months
+ * longer (or shorter) in some years, so a month's length, and a year's, depend on the year.
  */
 
 /** Months in calendar order */
@@ -15,9 +20,79 @@ export function sortMonths(months: CalendarMonth[]): CalendarMonth[] {
   return months.toSorted((a, b) => a.position - b.position)
 }
 
-/** Total number of days in a year */
-export function countDaysPerYear(sortedMonths: CalendarMonth[]): number {
-  return sortedMonths.reduce((acc, month) => acc + month.days, 0)
+/**
+ * What date arithmetic needs to know about a calendar, worked out once: its months in calendar
+ * order and its leap rules. Build it with `calendarFrame`.
+ */
+export interface CalendarFrame {
+  /** Months in calendar order (a date's `month` is an index here) */
+  months: CalendarMonth[]
+  leapRules: LeapRule[]
+  /** Leap rules of each month, in the same order as `months` */
+  monthRules: LeapRule[][]
+  /** Whether each month's days have weekdays */
+  inWeek: boolean[]
+  /** Regular months before each month (for a regular month, its rank among them) */
+  regularMonthsBefore: number[]
+  regularMonthsPerYear: number
+  /** Days in a year without leap days */
+  baseDaysPerYear: number
+  /** Days with a weekday in a year without leap days */
+  baseWeekDaysPerYear: number
+  /** Average days per year, leap days included */
+  averageDaysPerYear: number
+}
+
+/** A calendar's frame, from its months (in any order) and leap rules */
+export function calendarFrame(months: CalendarMonth[], leapRules: LeapRule[] = []): CalendarFrame {
+  const sorted = sortMonths(months)
+  const inWeek = sorted.map(isMonthInWeek)
+  const regularMonthsBefore: number[] = []
+  let regular = 0
+  for (const month of sorted) {
+    regularMonthsBefore.push(regular)
+    if (isRegularMonth(month)) regular++
+  }
+  const baseDaysPerYear = sorted.reduce((acc, month) => acc + month.days, 0)
+
+  return {
+    months: sorted,
+    leapRules,
+    monthRules: sorted.map((_, index) => leapRules.filter((rule) => rule.month === index)),
+    inWeek,
+    regularMonthsBefore,
+    regularMonthsPerYear: regular,
+    baseDaysPerYear,
+    baseWeekDaysPerYear: sorted.reduce((acc, month, i) => acc + (inWeek[i] ? month.days : 0), 0),
+    averageDaysPerYear: leapRules.reduce(
+      (acc, rule) => acc + rule.days / rule.every,
+      baseDaysPerYear
+    )
+  }
+}
+
+/** Days in a month in `year`, leap days included (0 for a month the calendar does not have) */
+export function monthDays(month: number, year: number, frame: CalendarFrame): number {
+  const base = frame.months[Number(month)]?.days
+  if (base === undefined) return 0
+
+  return (frame.monthRules[Number(month)] ?? []).reduce(
+    (acc, rule) => acc + (leapRuleAppliesIn(rule, Number(year)) ? rule.days : 0),
+    base
+  )
+}
+
+/** Days in `year`, leap days included */
+export function daysInYear(year: number, frame: CalendarFrame): number {
+  return frame.leapRules.reduce(
+    (acc, rule) => acc + (leapRuleAppliesIn(rule, Number(year)) ? rule.days : 0),
+    frame.baseDaysPerYear
+  )
+}
+
+/** Whether a leap rule changes the length of a month in `year` (rules cancelling out do not) */
+export function isLeapYear(year: number, frame: CalendarFrame): boolean {
+  return frame.months.some((month, index) => monthDays(index, year, frame) !== month.days)
 }
 
 /** Index of the month after `month`, wrapping to the first month after the last one */
@@ -31,39 +106,59 @@ export function previousMonthIndex(month: number, monthsPerYear: number): number
 }
 
 /**
+ * Days (or, with `weekDaysOnly`, days with a weekday) from day 1 of year 0 to day 1 of `year`;
+ * negative before year 0. A rule applying every `every` years from `offset` has applied
+ * ceil((year - offset) / every) times since year 0, counted negatively before it.
+ */
+function daysBeforeYear(year: number, frame: CalendarFrame, weekDaysOnly = false): number {
+  let days = year * (weekDaysOnly ? frame.baseWeekDaysPerYear : frame.baseDaysPerYear)
+  for (const rule of frame.leapRules) {
+    if (weekDaysOnly && !frame.inWeek[rule.month]) continue
+    days += rule.days * Math.ceil((year - rule.offset) / rule.every)
+  }
+  return days
+}
+
+/** Days (or days with a weekday) from day 1 of a year to `date` in that year, `date` excluded */
+function daysIntoYear(date: RPGDate, frame: CalendarFrame, weekDaysOnly = false): number {
+  const year = Number(date.year)
+  const month = Number(date.month)
+  let days = 0
+  for (let i = 0; i < month && i < frame.months.length; i++) {
+    if (!weekDaysOnly || frame.inWeek[i]) days += monthDays(i, year, frame)
+  }
+  return days + Number(date.day) - 1
+}
+
+/**
  * Number of days since day 1 of the first month of year 0.
  * Negative for dates before year 0.
  */
-export function rpgDateToDays(date: RPGDate, sortedMonths: CalendarMonth[]): number {
+export function rpgDateToDays(date: RPGDate, frame: CalendarFrame): number {
   // Number(): form inputs can hand over numeric strings
-  const daysInPreviousMonths = sortedMonths
-    .slice(0, Number(date.month))
-    .reduce((acc, month) => acc + month.days, 0)
-
-  return (
-    Number(date.year) * countDaysPerYear(sortedMonths) + daysInPreviousMonths + Number(date.day) - 1
-  )
+  return daysBeforeYear(Number(date.year), frame) + daysIntoYear(date, frame)
 }
 
 /** The date `days` days after day 1 of the first month of year 0 (inverse of `rpgDateToDays`) */
-export function daysToRPGDate(days: number, sortedMonths: CalendarMonth[]): RPGDate {
-  const year = Math.floor(days / countDaysPerYear(sortedMonths))
-  let rest = days - year * countDaysPerYear(sortedMonths)
+export function daysToRPGDate(days: number, frame: CalendarFrame): RPGDate {
+  // Guess the year from the average year, then fix the guess (off by a year or two at most)
+  let year = Math.floor(days / frame.averageDaysPerYear)
+  while (daysBeforeYear(year, frame) > days) year--
+  while (daysBeforeYear(year + 1, frame) <= days) year++
+
+  let rest = days - daysBeforeYear(year, frame)
   let month = 0
-  while (month < sortedMonths.length - 1 && rest >= sortedMonths[month]!.days) {
-    rest -= sortedMonths[month]!.days
+  // Months with no days that year (leap-only extra days) are passed over
+  while (month < frame.months.length - 1 && rest >= monthDays(month, year, frame)) {
+    rest -= monthDays(month, year, frame)
     month++
   }
   return { day: rest + 1, month, year }
 }
 
-/** First and last day of a month */
-export function monthBounds(
-  month: number,
-  year: number,
-  sortedMonths: CalendarMonth[]
-): [RPGDate, RPGDate] {
-  const days = sortedMonths[month]?.days ?? 1
+/** First and last day of a month (no days that year: the last day comes before the first) */
+export function monthBounds(month: number, year: number, frame: CalendarFrame): [RPGDate, RPGDate] {
+  const days = frame.months[month] ? monthDays(month, year, frame) : 1
   return [
     { day: 1, month, year },
     { day: days, month, year }
@@ -73,13 +168,13 @@ export function monthBounds(
 /** First day of `fromYear` and last day of `toYear` (defaults to the same year) */
 export function yearBounds(
   fromYear: number,
-  sortedMonths: CalendarMonth[],
+  frame: CalendarFrame,
   toYear: number = fromYear
 ): [RPGDate, RPGDate] {
-  const last = sortedMonths.length - 1
+  // The last month may have no days that year: take the day before the next year
   return [
     { day: 1, month: 0, year: fromYear },
-    { day: sortedMonths[last]?.days ?? 1, month: last, year: toYear }
+    daysToRPGDate(daysBeforeYear(toYear + 1, frame) - 1, frame)
   ]
 }
 
@@ -90,10 +185,10 @@ export function yearBounds(
 export function rpgSpanInDays(
   start: RPGDate,
   end: RPGDate | null | undefined,
-  sortedMonths: CalendarMonth[]
+  frame: CalendarFrame
 ): [number, number] {
-  const first = rpgDateToDays(start, sortedMonths)
-  const last = end ? rpgDateToDays(end, sortedMonths) : first
+  const first = rpgDateToDays(start, frame)
+  const last = end ? rpgDateToDays(end, frame) : first
   return [first, Math.max(first, last)]
 }
 
@@ -102,10 +197,10 @@ export function isRPGDateInSpan(
   date: RPGDate,
   start: RPGDate,
   end: RPGDate | null | undefined,
-  sortedMonths: CalendarMonth[]
+  frame: CalendarFrame
 ): boolean {
-  const day = rpgDateToDays(date, sortedMonths)
-  const [first, last] = rpgSpanInDays(start, end, sortedMonths)
+  const day = rpgDateToDays(date, frame)
+  const [first, last] = rpgSpanInDays(start, end, frame)
   return first <= day && day <= last
 }
 
@@ -113,20 +208,16 @@ export function isRPGDateInSpan(
 export function rpgSpansOverlap(
   a: [RPGDate, RPGDate | null | undefined],
   b: [RPGDate, RPGDate | null | undefined],
-  sortedMonths: CalendarMonth[]
+  frame: CalendarFrame
 ): boolean {
-  const [aFirst, aLast] = rpgSpanInDays(a[0], a[1], sortedMonths)
-  const [bFirst, bLast] = rpgSpanInDays(b[0], b[1], sortedMonths)
+  const [aFirst, aLast] = rpgSpanInDays(a[0], a[1], frame)
+  const [bFirst, bLast] = rpgSpanInDays(b[0], b[1], frame)
   return aFirst <= bLast && bFirst <= aLast
 }
 
 /** Days from `base` to `target`: positive when `target` is later, negative when earlier */
-export function rpgDaysBetween(
-  base: RPGDate,
-  target: RPGDate,
-  sortedMonths: CalendarMonth[]
-): number {
-  return rpgDateToDays(target, sortedMonths) - rpgDateToDays(base, sortedMonths)
+export function rpgDaysBetween(base: RPGDate, target: RPGDate, frame: CalendarFrame): number {
+  return rpgDateToDays(target, frame) - rpgDateToDays(base, frame)
 }
 
 /** `n` modulo `m`, between 0 and m - 1 even for negative `n` (unlike `%`) */
@@ -134,42 +225,49 @@ function positiveModulo(n: number, m: number): number {
   return ((n % m) + m) % m
 }
 
+/** Days with a weekday since day 1 of year 0, up to `date` (excluded) */
+function weekDaysToDate(date: RPGDate, frame: CalendarFrame): number {
+  return daysBeforeYear(Number(date.year), frame, true) + daysIntoYear(date, frame, true)
+}
+
 /**
  * Index of the weekday `date` falls on, for a calendar with weeks of `weekLength` days (at
  * least 1) whose year 0 starts on weekday `weekStart`. Weeks run on across months and years,
- * so the weekday of a month's first day gives the blank cells before it in the month grid.
+ * and over extra days outside the week, which have no weekday (null).
  */
 export function weekdayOf(
   date: RPGDate,
-  sortedMonths: CalendarMonth[],
+  frame: CalendarFrame,
   weekLength: number,
   weekStart: number
-): number {
-  return positiveModulo(weekStart + rpgDateToDays(date, sortedMonths), weekLength)
+): number | null {
+  if (frame.inWeek[Number(date.month)] === false) return null
+  return positiveModulo(weekStart + weekDaysToDate(date, frame), weekLength)
 }
 
 /**
  * The `weekStart` that makes `today` fall on weekday `todayWeekday` (inverse of `weekdayOf`):
- * the calendar form asks which weekday today is, as year 0 means little to a GM.
+ * the calendar form asks which weekday today is, as year 0 means little to a GM. When today is
+ * outside the week, `todayWeekday` is the weekday of the next day in the week.
  */
 export function weekStartFromToday(
   today: RPGDate,
   todayWeekday: number,
-  sortedMonths: CalendarMonth[],
+  frame: CalendarFrame,
   weekLength: number
 ): number {
-  return positiveModulo(todayWeekday - rpgDateToDays(today, sortedMonths), weekLength)
+  return positiveModulo(todayWeekday - weekDaysToDate(today, frame), weekLength)
 }
 
 /** A missing date (e.g. an event without end date) is never the same as another date */
 export function isSameRPGDate(
   a: RPGDate | null | undefined,
   b: RPGDate | null | undefined,
-  sortedMonths: CalendarMonth[]
+  frame: CalendarFrame
 ): boolean {
   if (!a || !b) return false
 
-  return rpgDaysBetween(a, b, sortedMonths) === 0
+  return rpgDaysBetween(a, b, frame) === 0
 }
 
 /**
@@ -215,10 +313,10 @@ export interface RelativeDateLabel {
 export function describeRelativeDate(
   base: RPGDate,
   target: RPGDate,
-  sortedMonths: CalendarMonth[],
+  frame: CalendarFrame,
   formatting: "compact" | "complex" = "complex"
 ): RelativeDateLabel {
-  const differenceInDays = rpgDaysBetween(base, target, sortedMonths)
+  const differenceInDays = rpgDaysBetween(base, target, frame)
   const isFuture = differenceInDays > 0
 
   if (formatting === "complex") {
@@ -239,13 +337,13 @@ export function describeRelativeDate(
   // xDaysNext, xMonthsAgoCompact…
   const suffix = (isFuture ? "Next" : "Ago") + (formatting === "compact" ? "Compact" : "")
   const [from, to] = isFuture ? [base, target] : [target, base]
-  const months = wholeMonthsBetween(from, to, sortedMonths)
+  const months = wholeMonthsBetween(from, to, frame)
 
   if (months === 0) {
     return { key: `xDays${suffix}`, params: { days: Math.abs(differenceInDays) } }
   }
 
-  const monthsPerYear = sortedMonths.length
+  const monthsPerYear = frame.regularMonthsPerYear
   const years = Math.trunc(months / monthsPerYear)
   const remainder = months % monthsPerYear
 
@@ -273,47 +371,63 @@ export type DurationLabel =
 export function describeDuration(
   start: RPGDate,
   end: RPGDate,
-  sortedMonths: CalendarMonth[]
+  frame: CalendarFrame
 ): DurationLabel {
   // Counting up to the day after the end includes the end
-  const dayAfterEnd = daysToRPGDate(rpgDateToDays(end, sortedMonths) + 1, sortedMonths)
-  const days = Math.max(1, rpgDaysBetween(start, dayAfterEnd, sortedMonths))
-  const months = wholeMonthsBetween(start, dayAfterEnd, sortedMonths)
+  const dayAfterEnd = daysToRPGDate(rpgDateToDays(end, frame) + 1, frame)
+  const days = Math.max(1, rpgDaysBetween(start, dayAfterEnd, frame))
+  const months = wholeMonthsBetween(start, dayAfterEnd, frame)
   if (months === 0) return { key: "days", days }
 
-  const years = Math.trunc(months / sortedMonths.length)
-  const remainder = months % sortedMonths.length
+  const years = Math.trunc(months / frame.regularMonthsPerYear)
+  const remainder = months % frame.regularMonthsPerYear
   if (years && remainder) return { key: "yearsAndMonths", years, months: remainder }
   if (years) return { key: "years", years }
   return { key: "months", months: remainder }
 }
 
-/** Complete months from `from` to a later `to` (0 when less than a month apart) */
-export function wholeMonthsBetween(
-  from: RPGDate,
-  to: RPGDate,
-  sortedMonths: CalendarMonth[]
-): number {
-  const monthsPerYear = sortedMonths.length
-  const months =
-    (Number(to.year) - Number(from.year)) * monthsPerYear + (Number(to.month) - Number(from.month))
-  const lastDayOfTargetMonth = sortedMonths[Number(to.month)]?.days ?? 0
-  const dayReached = Number(to.day) >= Number(from.day) || Number(to.day) === lastDayOfTargetMonth
+/**
+ * Where a date sits among the regular months: the rank of its month counted from year 0, and
+ * its day. A day of extra days comes after all of the previous regular month (its day is
+ * "past the end" of that month), and before the next one.
+ */
+function regularMonthPlace(date: RPGDate, frame: CalendarFrame): [number, number] {
+  const month = Number(date.month)
+  const rank =
+    Number(date.year) * frame.regularMonthsPerYear + (frame.regularMonthsBefore[month] ?? 0)
 
-  return Math.max(0, dayReached ? months : months - 1)
+  if (frame.months[month] && !isRegularMonth(frame.months[month])) return [rank - 1, Infinity]
+  return [rank, Number(date.day)]
+}
+
+/**
+ * Complete months from `from` to a later `to` (0 when less than a month apart). Only regular
+ * months count: from extra days, a month is complete once the next regular month is over.
+ */
+export function wholeMonthsBetween(from: RPGDate, to: RPGDate, frame: CalendarFrame): number {
+  const [fromRank, fromDay] = regularMonthPlace(from, frame)
+  const [toRank, toDay] = regularMonthPlace(to, frame)
+  // When the start day does not exist in the target month, its last day completes the month
+  const dayReached =
+    toDay >= fromDay || toDay === monthDays(Number(to.month), Number(to.year), frame)
+
+  return Math.max(0, dayReached ? toRank - fromRank : toRank - fromRank - 1)
 }
 
 /**
  * Fewest days between the starts of two consecutive occurrences of a repeated event starting
  * on day `day` of a month. Monthly repeats skip months too short for that day, which can only
  * lengthen the gap.
+ *
+ * Leap days and extra days are not taken into account yet: months keep their base length.
  */
 export function shortestRepeatGap(
   repeat: Pick<EventRepeat, "unit" | "every">,
   day: number,
-  sortedMonths: CalendarMonth[]
+  frame: CalendarFrame
 ): number {
-  const daysPerYear = countDaysPerYear(sortedMonths)
+  const sortedMonths = frame.months
+  const daysPerYear = frame.baseDaysPerYear
   if (repeat.unit === "day") return repeat.every
   if (repeat.unit === "year") return repeat.every * daysPerYear
 
@@ -358,18 +472,18 @@ export interface EventDateIssue {
 export function eventDateIssues(
   start: RPGDate,
   end: RPGDate | null | undefined,
-  sortedMonths: CalendarMonth[],
+  frame: CalendarFrame,
   repeat?: Pick<EventRepeat, "unit" | "every" | "until"> | null
 ): EventDateIssue[] {
   const issues: EventDateIssue[] = []
 
   const check = (field: EventDateIssue["field"], date: RPGDate) => {
-    const month = sortedMonths[date.month]
-    if (!Number.isInteger(date.month) || !month) {
+    if (!Number.isInteger(date.month) || !frame.months[date.month]) {
       issues.push({ field, code: "month_out_of_year" })
       return false
     }
-    if (date.day < 1 || date.day > month.days) {
+    // Leap days only exist in some years, and leap-only extra days have no days in the others
+    if (date.day < 1 || date.day > monthDays(date.month, date.year, frame)) {
       issues.push({ field, code: "day_out_of_month" })
       return false
     }
@@ -382,16 +496,16 @@ export function eventDateIssues(
 
   if (!startIsValid) return issues
 
-  if (end && endIsValid && rpgDaysBetween(start, end, sortedMonths) < 0) {
+  if (end && endIsValid && rpgDaysBetween(start, end, frame) < 0) {
     issues.push({ field: "endDate", code: "before_start" })
   } else if (end && endIsValid && repeat) {
-    const length = rpgDaysBetween(start, end, sortedMonths) + 1
-    if (length > shortestRepeatGap(repeat, start.day, sortedMonths)) {
+    const length = rpgDaysBetween(start, end, frame) + 1
+    if (length > shortestRepeatGap(repeat, start.day, frame)) {
       issues.push({ field: "repeat", code: "longer_than_interval" })
     }
   }
 
-  if (repeat?.until && untilIsValid && rpgDaysBetween(start, repeat.until, sortedMonths) < 0) {
+  if (repeat?.until && untilIsValid && rpgDaysBetween(start, repeat.until, frame) < 0) {
     issues.push({ field: "repeatUntil", code: "before_start" })
   }
 
