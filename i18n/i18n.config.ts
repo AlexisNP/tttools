@@ -416,7 +416,6 @@ export default defineI18nConfig(() => ({
             kindExtra: "Extra days",
             kindHint:
               "A month has at least 12 days. Extra days (festivals, days between months) have 0 to 11: with 0, they only exist in the years a leap rule gives them days.",
-            inWeek: "{month} has weekdays",
             outsideWeekShort: "Outside the week",
             needsRegular: "A calendar needs at least one month that is not extra days.",
             leapDay: "Leap day: only in some years"
@@ -914,7 +913,6 @@ export default defineI18nConfig(() => ({
             kindExtra: "Jours hors mois",
             kindHint:
               "Un mois compte au moins 12 jours. Les jours hors mois (fêtes, jours entre deux mois) en comptent de 0 à 11 : avec 0, ils n'existent que les années où une règle bissextile leur donne des jours.",
-            inWeek: "{month} a des jours de la semaine",
             outsideWeekShort: "Hors de la semaine",
             needsRegular:
               "Un calendrier a besoin d'au moins un mois qui ne soit pas des jours hors mois.",

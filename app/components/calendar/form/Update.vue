@@ -118,9 +118,11 @@ const strandedEvents = computed(() => {
   )
   return events.value.filter((event) => {
     const start = movedDate(event.startDate, calendarSkeleton.value.months)
-    const end = event.endDate && movedDate(event.endDate, calendarSkeleton.value.months)
-    const until =
-      event.repeat?.until && movedDate(event.repeat.until, calendarSkeleton.value.months)
+    // No end date (null from the API, or missing): nothing to move
+    const end = event.endDate ? movedDate(event.endDate, calendarSkeleton.value.months) : undefined
+    const until = event.repeat?.until
+      ? movedDate(event.repeat.until, calendarSkeleton.value.months)
+      : undefined
     // In a removed month: listed apart
     if (!start || end === null || until === null) return false
 

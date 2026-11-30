@@ -282,6 +282,13 @@ useSortable(monthSortableList, model.value, { animation: 150, handle: ".handle" 
           </p>
         </template>
       </div>
+      <p
+        v-if="model.length && !model.some(isRegularMonth)"
+        class="mt-2 text-sm text-destructive"
+        data-testid="needs-regular-month"
+      >
+        {{ $t("entity.calendar.months.needsRegular") }}
+      </p>
     </div>
   </div>
 </template>

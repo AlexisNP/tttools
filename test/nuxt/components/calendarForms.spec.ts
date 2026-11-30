@@ -231,7 +231,14 @@ describe("calendar update form", () => {
     registerEndpoint("/api/calendars/query", () => ({
       data: {
         events: [
-          { id: 1, title: "Leap feast", startDate: { day: 29, month: 1, year: 4 } },
+          // As the API sends them: null for no end date
+          {
+            id: 1,
+            title: "Leap feast",
+            startDate: { day: 29, month: 1, year: 4 },
+            endDate: null,
+            repeat: { unit: "year", every: 1, until: null }
+          },
           { id: 2, title: "In Tertio", startDate: { day: 3, month: 2, year: 5 } }
         ]
       }
