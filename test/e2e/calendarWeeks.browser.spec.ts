@@ -20,12 +20,13 @@ const viewports = {
   mobile: { width: 390, height: 844 }
 }
 
-describe("month view of a calendar with weeks", async () => {
+describe("month view of calendars with and without weeks", async () => {
   await setup({ host: inject("e2eHost"), browser: true })
 
   let gm: TestUser
   let week: { id: number; short_id: string }
   let longWeek: { short_id: string }
+  let noWeeks: { short_id: string }
 
   beforeAll(async () => {
     gm = await createUser("Weeks GM")
@@ -42,6 +43,7 @@ describe("month view of a calendar with weeks", async () => {
       weekdays: Array.from({ length: 14 }, (_, i) => `Weekday ${i + 1}`),
       week_start: 0
     })
+    noWeeks = await createCalendar(worldId)
   })
   afterAll(() => deleteUser(gm))
 
@@ -116,4 +118,30 @@ describe("month view of a calendar with weeks", async () => {
     expect(await header.getByText("Weekday 14", { exact: true }).isVisible()).toBe(false)
     await page.close()
   })
+
+  // Weeks are optional: a calendar without them keeps the screen-width layout
+  for (const [width, columns] of [
+    [1440, 10],
+    [800, 7],
+    [390, 5]
+  ] as const) {
+    it(`keeps ${columns} days per row at ${width}px for a calendar without weeks`, async () => {
+      const { page, hydrationMessages } = await load(noWeeks.short_id, { width, height: 900 })
+
+      expect(hydrationMessages).toEqual([])
+      await expect
+        .poll(() =>
+          page
+            .getByTestId("month-row")
+            .first()
+            .evaluate((grid) => (grid as HTMLElement).style.gridTemplateColumns)
+        )
+        .toBe(`repeat(${columns}, minmax(0px, 1fr))`)
+      expect(await page.getByTestId("weekday-header").count()).toBe(0)
+      expect(await page.locator(".blank-tile").count()).toBe(0)
+      // Full dates have no weekday
+      expect((await page.locator("h1").textContent())!.trim()).toBe("10 Secundo 5")
+      await page.close()
+    })
+  }
 })

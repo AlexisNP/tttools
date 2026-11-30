@@ -11,17 +11,17 @@ export default defineI18nConfig(() => ({
       error: {
         default: {
           title: "An error occured",
-          description: "An error occured while loading the page.",
+          descriptionMain: "An error occured while loading the page.",
           descriptionSub: "Please try again later or contact the administrator !"
         },
         notFound: {
           title: "Page not found",
-          description: "The page you're looking for doesn't exist.",
+          descriptionMain: "The page you're looking for doesn't exist.",
           descriptionSub: "Maybe it has been deleted or moved ?"
         },
         unknownServer: {
           title: "Internal server error",
-          description: "An error occured while loading the page.",
+          descriptionMain: "An error occured while loading the page.",
           descriptionSub: "Please try again later or contact the administrator !"
         }
       },
@@ -344,6 +344,9 @@ export default defineI18nConfig(() => ({
           createDialog: {
             title: "Create a calendar"
           },
+          updateDialog: {
+            title: "Edit the calendar"
+          },
           deleteDialog: {
             title: "Are you sure you want to delete this calendar ?",
             subtitle:
@@ -398,7 +401,7 @@ export default defineI18nConfig(() => ({
           weeks: {
             description:
               "Name the days of the week, in order. Weeks run on across months and years, and the month view shows one week per row. Leave the list empty for a calendar without weeks.",
-            inputName: "Weekday's name",
+            inputName: "Weekday name",
             add: "Add this weekday",
             move: "Move {weekday}",
             rename: "Rename {weekday}",
@@ -840,7 +843,6 @@ export default defineI18nConfig(() => ({
             daysNameSingular: "Jour",
             daysNamePlural: "Jours",
             daysMaybePlural: "jour(s)",
-            Singular: "Année",
             available: "Mois disponibles",
             none: "Aucun mois pour l'instant",
             noneAvailable: "Aucun mois disponible",
