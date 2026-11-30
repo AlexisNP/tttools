@@ -381,7 +381,8 @@ export default defineI18nConfig(() => ({
             viewTitle: "Year {year}",
             displayMode: "Yearly",
             nextSingular: "Next year",
-            prevSingular: "Last year"
+            prevSingular: "Last year",
+            leapYear: "Leap year · {days} days"
           },
           months: {
             nameSingular: "Month",
@@ -399,6 +400,7 @@ export default defineI18nConfig(() => ({
             chooseOne: "Choose a month",
             deleteOne: "Remove {month} from this calendar",
             outsideWeek: "Days outside the week",
+            extraDays: "Days outside the months",
             leapDay: "Leap day: only in some years"
           },
           weeks: {
@@ -836,7 +838,8 @@ export default defineI18nConfig(() => ({
             viewTitle: "Année {year}",
             displayMode: "Annuel",
             nextSingular: "Année suivante",
-            prevSingular: "Année précédente"
+            prevSingular: "Année précédente",
+            leapYear: "Année bissextile · {days} jours"
           },
           months: {
             nameSingular: "Mois",
@@ -854,6 +857,7 @@ export default defineI18nConfig(() => ({
             chooseOne: "Choisir un mois",
             deleteOne: "Supprimer {month} du calendrier",
             outsideWeek: "Jours hors de la semaine",
+            extraDays: "Jours hors des mois",
             leapDay: "Jour bissextile : seulement certaines années"
           },
           weeks: {

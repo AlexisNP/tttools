@@ -2,8 +2,19 @@
 import { useCalendar } from "@/stores/CalendarStore"
 import { useThrottleFn } from "@vueuse/core"
 
-const { decrementViewYear, incrementViewYear } = useCalendar()
-const { sortedMonths: months, hasWeeks, weekLength } = storeToRefs(useCalendar())
+const {
+  currentDate,
+  decrementViewYear,
+  incrementViewYear,
+  getVisibleMonths,
+  isLeapYear,
+  getYearDays
+} = useCalendar()
+const { hasWeeks, weekLength } = storeToRefs(useCalendar())
+
+/** The months that have days this year (blocks of leap-only extra days are missing the others) */
+const months = computed(() => getVisibleMonths(currentDate.currentYear))
+const isLeap = computed(() => isLeapYear(currentDate.currentYear))
 
 /** Day columns of each month: one per weekday with weeks, else 7 */
 const columns = computed(() => (hasWeeks.value ? weekLength.value : 7))
@@ -47,11 +58,19 @@ const moveCalendarRight = useThrottleFn(
       class="year-grid mx-auto max-w-7xl grid gap-x-4 gap-y-8 px-4 py-6 md:gap-x-8 md:gap-y-10 md:px-8 md:py-8"
       :style="{ '--columns': columns }"
     >
+      <p
+        v-if="isLeap"
+        class="col-span-full -mb-4 md:-mb-6 px-1 text-xs md:text-sm text-muted-foreground"
+        data-testid="leap-year"
+      >
+        {{ $t("entity.calendar.years.leapYear", { days: getYearDays(currentDate.currentYear) }) }}
+      </p>
       <CalendarStateYearlyMonthTile
-        v-for="(month, index) in months"
-        :key="month.id"
+        v-for="{ month, index, days } in months"
+        :key="month.id ?? index"
         :month
         :month-index="index"
+        :days
         :columns
       />
     </div>

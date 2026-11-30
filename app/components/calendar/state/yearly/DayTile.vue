@@ -5,7 +5,7 @@ import { computed, type ComputedRef } from "vue"
 import { cn } from "~/lib/utils"
 
 const { currentDate, defaultDate, selectDate, areDatesIdentical, hasEventOn } = useCalendar()
-const { selectedDate } = storeToRefs(useCalendar())
+const { selectedDate, sortedMonths } = storeToRefs(useCalendar())
 
 const props = defineProps<{
   monthNumber: number
@@ -29,11 +29,16 @@ const isSelectedDate = computed<boolean>(() => {
 })
 
 const hasAtLeastOneEvent = computed<boolean>(() => hasEventOn(tileDate.value))
+
+/** A day past the month's usual length: it only exists in the years a leap rule adds it */
+const isLeapDay = computed(
+  () => props.dayNumber > (sortedMonths.value[props.monthNumber]?.days ?? Infinity)
+)
 </script>
 
 <template>
   <button
-    class="relative grid place-items-center justify-self-center w-full max-w-9 aspect-square rounded-full border-2 border-transparent tabular-nums transition-colors after:content-[''] after:absolute after:bottom-0.5 after:left-1/2 after:-translate-x-1/2 after:size-1 after:rounded-full after:transition-colors cursor-pointer"
+    class="relative grid place-items-center justify-self-center w-full max-w-9 aspect-square rounded-full border-2 tabular-nums transition-colors after:content-[''] after:absolute after:bottom-0.5 after:left-1/2 after:-translate-x-1/2 after:size-1 after:rounded-full after:transition-colors cursor-pointer"
     :class="
       cn({
         'text-foreground/75 hover:border-primary hover:text-foreground':
@@ -42,11 +47,15 @@ const hasAtLeastOneEvent = computed<boolean>(() => hasEventOn(tileDate.value))
           isDefaultDate && !isSelectedDate,
         'font-semibold text-primary-foreground bg-primary hover:border-primary/70': isSelectedDate,
         'after:bg-primary': hasAtLeastOneEvent,
-        'after:bg-primary-foreground': hasAtLeastOneEvent && isSelectedDate
+        'after:bg-primary-foreground': hasAtLeastOneEvent && isSelectedDate,
+        'border-transparent': !isLeapDay,
+        'leap-day border-dashed border-muted-foreground/60': isLeapDay
       })
     "
+    :title="isLeapDay ? $t('entity.calendar.months.leapDay') : undefined"
     @click="selectDate(tileDate)"
   >
     <span>{{ dayNumber }}</span>
+    <span v-if="isLeapDay" class="sr-only">({{ $t("entity.calendar.months.leapDay") }})</span>
   </button>
 </template>
