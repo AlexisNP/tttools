@@ -3,6 +3,8 @@ import type { AcceptableValue } from "reka-ui"
 import type { RPGDate } from "@@/models/Date"
 
 import { PhXCircle } from "@phosphor-icons/vue"
+import { isRegularMonth } from "@@/models/CalendarMonth"
+import { fitDateToYear } from "#shared/utils/calendarDate"
 import { cn } from "~/lib/utils"
 
 const model = defineModel<RPGDate | null>()
@@ -15,8 +17,9 @@ const props = defineProps<{
   required?: boolean
 }>()
 
-const { getFormattedDateTitle, getMonthName, defaultDate } = useCalendar()
-const { sortedMonths } = storeToRefs(useCalendar())
+const { getFormattedDateTitle, getMonthName, defaultDate, getVisibleMonths, getMonthDays } =
+  useCalendar()
+const { sortedMonths, frame } = storeToRefs(useCalendar())
 
 const popoverOpened = ref<boolean>(false)
 
@@ -41,13 +44,32 @@ const monthTitle = computed<string>(() => {
 })
 
 const hasValue = computed<boolean>(() => !!model.value)
-const monthData = computed(() => {
-  if (model.value) {
-    return sortedMonths.value[model.value.month]
-  }
 
-  return null
-})
+/** The months that have days in the date's year (blocks of leap-only extra days may not) */
+const monthOptions = computed(() => (model.value ? getVisibleMonths(Number(model.value.year)) : []))
+
+/** Days of the date's month in its year, leap days included */
+const monthDays = computed(() =>
+  model.value ? getMonthDays(Number(model.value.month), Number(model.value.year)) : 0
+)
+
+/** A day past the month's usual length: it only exists in the years a leap rule adds it */
+const isLeapDay = (day: number) =>
+  !!model.value && day > (sortedMonths.value[Number(model.value.month)]?.days ?? Infinity)
+
+/**
+ * Another year or month may not have the date's day (a leap day) or month (extra days only in
+ * leap years): move to the nearest date that exists, as the day grid offers no other
+ */
+watch(
+  () => model.value && [Number(model.value.year), Number(model.value.month)],
+  (now, before) => {
+    if (!model.value || !now || !before) return
+    const fitted = fitDateToYear(model.value, frame.value)
+    if (fitted.month !== Number(model.value.month)) model.value.month = fitted.month
+    if (fitted.day !== Number(model.value.day)) model.value.day = fitted.day
+  }
+)
 
 function setModelDay(day: number) {
   if (model.value) {
@@ -122,11 +144,14 @@ function handleValueReset() {
           <UiSelectContent>
             <UiSelectGroup class="max-h-[50vh]">
               <UiSelectItem
-                v-for="(month, i) in sortedMonths"
-                :key="`popover-select-item-${id}-${i}`"
-                :value="i.toString()"
+                v-for="{ month, index } in monthOptions"
+                :key="`popover-select-item-${id}-${index}`"
+                :value="index.toString()"
               >
                 {{ month.name }}
+                <span v-if="!isRegularMonth(month)" class="text-muted-foreground">
+                  · {{ $t("entity.calendar.months.extraDays") }}
+                </span>
               </UiSelectItem>
             </UiSelectGroup>
           </UiSelectContent>
@@ -137,18 +162,20 @@ function handleValueReset() {
         <hr class="col-span-2" />
 
         <div class="col-span-2">
-          <div v-if="monthData" class="grid grid-cols-7 gap-1">
+          <div v-if="monthDays" class="grid grid-cols-7 gap-1">
             <button
-              v-for="day in monthData.days"
+              v-for="day in monthDays"
               :key="`popover-day-grid-${id}-${day}`"
               class="aspect-square rounded-full text-[.8em] transition-colors"
               :class="
                 cn({
                   'hover:bg-accent hover:text-accent-foreground': day !== model.day,
                   'bg-primary text-primary-foreground hover:bg-accent hover:text-accent-foreground':
-                    day === model.day
+                    day === model.day,
+                  'leap-day border border-dashed border-muted-foreground/60': isLeapDay(day)
                 })
               "
+              :title="isLeapDay(day) ? $t('entity.calendar.months.leapDay') : undefined"
               @click="setModelDay(day)"
             >
               {{ day }}

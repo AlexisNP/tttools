@@ -9,6 +9,7 @@ import {
   describeDuration,
   describeRelativeDate,
   eventDateIssues,
+  fitDateToYear,
   isLeapYear,
   isRPGDateInSpan,
   isSameRPGDate,
@@ -664,6 +665,14 @@ describe("leap days", () => {
     ])
   })
 
+  it("fits a leap day into a year without it, on the month's last day", () => {
+    expect(fitDateToYear(date(29, 1, 5), leap)).toEqual(date(28, 1, 5))
+    expect(fitDateToYear(date(29, 1, 4), leap)).toEqual(date(29, 1, 4))
+    expect(fitDateToYear({ day: "30", month: "1", year: "4" } as unknown as RPGDate, leap)).toEqual(
+      date(29, 1, 4)
+    )
+  })
+
   it("completes a month on a leap day's anniversary at the end of a shorter month", () => {
     expect(wholeMonthsBetween(date(29, 1, 4), date(28, 1, 5), leap)).toBe(3)
     expect(wholeMonthsBetween(date(29, 1, 4), date(27, 1, 5), leap)).toBe(2)
@@ -701,6 +710,20 @@ describe("extra days", () => {
     for (let n = -200; n < 400; n++) {
       expect(rpgDateToDays(daysToRPGDate(n, extra), extra)).toBe(n)
     }
+  })
+
+  it("fits a date in extra days missing from its year into the next month", () => {
+    expect(fitDateToYear(date(1, 1, 3), extra)).toEqual(date(1, 2, 3))
+    expect(fitDateToYear(date(1, 1, 2), extra)).toEqual(date(1, 1, 2))
+    // No month after it that year: the last one
+    const endingWithLeapDay = calendarFrame(
+      [
+        { name: "Primo", days: 30, position: 0 },
+        { name: "Year's end", days: 0, position: 1, kind: "extra" }
+      ],
+      [{ month: 1, days: 1, every: 4, offset: 0 }]
+    )
+    expect(fitDateToYear(date(1, 1, 1), endingWithLeapDay)).toEqual(date(1, 0, 1))
   })
 
   it("bounds an empty block with a last day before its first", () => {

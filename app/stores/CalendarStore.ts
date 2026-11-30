@@ -15,6 +15,7 @@ import {
   daysToRPGDate,
   describeDuration,
   describeRelativeDate,
+  fitDateToYear,
   isLeapYear as isLeapYearIn,
   isRPGDateInSpan,
   isSameRPGDate,
@@ -325,9 +326,7 @@ export const useCalendar = defineStore("calendar", () => {
     const year = Number(params.year)
     if (getMonthDays(month, year) > 0) return
 
-    const visible = getVisibleMonths(year)
-    const replacement = visible.find(({ index }) => index > month) ?? visible.at(-1)
-    if (replacement) params.month = replacement.index.toString()
+    params.month = fitDateToYear({ day: 1, month, year }, frame.value).month.toString()
   }
 
   /**

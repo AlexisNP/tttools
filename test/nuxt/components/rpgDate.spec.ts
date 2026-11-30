@@ -88,4 +88,80 @@ describe("RPGDate input", () => {
 
     expect(date.day).toBe(15)
   })
+
+  describe("with leap days and extra days", () => {
+    // Primo, the Feast (a day every 4 years), Secundo (29 days every 4 years), Tertio
+    beforeEach(() => {
+      useCalendar().setActiveCalendar(
+        calendar({
+          today: { day: 10, month: 2, year: 5 },
+          months: [
+            { id: 1, name: "Primo", days: 30, position: 0 },
+            { id: 4, name: "Feast", days: 0, position: 1, kind: "extra", inWeek: false },
+            { id: 2, name: "Secundo", days: 28, position: 2 },
+            { id: 3, name: "Tertio", days: 31, position: 3 }
+          ],
+          leapRules: [
+            { month: 1, days: 1, every: 4, offset: 0 },
+            { month: 2, days: 1, every: 4, offset: 0 }
+          ]
+        })
+      )
+    })
+
+    const open = async (date: RPGDate) => {
+      const { wrapper } = await mountDate({ modelValue: date })
+      await wrapper.find("button").trigger("click")
+      await flushPromises()
+    }
+    const dayButtons = () => [...body().querySelectorAll<HTMLButtonElement>(".grid-cols-7 button")]
+    const monthNames = async () => {
+      body()
+        .querySelector<HTMLElement>('[role="combobox"]')!
+        .dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true }))
+      await flushPromises()
+      return [...body().querySelectorAll('[role="option"]')].map((option) =>
+        option.textContent!.trim().replace(/\s+/g, " ")
+      )
+    }
+
+    it("offers the leap day in leap years only, marked", async () => {
+      await open({ day: 3, month: 2, year: 4 })
+
+      expect(dayButtons()).toHaveLength(29)
+      expect(dayButtons().at(-1)!.title).toBe("Leap day: only in some years")
+      expect(dayButtons().filter((button) => button.title)).toHaveLength(1)
+    })
+
+    it("offers extra days in the years that have them, labelled", async () => {
+      await open({ day: 3, month: 2, year: 4 })
+      expect(await monthNames()).toEqual([
+        "Primo",
+        "Feast · Days outside the months",
+        "Secundo",
+        "Tertio"
+      ])
+    })
+
+    it("leaves extra days out of the other years", async () => {
+      await open({ day: 3, month: 2, year: 5 })
+      expect(await monthNames()).toEqual(["Primo", "Secundo", "Tertio"])
+    })
+
+    it("moves to the nearest date that exists when the year changes", async () => {
+      const leapDay = reactive<RPGDate>({ day: 29, month: 2, year: 4 })
+      await mountDate({ modelValue: leapDay })
+
+      leapDay.year = 5
+      await flushPromises()
+      expect(leapDay).toEqual({ day: 28, month: 2, year: 5 })
+
+      const feast = reactive<RPGDate>({ day: 1, month: 1, year: 8 })
+      await mountDate({ modelValue: feast })
+
+      feast.year = 9
+      await flushPromises()
+      expect(feast).toEqual({ day: 1, month: 2, year: 9 })
+    })
+  })
 })

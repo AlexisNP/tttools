@@ -15,21 +15,27 @@ afterEach(() => {
   document.body.innerHTML = ""
 })
 
-async function mountSelect(today: RPGDate) {
+async function mountSelect(today: RPGDate, extraProps: Record<string, unknown> = {}) {
   const wrapper = await mountSuspended(CalendarInputTodaySelect, {
-    props: { modelValue: today, availableMonths, "onUpdate:modelValue": vi.fn() },
+    props: { modelValue: today, availableMonths, "onUpdate:modelValue": vi.fn(), ...extraProps },
     attachTo: document.body
   })
-  const pick = async (name: string) => {
+  const open = async () => {
     await wrapper.find('button[aria-haspopup="menu"]').trigger("keydown", { key: "Enter" })
     await flushPromises()
+    return [...document.body.querySelectorAll<HTMLElement>('[role="menuitem"]')].map((i) =>
+      i.textContent!.trim()
+    )
+  }
+  const pick = async (name: string) => {
+    await open()
     const item = [...document.body.querySelectorAll<HTMLElement>('[role="menuitem"]')].find(
       (i) => i.textContent?.trim() === name
     )!
     item.click()
     await flushPromises()
   }
-  return { wrapper, pick }
+  return { wrapper, open, pick }
 }
 
 describe("TodaySelect", () => {
@@ -59,5 +65,44 @@ describe("TodaySelect", () => {
 
     expect(today.month).toBe(2)
     expect(wrapper.find('button[aria-haspopup="menu"]').text()).toBe("Tertio")
+  })
+
+  describe("with leap days and extra days", () => {
+    // The Feast (a day every 4 years) after Primo, and a leap day in Secundo every 4 years
+    const leapProps = {
+      availableMonths: [
+        { name: "Primo", days: 30, position: 0 },
+        { name: "Feast", days: 0, position: 1, kind: "extra" },
+        { name: "Secundo", days: 28, position: 2 }
+      ],
+      leapRules: [
+        { month: 1, days: 1, every: 4, offset: 0 },
+        { month: 2, days: 1, every: 4, offset: 0 }
+      ]
+    }
+
+    it("only offers the months that today's year has", async () => {
+      expect(await (await mountSelect({ day: 1, month: 0, year: 4 }, leapProps)).open()).toEqual([
+        "Primo",
+        "Feast",
+        "Secundo"
+      ])
+      document.body.innerHTML = ""
+      expect(await (await mountSelect({ day: 1, month: 0, year: 5 }, leapProps)).open()).toEqual([
+        "Primo",
+        "Secundo"
+      ])
+    })
+
+    it("limits the day to the month's length that year", async () => {
+      const today = reactive<RPGDate>({ day: 29, month: 2, year: 4 })
+      const { wrapper } = await mountSelect(today, leapProps)
+
+      expect(wrapper.find('input[name="newMonthCurrentDay"]').attributes("max")).toBe("29")
+      today.year = 5
+      await flushPromises()
+      expect(today).toEqual({ day: 28, month: 2, year: 5 })
+      expect(wrapper.find('input[name="newMonthCurrentDay"]').attributes("max")).toBe("28")
+    })
   })
 })

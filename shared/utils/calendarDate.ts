@@ -53,7 +53,8 @@ export function calendarFrame(months: CalendarMonth[], leapRules: LeapRule[] = [
     regularMonthsBefore.push(regular)
     if (isRegularMonth(month)) regular++
   }
-  const baseDaysPerYear = sorted.reduce((acc, month) => acc + month.days, 0)
+  // Number(): form inputs can hand over numeric strings, or "" while being typed in
+  const baseDaysPerYear = sorted.reduce((acc, month) => acc + (Number(month.days) || 0), 0)
 
   return {
     months: sorted,
@@ -63,7 +64,10 @@ export function calendarFrame(months: CalendarMonth[], leapRules: LeapRule[] = [
     regularMonthsBefore,
     regularMonthsPerYear: regular,
     baseDaysPerYear,
-    baseWeekDaysPerYear: sorted.reduce((acc, month, i) => acc + (inWeek[i] ? month.days : 0), 0),
+    baseWeekDaysPerYear: sorted.reduce(
+      (acc, month, i) => acc + (inWeek[i] ? Number(month.days) || 0 : 0),
+      0
+    ),
     averageDaysPerYear: leapRules.reduce(
       (acc, rule) => acc + rule.days / rule.every,
       baseDaysPerYear
@@ -78,7 +82,7 @@ export function monthDays(month: number, year: number, frame: CalendarFrame): nu
 
   return (frame.monthRules[Number(month)] ?? []).reduce(
     (acc, rule) => acc + (leapRuleAppliesIn(rule, Number(year)) ? rule.days : 0),
-    base
+    Number(base) || 0
   )
 }
 
@@ -93,6 +97,26 @@ export function daysInYear(year: number, frame: CalendarFrame): number {
 /** Whether a leap rule changes the length of a month in `year` (rules cancelling out do not) */
 export function isLeapYear(year: number, frame: CalendarFrame): boolean {
   return frame.months.some((month, index) => monthDays(index, year, frame) !== month.days)
+}
+
+/**
+ * The date nearest to `date` that exists, in the same year: its month, else (a block of extra
+ * days missing that year) the next month with days that year, else the last one; its day, else
+ * the month's last day that year (a leap day outside leap years).
+ */
+export function fitDateToYear(date: RPGDate, frame: CalendarFrame): RPGDate {
+  const year = Number(date.year)
+  let month = Number(date.month)
+
+  if (monthDays(month, year, frame) === 0) {
+    const withDays = frame.months
+      .map((_, index) => index)
+      .filter((index) => monthDays(index, year, frame) > 0)
+    month = withDays.find((index) => index > month) ?? withDays.at(-1) ?? month
+  }
+
+  const day = Math.min(Math.max(1, Number(date.day)), monthDays(month, year, frame))
+  return { day, month, year }
 }
 
 /** Index of the month after `month`, wrapping to the first month after the last one */
