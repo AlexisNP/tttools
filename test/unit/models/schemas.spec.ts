@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import { postCalendarSchema } from "@@/models/CalendarConfig"
+import { areValidWeekdays, postCalendarSchema } from "@@/models/CalendarConfig"
 import { isCalendarEvent, postEventBodySchema } from "@@/models/CalendarEvent"
 import { calendarMonthSchema } from "@@/models/CalendarMonth"
 import { categorySchema } from "@@/models/Category"
@@ -150,6 +150,21 @@ describe("postCalendarSchema", () => {
         "weekStart"
       ])
     })
+  })
+})
+
+describe("areValidWeekdays", () => {
+  it("accepts no weeks, or 2 to 14 distinct non-blank names", () => {
+    expect(areValidWeekdays([])).toBe(true)
+    expect(areValidWeekdays(["Lun", "Mar"])).toBe(true)
+    expect(areValidWeekdays(Array.from({ length: 14 }, (_, i) => `Jour ${i}`))).toBe(true)
+  })
+
+  it("rejects 1 or more than 14 days, blank names and the same name twice", () => {
+    expect(areValidWeekdays(["Lun"])).toBe(false)
+    expect(areValidWeekdays(Array.from({ length: 15 }, (_, i) => `Jour ${i}`))).toBe(false)
+    expect(areValidWeekdays(["Lun", " "])).toBe(false)
+    expect(areValidWeekdays(["Lun", "Lun "])).toBe(false)
   })
 })
 

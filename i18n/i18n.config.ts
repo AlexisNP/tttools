@@ -11,17 +11,17 @@ export default defineI18nConfig(() => ({
       error: {
         default: {
           title: "An error occured",
-          description: "An error occured while loading the page.",
+          descriptionMain: "An error occured while loading the page.",
           descriptionSub: "Please try again later or contact the administrator !"
         },
         notFound: {
           title: "Page not found",
-          description: "The page you're looking for doesn't exist.",
+          descriptionMain: "The page you're looking for doesn't exist.",
           descriptionSub: "Maybe it has been deleted or moved ?"
         },
         unknownServer: {
           title: "Internal server error",
-          description: "An error occured while loading the page.",
+          descriptionMain: "An error occured while loading the page.",
           descriptionSub: "Please try again later or contact the administrator !"
         }
       },
@@ -335,11 +335,17 @@ export default defineI18nConfig(() => ({
               },
               today: {
                 title: "Today"
+              },
+              weeks: {
+                title: "Weeks"
               }
             }
           },
           createDialog: {
             title: "Create a calendar"
+          },
+          updateDialog: {
+            title: "Edit the calendar"
           },
           deleteDialog: {
             title: "Are you sure you want to delete this calendar ?",
@@ -391,6 +397,20 @@ export default defineI18nConfig(() => ({
             noneAvailable: "No months available",
             chooseOne: "Choose a month",
             deleteOne: "Remove {month} from this calendar"
+          },
+          weeks: {
+            description:
+              "Name the days of the week, in order. Weeks run on across months and years, and the month view shows one week per row. Leave the list empty for a calendar without weeks.",
+            inputName: "Weekday name",
+            add: "Add this weekday",
+            move: "Move {weekday}",
+            rename: "Rename {weekday}",
+            deleteOne: "Remove {weekday} from the week",
+            none: "No weeks for now",
+            tooShort: "A week needs at least {min} days.",
+            full: "A week has at most {max} days.",
+            todayIs: "Today's weekday",
+            todayHint: "Today is {today}: every other date's weekday follows from this one."
           }
         },
         character: {
@@ -766,6 +786,9 @@ export default defineI18nConfig(() => ({
               },
               today: {
                 title: "Aujourd'hui"
+              },
+              weeks: {
+                title: "Semaines"
               }
             }
           },
@@ -820,12 +843,26 @@ export default defineI18nConfig(() => ({
             daysNameSingular: "Jour",
             daysNamePlural: "Jours",
             daysMaybePlural: "jour(s)",
-            Singular: "Année",
             available: "Mois disponibles",
             none: "Aucun mois pour l'instant",
             noneAvailable: "Aucun mois disponible",
             chooseOne: "Choisir un mois",
             deleteOne: "Supprimer {month} du calendrier"
+          },
+          weeks: {
+            description:
+              "Nommez les jours de la semaine, dans l'ordre. Les semaines continuent d'un mois et d'une année à l'autre, et la vue mensuelle montre une semaine par ligne. Laissez la liste vide pour un calendrier sans semaines.",
+            inputName: "Nom du jour",
+            add: "Ajouter ce jour",
+            move: "Déplacer {weekday}",
+            rename: "Renommer {weekday}",
+            deleteOne: "Retirer {weekday} de la semaine",
+            none: "Aucune semaine pour l'instant",
+            tooShort: "Une semaine compte au moins {min} jours.",
+            full: "Une semaine compte au plus {max} jours.",
+            todayIs: "Jour de la semaine d'aujourd'hui",
+            todayHint:
+              "Aujourd'hui, c'est le {today} : le jour de la semaine de toutes les autres dates en découle."
           }
         },
         character: {

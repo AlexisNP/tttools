@@ -1,27 +1,31 @@
 <script lang="ts" setup>
-import type { Calendar } from "@@/models/CalendarConfig"
-import { PhAlarm, PhCalendarDots, PhCircleNotch, PhWrench } from "@phosphor-icons/vue"
+import { areValidWeekdays, type Calendar } from "@@/models/CalendarConfig"
+import {
+  PhAlarm,
+  PhCalendarDots,
+  PhCircleNotch,
+  PhListNumbers,
+  PhWrench
+} from "@phosphor-icons/vue"
 
 const props = defineProps<{
   worldId: number
 }>()
 
-const defaultSkeleton: Calendar = {
+// Fresh arrays and objects on each mount: the form edits them in place
+const calendarSkeleton = ref<Calendar>({
   name: "",
   today: { day: 1, month: 0, year: 0 },
   months: [],
+  weekdays: [],
+  weekStart: 0,
   events: [],
   categories: [],
   state: "draft",
   color: "white"
-}
-const calendarSkeleton = ref<Calendar>({ ...defaultSkeleton })
-
-onMounted(() => {
-  calendarSkeleton.value = { ...defaultSkeleton }
 })
 
-type FormTabs = "global" | "months" | "today"
+type FormTabs = "global" | "months" | "today" | "weeks"
 const activeTab = ref<FormTabs>("global")
 
 const newCalendarName = shallowRef<HTMLInputElement>()
@@ -50,8 +54,13 @@ const validSkeletonMonths = computed(() => calendarSkeleton.value.months.length 
 /** Whether the skeleton has a valid name */
 const validSkeletonGeneral = computed(() => calendarSkeleton.value.name)
 
+/** Whether the weeks are valid: none, or enough distinct named days */
+const validSkeletonWeeks = computed(() => areValidWeekdays(calendarSkeleton.value.weekdays ?? []))
+
 /** Whether all the data checks above are a-ok */
-const validSkeleton = computed(() => validSkeletonGeneral.value && validSkeletonMonths.value)
+const validSkeleton = computed(
+  () => validSkeletonGeneral.value && validSkeletonMonths.value && validSkeletonWeeks.value
+)
 
 /** Send the data to the store for validation */
 const isCreatingCalendar = ref<boolean>(false)
@@ -98,7 +107,8 @@ function handleFormCancel() {
   <template v-if="calendarSkeleton">
     <form class="h-full grid grid-rows-[1fr_auto]" @submit.prevent="handleSubmit">
       <UiTabs v-model:model-value="activeTab">
-        <UiTabsList class="grid w-full grid-cols-3 mb-4">
+        <!-- 2 × 2 on phones: four labels do not fit in one row -->
+        <UiTabsList class="grid w-full h-auto grid-cols-2 md:grid-cols-4 gap-1 mb-4">
           <UiTabsTrigger value="global" class="font-bold">
             <div class="flex items-center gap-1">
               <PhWrench size="18" weight="fill" />
@@ -118,6 +128,13 @@ function handleFormCancel() {
               <PhAlarm size="18" weight="fill" />
 
               {{ $t("entity.calendar.actionDialog.tabs.today.title") }}
+            </div>
+          </UiTabsTrigger>
+          <UiTabsTrigger value="weeks" class="font-bold">
+            <div class="flex items-center gap-1">
+              <PhListNumbers size="18" weight="fill" />
+
+              {{ $t("entity.calendar.actionDialog.tabs.weeks.title") }}
             </div>
           </UiTabsTrigger>
         </UiTabsList>
@@ -157,6 +174,15 @@ function handleFormCancel() {
           <CalendarInputTodaySelect
             v-model:model-value="calendarSkeleton.today"
             :available-months="calendarSkeleton.months"
+          />
+        </UiTabsContent>
+        <UiTabsContent value="weeks">
+          <!-- The months' list order is their final order, as in the "Today" tab -->
+          <CalendarInputWeeks
+            v-model:weekdays="calendarSkeleton.weekdays!"
+            v-model:week-start="calendarSkeleton.weekStart!"
+            :today="calendarSkeleton.today"
+            :months="calendarSkeleton.months"
           />
         </UiTabsContent>
       </UiTabs>
