@@ -8,7 +8,8 @@ const messages = {
   month_out_of_year: "Ce mois n'existe pas dans ce calendrier.",
   day_out_of_month: "Ce jour n'existe pas dans ce mois.",
   before_start: "La date de fin est avant la date de début.",
-  longer_than_interval: "L'évènement dure plus longtemps que l'intervalle entre deux répétitions."
+  longer_than_interval: "L'évènement dure plus longtemps que l'intervalle entre deux répétitions.",
+  monthly_on_extra_days: "Les jours hors des mois ne peuvent pas se répéter tous les mois."
 }
 
 /**

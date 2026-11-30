@@ -8,7 +8,8 @@ export type RepeatUnit = "day" | "month" | "year"
 /**
  * How an event repeats: every `every` days, months or years from its start date, until a date
  * or for a number of times (never both; neither means forever). A monthly (or yearly) event on
- * a day the month does not have is skipped that month.
+ * a day the month does not have (that year, for leap days) is skipped that month. Monthly
+ * repeats count regular months only: extra days are stepped over, and never repeat monthly.
  */
 export interface EventRepeat {
   unit: RepeatUnit

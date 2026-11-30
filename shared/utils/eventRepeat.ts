@@ -1,14 +1,22 @@
 import type { CalendarEvent } from "@@/models/CalendarEvent"
 import type { RPGDate } from "@@/models/Date"
-import { daysToRPGDate, rpgDateToDays, type CalendarFrame } from "./calendarDate"
+import {
+  daysToRPGDate,
+  REPEAT_CYCLE_LIMIT,
+  repeatSteps,
+  rpgDateToDays,
+  type CalendarFrame,
+  type RepeatSteps
+} from "./calendarDate"
 
 /**
  * Occurrences of repeated events, worked out from their rule for the period being looked at
  * (they are never stored).
  *
  * Steps are counted from the start date: occurrence k starts k × `every` days, months or years
- * later. A monthly (or yearly) step landing on a day its month does not have is skipped, and
- * does not count towards `count`. Each occurrence lasts as long as the event itself.
+ * later. A monthly (or yearly) step landing on a day its month does not have that year (a leap
+ * day, the 31st…) is skipped, and does not count towards `count`. Monthly steps only count
+ * regular months, not extra days. Each occurrence lasts as long as the event itself.
  */
 
 /** One occurrence of an event: the event itself is occurrence 0 */
@@ -156,43 +164,66 @@ function* occurrenceStarts(
     return
   }
 
-  // Months and years: a year is `monthsPerYear` months, and lands on the same month every time
-  // Leap days and extra days are not taken into account yet: months keep their base length
-  const sortedMonths = frame.months
-  const monthsPerYear = sortedMonths.length
-  const step = repeat.unit === "year" ? repeat.every * monthsPerYear : repeat.every
-  const day = Number(event.startDate.day)
-  const firstMonth = Number(event.startDate.year) * monthsPerYear + Number(event.startDate.month)
-  const monthIn = (absolute: number) => ((absolute % monthsPerYear) + monthsPerYear) % monthsPerYear
-  const fits = (n: number) => sortedMonths[monthIn(firstMonth + n * step)]!.days >= day
+  const steps = repeatSteps(event.startDate, repeat.unit, repeat.every, frame)
+  const { day, month, year } = event.startDate
+  const indexOf =
+    steps && stepCounter(steps, frame, `${repeat.unit}/${repeat.every}/${day}/${month}/${year}`)
+  // No month to step from (a monthly repeat from extra days, refused when saving), or a start
+  // day its month never has: the event alone
+  if (!steps || !indexOf) {
+    if (first >= earliest) yield { index: 0, start: first }
+    return
+  }
 
-  // Which steps fit repeats every `cycle` steps: count the fitting ones in a cycle once, to
-  // number an occurrence without walking all the steps before it
-  const cycle = monthsPerYear / gcd(step, monthsPerYear)
-  const fittingBefore = [0]
-  for (let n = 0; n < cycle; n++) fittingBefore.push(fittingBefore[n]! + (fits(n) ? 1 : 0))
-  const perCycle = fittingBefore[cycle]!
-  if (!perCycle) return
-  const indexOf = (n: number) => Math.floor(n / cycle) * perCycle + fittingBefore[n % cycle]!
-
-  // Start at the step whose month holds `earliest`, or the one before it
-  const earliestDate = daysToRPGDate(earliest, frame)
-  const earliestMonth = earliestDate.year * monthsPerYear + earliestDate.month
-  for (let n = Math.max(0, Math.floor((earliestMonth - firstMonth) / step)); ; n++) {
-    if (!fits(n)) continue
+  for (let n = Math.max(0, steps.stepBefore(daysToRPGDate(earliest, frame))); ; n++) {
+    const date = steps.dateOf(n)
+    if (!date) continue
     const index = indexOf(n)
     if (index >= count) return
 
-    const month = firstMonth + n * step
-    const start = rpgDateToDays(
-      { day, month: monthIn(month), year: Math.floor(month / monthsPerYear) },
-      frame
-    )
+    const start = rpgDateToDays(date, frame)
     if (start > until) return
     if (start >= earliest) yield { index, start }
   }
 }
 
-function gcd(a: number, b: number): number {
-  return b ? gcd(b, a % b) : a
+/** Occurrence index of a step that fits: how many steps before it fit */
+type StepCounter = (n: number) => number
+
+/** Counters worked out for a frame, by repeat rule and start date */
+const stepCounters = new WeakMap<CalendarFrame, Map<string, StepCounter | null>>()
+
+/**
+ * Numbers the steps that fit (whose month has the start day that year). Which steps fit comes
+ * round again every `cycle` steps: counting the fitting ones in a cycle once numbers any step
+ * without walking all the steps before it. Null when no step fits in a cycle. Kept for the
+ * frame, as previous occurrences and long series ask again and again.
+ */
+function stepCounter(steps: RepeatSteps, frame: CalendarFrame, key: string): StepCounter | null {
+  let counters = stepCounters.get(frame)
+  if (!counters) stepCounters.set(frame, (counters = new Map()))
+  if (!counters.has(key)) counters.set(key, newStepCounter(steps))
+  return counters.get(key)!
+}
+
+function newStepCounter(steps: RepeatSteps): StepCounter | null {
+  const { cycle } = steps
+
+  if (cycle > REPEAT_CYCLE_LIMIT) {
+    // Too long a cycle to work out: count the steps one by one, from where the last count got to
+    if (!steps.dateOf(0)) return null
+    let counted = 0
+    let fitting = 0
+    return (n) => {
+      if (n < counted) [counted, fitting] = [0, 0]
+      for (; counted < n; counted++) if (steps.dateOf(counted)) fitting++
+      return fitting
+    }
+  }
+
+  const fittingBefore = [0]
+  for (let n = 0; n < cycle; n++) fittingBefore.push(fittingBefore[n]! + (steps.dateOf(n) ? 1 : 0))
+  const perCycle = fittingBefore[cycle]!
+  if (!perCycle) return null
+  return (n) => Math.floor(n / cycle) * perCycle + fittingBefore[n % cycle]!
 }

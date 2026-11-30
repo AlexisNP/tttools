@@ -308,6 +308,7 @@ export default defineI18nConfig(() => ({
               repeatUntil_before_start: "The repeat ends before the event starts.",
               repeat_longer_than_interval:
                 "The event lasts longer than the time between two repeats.",
+              repeat_monthly_on_extra_days: "Days outside the months cannot repeat monthly.",
               repeat_too_small: "The repeat interval and number of times must be at least 1.",
               repeat_too_big: "The repeat interval and number of times must be at most 1000.",
               repeat_custom: "A repeat ends on a date or after a number of times, not both."
@@ -756,6 +757,8 @@ export default defineI18nConfig(() => ({
               repeatUntil_before_start: "La répétition se termine avant le début de l'évènement.",
               repeat_longer_than_interval:
                 "L'évènement dure plus longtemps que l'intervalle entre deux répétitions.",
+              repeat_monthly_on_extra_days:
+                "Les jours hors des mois ne peuvent pas se répéter tous les mois.",
               repeat_too_small:
                 "L'intervalle et le nombre de répétitions doivent être d'au moins 1.",
               repeat_too_big:

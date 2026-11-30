@@ -2,7 +2,15 @@ import { describe, expect, it } from "vitest"
 import type { CalendarEvent, EventRepeat } from "@@/models/CalendarEvent"
 import type { CalendarMonth } from "@@/models/CalendarMonth"
 import type { RPGDate } from "@@/models/Date"
-import { calendarFrame, monthBounds, yearBounds } from "#shared/utils/calendarDate"
+import {
+  calendarFrame,
+  monthBounds,
+  monthDays,
+  REPEAT_CYCLE_LIMIT,
+  repeatSteps,
+  rpgDateToDays,
+  yearBounds
+} from "#shared/utils/calendarDate"
 import {
   eventOccurrences,
   hasOccurrenceBetween,
@@ -261,5 +269,141 @@ describe("seriesLength", () => {
     // 30 Primo 5, 30 Tertio 5, 30 Primo 6 (no 30 Secundo)
     expect(until({ unit: "month", every: 1, until: date(15, 1, 6) })).toBe(3)
     expect(until({ unit: "day", every: 10, until: date(30, 0, 5) })).toBe(1)
+  })
+})
+
+describe("leap days", () => {
+  // Gregorian Secundo: 29 days every 4 years, except every 100 years, except every 400 years
+  const leap = calendarFrame(months, [
+    { month: 1, days: 1, every: 4, offset: 0 },
+    { month: 1, days: -1, every: 100, offset: 0 },
+    { month: 1, days: 1, every: 400, offset: 0 }
+  ])
+  const leapDay = event(date(29, 1, 4), { unit: "year", every: 1 })
+
+  it("repeats a leap day in leap years only, numbering only those", () => {
+    expect(brief(eventOccurrences(leapDay, date(1, 0, 0), date(31, 2, 13), leap))).toEqual([
+      "0:29/1/4",
+      "1:29/1/8",
+      "2:29/1/12"
+    ])
+    // Year 100 is not a leap year: 24 leap years from 4 to 96, then 104
+    expect(brief(eventOccurrences(leapDay, date(1, 0, 96), date(31, 2, 105), leap))).toEqual([
+      "23:29/1/96",
+      "24:29/1/104"
+    ])
+  })
+
+  it("finds the leap day before a date, and counts them up to an end date", () => {
+    expect(previousOccurrence(leapDay, date(1, 0, 103), leap)?.startDate).toEqual(date(29, 1, 96))
+    // 4, 8… 120 is 30 years, without 100
+    expect(
+      seriesLength({ ...leapDay, repeat: { unit: "year", every: 1, until: date(1, 0, 121) } }, leap)
+    ).toBe(29)
+  })
+
+  it("keeps a leap day for the leap years a monthly repeat lands on", () => {
+    const monthly = event(date(29, 0, 0), { unit: "month", every: 1 })
+
+    expect(brief(eventOccurrences(monthly, date(1, 0, 0), date(31, 2, 1), leap))).toEqual([
+      "0:29/0/0",
+      "1:29/1/0",
+      "2:29/2/0",
+      "3:29/0/1",
+      "4:29/2/1"
+    ])
+  })
+
+  it("numbers far-away occurrences like a walk from the start would", () => {
+    const monthly = event(date(29, 0, 0), { unit: "month", every: 5 })
+    const [found] = eventOccurrences(monthly, date(1, 0, 2026), null, leap, 1)
+
+    // Walk every step up to the one found, counting those on a 29th that exists
+    let walked = 0
+    for (let rank = 0; rank < 2026 * 3 + found!.startDate.month; rank += 5) {
+      if (monthDays(rank % 3, Math.floor(rank / 3), leap) >= 29) walked++
+    }
+    expect(found!.index).toBe(walked)
+    expect(found!.startDate.year).toBe(2026)
+  })
+
+  it("counts steps one by one when the leap cycle is too long to work out", () => {
+    const oddRules = calendarFrame(months, [
+      { month: 1, days: 1, every: 9973, offset: 0 },
+      { month: 1, days: 1, every: 9967, offset: 1 }
+    ])
+    const steps = repeatSteps(date(29, 1, 0), "year", 1, oddRules)!
+    expect(steps.cycle).toBeGreaterThan(REPEAT_CYCLE_LIMIT)
+
+    const leapDays = event(date(29, 1, 0), { unit: "year", every: 1 })
+    expect(brief(eventOccurrences(leapDays, date(1, 0, 0), date(1, 0, 20000), oddRules))).toEqual([
+      "0:29/1/0",
+      "1:29/1/1",
+      "2:29/1/9968",
+      "3:29/1/9973",
+      "4:29/1/19935",
+      "5:29/1/19946"
+    ])
+    // Asking again, from earlier on, numbers them the same
+    expect(previousOccurrence(leapDays, date(1, 0, 9970), oddRules)?.index).toBe(2)
+  })
+})
+
+describe("extra days", () => {
+  // Primo, Mid-winter (1 day every 4 years from year 2), Secundo, the Feast (2 days), Tertio
+  const extra = calendarFrame(
+    [
+      { name: "Primo", days: 30, position: 0 },
+      { name: "Mid-winter", days: 0, position: 1, kind: "extra", inWeek: false },
+      { name: "Secundo", days: 28, position: 2 },
+      { name: "Feast", days: 2, position: 3, kind: "extra" },
+      { name: "Tertio", days: 31, position: 4 }
+    ],
+    [{ month: 1, days: 1, every: 4, offset: 2 }]
+  )
+
+  it("steps over extra days when repeating monthly", () => {
+    const monthly = event(date(1, 0, 0), { unit: "month", every: 1 })
+
+    expect(brief(eventOccurrences(monthly, date(1, 0, 2), date(31, 4, 2), extra))).toEqual([
+      "6:1/0/2",
+      "7:1/2/2",
+      "8:1/4/2"
+    ])
+  })
+
+  it("repeats extra days yearly, in the years they have that day", () => {
+    const midwinter = event(date(1, 1, 2), { unit: "year", every: 1 })
+    const feast = event(date(2, 3, 0), { unit: "year", every: 1 })
+
+    expect(brief(eventOccurrences(midwinter, date(1, 0, 0), date(31, 4, 10), extra))).toEqual([
+      "0:1/1/2",
+      "1:1/1/6",
+      "2:1/1/10"
+    ])
+    expect(brief(eventOccurrences(feast, date(1, 0, 1), date(31, 4, 2), extra))).toEqual([
+      "1:2/3/1",
+      "2:2/3/2"
+    ])
+  })
+
+  it("does not repeat extra days monthly (refused when saving): the event stays alone", () => {
+    const monthly = event(date(1, 3, 0), { unit: "month", every: 1 })
+
+    expect(brief(eventOccurrences(monthly, date(1, 0, 0), date(31, 4, 5), extra))).toEqual([
+      "0:1/3/0"
+    ])
+    expect(nextOccurrence(monthly, date(1, 0, 1), extra)).toBeNull()
+  })
+
+  it("starts monthly steps on the next regular month after extra days", () => {
+    const steps = repeatSteps(date(1, 0, 0), "month", 1, extra)!
+    // From Mid-winter of year 2, the next step is Secundo (rank 7)
+    const from = steps.stepBefore(date(1, 1, 2))
+
+    expect(steps.dateOf(from)).toEqual(date(1, 2, 2))
+    expect(rpgDateToDays(steps.dateOf(from - 1)!, extra)).toBeLessThan(
+      rpgDateToDays(date(1, 1, 2), extra)
+    )
   })
 })

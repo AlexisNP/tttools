@@ -425,23 +425,23 @@ describe("eventDateIssues", () => {
 
 describe("shortestRepeatGap", () => {
   it("counts days and years directly", () => {
-    expect(shortestRepeatGap({ unit: "day", every: 3 }, 1, frame)).toBe(3)
-    expect(shortestRepeatGap({ unit: "year", every: 2 }, 1, frame)).toBe(178)
+    expect(shortestRepeatGap({ unit: "day", every: 3 }, date(1, 0, 0), frame)).toBe(3)
+    expect(shortestRepeatGap({ unit: "year", every: 2 }, date(1, 0, 0), frame)).toBe(178)
   })
 
   it("takes the shortest run of months between two occurrences", () => {
-    expect(shortestRepeatGap({ unit: "month", every: 1 }, 1, frame)).toBe(28)
+    expect(shortestRepeatGap({ unit: "month", every: 1 }, date(1, 0, 0), frame)).toBe(28)
     // Primo + Secundo = 58, Secundo + Tertio = 59, Tertio + Primo = 61
-    expect(shortestRepeatGap({ unit: "month", every: 2 }, 1, frame)).toBe(58)
+    expect(shortestRepeatGap({ unit: "month", every: 2 }, date(1, 0, 0), frame)).toBe(58)
     // A year (89) and one more month
-    expect(shortestRepeatGap({ unit: "month", every: 4 }, 1, frame)).toBe(117)
+    expect(shortestRepeatGap({ unit: "month", every: 4 }, date(1, 0, 0), frame)).toBe(117)
   })
 
   it("lengthens the gap over months skipped for being too short", () => {
     // The 30th: Secundo (28 days) is skipped, Tertio → Primo is 31 days
-    expect(shortestRepeatGap({ unit: "month", every: 1 }, 30, frame)).toBe(31)
+    expect(shortestRepeatGap({ unit: "month", every: 1 }, date(30, 0, 0), frame)).toBe(31)
     // The 31st only exists in Tertio: once a year
-    expect(shortestRepeatGap({ unit: "month", every: 1 }, 31, frame)).toBe(89)
+    expect(shortestRepeatGap({ unit: "month", every: 1 }, date(31, 2, 0), frame)).toBe(89)
   })
 })
 
@@ -647,6 +647,23 @@ describe("leap days", () => {
     expect(weekdayOf(date(1, 0, 5), leap, 7, 0)).toBe((2 * 90 + 3 * 89) % 7)
   })
 
+  it("finds the shortest gap between repeats, leap days included", () => {
+    // The 29th: Secundo has it in leap years only, then 29 days to the 29th of Tertio
+    expect(shortestRepeatGap({ unit: "month", every: 1 }, date(29, 0, 0), leap)).toBe(29)
+    expect(shortestRepeatGap({ unit: "year", every: 1 }, date(1, 0, 0), leap)).toBe(89)
+    // A leap day comes back after 4 years at least (8 around year 100)
+    expect(shortestRepeatGap({ unit: "year", every: 1 }, date(29, 1, 4), leap)).toBe(4 * 89 + 1)
+  })
+
+  it("refuses a yearly event lasting longer than the shortest year", () => {
+    const yearly = { unit: "year" as const, every: 1 }
+
+    expect(eventDateIssues(date(1, 0, 1), date(31, 2, 1), leap, yearly)).toEqual([])
+    expect(eventDateIssues(date(1, 0, 4), date(31, 2, 4), leap, yearly)).toEqual([
+      { field: "repeat", code: "longer_than_interval" }
+    ])
+  })
+
   it("completes a month on a leap day's anniversary at the end of a shorter month", () => {
     expect(wholeMonthsBetween(date(29, 1, 4), date(28, 1, 5), leap)).toBe(3)
     expect(wholeMonthsBetween(date(29, 1, 4), date(27, 1, 5), leap)).toBe(2)
@@ -732,6 +749,26 @@ describe("extra days", () => {
       const weekStart = weekStartFromToday(date(1, 1, 2), 3, extra, 7)
 
       expect(weekdayOf(date(1, 2, 2), extra, 7, weekStart)).toBe(3)
+    })
+  })
+
+  describe("repeats", () => {
+    it("steps over extra days between monthly repeats", () => {
+      // Primo → Secundo is 30 days, 31 through Mid-winter; Secundo → Tertio, 28 + 2 Feast days
+      expect(shortestRepeatGap({ unit: "month", every: 1 }, date(1, 0, 0), extra)).toBe(30)
+    })
+
+    it("brings yearly extra days back in the years that have them", () => {
+      expect(shortestRepeatGap({ unit: "year", every: 1 }, date(1, 1, 2), extra)).toBe(4 * 91 + 1)
+      expect(shortestRepeatGap({ unit: "year", every: 1 }, date(1, 3, 0), extra)).toBe(91)
+    })
+
+    it("refuses monthly repeats from extra days", () => {
+      expect(eventDateIssues(date(1, 3, 0), null, extra, { unit: "month", every: 1 })).toEqual([
+        { field: "repeat", code: "monthly_on_extra_days" }
+      ])
+      expect(eventDateIssues(date(1, 3, 0), null, extra, { unit: "year", every: 1 })).toEqual([])
+      expect(shortestRepeatGap({ unit: "month", every: 1 }, date(1, 3, 0), extra)).toBe(Infinity)
     })
   })
 
