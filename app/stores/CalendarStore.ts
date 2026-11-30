@@ -11,14 +11,15 @@ import {
   calendarFrame,
   type CalendarFrame,
   compareRPGDates,
+  daysInYear,
   daysToRPGDate,
   describeDuration,
   describeRelativeDate,
+  isLeapYear as isLeapYearIn,
   isRPGDateInSpan,
   isSameRPGDate,
   monthBounds,
-  nextMonthIndex,
-  previousMonthIndex,
+  monthDays,
   rpgDateToDays,
   rpgDaysBetween,
   rpgSpanInDays,
@@ -110,6 +111,8 @@ export const useCalendar = defineStore("calendar", () => {
     // Missing in older data: no weeks
     weekdays.value = calendarData.weekdays ?? []
     weekStart.value = calendarData.weekStart ?? 0
+    // A link may point to a block of extra days that year does not have
+    keepViewMonthInYear()
 
     baseEvents.value = calendarData.events
     categories.value = calendarData.categories
@@ -124,8 +127,35 @@ export const useCalendar = defineStore("calendar", () => {
    */
   const frame = computed<CalendarFrame>(() => calendarFrame(months.value, leapRules.value))
   const sortedMonths = computed<CalendarMonth[]>(() => frame.value.months)
+  /** Months in a year, blocks of extra days included (some may have no days some years) */
   const monthsPerYear = computed<number>(() => months.value.length)
-  const daysPerYear = computed<number>(() => frame.value.baseDaysPerYear)
+
+  /** Days in a month in `year`, leap days included (0 for a block of extra days missing that year) */
+  function getMonthDays(month: number, year: number): number {
+    return monthDays(month, year, frame.value)
+  }
+
+  /** Days in `year`, leap days included */
+  function getYearDays(year: number): number {
+    return daysInYear(year, frame.value)
+  }
+
+  /** Whether leap rules change the length of a month in `year` */
+  function isLeapYear(year: number): boolean {
+    return isLeapYearIn(year, frame.value)
+  }
+
+  /**
+   * The months that have days in `year`, in calendar order, with their index (a date's
+   * `month`) and their length that year: blocks of extra days only there in leap years are
+   * left out of the others.
+   */
+  function getVisibleMonths(year: number): { month: CalendarMonth; index: number; days: number }[] {
+    return sortedMonths.value.flatMap((month, index) => {
+      const days = getMonthDays(index, year)
+      return days > 0 ? [{ month, index, days }] : []
+    })
+  }
 
   /**
    * Weeks: weekday names in order (the week is as long as the list) and the weekday year 0
@@ -167,6 +197,10 @@ export const useCalendar = defineStore("calendar", () => {
   const currentMonthData = computed<CalendarMonth>(() => {
     return sortedMonths.value[currentMonth.value]!
   })
+  /** Days in the viewed month, in the viewed year */
+  const currentMonthDays = computed<number>(() =>
+    getMonthDays(currentMonth.value, currentYear.value)
+  )
   // Gets the label from currentMonth index
   const currentMonthName = computed<string>(() => getMonthName(currentMonth.value))
 
@@ -244,63 +278,67 @@ export const useCalendar = defineStore("calendar", () => {
   })
 
   /**
+   * Moves the view by `step` months (1 or -1), across years, over the months that have days:
+   * blocks of extra days only there in leap years are passed over in the others.
+   */
+  function stepViewMonth(step: 1 | -1): void {
+    let month = Number(params.month)
+    let year = Number(params.year)
+
+    // Every month may be empty in broken data: give up after going round twice
+    for (let tries = 0; tries < 2 * monthsPerYear.value; tries++) {
+      month += step
+      if (month >= monthsPerYear.value) {
+        month = 0
+        year++
+      } else if (month < 0) {
+        month = monthsPerYear.value - 1
+        year--
+      }
+      if (getMonthDays(month, year) > 0) break
+    }
+
+    params.month = month.toString()
+    params.year = year.toString()
+  }
+
+  /**
    * Moves the current date forward one month
    */
   function incrementViewMonth(): void {
-    let newValue = Number(params.month) + 1
-
-    // If the new value would exceed the max number of month per year
-    if (newValue >= monthsPerYear.value) {
-      newValue = 0
-      // Increment the year
-      incrementViewYear()
-    }
-
-    params.month = newValue.toString()
+    stepViewMonth(1)
   }
 
   /**
    * Moves the current date backward one month
    */
   function decrementViewMonth(): void {
-    let newValue = Number(params.month) - 1
-
-    // If the new value would go below 0
-    if (newValue < 0) {
-      newValue = monthsPerYear.value - 1
-      // Decrement the year
-      decrementViewYear()
-    }
-
-    params.month = newValue.toString()
+    stepViewMonth(-1)
   }
 
   /**
-   * Get the previous month number of the calendar view
-   *
-   * @param monthNumber Initial month
-   * @returns The previous month number in the year
+   * After the viewed year changes: a viewed block of extra days missing that year gives way to
+   * the next month with days that year, else the previous one
    */
-  function getPreviousViewMonth(monthNumber: number): number {
-    return previousMonthIndex(monthNumber, monthsPerYear.value)
+  function keepViewMonthInYear(): void {
+    const month = Number(params.month)
+    const year = Number(params.year)
+    if (getMonthDays(month, year) > 0) return
+
+    const visible = getVisibleMonths(year)
+    const replacement = visible.find(({ index }) => index > month) ?? visible.at(-1)
+    if (replacement) params.month = replacement.index.toString()
   }
 
   /**
-   * Get the following month number of the calendar view
-   *
-   * @param monthNumber Initial month
-   * @returns The next month number in the year
-   */
-  function getNextViewMonth(monthNumber: number): number {
-    return nextMonthIndex(monthNumber, monthsPerYear.value)
-  }
-
-  /**
-   * Moves the current view to a particular month
+   * Moves the current view to a particular month, if it has days in the viewed year
    */
   function setViewMonth(target: number): void {
-    // If the target is outside the month bounds
+    // If the target is outside the month bounds, or missing this year
     if (target < 0 || target >= monthsPerYear.value) {
+      return
+    }
+    if (getMonthDays(target, Number(params.year)) === 0) {
       return
     }
 
@@ -314,6 +352,7 @@ export const useCalendar = defineStore("calendar", () => {
     const newValue = Number(params.year) + inc
 
     params.year = newValue.toString()
+    keepViewMonthInYear()
   }
 
   /**
@@ -323,6 +362,7 @@ export const useCalendar = defineStore("calendar", () => {
     const newValue = Number(params.year) - inc
 
     params.year = newValue.toString()
+    keepViewMonthInYear()
   }
 
   /**
@@ -869,8 +909,11 @@ export const useCalendar = defineStore("calendar", () => {
     leapRules,
     frame,
     sortedMonths,
-    daysPerYear,
     monthsPerYear,
+    getMonthDays,
+    getYearDays,
+    isLeapYear,
+    getVisibleMonths,
     weekdays,
     weekStart,
     weekLength,
@@ -882,6 +925,7 @@ export const useCalendar = defineStore("calendar", () => {
     currentDate,
     currentRPGDate,
     currentMonthData,
+    currentMonthDays,
     defaultDate: defaultDate,
     selectedDate: selectedDate,
     selectDate,
@@ -889,8 +933,6 @@ export const useCalendar = defineStore("calendar", () => {
     incrementViewMonth,
     decrementViewMonth,
     setViewMonth,
-    getPreviousViewMonth,
-    getNextViewMonth,
     incrementViewYear,
     decrementViewYear,
     jumpToDate,

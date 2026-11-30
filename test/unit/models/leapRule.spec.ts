@@ -160,6 +160,7 @@ describe("inCalendarOrder", () => {
         { name: "a", position: 1 }
       ]).map((m) => m.name)
     ).toEqual(["a", "b"])
-    expect(inCalendarOrder([{ name: "a" }, { name: "b" }]).map((m) => m.name)).toEqual(["a", "b"])
+    const unpositioned: { name: string; position?: number }[] = [{ name: "a" }, { name: "b" }]
+    expect(inCalendarOrder(unpositioned).map((m) => m.name)).toEqual(["a", "b"])
   })
 })
