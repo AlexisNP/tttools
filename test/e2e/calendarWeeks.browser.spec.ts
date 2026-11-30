@@ -65,6 +65,8 @@ describe("month view of a calendar with weeks", async () => {
     expect(html).toContain('data-testid="weekday-header"')
     expect(html).toContain('title="Dim"')
     expect(html.match(/class="blank-tile/g)).toHaveLength(2)
+    // Today's full date starts with its weekday
+    expect(html).toMatch(/<h1[^>]*>[\s\S]*?Ven 10 Secundo 5/)
   })
 
   for (const [name, viewport] of Object.entries(viewports)) {

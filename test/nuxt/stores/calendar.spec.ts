@@ -174,6 +174,18 @@ describe("titles", () => {
     expect(store.getMonthName(9)).toBe("")
   })
 
+  it("starts full dates with their weekday when the calendar has weeks", () => {
+    // Year 0 starts on Jeu: 3 Tertio 7 is day 7 × 89 + 58 + 2 = 683, (3 + 683) % 7 = 0
+    const store = setup(
+      calendar({ weekdays: ["Lun", "Mar", "Mer", "Jeu", "Ven", "Sam", "Dim"], weekStart: 3 })
+    )
+
+    expect(store.getFormattedDateTitle({ day: 3, month: 2, year: 7 }, true)).toBe("Lun 3 Tertio 7")
+    expect(store.getFormattedDateTitle({ day: 4, month: 2, year: 7 }, true)).toBe("Mar 4 Tertio 7")
+    // Month titles have no day, hence no weekday
+    expect(store.getFormattedDateTitle({ day: 3, month: 2, year: 7 })).toBe("Tertio 7")
+  })
+
   it("titles the current view, in the user's language", async () => {
     const store = setup()
     const i18n = useNuxtApp().$i18n

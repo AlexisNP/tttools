@@ -392,15 +392,19 @@ export const useCalendar = defineStore("calendar", () => {
   }
 
   /**
-   * From a RPGDate, returns the legible date title
+   * From a RPGDate, returns the legible date title: "Farene 3209", or with the day number
+   * "23 Farene 3209", preceded by its weekday when the calendar has weeks ("Mardi 23 Farene
+   * 3209"). Every full date on screen goes through here, so they all read the same.
    *
    * @param date Date target
-   * @param showNumber Should the date show the day number
+   * @param showNumber Should the date show the day number (and weekday)
    * @returns Formatted date name
    */
   function getFormattedDateTitle(date: RPGDate, showNumber?: boolean): string {
     if (showNumber) {
-      return `${date.day} ${getMonthName(date.month)} ${date.year}`
+      const dayAndMonth = `${date.day} ${getMonthName(date.month)} ${date.year}`
+      const weekday = getWeekdayName(date)
+      return weekday ? `${weekday} ${dayAndMonth}` : dayAndMonth
     }
 
     return `${getMonthName(date.month)} ${date.year}`

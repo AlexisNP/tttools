@@ -268,8 +268,11 @@ describe("repeated events, in French", async () => {
     await dialog.getByPlaceholder(/./).first().fill("récurrent")
     const result = dialog.locator("button.event-callout")
     await expect.poll(() => result.count()).toBe(1)
-    // "Today" is 23 Farene: the Farene occurrence (20 → 21) is over, the next is in Dalvene
-    await expect.poll(() => result.textContent()).toContain("Du 20 Dalvene 3209 au 21 Dalvene 3209")
+    // "Today" is 23 Farene: the Farene occurrence (20 → 21) is over, the next is in Dalvene.
+    // The seed calendar has weeks, so dates start with their weekday
+    await expect
+      .poll(() => result.textContent())
+      .toContain("Du Lundi 20 Dalvene 3209 au Mardi 21 Dalvene 3209")
     expect(await result.textContent()).toContain("Tous les mois · Occurrence 10")
   })
 })
