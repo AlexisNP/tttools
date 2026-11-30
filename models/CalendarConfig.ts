@@ -25,6 +25,18 @@ export const WEEK_MAX_DAYS = 14
 
 export const weekdayNameSchema = z.string().trim().min(1).max(64)
 
+/**
+ * Whether weekday names, as typed in the calendar forms, make valid weeks: none, or 2 to 14
+ * non-blank names. The forms also want them distinct, to tell the weekdays apart (the API
+ * does not mind).
+ */
+export function areValidWeekdays(weekdays: string[]): boolean {
+  if (weekdays.length === 0) return true
+  if (weekdays.length < WEEK_MIN_DAYS || weekdays.length > WEEK_MAX_DAYS) return false
+  const names = weekdays.map((name) => name.trim())
+  return names.every((name) => name.length > 0) && new Set(names).size === names.length
+}
+
 export interface Calendar extends CalendarConfig {
   id?: number
   shortId?: string

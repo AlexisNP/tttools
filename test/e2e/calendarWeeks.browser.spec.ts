@@ -30,8 +30,8 @@ describe("month view of a calendar with weeks", async () => {
   beforeAll(async () => {
     gm = await createUser("Weeks GM")
     const worldId = (await createWorld(gm)).id
-    // Today is 10 Secundo 5, day 475 since year 0. Starting year 0 on Jeu (3),
-    // 1 Secundo 5 falls on (3 + 475) % 7 = 2 (Mer) and today on Ven
+    // 1 Secundo 5 is day 475 since year 0, today (10 Secundo 5) day 484. Starting year 0 on Jeu (3),
+    // 1 Secundo 5 falls on (3 + 475) % 7 = 2 (Mer) and today on (3 + 484) % 7 = 4 (Ven)
     week = await createCalendar(worldId, "published", {
       weekdays: ["Lun", "Mar", "Mer", "Jeu", "Ven", "Sam", "Dim"],
       week_start: 3

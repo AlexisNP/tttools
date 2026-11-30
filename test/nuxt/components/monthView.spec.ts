@@ -35,7 +35,7 @@ const placements = (root: HTMLElement, title: string) =>
     .map((button) => button.parentElement!.style.gridColumn.replace(/\s+/g, " "))
 
 describe("month view with weeks", () => {
-  // Today is 10 Secundo 5: day 475 since year 0, which started on Jeu (3).
+  // Year 0 started on Jeu (3), and 1 Secundo 5 is day 475 since then:
   // 1 Secundo 5 is (3 + 475) % 7 = 2: Mer, after 2 blank cells
   it("has one column per weekday and starts the month on day 1's weekday", async () => {
     const { root } = await mount()

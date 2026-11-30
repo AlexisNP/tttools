@@ -1,20 +1,28 @@
 <script lang="ts" setup>
-import type { Calendar } from "@@/models/CalendarConfig"
-import { PhCircleNotch, PhWrench } from "@phosphor-icons/vue"
+import { areValidWeekdays, type Calendar } from "@@/models/CalendarConfig"
+import { PhCircleNotch, PhListNumbers, PhWrench } from "@phosphor-icons/vue"
 import type { World } from "@@/models/World"
+import { sortMonths } from "#shared/utils/calendarDate"
 
 const props = defineProps<{
   calendar: Calendar | null
   world: World | null
 }>()
 
-const calendarSkeleton = ref<Calendar>({ ...props.calendar } as Calendar)
+/** Weeks are only edited (and sent) when the calendar was loaded with them */
+const hasWeeksData = props.calendar?.weekdays !== undefined
 
-onMounted(() => {
-  calendarSkeleton.value = { ...props.calendar } as Calendar
-})
+// The weekdays are edited in place: copy them, so the page's calendar only changes once saved
+const calendarSkeleton = ref<Calendar>({
+  ...props.calendar,
+  weekdays: [...(props.calendar?.weekdays ?? [])],
+  weekStart: props.calendar?.weekStart ?? 0
+} as Calendar)
 
-type FormTabs = "global" | "months" | "today"
+/** Months in calendar order, which is what dates use */
+const sortedMonths = computed(() => sortMonths(calendarSkeleton.value.months ?? []))
+
+type FormTabs = "global" | "weeks"
 const activeTab = ref<FormTabs>("global")
 
 const newCalendarName = shallowRef<HTMLInputElement>()
@@ -30,8 +38,13 @@ const validSkeletonMonths = computed(() => calendarSkeleton.value.months.length 
 /** Whether the skeleton has a valid name */
 const validSkeletonGeneral = computed(() => calendarSkeleton.value.name)
 
+/** Whether the weeks are valid: none, or enough distinct named days */
+const validSkeletonWeeks = computed(() => areValidWeekdays(calendarSkeleton.value.weekdays ?? []))
+
 /** Whether all the data checks above are a-ok */
-const validSkeleton = computed(() => validSkeletonGeneral.value && validSkeletonMonths.value)
+const validSkeleton = computed(
+  () => validSkeletonGeneral.value && validSkeletonMonths.value && validSkeletonWeeks.value
+)
 
 /** Send the data to the store for validation */
 const isUpdatingCalendar = ref<boolean>(false)
@@ -39,7 +52,13 @@ const isUpdatingCalendar = ref<boolean>(false)
 async function handleSubmit() {
   isUpdatingCalendar.value = true
 
-  const fetchBody = { ...calendarSkeleton.value, worldId: props.world?.id }
+  // Without weeks in the body, the API keeps the calendar's
+  const { weekdays, weekStart, ...rest } = calendarSkeleton.value
+  const fetchBody = {
+    ...rest,
+    ...(hasWeeksData && { weekdays, weekStart }),
+    worldId: props.world?.id
+  }
 
   const { error } = await tryCatch(
     $fetch(`/api/calendars/${calendarSkeleton.value.id}`, { method: "PATCH", body: fetchBody })
@@ -77,12 +96,19 @@ function handleFormCancel() {
   <template v-if="calendarSkeleton">
     <form class="h-full grid grid-rows-[1fr_auto]" @submit.prevent="handleSubmit">
       <UiTabs v-model:model-value="activeTab">
-        <UiTabsList class="grid w-full grid-cols-1 mb-4">
+        <UiTabsList class="grid w-full mb-4" :class="hasWeeksData ? 'grid-cols-2' : 'grid-cols-1'">
           <UiTabsTrigger value="global" class="font-bold">
             <div class="flex items-center gap-1">
               <PhWrench size="18" weight="fill" />
 
               {{ $t("entity.calendar.actionDialog.tabs.general.title") }}
+            </div>
+          </UiTabsTrigger>
+          <UiTabsTrigger v-if="hasWeeksData" value="weeks" class="font-bold">
+            <div class="flex items-center gap-1">
+              <PhListNumbers size="18" weight="fill" />
+
+              {{ $t("entity.calendar.actionDialog.tabs.weeks.title") }}
             </div>
           </UiTabsTrigger>
         </UiTabsList>
@@ -114,6 +140,14 @@ function handleFormCancel() {
 
             <InputColor id="new-calendar-color" v-model="calendarSkeleton.color" />
           </div>
+        </UiTabsContent>
+        <UiTabsContent v-if="hasWeeksData" value="weeks">
+          <CalendarInputWeeks
+            v-model:weekdays="calendarSkeleton.weekdays!"
+            v-model:week-start="calendarSkeleton.weekStart!"
+            :today="calendarSkeleton.today"
+            :months="sortedMonths"
+          />
         </UiTabsContent>
       </UiTabs>
 
