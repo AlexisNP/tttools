@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest"
 import { mockNuxtImport, registerEndpoint } from "@nuxt/test-utils/runtime"
 import { createPinia, setActivePinia } from "pinia"
 import { readBody } from "h3"
+import type { Calendar } from "@@/models/CalendarConfig"
 import { seriesOf, type CalendarEvent } from "@@/models/CalendarEvent"
 import { calendar, claims, GM_ID, OTHER_USER_ID } from "../fixtures"
 
@@ -31,7 +32,7 @@ describe("setActiveCalendar", () => {
     expect(store.activeCalendar).toMatchObject({ id: 42, name: "Test calendar", gmId: GM_ID })
     expect(store.sortedMonths.map((m) => m.name)).toEqual(["Primo", "Secundo", "Tertio"])
     expect(store.monthsPerYear).toBe(3)
-    expect(store.daysPerYear).toBe(89)
+    expect(store.getYearDays(5)).toBe(89)
     expect(store.categories).toHaveLength(3)
   })
 
@@ -162,6 +163,98 @@ describe("navigation", () => {
     store.jumpToDefaultDate()
     expect(store.currentRPGDate).toEqual({ day: 10, month: 1, year: 5 })
     expect(store.isCurrentScreenActive).toBe(true)
+  })
+})
+
+describe("leap days and extra days", () => {
+  // Primo, the Feast (a day every 4 years, outside the week), Secundo (29 days every 4
+  // years), Tertio; today is 10 Secundo 5
+  const leapCalendar = (overrides: Partial<Calendar> = {}) =>
+    calendar({
+      today: { day: 10, month: 2, year: 5 },
+      months: [
+        { id: 1, name: "Primo", days: 30, position: 0 },
+        { id: 4, name: "Feast", days: 0, position: 1, kind: "extra", inWeek: false },
+        { id: 2, name: "Secundo", days: 28, position: 2 },
+        { id: 3, name: "Tertio", days: 31, position: 3 }
+      ],
+      leapRules: [
+        { month: 1, days: 1, every: 4, offset: 0 },
+        { month: 2, days: 1, every: 4, offset: 0 }
+      ],
+      ...overrides
+    })
+
+  it("knows month and year lengths, and leap years", () => {
+    const store = setup(leapCalendar())
+
+    expect([store.getMonthDays(1, 4), store.getMonthDays(2, 4)]).toEqual([1, 29])
+    expect([store.getMonthDays(1, 5), store.getMonthDays(2, 5)]).toEqual([0, 28])
+    expect([store.getYearDays(4), store.getYearDays(5)]).toEqual([91, 89])
+    expect([store.isLeapYear(4), store.isLeapYear(5)]).toEqual([true, false])
+  })
+
+  it("lists the months that have days each year", () => {
+    const store = setup(leapCalendar())
+    const brief = (year: number) =>
+      store.getVisibleMonths(year).map(({ month, index, days }) => `${index}:${month.name}:${days}`)
+
+    expect(brief(4)).toEqual(["0:Primo:30", "1:Feast:1", "2:Secundo:29", "3:Tertio:31"])
+    expect(brief(5)).toEqual(["0:Primo:30", "2:Secundo:28", "3:Tertio:31"])
+  })
+
+  it("passes over extra days in the years without them", () => {
+    const store = setup(leapCalendar())
+
+    store.decrementViewMonth()
+    expect(store.currentRPGDate).toMatchObject({ month: 0, year: 5 })
+    store.decrementViewMonth()
+    expect(store.currentRPGDate).toMatchObject({ month: 3, year: 4 })
+    store.decrementViewMonth()
+    store.decrementViewMonth()
+    expect(store.currentRPGDate).toMatchObject({ month: 1, year: 4 })
+    expect(store.currentMonthDays).toBe(1)
+    store.incrementViewMonth()
+    expect(store.currentRPGDate).toMatchObject({ month: 2, year: 4 })
+    expect(store.currentMonthDays).toBe(29)
+  })
+
+  it("leaves extra days missing from the year the view moves to for the next month", () => {
+    const store = setup(leapCalendar())
+    store.jumpToDate({ day: 1, month: 1, year: 8 })
+
+    store.incrementViewYear()
+    expect(store.currentRPGDate).toMatchObject({ month: 2, year: 9 })
+    store.incrementViewYear(3)
+    expect(store.currentRPGDate).toMatchObject({ month: 2, year: 12 })
+  })
+
+  it("only moves to extra days in the years that have them", () => {
+    const store = setup(leapCalendar())
+
+    store.setViewMonth(1)
+    expect(store.currentRPGDate.month).toBe(2)
+    store.decrementViewYear()
+    store.setViewMonth(1)
+    expect(store.currentRPGDate).toMatchObject({ month: 1, year: 4 })
+  })
+
+  it("does not open on extra days missing from the linked year", () => {
+    window.history.replaceState({}, "", "/?day=1&month=1&year=5")
+    const store = setup(leapCalendar())
+
+    expect(store.currentRPGDate).toMatchObject({ month: 2, year: 5 })
+  })
+
+  it("names no weekday for days outside the week, and keeps the week going after them", () => {
+    const store = setup(
+      leapCalendar({ weekdays: ["Lun", "Mar", "Mer", "Jeu", "Ven", "Sam", "Dim"], weekStart: 0 })
+    )
+
+    expect(store.getWeekdayName({ day: 1, month: 1, year: 4 })).toBe("")
+    expect(store.getFormattedDateTitle({ day: 1, month: 1, year: 4 }, true)).toBe("1 Feast 4")
+    const lastOfPrimo = store.getWeekday({ day: 30, month: 0, year: 4 })!
+    expect(store.getWeekday({ day: 1, month: 2, year: 4 })).toBe((lastOfPrimo + 1) % 7)
   })
 })
 

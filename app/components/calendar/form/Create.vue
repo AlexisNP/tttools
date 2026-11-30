@@ -3,10 +3,17 @@ import { areValidWeekdays, type Calendar } from "@@/models/CalendarConfig"
 import {
   PhAlarm,
   PhCalendarDots,
+  PhCalendarPlus,
   PhCircleNotch,
   PhListNumbers,
   PhWrench
 } from "@phosphor-icons/vue"
+import {
+  areValidFormLeapRules,
+  areValidFormMonths,
+  toLeapRules,
+  type FormLeapRule
+} from "~/utils/leapRuleForm"
 
 const props = defineProps<{
   worldId: number
@@ -25,7 +32,15 @@ const calendarSkeleton = ref<Calendar>({
   color: "white"
 })
 
-type FormTabs = "global" | "months" | "today" | "weeks"
+/** Leap rules point to month objects while edited (see FormLeapRule) */
+const leapRules = ref<FormLeapRule[]>([])
+/** The leap rules as stored: months by their index in the list, which is the calendar order */
+const storedLeapRules = computed(() => toLeapRules(leapRules.value, calendarSkeleton.value.months))
+
+/** Extra days can only be outside the week when the calendar has weeks */
+const hasWeeks = computed(() => (calendarSkeleton.value.weekdays?.length ?? 0) > 0)
+
+type FormTabs = "global" | "months" | "leapDays" | "today" | "weeks"
 const activeTab = ref<FormTabs>("global")
 
 const newCalendarName = shallowRef<HTMLInputElement>()
@@ -48,8 +63,15 @@ watch(
  * === Form Validation ===
  */
 
-/** Whether the skeleton has valid month data */
-const validSkeletonMonths = computed(() => calendarSkeleton.value.months.length > 0)
+/**
+ * Whether the skeleton has valid month data: a regular month at least, each month of a length
+ * that suits its kind, and leap rules that fit them
+ */
+const validSkeletonMonths = computed(
+  () =>
+    areValidFormMonths(calendarSkeleton.value.months) &&
+    areValidFormLeapRules(leapRules.value, calendarSkeleton.value.months)
+)
 
 /** Whether the skeleton has a valid name */
 const validSkeletonGeneral = computed(() => calendarSkeleton.value.name)
@@ -71,7 +93,11 @@ async function handleSubmit() {
   const { error } = await tryCatch(
     $fetch("/api/calendars/create", {
       method: "POST",
-      body: { ...calendarSkeleton.value, worldId: props.worldId }
+      body: {
+        ...calendarSkeleton.value,
+        leapRules: storedLeapRules.value,
+        worldId: props.worldId
+      }
     })
   )
 
@@ -107,8 +133,8 @@ function handleFormCancel() {
   <template v-if="calendarSkeleton">
     <form class="h-full grid grid-rows-[1fr_auto]" @submit.prevent="handleSubmit">
       <UiTabs v-model:model-value="activeTab">
-        <!-- 2 × 2 on phones: four labels do not fit in one row -->
-        <UiTabsList class="grid w-full h-auto grid-cols-2 md:grid-cols-4 gap-1 mb-4">
+        <!-- 2 per row on phones: five labels do not fit in one row -->
+        <UiTabsList class="grid w-full h-auto grid-cols-2 md:grid-cols-5 gap-1 mb-4">
           <UiTabsTrigger value="global" class="font-bold">
             <div class="flex items-center gap-1">
               <PhWrench size="18" weight="fill" />
@@ -121,6 +147,13 @@ function handleFormCancel() {
               <PhCalendarDots size="18" weight="fill" />
 
               {{ $t("entity.calendar.actionDialog.tabs.months.title") }}
+            </div>
+          </UiTabsTrigger>
+          <UiTabsTrigger value="leapDays" class="font-bold">
+            <div class="flex items-center gap-1">
+              <PhCalendarPlus size="18" weight="fill" />
+
+              {{ $t("entity.calendar.actionDialog.tabs.leapDays.title") }}
             </div>
           </UiTabsTrigger>
           <UiTabsTrigger value="today" class="font-bold">
@@ -168,12 +201,23 @@ function handleFormCancel() {
           </div>
         </UiTabsContent>
         <UiTabsContent value="months">
-          <CalendarInputMonthList v-model:model-value="calendarSkeleton.months" />
+          <CalendarInputMonthList
+            v-model:model-value="calendarSkeleton.months"
+            :has-weeks="hasWeeks"
+          />
+        </UiTabsContent>
+        <UiTabsContent value="leapDays">
+          <CalendarInputLeapRules
+            v-model="leapRules"
+            :months="calendarSkeleton.months"
+            :today="calendarSkeleton.today"
+          />
         </UiTabsContent>
         <UiTabsContent value="today">
           <CalendarInputTodaySelect
             v-model:model-value="calendarSkeleton.today"
             :available-months="calendarSkeleton.months"
+            :leap-rules="storedLeapRules"
           />
         </UiTabsContent>
         <UiTabsContent value="weeks">
@@ -183,6 +227,7 @@ function handleFormCancel() {
             v-model:week-start="calendarSkeleton.weekStart!"
             :today="calendarSkeleton.today"
             :months="calendarSkeleton.months"
+            :leap-rules="storedLeapRules"
           />
         </UiTabsContent>
       </UiTabs>

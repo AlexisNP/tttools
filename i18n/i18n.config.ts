@@ -308,6 +308,7 @@ export default defineI18nConfig(() => ({
               repeatUntil_before_start: "The repeat ends before the event starts.",
               repeat_longer_than_interval:
                 "The event lasts longer than the time between two repeats.",
+              repeat_monthly_on_extra_days: "Days outside the months cannot repeat monthly.",
               repeat_too_small: "The repeat interval and number of times must be at least 1.",
               repeat_too_big: "The repeat interval and number of times must be at most 1000.",
               repeat_custom: "A repeat ends on a date or after a number of times, not both."
@@ -336,6 +337,9 @@ export default defineI18nConfig(() => ({
               today: {
                 title: "Today"
               },
+              leapDays: {
+                title: "Leap days"
+              },
               weeks: {
                 title: "Weeks"
               }
@@ -345,7 +349,13 @@ export default defineI18nConfig(() => ({
             title: "Create a calendar"
           },
           updateDialog: {
-            title: "Edit the calendar"
+            title: "Edit the calendar",
+            stranded:
+              "{count} event falls on a day that would no longer exist. It will be kept, but you will need to move it: | {count} events fall on days that would no longer exist. They will be kept, but you will need to move them:",
+            strandedMore: "and {count} more",
+            monthHasEvents: "{month} still has events: move or delete them before removing it.",
+            monthHasToday: "Today is in {month}: change today before removing it.",
+            saveError: "The calendar could not be saved. Check its months and leap days."
           },
           deleteDialog: {
             title: "Are you sure you want to delete this calendar ?",
@@ -380,7 +390,8 @@ export default defineI18nConfig(() => ({
             viewTitle: "Year {year}",
             displayMode: "Yearly",
             nextSingular: "Next year",
-            prevSingular: "Last year"
+            prevSingular: "Last year",
+            leapYear: "Leap year · {days} days"
           },
           months: {
             nameSingular: "Month",
@@ -396,7 +407,18 @@ export default defineI18nConfig(() => ({
             none: "No months for now",
             noneAvailable: "No months available",
             chooseOne: "Choose a month",
-            deleteOne: "Remove {month} from this calendar"
+            deleteOne: "Remove {month} from this calendar",
+            outsideWeek: "Days outside the week",
+            extraDays: "Days outside the months",
+            kind: "Kind of {month}",
+            newKind: "Kind of the new month",
+            kindMonth: "Month",
+            kindExtra: "Extra days",
+            kindHint:
+              "A month has at least 12 days. Extra days (festivals, days between months) have 0 to 11: with 0, they only exist in the years a leap rule gives them days.",
+            outsideWeekShort: "Outside the week",
+            needsRegular: "A calendar needs at least one month that is not extra days.",
+            leapDay: "Leap day: only in some years"
           },
           weeks: {
             description:
@@ -411,6 +433,27 @@ export default defineI18nConfig(() => ({
             full: "A week has at most {max} days.",
             todayIs: "Today's weekday",
             todayHint: "Today is {today}: every other date's weekday follows from this one."
+          },
+          leapRules: {
+            description:
+              "Leap rules add days to a month (or remove some) every few years. Rules on the same month add up: for a Gregorian February, add 1 day every 4 years, remove 1 every 100 years and add 1 every 400 years.",
+            add: "Add a leap rule",
+            deleteOne: "Remove this leap rule",
+            month: "Month changed by this rule",
+            days: "Days added (negative to remove some)",
+            every: "Every how many years",
+            year: "One of the years it applies to",
+            daysUnit: "day(s)",
+            everyText: "every",
+            yearsText: "years, including year",
+            none: "No leap days: every year is the same.",
+            full: "A calendar has at most {max} leap rules.",
+            invalid: "Days: -31 to 31 (not 0). Every: 1 to 10000 years.",
+            tooShort: "These rules leave {month} too short in some years.",
+            previewTitle: "Next leap years",
+            previewYear: "{year}: {days} days",
+            previewNone: "No leap year in the next {years} years.",
+            average: "On average, {days} days a year."
           }
         },
         character: {
@@ -756,6 +799,8 @@ export default defineI18nConfig(() => ({
               repeatUntil_before_start: "La répétition se termine avant le début de l'évènement.",
               repeat_longer_than_interval:
                 "L'évènement dure plus longtemps que l'intervalle entre deux répétitions.",
+              repeat_monthly_on_extra_days:
+                "Les jours hors des mois ne peuvent pas se répéter tous les mois.",
               repeat_too_small:
                 "L'intervalle et le nombre de répétitions doivent être d'au moins 1.",
               repeat_too_big:
@@ -787,6 +832,9 @@ export default defineI18nConfig(() => ({
               today: {
                 title: "Aujourd'hui"
               },
+              leapDays: {
+                title: "Bissextiles"
+              },
               weeks: {
                 title: "Semaines"
               }
@@ -796,7 +844,15 @@ export default defineI18nConfig(() => ({
             title: "Créer un calendrier"
           },
           updateDialog: {
-            title: "Modifier le calendrier"
+            title: "Modifier le calendrier",
+            stranded:
+              "{count} évènement tombe un jour qui n'existerait plus. Il sera conservé, mais il faudra le déplacer : | {count} évènements tombent des jours qui n'existeraient plus. Ils seront conservés, mais il faudra les déplacer :",
+            strandedMore: "et {count} de plus",
+            monthHasEvents:
+              "{month} contient encore des évènements : déplacez-les ou supprimez-les avant de le retirer.",
+            monthHasToday: "La date du jour est en {month} : changez-la avant de le retirer.",
+            saveError:
+              "Le calendrier n'a pas pu être enregistré. Vérifiez ses mois et ses jours bissextiles."
           },
           deleteDialog: {
             title: "Êtes-vous sûr de supprimer ce calendrier ?",
@@ -831,7 +887,8 @@ export default defineI18nConfig(() => ({
             viewTitle: "Année {year}",
             displayMode: "Annuel",
             nextSingular: "Année suivante",
-            prevSingular: "Année précédente"
+            prevSingular: "Année précédente",
+            leapYear: "Année bissextile · {days} jours"
           },
           months: {
             nameSingular: "Mois",
@@ -847,7 +904,19 @@ export default defineI18nConfig(() => ({
             none: "Aucun mois pour l'instant",
             noneAvailable: "Aucun mois disponible",
             chooseOne: "Choisir un mois",
-            deleteOne: "Supprimer {month} du calendrier"
+            deleteOne: "Supprimer {month} du calendrier",
+            outsideWeek: "Jours hors de la semaine",
+            extraDays: "Jours hors des mois",
+            kind: "Type de {month}",
+            newKind: "Type du nouveau mois",
+            kindMonth: "Mois",
+            kindExtra: "Jours hors mois",
+            kindHint:
+              "Un mois compte au moins 12 jours. Les jours hors mois (fêtes, jours entre deux mois) en comptent de 0 à 11 : avec 0, ils n'existent que les années où une règle bissextile leur donne des jours.",
+            outsideWeekShort: "Hors de la semaine",
+            needsRegular:
+              "Un calendrier a besoin d'au moins un mois qui ne soit pas des jours hors mois.",
+            leapDay: "Jour bissextile : seulement certaines années"
           },
           weeks: {
             description:
@@ -863,6 +932,27 @@ export default defineI18nConfig(() => ({
             todayIs: "Jour de la semaine d'aujourd'hui",
             todayHint:
               "Aujourd'hui, c'est le {today} : le jour de la semaine de toutes les autres dates en découle."
+          },
+          leapRules: {
+            description:
+              "Les règles bissextiles ajoutent des jours à un mois (ou en retirent) toutes les quelques années. Les règles d'un même mois s'additionnent : pour un février grégorien, ajoutez 1 jour tous les 4 ans, retirez-en 1 tous les 100 ans et ajoutez-en 1 tous les 400 ans.",
+            add: "Ajouter une règle bissextile",
+            deleteOne: "Retirer cette règle bissextile",
+            month: "Mois modifié par cette règle",
+            days: "Jours ajoutés (négatif pour en retirer)",
+            every: "Tous les combien d'années",
+            year: "Une des années où elle s'applique",
+            daysUnit: "jour(s)",
+            everyText: "tous les",
+            yearsText: "ans, dont l'année",
+            none: "Pas de jours bissextiles : toutes les années se ressemblent.",
+            full: "Un calendrier a au plus {max} règles bissextiles.",
+            invalid: "Jours : de -31 à 31 (pas 0). Tous les : de 1 à 10000 ans.",
+            tooShort: "Ces règles rendent {month} trop court certaines années.",
+            previewTitle: "Prochaines années bissextiles",
+            previewYear: "{year} : {days} jours",
+            previewNone: "Aucune année bissextile dans les {years} prochaines années.",
+            average: "En moyenne, {days} jours par an."
           }
         },
         character: {

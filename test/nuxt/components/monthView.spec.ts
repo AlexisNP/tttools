@@ -96,3 +96,65 @@ describe("month view without weeks", () => {
     expect(gridRows(root)[0]![0]).toBe("1")
   })
 })
+
+describe("month view with leap days and extra days", () => {
+  // Primo, the Feast (a day every 4 years, outside the week), Secundo (29 days every 4 years),
+  // Tertio; weeks of 7 days, year 0 starting on the first one
+  const leapCalendar = calendar({
+    weekdays: ["Lun", "Mar", "Mer", "Jeu", "Ven", "Sam", "Dim"],
+    weekStart: 0,
+    today: { day: 10, month: 2, year: 5 },
+    months: [
+      { id: 1, name: "Primo", days: 30, position: 0 },
+      { id: 4, name: "Feast", days: 0, position: 1, kind: "extra", inWeek: false },
+      { id: 2, name: "Secundo", days: 28, position: 2 },
+      { id: 3, name: "Tertio", days: 31, position: 3 }
+    ],
+    leapRules: [
+      { month: 1, days: 1, every: 4, offset: 0 },
+      { month: 2, days: 1, every: 4, offset: 0 }
+    ]
+  })
+  const leapDays = (root: HTMLElement) =>
+    [...root.querySelectorAll<HTMLElement>(".leap-day")].map((day) => day.title)
+
+  it("adds leap days in leap years, and marks them", async () => {
+    const { store, root } = await mount(leapCalendar)
+
+    expect(gridRows(root).flat().at(-1)).toBe("28")
+    expect(leapDays(root)).toEqual([])
+
+    store.jumpToDate({ day: 1, month: 2, year: 4 })
+    await nextTick()
+
+    expect(gridRows(root).flat().at(-1)).toBe("29")
+    expect(leapDays(root)).toEqual(["Leap day: only in some years"])
+  })
+
+  it("shows days outside the week without weekdays, in a short grid", async () => {
+    const { store, root } = await mount(leapCalendar)
+    store.jumpToDate({ day: 1, month: 1, year: 4 })
+    await nextTick()
+
+    expect(root.querySelector('[data-testid="weekday-header"]')).toBeNull()
+    expect(root.querySelector('[data-testid="outside-week-header"]')!.textContent).toContain(
+      "Days outside the week"
+    )
+    expect(gridRows(root)).toEqual([["1"]])
+    expect(root.querySelector('[data-testid="month-row"]')!.parentElement!.className).toContain(
+      "shrink-0"
+    )
+  })
+
+  it("carries the week on after days outside the week", async () => {
+    const { store, root } = await mount(leapCalendar)
+    store.jumpToDate({ day: 1, month: 2, year: 4 })
+    await nextTick()
+
+    // Primo 4 ends on the weekday before 1 Secundo 4: the Feast in between has no weekday
+    const lastOfPrimo = store.getWeekday({ day: 30, month: 0, year: 4 })!
+    const blanks = gridRows(root)[0]!.filter((cell) => cell === "_").length
+    expect(blanks).toBe((lastOfPrimo + 1) % 7)
+    expect(root.querySelector('[data-testid="weekday-header"]')).not.toBeNull()
+  })
+})

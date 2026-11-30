@@ -60,6 +60,26 @@ describe("calendarMonthSchema", () => {
     expect(calendarMonthSchema.safeParse({ name: "Jalen", days: 11 }).success).toBe(false)
     expect(calendarMonthSchema.safeParse({ name: "x".repeat(65), days: 30 }).success).toBe(false)
   })
+
+  it("accepts blocks of 0 to 11 extra days, in the week or not", () => {
+    expect(
+      calendarMonthSchema.safeParse({ name: "Mi-hiver", days: 0, kind: "extra" }).success
+    ).toBe(true)
+    expect(
+      calendarMonthSchema.safeParse({ name: "Mi-hiver", days: 11, kind: "extra", inWeek: false })
+        .success
+    ).toBe(true)
+  })
+
+  it("rejects longer extra days, unknown kinds, and regular months outside the week", () => {
+    const paths = (month: unknown) => issuePaths(calendarMonthSchema.safeParse(month))
+
+    expect(paths({ name: "Mi-hiver", days: 12, kind: "extra" })).toEqual(["days"])
+    expect(paths({ name: "Mi-hiver", days: -1, kind: "extra" })).toEqual(["days"])
+    expect(paths({ name: "Jalen", days: 30, kind: "festival" })).toEqual(["kind"])
+    expect(paths({ name: "Jalen", days: 30, inWeek: false })).toEqual(["inWeek"])
+    expect(paths({ name: "Jalen", days: 30, kind: "month", inWeek: true })).toEqual([])
+  })
 })
 
 describe("postCalendarSchema", () => {
@@ -150,6 +170,87 @@ describe("postCalendarSchema", () => {
         "weekStart"
       ])
     })
+  })
+})
+
+describe("postCalendarSchema extra days and leap rules", () => {
+  const calendar = {
+    name: "Calendrier solaire",
+    worldId: 1,
+    months: [
+      { name: "Jalen", days: 30, position: 0 },
+      { name: "Fév", days: 28, position: 1 },
+      { name: "Mi-hiver", days: 0, kind: "extra", position: 2 }
+    ]
+  }
+  const gregorian = [
+    { month: 1, days: 1, every: 4, offset: 0 },
+    { month: 1, days: -1, every: 100, offset: 0 },
+    { month: 1, days: 1, every: 400, offset: 0 }
+  ]
+  const paths = (body: unknown) => issuePaths(postCalendarSchema.safeParse(body))
+
+  it("leaves the leap rules out when they are not sent", () => {
+    expect(postCalendarSchema.parse(calendar).leapRules).toBeUndefined()
+  })
+
+  it("accepts no rules, Gregorian rules, and a leap festival day", () => {
+    expect(paths({ ...calendar, leapRules: [] })).toEqual([])
+    expect(paths({ ...calendar, leapRules: gregorian })).toEqual([])
+    expect(paths({ ...calendar, leapRules: [{ month: 2, days: 1, every: 4, offset: 2 }] })).toEqual(
+      []
+    )
+  })
+
+  it("needs a regular month", () => {
+    expect(paths({ ...calendar, months: [{ name: "Mi-hiver", days: 5, kind: "extra" }] })).toEqual([
+      "months"
+    ])
+  })
+
+  it("rejects malformed rules", () => {
+    const rule = { month: 1, days: 1, every: 4, offset: 0 }
+
+    expect(paths({ ...calendar, leapRules: [{ ...rule, days: 0 }] })).toEqual(["leapRules.0.days"])
+    expect(paths({ ...calendar, leapRules: [{ ...rule, days: 32 }] })).toEqual(["leapRules.0.days"])
+    expect(paths({ ...calendar, leapRules: [{ ...rule, every: 0 }] })).toEqual([
+      "leapRules.0.every"
+    ])
+    expect(paths({ ...calendar, leapRules: [{ ...rule, offset: 4 }] })).toEqual([
+      "leapRules.0.offset"
+    ])
+    expect(paths({ ...calendar, leapRules: Array.from({ length: 13 }, () => rule) })).toEqual([
+      "leapRules"
+    ])
+  })
+
+  it("rejects a rule on a missing month", () => {
+    expect(paths({ ...calendar, leapRules: [{ month: 3, days: 1, every: 4, offset: 0 }] })).toEqual(
+      ["leapRules.0.month"]
+    )
+  })
+
+  it("rejects rules leaving a month without days, or extra days below 0", () => {
+    expect(
+      paths({ ...calendar, leapRules: [{ month: 1, days: -28, every: 4, offset: 0 }] })
+    ).toEqual(["leapRules"])
+    expect(
+      paths({ ...calendar, leapRules: [{ month: 2, days: -1, every: 4, offset: 0 }] })
+    ).toEqual(["leapRules"])
+  })
+
+  it("reads months in calendar order, by position", () => {
+    const months = [
+      { name: "Mi-hiver", days: 0, kind: "extra", position: 1 },
+      { name: "Jalen", days: 30, position: 0 }
+    ]
+
+    expect(
+      paths({ ...calendar, months, leapRules: [{ month: 1, days: 1, every: 4, offset: 0 }] })
+    ).toEqual([])
+    expect(
+      paths({ ...calendar, months, leapRules: [{ month: 1, days: -1, every: 4, offset: 0 }] })
+    ).toEqual(["leapRules"])
   })
 })
 

@@ -1,6 +1,8 @@
 <script lang="ts" setup>
 import type { CalendarMonth } from "@@/models/CalendarMonth"
 import type { RPGDate } from "@@/models/Date"
+import type { LeapRule } from "@@/models/LeapRule"
+import { calendarFrame, fitDateToYear, monthDays } from "#shared/utils/calendarDate"
 
 import { PhCalendarBlank } from "@phosphor-icons/vue"
 
@@ -8,7 +10,41 @@ const model = defineModel<RPGDate>({ required: true })
 
 const props = defineProps<{
   availableMonths: CalendarMonth[]
+  leapRules?: LeapRule[]
 }>()
+
+/** The months in their list order, which is their final order, and the leap rules */
+const frame = computed(() =>
+  calendarFrame(
+    props.availableMonths.map((month, position) => ({ ...month, position })),
+    props.leapRules
+  )
+)
+
+/** The months that have days in today's year (blocks of leap-only extra days may not) */
+const monthOptions = computed(() =>
+  props.availableMonths.flatMap((month, index) =>
+    monthDays(index, Number(model.value.year), frame.value) > 0 ? [{ month, index }] : []
+  )
+)
+
+/** Days in today's month, in today's year: the day input's maximum */
+const todayMonthDays = computed(() =>
+  monthDays(Number(model.value.month), Number(model.value.year), frame.value)
+)
+
+// Another year or month may not have today's day (a leap day) or month (extra days only in
+// leap years): move to the nearest date that exists. The day typed in is left to the input's
+// own check
+watch(
+  () => [Number(model.value.year), Number(model.value.month)],
+  () => {
+    if (!monthOptions.value.length) return
+    const fitted = fitDateToYear(model.value, frame.value)
+    if (fitted.month !== Number(model.value.month)) model.value.month = fitted.month
+    if (fitted.day < Number(model.value.day)) model.value.day = fitted.day
+  }
+)
 
 /**
  * Months are listed in their final order, so a month's index here is the index dates use
@@ -30,6 +66,7 @@ const todayMonthName = computed(() => props.availableMonths[model.value.month]?.
       name="newMonthCurrentDay"
       :placeholder="$t('entity.calendar.months.daysNameSingular')"
       min="1"
+      :max="todayMonthDays || undefined"
       step="1"
       class="invalid:border-red-600"
     />
@@ -56,8 +93,8 @@ const todayMonthName = computed(() => props.availableMonths[model.value.month]?.
         </UiDropdownMenuLabel>
         <UiDropdownMenuSeparator />
         <UiDropdownMenuItem
-          v-for="(m, index) in props.availableMonths"
-          :key="m.name"
+          v-for="{ month: m, index } in monthOptions"
+          :key="`${index}-${m.name}`"
           @click="setTodayMonth(index)"
         >
           {{ m.name }}

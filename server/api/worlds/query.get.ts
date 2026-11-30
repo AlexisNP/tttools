@@ -27,9 +27,10 @@ export default defineEventHandler(async (event) => {
       color,
       today,
       state,
-      months:calendar_months(*),
+      months:calendar_months (${MONTH_FIELDS}),
       weekdays,
       weekStart:week_start,
+      leapRules:leap_rules,
       createdAt:created_at,
       updatedAt:updated_at,
       eventNb:calendar_events(count)

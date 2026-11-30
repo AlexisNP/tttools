@@ -3,6 +3,7 @@ import { useCalendar } from "@/stores/CalendarStore"
 import { breakpointsTailwind, useMounted, useThrottleFn } from "@vueuse/core"
 import type { RPGDate } from "@@/models/Date"
 import { VisuallyHidden } from "reka-ui"
+import { isMonthInWeek, isRegularMonth } from "@@/models/CalendarMonth"
 import { rpgDateToDays, rpgSpanInDays } from "#shared/utils/calendarDate"
 import { layoutMonth, monthRows, type MonthLayoutItem } from "~/utils/monthLayout"
 import type { MonthEventItem } from "./EventRow.vue"
@@ -17,10 +18,11 @@ const {
 } = useCalendar()
 const {
   currentMonthData,
+  currentMonthDays,
   operationInProgress,
   eventSkeleton,
   currentEvents,
-  sortedMonths,
+  frame,
   isDraggingEvent,
   weekdays,
   weekLength,
@@ -41,7 +43,20 @@ const columns = computed(() => {
   return breakpoints.md.value ? 7 : 5
 })
 
-/** Blank cells before day 1: its weekday, as each column is a weekday (0 without weeks) */
+/** A block of extra days rather than a regular month: a short grid, not stretched to the view */
+const isExtraDays = computed(
+  () => !!currentMonthData.value && !isRegularMonth(currentMonthData.value)
+)
+
+/** Extra days outside the week: no weekdays above them, and no blank cells before them */
+const isOutsideWeek = computed(
+  () => hasWeeks.value && !!currentMonthData.value && !isMonthInWeek(currentMonthData.value)
+)
+
+/**
+ * Blank cells before day 1: its weekday, as each column is a weekday (0 without weeks, and
+ * for days outside the week)
+ */
 const offset = computed(
   () => getWeekday({ day: 1, month: currentDate.currentMonth, year: currentDate.currentYear }) ?? 0
 )
@@ -55,16 +70,17 @@ watch(isDraggingEvent, (dragging) => {
   if (!dragging) dragOverDay.value = null
 })
 
-const daysInMonth = computed(() => currentMonthData.value?.days ?? 0)
+// Leap days included
+const daysInMonth = computed(() => currentMonthDays.value)
 const rows = computed(() => monthRows(daysInMonth.value, columns.value, offset.value))
 
 /** Each event as the first and last day it covers, relative to the month (1 = first day) */
 const layoutItems = computed<MonthLayoutItem<MonthEventItem>[]>(() => {
   const { currentMonth: month, currentYear: year } = currentDate
-  const offset = rpgDateToDays({ day: 1, month, year }, sortedMonths.value) - 1
+  const offset = rpgDateToDays({ day: 1, month, year }, frame.value) - 1
 
   const items: MonthLayoutItem<MonthEventItem>[] = currentEvents.value.map((event) => {
-    const [first, last] = rpgSpanInDays(event.startDate, event.endDate, sortedMonths.value)
+    const [first, last] = rpgSpanInDays(event.startDate, event.endDate, frame.value)
     return { item: { event, preview: false }, firstDay: first - offset, lastDay: last - offset }
   })
 
@@ -157,7 +173,14 @@ function handleClosing() {
       <!-- Weekday names above their columns. Short or full by CSS, not JS breakpoints, so the
            server render matches -->
       <div
-        v-if="hasWeeks"
+        v-if="isOutsideWeek"
+        class="shrink-0 border-b px-1 py-1 md:py-1.5 text-2xs md:text-xs font-semibold text-center text-slate-500 dark:text-slate-300"
+        data-testid="outside-week-header"
+      >
+        {{ $t("entity.calendar.months.outsideWeek") }}
+      </div>
+      <div
+        v-else-if="hasWeeks"
         class="grid shrink-0 border-b text-2xs md:text-xs font-semibold text-center text-slate-500 dark:text-slate-300"
         :style="{ gridTemplateColumns: `repeat(${columns}, minmax(0, 1fr))` }"
         data-testid="weekday-header"
@@ -177,7 +200,8 @@ function handleClosing() {
       <div
         v-for="(days, row) in rows"
         :key="`month-row-${row}-${columns}`"
-        class="relative flex-1 min-h-0"
+        class="relative"
+        :class="isExtraDays ? 'h-28 md:h-36 shrink-0' : 'flex-1 min-h-0'"
       >
         <div
           class="grid h-full"

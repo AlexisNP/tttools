@@ -4,7 +4,8 @@ import { PhList, PhPlus, PhTrash } from "@phosphor-icons/vue"
 import { WEEK_MAX_DAYS, WEEK_MIN_DAYS } from "@@/models/CalendarConfig"
 import type { CalendarMonth } from "@@/models/CalendarMonth"
 import type { RPGDate } from "@@/models/Date"
-import { weekdayOf, weekStartFromToday } from "#shared/utils/calendarDate"
+import type { LeapRule } from "@@/models/LeapRule"
+import { calendarFrame, weekdayOf, weekStartFromToday } from "#shared/utils/calendarDate"
 
 /**
  * A calendar's weeks: its weekday names, in order, and which weekday today is. The GM picks
@@ -20,7 +21,10 @@ const props = defineProps<{
   today: RPGDate
   /** The calendar's months, in calendar order (a date's month is its index here) */
   months: CalendarMonth[]
+  leapRules?: LeapRule[]
 }>()
+
+const frame = computed(() => calendarFrame(props.months, props.leapRules))
 
 const { t } = useI18n()
 
@@ -29,7 +33,7 @@ const weekLength = computed(() => weekdays.value.length)
 /** Index of today's weekday: what the GM chooses */
 const todayWeekday = ref(
   weekLength.value
-    ? weekdayOf(props.today, props.months, weekLength.value, weekStart.value ?? 0)
+    ? (weekdayOf(props.today, frame.value, weekLength.value, weekStart.value ?? 0) ?? 0)
     : 0
 )
 
@@ -47,10 +51,10 @@ watch(
 
 // The stored start weekday follows from today's weekday (0 without weeks)
 watch(
-  [todayWeekday, weekLength, () => ({ ...props.today }), () => props.months],
+  [todayWeekday, weekLength, () => ({ ...props.today }), frame],
   () => {
     weekStart.value = weekLength.value
-      ? weekStartFromToday(props.today, todayWeekday.value, props.months, weekLength.value)
+      ? weekStartFromToday(props.today, todayWeekday.value, frame.value, weekLength.value)
       : 0
   },
   { immediate: true, deep: true }
@@ -65,7 +69,7 @@ const todayWeekdayValue = computed({
 /** Today, as the form has it ("23 Farene 3209") */
 const todayText = computed(
   () =>
-    `${props.today.day} ${props.months[Number(props.today.month)]?.name ?? ""} ${props.today.year}`
+    `${props.today.day} ${frame.value.months[Number(props.today.month)]?.name ?? ""} ${props.today.year}`
 )
 
 /**

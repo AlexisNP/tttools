@@ -32,7 +32,12 @@ const {
   updateEventFromSkeleton,
   resetSkeleton
 } = useCalendar()
-const { selectedDate, isReadOnly, eventSkeleton } = storeToRefs(useCalendar())
+const { selectedDate, isReadOnly, eventSkeleton, sortedMonths } = storeToRefs(useCalendar())
+
+/** A day past the month's usual length: it only exists in the years a leap rule adds it */
+const isLeapDay = computed(
+  () => props.date.day > (sortedMonths.value[props.date.month]?.days ?? Infinity)
+)
 
 const breakpoints = useBreakpoints(breakpointsTailwind)
 
@@ -87,14 +92,18 @@ async function handleTileDrop() {
       @click="selectDate(date)"
     >
       <span
-        class="inline-flex size-7 md:size-8 aspect-square items-center justify-center rounded-full border md:border-2 border-transparent font-bold transition-colors group-hover:border-primary dark:group-hover:border-primary"
+        class="inline-flex size-7 md:size-8 aspect-square items-center justify-center rounded-full border md:border-2 font-bold transition-colors group-hover:border-primary dark:group-hover:border-primary"
         :class="{
           'bg-secondary dark:bg-slate-700': isDefaultDate && !isSelectedDate,
-          'bg-primary text-primary-foreground': isSelectedDate
+          'bg-primary text-primary-foreground': isSelectedDate,
+          'border-transparent': !isLeapDay,
+          'leap-day border-dashed border-slate-400 dark:border-slate-500': isLeapDay
         }"
+        :title="isLeapDay ? $t('entity.calendar.months.leapDay') : undefined"
       >
         {{ date.day }}
       </span>
+      <span v-if="isLeapDay" class="sr-only">({{ $t("entity.calendar.months.leapDay") }})</span>
     </button>
 
     <!-- Client-only: which overlay to use depends on the viewport width. They're invisible

@@ -10,13 +10,10 @@ export default defineEventHandler(async (event) => {
   const client = await serverSupabaseClient(event)
   const query = await getValidatedQuery(event, querySchema.parse)
 
-  const output = client.from("calendar_months").select(`
-      id,
-      name,
-      days,
-      position,
-      calendar_id
-    `)
+  const output = client
+    .from("calendar_months")
+    .select(`${MONTH_FIELDS}, calendar_id`)
+    .order("position")
 
   if (query.calendarId) {
     output.eq("calendar_id", query.calendarId)

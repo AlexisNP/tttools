@@ -1,6 +1,12 @@
 import { z } from "zod"
 import type { CalendarEvent } from "./CalendarEvent"
-import { calendarMonthSchema, type CalendarMonth } from "./CalendarMonth"
+import {
+  calendarMonthSchema,
+  inCalendarOrder,
+  isRegularMonth,
+  type CalendarMonth
+} from "./CalendarMonth"
+import { LEAP_MAX_RULES, leapRuleIssues, leapRuleSchema, type LeapRule } from "./LeapRule"
 import { dateSchema, type RPGDate } from "./Date"
 import type { World } from "./World"
 import type { ContentState } from "./Entity"
@@ -17,6 +23,8 @@ export interface CalendarConfig {
   weekdays?: string[]
   /** Index in `weekdays` of the weekday that day 1 of the first month of year 0 falls on */
   weekStart?: number
+  /** Days some years add to (or remove from) months; empty or missing: every year is the same */
+  leapRules?: LeapRule[]
 }
 
 /** Bounds of a week's length, when a calendar has weeks */
@@ -57,6 +65,9 @@ export type CalendarChannelPayload = Calendar & Record<string, any>
 /**
  * Weekdays and the start weekday are sent together or not at all (an update without them
  * keeps the calendar's weeks). No weekdays means no weeks, and the start weekday is then 0.
+ *
+ * A calendar has at least one regular month (besides any blocks of extra days). Leap rules
+ * point to months by their index in calendar order; an update without them keeps the rules.
  */
 export const postCalendarSchema = z
   .object({
@@ -66,6 +77,7 @@ export const postCalendarSchema = z
     months: z.array(calendarMonthSchema).min(1),
     weekdays: z.array(weekdayNameSchema).max(WEEK_MAX_DAYS).optional(),
     weekStart: z.number().int().min(0).optional(),
+    leapRules: z.array(leapRuleSchema).max(LEAP_MAX_RULES).optional(),
     worldId: z.number().int(),
     state: z.string().optional().nullable().default("draft")
   })
@@ -86,3 +98,26 @@ export const postCalendarSchema = z
       path: ["weekStart"]
     }
   )
+  .refine((calendar) => !calendar.months.length || calendar.months.some(isRegularMonth), {
+    message: "A calendar has at least one regular month",
+    path: ["months"]
+  })
+  .superRefine((calendar, context) => {
+    if (!calendar.leapRules?.length) return
+
+    for (const issue of leapRuleIssues(inCalendarOrder(calendar.months), calendar.leapRules)) {
+      if (issue.code === "unknown_month") {
+        context.addIssue({
+          code: "custom",
+          message: "A leap rule points to a month the calendar does not have",
+          path: ["leapRules", issue.rule, "month"]
+        })
+      } else {
+        context.addIssue({
+          code: "custom",
+          message: `Leap rules leave month ${issue.month} too short in some years`,
+          path: ["leapRules"]
+        })
+      }
+    }
+  })

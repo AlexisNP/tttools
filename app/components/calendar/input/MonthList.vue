@@ -2,11 +2,22 @@
 import { cn } from "@/lib/utils"
 
 import { useSortable } from "@vueuse/integrations/useSortable"
-import type { CalendarMonth } from "@@/models/CalendarMonth"
+import {
+  isRegularMonth,
+  isValidMonthLength,
+  type CalendarMonth,
+  type CalendarMonthKind
+} from "@@/models/CalendarMonth"
 
 import { PhList, PhPlus, PhTrash } from "@phosphor-icons/vue"
 
+/** The months in calendar order: a month's place in the list is its place in the year */
 const model = defineModel<CalendarMonth[]>({ required: true })
+
+/** Whether the calendar has weeks: only then can extra days be outside the week */
+const props = defineProps<{
+  hasWeeks?: boolean
+}>()
 
 /**
  * Input value for new month's name
@@ -17,35 +28,37 @@ const { focused: monthNameFocused } = useFocus(monthNameRef)
 const validMonthNameDatatypes = ["string"]
 const monthNameIsTaken = computed(() => model.value.find((m) => m.name === monthName.value))
 const validMonthName = computed(
-  () => validMonthNameDatatypes.includes(typeof monthName.value) && !monthNameIsTaken.value
+  () =>
+    validMonthNameDatatypes.includes(typeof monthName.value) &&
+    !!monthName.value?.trim() &&
+    !monthNameIsTaken.value
 )
 
 /**
- * Input value for new month's number of days
+ * Input values for new month's kind and number of days
  */
+const monthKind = ref<CalendarMonthKind>("month")
 const monthDays: Ref<number | undefined> = ref<number>()
 const monthDaysRef = ref<HTMLInputElement>()
-const validMonthDaysDatatypes = ["number"]
-const validMonthDays = computed(
-  () =>
-    validMonthDaysDatatypes.includes(typeof monthDays.value) &&
-    monthDays.value &&
-    monthDays.value >= 12
-)
 
+const validMonthDays = computed(() =>
+  isValidMonthLength({ kind: monthKind.value, days: monthDays.value })
+)
 const validNewMonth = computed(() => validMonthDays.value && validMonthName.value)
 
 /**
  * Add current month input data to the model list
  */
 function addMonthToModel(): void {
-  if (!monthDays.value || !monthName.value) return
+  if (!validNewMonth.value || monthDays.value === undefined || !monthName.value) return
 
   // Create month object to add
   const monthToInsert: CalendarMonth = {
-    name: monthName.value,
+    name: monthName.value.trim(),
     days: monthDays.value,
-    position: model.value.length
+    position: model.value.length,
+    kind: monthKind.value,
+    inWeek: true
   }
 
   model.value.push(monthToInsert)
@@ -66,6 +79,23 @@ function removeMonthFromModel(index: number) {
   model.value.splice(index, 1)
 }
 
+/** A month becoming a regular month is always in the week */
+function setKind(month: CalendarMonth, kind: CalendarMonthKind) {
+  month.kind = kind
+  if (kind === "month") month.inWeek = true
+}
+
+// Positions follow the list order, which is the calendar order (dragging reorders the list)
+watch(
+  () => [...model.value],
+  (months) => {
+    months.forEach((month, index) => {
+      if (month.position !== index) month.position = index
+    })
+  },
+  { immediate: true }
+)
+
 // Sortable setup
 const monthSortableList = ref<HTMLElement | null>(null)
 useSortable(monthSortableList, model.value, { animation: 150, handle: ".handle" })
@@ -73,7 +103,18 @@ useSortable(monthSortableList, model.value, { animation: 150, handle: ".handle" 
 
 <template>
   <div class="grid md:grid-cols-12 gap-4 items-center">
-    <div class="md:col-start-2 md:col-span-5">
+    <div class="md:col-span-3">
+      <UiSelect v-model="monthKind">
+        <UiSelectTrigger id="new-month-kind" :aria-label="$t('entity.calendar.months.newKind')">
+          <UiSelectValue />
+        </UiSelectTrigger>
+        <UiSelectContent>
+          <UiSelectItem value="month">{{ $t("entity.calendar.months.kindMonth") }}</UiSelectItem>
+          <UiSelectItem value="extra">{{ $t("entity.calendar.months.kindExtra") }}</UiSelectItem>
+        </UiSelectContent>
+      </UiSelect>
+    </div>
+    <div class="md:col-span-4">
       <UiInput
         id="new-month-name"
         ref="monthNameRef"
@@ -84,7 +125,7 @@ useSortable(monthSortableList, model.value, { animation: 150, handle: ".handle" 
         :class="cn({ 'border-red-600': monthNameIsTaken })"
       />
     </div>
-    <div class="md:col-span-5">
+    <div class="md:col-span-4">
       <UiInput
         id="new-month-days"
         ref="monthDaysRef"
@@ -107,6 +148,9 @@ useSortable(monthSortableList, model.value, { animation: 150, handle: ".handle" 
         <PhPlus size="17" />
       </UiButton>
     </div>
+    <p class="md:col-span-full text-sm text-muted-foreground">
+      {{ $t("entity.calendar.months.kindHint") }}
+    </p>
     <div class="md:col-span-full">
       <div
         class="border border-border p-4 rounded-sm max-h-80 overflow-y-auto"
@@ -127,12 +171,13 @@ useSortable(monthSortableList, model.value, { animation: 150, handle: ".handle" 
             ref="monthSortableList"
             class="grid gap-y-2"
             :class="model.length ? 'visible' : 'absolute invisible'"
+            data-testid="month-list"
           >
             <template v-if="model.length">
               <li
                 v-for="(m, i) in model"
                 :key="m.name"
-                class="grid md:grid-cols-12 gap-4 md:items-center text-slate-900 bg-slate-200 rounded-md"
+                class="grid md:grid-cols-12 gap-x-4 gap-y-1 md:items-center text-slate-900 bg-slate-200 rounded-md"
               >
                 <div
                   class="md:col-span-1 text-right duration-200 ease-out transition transform origin-top-right"
@@ -147,25 +192,61 @@ useSortable(monthSortableList, model.value, { animation: 150, handle: ".handle" 
                   </UiButton>
                 </div>
                 <div class="md:col-span-3">
-                  <div class="font-bold md:pl-2">
+                  <div class="font-bold md:pl-2 truncate">
                     {{ m.name }}
                   </div>
                 </div>
 
-                <div class="md:col-span-2">
+                <div class="md:col-span-2 flex items-center gap-1">
                   <UiInput
                     :id="`month-days-n${i}`"
                     v-model="m.days"
                     class="bg-transparent border-none"
+                    :class="{ 'text-red-700': !isValidMonthLength(m) }"
                     type="number"
                     :name="`monthDays-n${i}`"
                     :placeholder="$t('entity.calendar.months.daysNb')"
                     min="0"
                   />
+                  <span class="shrink-0">{{ $t("entity.calendar.months.daysMaybePlural") }}</span>
                 </div>
 
-                <div class="md:col-span-1">
-                  {{ $t("entity.calendar.months.daysMaybePlural") }}
+                <div class="md:col-span-3">
+                  <UiSelect
+                    :model-value="m.kind ?? 'month'"
+                    @update:model-value="(kind) => setKind(m, kind as CalendarMonthKind)"
+                  >
+                    <UiSelectTrigger
+                      class="h-8 bg-transparent border-none"
+                      :aria-label="$t('entity.calendar.months.kind', { month: m.name })"
+                      data-testid="month-kind"
+                    >
+                      <UiSelectValue />
+                    </UiSelectTrigger>
+                    <UiSelectContent>
+                      <UiSelectItem value="month">
+                        {{ $t("entity.calendar.months.kindMonth") }}
+                      </UiSelectItem>
+                      <UiSelectItem value="extra">
+                        {{ $t("entity.calendar.months.kindExtra") }}
+                      </UiSelectItem>
+                    </UiSelectContent>
+                  </UiSelect>
+                </div>
+
+                <div class="md:col-span-2 flex items-center gap-2 px-2 md:px-0">
+                  <template v-if="props.hasWeeks && !isRegularMonth(m)">
+                    <UiCheckbox
+                      :id="`month-outside-week-n${i}`"
+                      :model-value="m.inWeek === false"
+                      :aria-label="$t('entity.calendar.months.outsideWeekShort')"
+                      data-testid="month-outside-week"
+                      @update:model-value="(outside) => (m.inWeek = !outside)"
+                    />
+                    <UiLabel :for="`month-outside-week-n${i}`" class="text-xs">
+                      {{ $t("entity.calendar.months.outsideWeekShort") }}
+                    </UiLabel>
+                  </template>
                 </div>
 
                 <div class="md:col-start-12">
@@ -177,6 +258,7 @@ useSortable(monthSortableList, model.value, { animation: 150, handle: ".handle" 
                           variant="ghost"
                           size="icon"
                           class="rounded-full size-8"
+                          :aria-label="$t('entity.calendar.months.deleteOne', { month: m.name })"
                           @click="removeMonthFromModel(i)"
                         >
                           <PhTrash size="17" />
@@ -200,6 +282,13 @@ useSortable(monthSortableList, model.value, { animation: 150, handle: ".handle" 
           </p>
         </template>
       </div>
+      <p
+        v-if="model.length && !model.some(isRegularMonth)"
+        class="mt-2 text-sm text-destructive"
+        data-testid="needs-regular-month"
+      >
+        {{ $t("entity.calendar.months.needsRegular") }}
+      </p>
     </div>
   </div>
 </template>
