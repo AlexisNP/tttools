@@ -1,6 +1,11 @@
 import { z } from "zod"
 import type { CalendarEvent } from "./CalendarEvent"
-import { calendarMonthSchema, isRegularMonth, type CalendarMonth } from "./CalendarMonth"
+import {
+  calendarMonthSchema,
+  inCalendarOrder,
+  isRegularMonth,
+  type CalendarMonth
+} from "./CalendarMonth"
 import { LEAP_MAX_RULES, leapRuleIssues, leapRuleSchema, type LeapRule } from "./LeapRule"
 import { dateSchema, type RPGDate } from "./Date"
 import type { World } from "./World"
@@ -100,13 +105,7 @@ export const postCalendarSchema = z
   .superRefine((calendar, context) => {
     if (!calendar.leapRules?.length) return
 
-    // Calendar order: by position, else as sent
-    const sortedMonths = calendar.months
-      .map((month, index) => ({ month, order: month.position ?? index }))
-      .sort((a, b) => a.order - b.order)
-      .map(({ month }) => month)
-
-    for (const issue of leapRuleIssues(sortedMonths, calendar.leapRules)) {
+    for (const issue of leapRuleIssues(inCalendarOrder(calendar.months), calendar.leapRules)) {
       if (issue.code === "unknown_month") {
         context.addIssue({
           code: "custom",

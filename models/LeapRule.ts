@@ -123,3 +123,17 @@ export function leapRuleIssues(
 
   return issues
 }
+
+/**
+ * Leap rules once months move: each rule follows its month to the index `newIndexOf` gives,
+ * and goes with it when the month is deleted (no index).
+ */
+export function moveLeapRules(
+  rules: LeapRule[],
+  newIndexOf: (oldIndex: number) => number | undefined
+): LeapRule[] {
+  return rules.flatMap((rule) => {
+    const month = newIndexOf(rule.month)
+    return month === undefined ? [] : [{ ...rule, month }]
+  })
+}

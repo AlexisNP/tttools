@@ -6,6 +6,11 @@ const paramsSchema = z.object({
   id: z.coerce.number().positive().int()
 })
 
+/**
+ * Changes a month (name, days, kind, whether it is in the week), and moves it to index
+ * `position` in calendar order when one is given. Event dates and leap rules follow the months
+ * that move. A month stays in its calendar.
+ */
 export default defineEventHandler(async (event) => {
   const client = await serverSupabaseClient(event)
 
@@ -35,37 +40,39 @@ export default defineEventHandler(async (event) => {
     })
   }
 
-  try {
-    const { data, error } = await client
-      .from("calendar_months")
-      .update({
-        name: bodyData?.name,
-        days: bodyData.days,
-        position: bodyData?.position,
-        calendar_id: bodyData.calendar_id
-      } as never)
-      .eq("id", params.id)
-      .select(
-        `
-        id,
-        name,
-        days,
-        position,
-        calendar_id
-      `
-      )
-      .single<CalendarMonth>()
+  // A month stays in its calendar (answers 500 when the month is not visible)
+  const { data: month } = await client
+    .from("calendar_months")
+    .select("calendar_id")
+    .eq("id", params.id)
+    .maybeSingle<{ calendar_id: number }>()
+  if (!month) throw unknownMonthError()
 
-    if (error) throw error
+  const { months } = await storedCalendarMonths(client, month.calendar_id)
+  const from = months.findIndex((m) => m.id === params.id)
+  // Listed in calendar order: their list order is their order
+  const listed: MonthInput[] = months.map((m) => ({ ...m, position: null }))
+  listed.splice(from, 1)
+  const to = Math.min(Math.max(0, bodyData.position ?? from), listed.length)
+  listed.splice(to, 0, { ...bodyData, id: params.id, position: null })
 
-    return data
-  } catch (err) {
-    console.log(err)
-    throw createError({
-      cause: "Serveur",
-      status: 500,
-      fatal: false,
-      message: "Une erreur inconnue est survenue."
-    })
-  }
+  await saveCalendarMonths(client, month.calendar_id, listed)
+
+  const { data, error } = await client
+    .from("calendar_months")
+    .select(MONTH_FIELDS)
+    .eq("id", params.id)
+    .single<CalendarMonth>()
+
+  if (error) throw unknownMonthError()
+  return data
 })
+
+function unknownMonthError() {
+  return createError({
+    cause: "Serveur",
+    status: 500,
+    fatal: false,
+    message: "Une erreur inconnue est survenue."
+  })
+}

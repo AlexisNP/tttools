@@ -239,6 +239,213 @@ describe("API", async () => {
     })
   })
 
+  describe("calendar months, extra days and leap rules", () => {
+    const leapBody = (worldId: number) => ({
+      name: "Leap calendar",
+      worldId,
+      today,
+      months: [
+        { name: "Primo", days: 30 },
+        { name: "Feast", days: 0, kind: "extra", inWeek: false },
+        { name: "Secundo", days: 28 }
+      ],
+      // A festival day every 4 years, and a Gregorian Secundo
+      leapRules: [
+        { month: 1, days: 1, every: 4, offset: 0 },
+        { month: 2, days: 1, every: 4, offset: 0 },
+        { month: 2, days: -1, every: 100, offset: 0 }
+      ]
+    })
+    const errors = (res: { body: { data?: { errors?: unknown } } }) => res.body.data?.errors
+    const storedMonths = async (calendarId: number) =>
+      (
+        await admin
+          .from("calendar_months")
+          .select("id, name, kind, in_week, position")
+          .eq("calendar_id", calendarId)
+          .order("position")
+      ).data!
+    const storedRules = async (calendarId: number) =>
+      (await admin.from("calendars").select("leap_rules").eq("id", calendarId).single()).data!
+        .leap_rules
+    const eventMonth = async (id: number) =>
+      (await admin.from("calendar_events").select("start_date").eq("id", id).single()).data!
+        .start_date.month
+    const create = async () => {
+      const world = await createWorld(gm)
+      const res = await call(gm, "POST", "/api/calendars/create", leapBody(world.id))
+      expect(res.status).toBe(200)
+      return { world, id: res.body.data.id as number }
+    }
+
+    it("saves extra days and leap rules on creation, and sends them back in queries", async () => {
+      const { world, id } = await create()
+
+      expect(await storedMonths(id)).toMatchObject([
+        { name: "Primo", kind: "month", in_week: true, position: 0 },
+        { name: "Feast", kind: "extra", in_week: false, position: 1 },
+        { name: "Secundo", kind: "month", in_week: true, position: 2 }
+      ])
+      expect(await storedRules(id)).toEqual(leapBody(world.id).leapRules)
+
+      const calendar = await call(gm, "GET", `/api/calendars/query?id=${id}&full=true`)
+      expect(calendar.body.data.leapRules).toEqual(leapBody(world.id).leapRules)
+      expect(calendar.body.data.months).toContainEqual(
+        expect.objectContaining({ name: "Feast", days: 0, kind: "extra", inWeek: false })
+      )
+      const listed = await call(gm, "GET", `/api/worlds/query?id=${world.id}&full=true`)
+      expect(listed.body.data.calendars[0].leapRules).toEqual(leapBody(world.id).leapRules)
+      expect(listed.body.data.calendars[0].months[1]).toMatchObject({ kind: "extra" })
+    })
+
+    it("rejects rules on missing months or leaving a month too short, and calendars of extra days only", async () => {
+      const world = await createWorld(gm)
+      const createWith = (extra: object) =>
+        call(gm, "POST", "/api/calendars/create", { ...leapBody(world.id), ...extra })
+
+      expect(
+        (await createWith({ leapRules: [{ month: 3, days: 1, every: 4, offset: 0 }] })).status
+      ).toBe(401)
+      expect(
+        (await createWith({ leapRules: [{ month: 1, days: -1, every: 4, offset: 0 }] })).status
+      ).toBe(401)
+      expect(
+        (await createWith({ months: [{ name: "Feast", days: 5, kind: "extra" }], leapRules: [] }))
+          .status
+      ).toBe(401)
+    })
+
+    it("checks event dates against leap years", async () => {
+      const { id } = await create()
+      const createEventOn = (startDate: object) =>
+        call(gm, "POST", "/api/calendars/events/create", {
+          event: { title: "Leap", startDate },
+          calendarId: id
+        })
+
+      expect((await createEventOn({ day: 29, month: 2, year: 4 })).status).toBe(200)
+      expect((await createEventOn({ day: 1, month: 1, year: 8 })).status).toBe(200)
+      const notLeap = await createEventOn({ day: 29, month: 2, year: 100 })
+      expect(notLeap.status).toBe(401)
+      expect(errors(notLeap)).toEqual([
+        { path: ["event", "startDate"], code: "day_out_of_month", message: expect.any(String) }
+      ])
+      expect((await createEventOn({ day: 1, month: 1, year: 5 })).status).toBe(401)
+    })
+
+    it("moves event dates and leap rules along with months added or reordered on an update", async () => {
+      const { world, id } = await create()
+      const [primo, feast, secundo] = await storedMonths(id)
+      const event = await createEvent(id, "In Secundo", { day: 3, month: 2, year: 5 })
+
+      // Tertio added first, Secundo moved before Primo; no leap rules sent: they follow
+      const res = await call(gm, "PATCH", `/api/calendars/${id}`, {
+        ...leapBody(world.id),
+        leapRules: undefined,
+        months: [
+          { name: "Tertio", days: 31 },
+          { id: secundo!.id, name: "Secundo", days: 28 },
+          { id: primo!.id, name: "Primo", days: 30 },
+          { id: feast!.id, name: "Feast", days: 0, kind: "extra", inWeek: false }
+        ]
+      })
+
+      expect(res.status).toBe(200)
+      expect((await storedMonths(id)).map((m: { name: string }) => m.name)).toEqual([
+        "Tertio",
+        "Secundo",
+        "Primo",
+        "Feast"
+      ])
+      expect(await eventMonth(event.id)).toBe(1)
+      expect(await storedRules(id)).toEqual([
+        { month: 3, days: 1, every: 4, offset: 0 },
+        { month: 1, days: 1, every: 4, offset: 0 },
+        { month: 1, days: -1, every: 100, offset: 0 }
+      ])
+      expect(res.body.leapRules).toEqual(await storedRules(id))
+    })
+
+    it("refuses to delete a month with events, and leaves the calendar unchanged", async () => {
+      const { world, id } = await create()
+      const [primo, feast] = await storedMonths(id)
+      await createEvent(id, "In Secundo", { day: 3, month: 2, year: 5 })
+
+      const res = await call(gm, "PATCH", `/api/calendars/${id}`, {
+        ...leapBody(world.id),
+        name: "Renamed",
+        leapRules: [{ month: 1, days: 1, every: 4, offset: 0 }],
+        months: [
+          { id: primo!.id, name: "Primo", days: 30 },
+          { id: feast!.id, name: "Feast", days: 0, kind: "extra", inWeek: false }
+        ]
+      })
+
+      expect(res.status).toBe(401)
+      expect(errors(res)).toEqual([
+        { path: ["months"], code: "month_has_events", message: expect.any(String) }
+      ])
+      expect(await storedMonths(id)).toHaveLength(3)
+      const { data } = await admin.from("calendars").select("name").eq("id", id).single()
+      expect(data!.name).toBe("Leap calendar")
+    })
+
+    it("adds, moves and deletes single months, moving events and leap rules along", async () => {
+      const { id } = await create()
+      const event = await createEvent(id, "In Secundo", { day: 3, month: 2, year: 5 })
+
+      // Added first: every month moves up one place
+      const added = await call(gm, "POST", "/api/calendars/months/create", {
+        name: "Tertio",
+        days: 31,
+        position: 0,
+        calendar_id: id
+      })
+      expect(added.status).toBe(200)
+      expect(added.body).toMatchObject({ name: "Tertio", position: 0, kind: "month", inWeek: true })
+      expect(await eventMonth(event.id)).toBe(3)
+      expect((await storedRules(id)).map((rule: { month: number }) => rule.month)).toEqual([
+        2, 3, 3
+      ])
+
+      // Moved last
+      const moved = await call(gm, "PATCH", `/api/calendars/months/${added.body.id}`, {
+        name: "Tertio",
+        days: 31,
+        position: 3
+      })
+      expect(moved.status).toBe(200)
+      expect(await eventMonth(event.id)).toBe(2)
+
+      // The festival day goes, with its leap rule; Secundo has an event and stays
+      const [, feast, secundo] = await storedMonths(id)
+      expect((await call(gm, "DELETE", `/api/calendars/months/${feast!.id}`)).status).toBe(200)
+      expect(await eventMonth(event.id)).toBe(1)
+      expect(await storedRules(id)).toEqual([
+        { month: 1, days: 1, every: 4, offset: 0 },
+        { month: 1, days: -1, every: 100, offset: 0 }
+      ])
+      const refused = await call(gm, "DELETE", `/api/calendars/months/${secundo!.id}`)
+      expect(refused.status).toBe(401)
+      expect(errors(refused)).toEqual([
+        { path: ["months"], code: "month_has_events", message: expect.any(String) }
+      ])
+    })
+
+    it("does not let another user change the months", async () => {
+      const { id } = await create()
+      const [primo] = await storedMonths(id)
+
+      const res = await call(other, "PATCH", `/api/calendars/months/${primo!.id}`, {
+        name: "Hacked",
+        days: 30
+      })
+
+      expect(res.status).toBe(500)
+      expect((await storedMonths(id))[0]).toMatchObject({ name: "Primo" })
+    })
+  })
+
   describe("events", () => {
     let calendarId: number
 

@@ -1,6 +1,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js"
 import type { EventRepeat } from "@@/models/CalendarEvent"
 import type { CalendarMonth } from "@@/models/CalendarMonth"
+import type { LeapRule } from "@@/models/LeapRule"
 import type { RPGDate } from "@@/models/Date"
 import { calendarFrame, eventDateIssues } from "#shared/utils/calendarDate"
 
@@ -21,18 +22,19 @@ export async function assertValidEventDates(
   calendarId: number,
   event: { startDate: RPGDate; endDate?: RPGDate | null; repeat?: EventRepeat | null }
 ) {
-  const { data: months } = await client
-    .from("calendar_months")
-    .select("name, days, position")
-    .eq("calendar_id", calendarId)
+  const { data: calendar } = await client
+    .from("calendars")
+    .select(`leapRules:leap_rules, months:calendar_months (${MONTH_FIELDS})`)
+    .eq("id", calendarId)
+    .maybeSingle<{ leapRules: LeapRule[]; months: CalendarMonth[] }>()
 
   // No months: the calendar does not exist or is not visible, and the write will be refused anyway
-  if (!months?.length) return
+  if (!calendar?.months.length) return
 
   const issues = eventDateIssues(
     event.startDate,
     event.endDate,
-    calendarFrame(months as CalendarMonth[]),
+    calendarFrame(calendar.months, calendar.leapRules),
     event.repeat
   )
   if (!issues.length) return

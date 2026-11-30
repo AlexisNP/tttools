@@ -41,6 +41,8 @@ export function isMonthInWeek(month: Pick<CalendarMonth, "kind" | "inWeek">): bo
  */
 export const calendarMonthSchema = z
   .object({
+    /** An existing month, on updates; none for a new one */
+    id: z.number().int().positive().optional().nullable(),
     name: z.string().max(64),
     days: z.number().int().min(0),
     kind: z.enum(calendarMonthKinds).optional(),
@@ -72,3 +74,14 @@ export const calendarMonthSchema = z
       })
     }
   })
+
+/**
+ * Months as sent in a request, in calendar order: by position, else as listed. Positions are a
+ * sort key only (see `sortMonths`).
+ */
+export function inCalendarOrder<T extends { position?: number | null }>(months: T[]): T[] {
+  return months
+    .map((month, index) => ({ month, order: month.position ?? index }))
+    .sort((a, b) => a.order - b.order)
+    .map(({ month }) => month)
+}

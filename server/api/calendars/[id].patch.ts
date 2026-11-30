@@ -46,6 +46,9 @@ export default defineEventHandler(async (event) => {
     throw error
   }
 
+  // Months (and leap rules) first: a refused change leaves the calendar as it was
+  await saveCalendarMonths(client, params.id, bodyData.months, bodyData.leapRules)
+
   try {
     const { data, error } = await client
       .from("calendars")
@@ -70,6 +73,8 @@ export default defineEventHandler(async (event) => {
         state,
         weekdays,
         weekStart:week_start,
+        leapRules:leap_rules,
+        months:calendar_months (${MONTH_FIELDS}),
         createdAt:created_at,
         updatedAt:updated_at
       `

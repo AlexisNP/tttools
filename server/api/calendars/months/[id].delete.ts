@@ -6,6 +6,11 @@ const paramsSchema = z.object({
   id: z.coerce.number().positive().int()
 })
 
+/**
+ * Deletes a month no event is in (a validation error otherwise). Later months move down one
+ * place: event dates and leap rules follow them, and the month's own leap rules go with it.
+ * A month you cannot see answers 204, like a real deletion.
+ */
 export default defineEventHandler(async (event) => {
   const client = await serverSupabaseClient(event)
 
@@ -18,27 +23,25 @@ export default defineEventHandler(async (event) => {
     throw createError({
       cause: "Utilisateur",
       fatal: false,
-      message: "L'identifiant de l'évènement est manquant ou mal renseigné.",
+      message: "L'identifiant du mois est manquant ou mal renseigné.",
       status: 401
     })
   }
 
-  try {
-    const { data, error } = await client
-      .from("calendar_months")
-      .delete()
-      .eq("id", params.id)
-      .maybeSingle<CalendarMonth>()
+  const { data: month } = await client
+    .from("calendar_months")
+    .select(`${MONTH_FIELDS}, calendar_id`)
+    .eq("id", params.id)
+    .maybeSingle<CalendarMonth & { calendar_id: number }>()
 
-    if (error) throw error
+  if (!month) return null
 
-    return data
-  } catch (err) {
-    throw createError({
-      cause: "Serveur",
-      status: 500,
-      fatal: false,
-      message: "Une erreur inconnue est survenue."
-    })
-  }
+  const { months } = await storedCalendarMonths(client, month.calendar_id)
+  await saveCalendarMonths(
+    client,
+    month.calendar_id,
+    months.filter((m) => m.id !== params.id).map((m) => ({ ...m, position: null }))
+  )
+
+  return month
 })

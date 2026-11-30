@@ -1,6 +1,7 @@
 import { serverSupabaseClient } from "#supabase/server"
 import type { Calendar } from "@@/models/CalendarConfig"
 import { postCalendarSchema } from "@@/models/CalendarConfig"
+import { inCalendarOrder } from "@@/models/CalendarMonth"
 
 export default defineEventHandler(async (event) => {
   const client = await serverSupabaseClient(event)
@@ -34,7 +35,9 @@ export default defineEventHandler(async (event) => {
         ...(bodyData.weekdays !== undefined && {
           weekdays: bodyData.weekdays,
           week_start: bodyData.weekStart
-        })
+        }),
+        // Rules point to months by index: the months below are inserted in that order
+        leap_rules: bodyData.leapRules ?? []
       } as never)
       .select("id")
       .single()
@@ -54,15 +57,16 @@ export default defineEventHandler(async (event) => {
     })
   }
 
-  // Setup months data
-  for (let i = 0; i < bodyData.months.length; i++) {
-    bodyData.months[i].calendar_id = calendarId
-    bodyData.months[i].position = i
-  }
+  // Months in calendar order (as the leap rules count them), numbered from 0
+  const months = inCalendarOrder(bodyData.months).map((month, position) => ({
+    ...toMonthRow(month),
+    position,
+    calendar_id: calendarId
+  }))
 
   // Bulk insert the months
   try {
-    const { error } = await client.from("calendar_months").insert(bodyData.months as never)
+    const { error } = await client.from("calendar_months").insert(months as never)
 
     if (error) throw error
   } catch {

@@ -71,8 +71,12 @@ describe("calendar in a browser, as a visitor (seed calendar)", async () => {
 
       await next.click()
       await expect.poll(() => viewed.textContent()).toBe("Dalvene 3209")
+      // The seed's year ends with a block of extra days
+      await next.click()
+      await expect.poll(() => viewed.textContent()).toBe("Nuit des Lunes 3209")
       await next.click()
       await expect.poll(() => viewed.textContent()).toBe("Jalen 3210")
+      await previous.click()
       await previous.click()
       await previous.click()
       await expect.poll(() => viewed.textContent()).toBe("Farene 3209")

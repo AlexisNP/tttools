@@ -1,11 +1,12 @@
 import { describe, expect, it } from "vitest"
-import { isMonthInWeek, isRegularMonth } from "@@/models/CalendarMonth"
+import { inCalendarOrder, isMonthInWeek, isRegularMonth } from "@@/models/CalendarMonth"
 import {
   LEAP_CYCLE_LIMIT,
   leapCycle,
   leapRuleAppliesIn,
   leapRuleIssues,
-  monthLengthBounds
+  monthLengthBounds,
+  moveLeapRules
 } from "@@/models/LeapRule"
 
 const gregorian = [
@@ -129,5 +130,36 @@ describe("leapRuleIssues", () => {
         ]
       )
     ).toEqual([])
+  })
+})
+
+describe("moveLeapRules", () => {
+  it("moves each rule with its month, and drops the rules of deleted months", () => {
+    // Month 0 deleted, months 1 and 2 swapped
+    const moved = moveLeapRules(
+      [
+        { month: 0, days: 1, every: 4, offset: 0 },
+        { month: 1, days: 2, every: 4, offset: 0 },
+        { month: 2, days: 3, every: 4, offset: 0 }
+      ],
+      (oldIndex) => [undefined, 1, 0][oldIndex]
+    )
+
+    expect(moved).toEqual([
+      { month: 1, days: 2, every: 4, offset: 0 },
+      { month: 0, days: 3, every: 4, offset: 0 }
+    ])
+  })
+})
+
+describe("inCalendarOrder", () => {
+  it("orders months by position, else as listed", () => {
+    expect(
+      inCalendarOrder([
+        { name: "b", position: 5 },
+        { name: "a", position: 1 }
+      ]).map((m) => m.name)
+    ).toEqual(["a", "b"])
+    expect(inCalendarOrder([{ name: "a" }, { name: "b" }]).map((m) => m.name)).toEqual(["a", "b"])
   })
 })
