@@ -88,6 +88,69 @@ describe("postCalendarSchema", () => {
 
     expect(issuePaths(result)).toEqual(["months.0.days"])
   })
+
+  describe("weeks", () => {
+    const withWeeks = (weekdays: unknown, weekStart: unknown) => ({
+      ...calendar,
+      weekdays,
+      weekStart
+    })
+    const paths = (weekdays: unknown, weekStart: unknown) =>
+      issuePaths(postCalendarSchema.safeParse(withWeeks(weekdays, weekStart)))
+
+    it("leaves the weeks out when they are not sent", () => {
+      const parsed = postCalendarSchema.parse(calendar)
+
+      expect(parsed.weekdays).toBeUndefined()
+      expect(parsed.weekStart).toBeUndefined()
+    })
+
+    it("accepts no weeks, or a week of 2 to 14 days starting on one of them", () => {
+      expect(paths([], 0)).toEqual([])
+      expect(paths(["Lun", "Mar"], 1)).toEqual([])
+      expect(
+        paths(
+          Array.from({ length: 14 }, (_, i) => `Jour ${i}`),
+          13
+        )
+      ).toEqual([])
+    })
+
+    it("trims weekday names", () => {
+      expect(postCalendarSchema.parse(withWeeks([" Lun ", "Mar"], 0)).weekdays).toEqual([
+        "Lun",
+        "Mar"
+      ])
+    })
+
+    it("rejects a 1-day week, more than 14 days, and empty or long names", () => {
+      expect(paths(["Lun"], 0)).toEqual(["weekdays"])
+      expect(
+        paths(
+          Array.from({ length: 15 }, (_, i) => `Jour ${i}`),
+          0
+        )
+      ).toEqual(["weekdays"])
+      expect(paths(["Lun", "  "], 0)).toEqual(["weekdays.1"])
+      expect(paths(["Lun", "x".repeat(65)], 0)).toEqual(["weekdays.1"])
+    })
+
+    it("rejects a start weekday outside the week", () => {
+      expect(paths(["Lun", "Mar"], 2)).toEqual(["weekStart"])
+      expect(paths(["Lun", "Mar"], -1)).toEqual(["weekStart"])
+      expect(paths(["Lun", "Mar"], 0.5)).toEqual(["weekStart"])
+      expect(paths([], 1)).toEqual(["weekStart"])
+    })
+
+    it("needs the weekdays and the start weekday together", () => {
+      expect(issuePaths(postCalendarSchema.safeParse({ ...calendar, weekdays: [] }))).toEqual([
+        "weekStart"
+      ])
+      expect(issuePaths(postCalendarSchema.safeParse({ ...calendar, weekStart: 0 }))).toEqual([
+        "weekStart"
+      ])
+    })
+  })
 })
 
 describe("postEventBodySchema", () => {

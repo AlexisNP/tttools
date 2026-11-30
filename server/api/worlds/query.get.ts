@@ -28,6 +28,8 @@ export default defineEventHandler(async (event) => {
       today,
       state,
       months:calendar_months(*),
+      weekdays,
+      weekStart:week_start,
       createdAt:created_at,
       updatedAt:updated_at,
       eventNb:calendar_events(count)

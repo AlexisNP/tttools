@@ -6,7 +6,7 @@ import { storeToRefs } from "pinia"
 import { computed, ref } from "vue"
 
 import CalendarEventButton from "../../event/Event.vue"
-import { rowOverflow, type MonthSegment } from "~/utils/monthLayout"
+import { rowOverflow, type MonthCell, type MonthSegment } from "~/utils/monthLayout"
 
 export interface MonthEventItem {
   /** An occurrence, or the event being dragged */
@@ -20,7 +20,8 @@ export interface MonthEventItem {
  * spanning its days, stacked in lanes. Lanes that do not fit become "+N more" buttons.
  */
 const props = defineProps<{
-  days: number[]
+  /** Day numbers of the row's columns, null for blank cells before day 1 */
+  days: MonthCell[]
   columns: number
   month: number
   year: number
@@ -28,7 +29,10 @@ const props = defineProps<{
 }>()
 
 const { getFormattedDateTitle, isDateDuringEvent } = useCalendar()
-const { currentEvents, isDraggingEvent } = storeToRefs(useCalendar())
+const { currentEvents, isDraggingEvent, hasWeeks } = storeToRefs(useCalendar())
+
+// Weeks keep their length on phones, up to 14 narrow columns: tighter padding there
+const cellPadding = computed(() => (hasWeeks.value ? "px-0.5 md:px-2" : "px-1 md:px-2"))
 const breakpoints = useBreakpoints(breakpointsTailwind)
 
 // Lane geometry: must match the grid below (auto-rows 1.5rem, gap-y 0.25rem)
@@ -51,6 +55,7 @@ const visibleSegments = computed(() =>
 const segmentKey = ({ item, column }: MonthSegment<MonthEventItem>) =>
   item.preview ? "preview" : `${item.event.id}-${item.event.occurrence ?? 0}-${column}`
 
+/** Date of a column holding a day (segments and "+N more" never sit on blank cells) */
 const dateOf = (column: number): RPGDate => ({
   day: props.days[column]!,
   month: props.month,
@@ -75,11 +80,14 @@ const eventsOn = (column: number) =>
     <div
       v-for="segment in visibleSegments"
       :key="segmentKey(segment)"
-      class="min-w-0 px-1 md:px-2"
-      :class="{
-        'pointer-events-auto': !isDraggingEvent,
-        'opacity-60': segment.item.preview
-      }"
+      class="min-w-0"
+      :class="[
+        cellPadding,
+        {
+          'pointer-events-auto': !isDraggingEvent,
+          'opacity-60': segment.item.preview
+        }
+      ]"
       :style="{
         gridColumn: `${segment.column + 1} / span ${segment.span}`,
         gridRow: segment.lane + 1
@@ -91,8 +99,8 @@ const eventsOn = (column: number) =>
     <template v-for="(hidden, column) in overflow.hiddenPerColumn" :key="`more-${column}`">
       <div
         v-if="hidden > 0"
-        class="min-w-0 px-1 md:px-2"
-        :class="{ 'pointer-events-auto': !isDraggingEvent }"
+        class="min-w-0"
+        :class="[cellPadding, { 'pointer-events-auto': !isDraggingEvent }]"
         :style="{ gridColumn: column + 1, gridRow: overflow.visibleLanes + 1 }"
       >
         <UiPopover>

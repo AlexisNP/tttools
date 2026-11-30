@@ -33,7 +33,7 @@ const hasAtLeastOneEvent = computed<boolean>(() => hasEventOn(tileDate.value))
 
 <template>
   <button
-    class="relative grid place-items-center aspect-square rounded-full border-2 border-transparent transition-colors after:content-[''] after:absolute after:top-1 after:right-1 after:w-[.3rem] after:h-[.3rem] after:rounded-full after:transition-colors cursor-pointer"
+    class="relative grid place-items-center justify-self-center w-full max-w-9 aspect-square rounded-full border-2 border-transparent tabular-nums transition-colors after:content-[''] after:absolute after:bottom-0.5 after:left-1/2 after:-translate-x-1/2 after:size-1 after:rounded-full after:transition-colors cursor-pointer"
     :class="
       cn({
         'text-foreground/75 hover:border-primary hover:text-foreground':
@@ -47,6 +47,6 @@ const hasAtLeastOneEvent = computed<boolean>(() => hasEventOn(tileDate.value))
     "
     @click="selectDate(tileDate)"
   >
-    <span ref="tileRef" class="text-[.85em]">{{ dayNumber }}</span>
+    <span>{{ dayNumber }}</span>
   </button>
 </template>

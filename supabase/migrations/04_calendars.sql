@@ -11,13 +11,45 @@ create table public.calendars (
   today             json not null,
   color             app_colors default 'emerald',
   state             calendar_state default 'draft',
+  weekdays          jsonb not null default '[]',
+  week_start        int not null default 0,
   created_at        timestamptz default now(),
   updated_at        timestamptz,
   world_id          bigint references public.worlds on delete cascade not null
 );
 comment on table public.calendars is 'Calendar settings and configuration attached to a single world.';
+comment on column public.calendars.weekdays is
+  'Names of the days of the week, in order: 2-14 non-blank strings of at most 64 characters. Empty: the calendar has no weeks.';
+comment on column public.calendars.week_start is
+  'Index in weekdays of the weekday that day 1 of the first month of year 0 falls on. 0 without weeks.';
 create trigger handle_updated_at before update on public.calendars
   for each row execute procedure moddatetime (updated_at);
+
+-- Shape of a calendar's weeks.
+-- CASE keeps jsonb_array_length behind the type check: a malformed list fails the check instead of erroring.
+create function public.is_valid_calendar_weeks(weekdays jsonb, week_start int)
+returns boolean
+language sql
+immutable
+set search_path = ''
+as $$
+  select case
+    when jsonb_typeof(weekdays) <> 'array' then false
+    when jsonb_array_length(weekdays) = 1 or jsonb_array_length(weekdays) > 14 then false
+    when exists (
+      select 1 from jsonb_array_elements(weekdays) as day
+      where jsonb_typeof(day) <> 'string'
+        or (day #>> '{}') !~ '\S'
+        or char_length(day #>> '{}') > 64
+    ) then false
+    when week_start < 0 or week_start >= greatest(1, jsonb_array_length(weekdays)) then false
+    else true
+  end
+$$;
+
+alter table public.calendars
+  add constraint calendars_weeks_check
+  check (public.is_valid_calendar_weeks(weekdays, week_start));
 
 -- Calendar Months
 create table public.calendar_months (

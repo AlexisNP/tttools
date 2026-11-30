@@ -7,27 +7,47 @@ import { rpgDateToDays, rpgSpanInDays } from "#shared/utils/calendarDate"
 import { layoutMonth, monthRows, type MonthLayoutItem } from "~/utils/monthLayout"
 import type { MonthEventItem } from "./EventRow.vue"
 
-const { currentDate, decrementViewMonth, incrementViewMonth, resetSkeleton, isDateDuringEvent } =
-  useCalendar()
+const {
+  currentDate,
+  decrementViewMonth,
+  incrementViewMonth,
+  resetSkeleton,
+  isDateDuringEvent,
+  getWeekday
+} = useCalendar()
 const {
   currentMonthData,
   operationInProgress,
   eventSkeleton,
   currentEvents,
   sortedMonths,
-  isDraggingEvent
+  isDraggingEvent,
+  weekdays,
+  weekLength,
+  hasWeeks
 } = storeToRefs(useCalendar())
 
 /**
- * Days per row. The server cannot know the screen width, so the server render and hydration
- * use the desktop layout, and the real one applies once mounted (no hydration mismatch)
+ * Days per row. With weeks, one row is one week on every screen, so a day keeps its weekday's
+ * column. Without weeks it depends on the screen width: the server cannot know it, so the
+ * server render and hydration use the desktop layout, and the real one applies once mounted
+ * (no hydration mismatch)
  */
 const isMounted = useMounted()
 const breakpoints = useBreakpoints(breakpointsTailwind)
 const columns = computed(() => {
+  if (hasWeeks.value) return weekLength.value
   if (!isMounted.value || breakpoints.lg.value) return 10
   return breakpoints.md.value ? 7 : 5
 })
+
+/** Blank cells before day 1: its weekday, as each column is a weekday (0 without weeks) */
+const offset = computed(
+  () => getWeekday({ day: 1, month: currentDate.currentMonth, year: currentDate.currentYear }) ?? 0
+)
+
+/** Weekday names shortened for small screens (by characters, not UTF-16 units) */
+const shortWeekday = (name: string) => Array.from(name).slice(0, 3).join("")
 
 /** Day the dragged event is over, to draw its drop preview */
 const dragOverDay = ref<number | null>(null)
@@ -36,7 +56,7 @@ watch(isDraggingEvent, (dragging) => {
 })
 
 const daysInMonth = computed(() => currentMonthData.value?.days ?? 0)
-const rows = computed(() => monthRows(daysInMonth.value, columns.value))
+const rows = computed(() => monthRows(daysInMonth.value, columns.value, offset.value))
 
 /** Each event as the first and last day it covers, relative to the month (1 = first day) */
 const layoutItems = computed<MonthLayoutItem<MonthEventItem>[]>(() => {
@@ -65,7 +85,7 @@ const layoutItems = computed<MonthLayoutItem<MonthEventItem>[]>(() => {
 })
 
 const segmentsByRow = computed(() =>
-  layoutMonth(layoutItems.value, daysInMonth.value, columns.value)
+  layoutMonth(layoutItems.value, daysInMonth.value, columns.value, offset.value)
 )
 
 function handleWheel(e: WheelEvent) {
@@ -134,6 +154,25 @@ function handleClosing() {
 <template>
   <div class="h-full flex flex-col" @wheel="handleWheel">
     <template v-if="currentMonthData">
+      <!-- Weekday names above their columns. Short or full by CSS, not JS breakpoints, so the
+           server render matches -->
+      <div
+        v-if="hasWeeks"
+        class="grid shrink-0 border-b text-2xs md:text-xs font-semibold text-center text-slate-500 dark:text-slate-300"
+        :style="{ gridTemplateColumns: `repeat(${columns}, minmax(0, 1fr))` }"
+        data-testid="weekday-header"
+      >
+        <abbr
+          v-for="(name, index) in weekdays"
+          :key="`weekday-${index}`"
+          class="block px-1 py-1 md:py-1.5 truncate no-underline"
+          :title="name"
+        >
+          <span class="md:hidden">{{ shortWeekday(name) }}</span>
+          <span class="max-md:hidden">{{ name }}</span>
+        </abbr>
+      </div>
+
       <!-- One block per row: the day grid, with the row's events drawn on top of it -->
       <div
         v-for="(days, row) in rows"
@@ -143,18 +182,25 @@ function handleClosing() {
         <div
           class="grid h-full"
           :style="{ gridTemplateColumns: `repeat(${columns}, minmax(0, 1fr))` }"
+          data-testid="month-row"
         >
-          <CalendarStateMonthlyDayTile
-            v-for="day in days"
-            :key="`layout-month-grid-${day}`"
-            :date="{
-              day: day,
-              month: currentDate.currentMonth,
-              year: currentDate.currentYear
-            }"
-            @on-open-create-dialog="handleDialogOpen"
-            @drag-enter="(date) => (dragOverDay = date.day)"
-          />
+          <template
+            v-for="(day, column) in days"
+            :key="`layout-month-grid-${day ?? `blank-${column}`}`"
+          >
+            <!-- Before day 1: the weekdays of the previous month's last days -->
+            <div v-if="day === null" class="blank-tile bg-muted/40" aria-hidden="true" />
+            <CalendarStateMonthlyDayTile
+              v-else
+              :date="{
+                day: day,
+                month: currentDate.currentMonth,
+                year: currentDate.currentYear
+              }"
+              @on-open-create-dialog="handleDialogOpen"
+              @drag-enter="(date) => (dragOverDay = date.day)"
+            />
+          </template>
         </div>
 
         <CalendarStateMonthlyEventRow
@@ -192,3 +238,11 @@ function handleClosing() {
     </template>
   </div>
 </template>
+
+<style lang="scss" scoped>
+// Same borders as the day tiles
+.blank-tile {
+  border-right-width: 1px;
+  border-bottom-width: 1px;
+}
+</style>

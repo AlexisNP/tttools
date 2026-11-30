@@ -10,7 +10,20 @@ import type { Category } from "./Category"
 export interface CalendarConfig {
   months: CalendarMonth[]
   today: RPGDate
+  /**
+   * Names of the days of the week, in order; the week is as long as the list. Empty (or
+   * missing) means the calendar has no weeks. Weeks run on across months and years.
+   */
+  weekdays?: string[]
+  /** Index in `weekdays` of the weekday that day 1 of the first month of year 0 falls on */
+  weekStart?: number
 }
+
+/** Bounds of a week's length, when a calendar has weeks */
+export const WEEK_MIN_DAYS = 2
+export const WEEK_MAX_DAYS = 14
+
+export const weekdayNameSchema = z.string().trim().min(1).max(64)
 
 export interface Calendar extends CalendarConfig {
   id?: number
@@ -29,11 +42,35 @@ export interface Calendar extends CalendarConfig {
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 export type CalendarChannelPayload = Calendar & Record<string, any>
 
-export const postCalendarSchema = z.object({
-  name: z.string(),
-  today: dateSchema.optional().nullable(),
-  color: z.string().optional().nullable(),
-  months: z.array(calendarMonthSchema).min(1),
-  worldId: z.number().int(),
-  state: z.string().optional().nullable().default("draft")
-})
+/**
+ * Weekdays and the start weekday are sent together or not at all (an update without them
+ * keeps the calendar's weeks). No weekdays means no weeks, and the start weekday is then 0.
+ */
+export const postCalendarSchema = z
+  .object({
+    name: z.string(),
+    today: dateSchema.optional().nullable(),
+    color: z.string().optional().nullable(),
+    months: z.array(calendarMonthSchema).min(1),
+    weekdays: z.array(weekdayNameSchema).max(WEEK_MAX_DAYS).optional(),
+    weekStart: z.number().int().min(0).optional(),
+    worldId: z.number().int(),
+    state: z.string().optional().nullable().default("draft")
+  })
+  .refine((calendar) => (calendar.weekdays === undefined) === (calendar.weekStart === undefined), {
+    message: "Weekdays and the start weekday are sent together",
+    path: ["weekStart"]
+  })
+  .refine((calendar) => !calendar.weekdays?.length || calendar.weekdays.length >= WEEK_MIN_DAYS, {
+    message: `A week has no days or at least ${WEEK_MIN_DAYS}`,
+    path: ["weekdays"]
+  })
+  .refine(
+    (calendar) =>
+      calendar.weekStart === undefined ||
+      calendar.weekStart < Math.max(1, calendar.weekdays?.length ?? 0),
+    {
+      message: "The start weekday is one of the weekdays (0 without weeks)",
+      path: ["weekStart"]
+    }
+  )

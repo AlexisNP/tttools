@@ -21,6 +21,7 @@ import {
   rpgDaysBetween,
   rpgSpanInDays,
   sortMonths,
+  weekdayOf,
   yearBounds
 } from "#shared/utils/calendarDate"
 import {
@@ -102,6 +103,9 @@ export const useCalendar = defineStore("calendar", () => {
     }
 
     months.value = calendarData.months
+    // Missing in older data: no weeks
+    weekdays.value = calendarData.weekdays ?? []
+    weekStart.value = calendarData.weekStart ?? 0
 
     baseEvents.value = calendarData.events
     categories.value = calendarData.categories
@@ -117,6 +121,15 @@ export const useCalendar = defineStore("calendar", () => {
   const sortedMonths = computed<CalendarMonth[]>(() => sortMonths(months.value))
   const monthsPerYear = computed<number>(() => months.value.length)
   const daysPerYear = computed<number>(() => countDaysPerYear(months.value))
+
+  /**
+   * Weeks: weekday names in order (the week is as long as the list) and the weekday year 0
+   * starts on. No weekdays means the calendar has no weeks.
+   */
+  const weekdays = ref<string[]>([])
+  const weekStart = ref<number>(0)
+  const weekLength = computed<number>(() => weekdays.value.length)
+  const hasWeeks = computed<boolean>(() => weekLength.value > 0)
 
   // Default date settings (current day in the world)
   // The base setting is the first day / month of year 0
@@ -320,6 +333,18 @@ export const useCalendar = defineStore("calendar", () => {
     }
 
     return ""
+  }
+
+  /** Index of the weekday `date` falls on, or null when the calendar has no weeks */
+  function getWeekday(date: RPGDate): number | null {
+    if (!hasWeeks.value) return null
+    return weekdayOf(date, sortedMonths.value, weekLength.value, weekStart.value)
+  }
+
+  /** Name of the weekday `date` falls on, or "" when the calendar has no weeks */
+  function getWeekdayName(date: RPGDate): string {
+    const weekday = getWeekday(date)
+    return weekday === null ? "" : (weekdays.value[weekday] ?? "")
   }
 
   /**
@@ -841,6 +866,12 @@ export const useCalendar = defineStore("calendar", () => {
     sortedMonths,
     daysPerYear,
     monthsPerYear,
+    weekdays,
+    weekStart,
+    weekLength,
+    hasWeeks,
+    getWeekday,
+    getWeekdayName,
     viewTypeOptions,
     currentConfig,
     currentDate,

@@ -18,6 +18,8 @@ import {
   rpgSpanInDays,
   rpgSpansOverlap,
   shortestRepeatGap,
+  weekdayOf,
+  weekStartFromToday,
   wholeMonthsBetween,
   sortMonths,
   yearBounds
@@ -454,6 +456,65 @@ describe("daysToRPGDate", () => {
     expect(daysToRPGDate(0, months)).toEqual(date(1, 0, 0))
     expect(daysToRPGDate(-1, months)).toEqual(date(31, 2, -1))
     expect(daysToRPGDate(30, months)).toEqual(date(1, 1, 0))
+  })
+})
+
+describe("weekdayOf", () => {
+  it("starts year 0 on the start weekday", () => {
+    expect(weekdayOf(date(1, 0, 0), months, 7, 0)).toBe(0)
+    expect(weekdayOf(date(1, 0, 0), months, 7, 3)).toBe(3)
+  })
+
+  it("moves one weekday per day and wraps at the end of the week", () => {
+    expect(weekdayOf(date(2, 0, 0), months, 7, 0)).toBe(1)
+    expect(weekdayOf(date(7, 0, 0), months, 7, 0)).toBe(6)
+    expect(weekdayOf(date(8, 0, 0), months, 7, 0)).toBe(0)
+    expect(weekdayOf(date(5, 0, 0), months, 7, 4)).toBe(1)
+  })
+
+  it("runs on across months and years, even when they are not whole weeks", () => {
+    // 30 days in Primo: 1 Secundo is day 30 of the year
+    expect(weekdayOf(date(1, 1, 0), months, 7, 0)).toBe(2)
+    expect(weekdayOf(date(30, 0, 0), months, 7, 0)).toBe(1)
+    // 89 days per year: year 1 starts 89 days later
+    expect(weekdayOf(date(1, 0, 1), months, 7, 0)).toBe(5)
+    expect(weekdayOf(date(31, 2, 0), months, 7, 0)).toBe(4)
+    expect(weekdayOf(date(1, 0, 3209), months, 10, 0)).toBe((3209 * 89) % 10)
+  })
+
+  it("counts backwards before year 0", () => {
+    expect(weekdayOf(date(31, 2, -1), months, 7, 0)).toBe(6)
+    expect(weekdayOf(date(1, 0, -1), months, 7, 0)).toBe(2)
+    expect(weekdayOf(date(31, 2, -1), months, 7, 2)).toBe(1)
+    // Day -31106: -31110 is a whole number of 5-day weeks
+    expect(weekdayOf(date(15, 1, -350), months, 5, 0)).toBe(4)
+  })
+
+  it("gives consecutive weekdays to consecutive days across a year change", () => {
+    const lastOfYear = weekdayOf(date(31, 2, -1), months, 10, 6)
+    const firstOfYear = weekdayOf(date(1, 0, 0), months, 10, 6)
+
+    expect(firstOfYear).toBe((lastOfYear + 1) % 10)
+  })
+})
+
+describe("weekStartFromToday", () => {
+  it("is the start weekday that puts today on the chosen weekday", () => {
+    for (const today of [date(1, 0, 0), date(17, 1, 5), date(31, 2, -1), date(23, 2, 3209)]) {
+      for (const weekLength of [2, 7, 10]) {
+        for (let todayWeekday = 0; todayWeekday < weekLength; todayWeekday++) {
+          const weekStart = weekStartFromToday(today, todayWeekday, months, weekLength)
+
+          expect(weekStart).toBeGreaterThanOrEqual(0)
+          expect(weekStart).toBeLessThan(weekLength)
+          expect(weekdayOf(today, months, weekLength, weekStart)).toBe(todayWeekday)
+        }
+      }
+    }
+  })
+
+  it("is the chosen weekday when today is the first day of year 0", () => {
+    expect(weekStartFromToday(date(1, 0, 0), 4, months, 7)).toBe(4)
   })
 })
 

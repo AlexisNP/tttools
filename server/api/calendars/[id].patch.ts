@@ -54,7 +54,12 @@ export default defineEventHandler(async (event) => {
         world_id: bodyData.worldId,
         today: bodyData.today,
         state: bodyData.state,
-        color: bodyData.color
+        color: bodyData.color,
+        // No weeks in the body keeps the calendar's weeks ([] and 0 remove them)
+        ...(bodyData.weekdays !== undefined && {
+          weekdays: bodyData.weekdays,
+          week_start: bodyData.weekStart
+        })
       } as never)
       .eq("id", params.id)
       .select(
@@ -63,6 +68,8 @@ export default defineEventHandler(async (event) => {
         name,
         color,
         state,
+        weekdays,
+        weekStart:week_start,
         createdAt:created_at,
         updatedAt:updated_at
       `

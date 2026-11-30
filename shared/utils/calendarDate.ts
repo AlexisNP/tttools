@@ -129,6 +129,38 @@ export function rpgDaysBetween(
   return rpgDateToDays(target, sortedMonths) - rpgDateToDays(base, sortedMonths)
 }
 
+/** `n` modulo `m`, between 0 and m - 1 even for negative `n` (unlike `%`) */
+function positiveModulo(n: number, m: number): number {
+  return ((n % m) + m) % m
+}
+
+/**
+ * Index of the weekday `date` falls on, for a calendar with weeks of `weekLength` days (at
+ * least 1) whose year 0 starts on weekday `weekStart`. Weeks run on across months and years,
+ * so the weekday of a month's first day gives the blank cells before it in the month grid.
+ */
+export function weekdayOf(
+  date: RPGDate,
+  sortedMonths: CalendarMonth[],
+  weekLength: number,
+  weekStart: number
+): number {
+  return positiveModulo(weekStart + rpgDateToDays(date, sortedMonths), weekLength)
+}
+
+/**
+ * The `weekStart` that makes `today` fall on weekday `todayWeekday` (inverse of `weekdayOf`):
+ * the calendar form asks which weekday today is, as year 0 means little to a GM.
+ */
+export function weekStartFromToday(
+  today: RPGDate,
+  todayWeekday: number,
+  sortedMonths: CalendarMonth[],
+  weekLength: number
+): number {
+  return positiveModulo(todayWeekday - rpgDateToDays(today, sortedMonths), weekLength)
+}
+
 /** A missing date (e.g. an event without end date) is never the same as another date */
 export function isSameRPGDate(
   a: RPGDate | null | undefined,
