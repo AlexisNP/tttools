@@ -1,5 +1,6 @@
 import type { SupabaseClient } from "@supabase/supabase-js"
 import { inCalendarOrder, isRegularMonth, type CalendarMonth } from "@@/models/CalendarMonth"
+import type { RPGDate } from "@@/models/Date"
 import { leapRuleIssues, moveLeapRules, type LeapRule } from "@@/models/LeapRule"
 
 /** Columns of a month as the app reads it (`CalendarMonth`), for Supabase selects */
@@ -107,16 +108,18 @@ export async function storedCalendarMonths(client: SupabaseClient, calendarId: n
  * Replaces a calendar's months with `months` (ordered by position, else as listed): months with
  * an id are kept, others added, missing ones deleted, and event dates follow their month when
  * months move (see `update_calendar_months`). Without `leapRules`, the calendar's rules follow
- * their months, and go with a deleted month.
+ * their months, and go with a deleted month. `today`, when given, is in the new month order;
+ * without it, today follows its month.
  *
  * Throws a validation error when the months and rules do not fit together, or when a deleted
- * month still has events.
+ * month still has events, or today (without a new today).
  */
 export async function saveCalendarMonths(
   client: SupabaseClient,
   calendarId: number,
   months: MonthInput[],
-  leapRules?: LeapRule[]
+  leapRules?: LeapRule[],
+  today?: RPGDate | null
 ) {
   const sortedMonths = inCalendarOrder(months)
   let rules = leapRules
@@ -135,7 +138,8 @@ export async function saveCalendarMonths(
   const { error } = await client.rpc("update_calendar_months", {
     target_calendar: calendarId,
     new_months: sortedMonths.map((month) => ({ id: month.id ?? null, ...toMonthRow(month) })),
-    new_leap_rules: rules
+    new_leap_rules: rules,
+    new_today: today ?? null
   })
 
   if (error?.message === "month_has_events") {
@@ -144,6 +148,15 @@ export async function saveCalendarMonths(
         path: ["months"],
         code: "month_has_events",
         message: "Un mois supprimé contient encore des évènements."
+      }
+    ])
+  }
+  if (error?.message === "month_has_today") {
+    throw validationError([
+      {
+        path: ["months"],
+        code: "month_has_today",
+        message: "Le mois supprimé contient la date du jour du calendrier."
       }
     ])
   }

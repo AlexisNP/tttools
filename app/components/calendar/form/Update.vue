@@ -1,39 +1,175 @@
 <script lang="ts" setup>
 import { areValidWeekdays, type Calendar } from "@@/models/CalendarConfig"
-import { PhCircleNotch, PhListNumbers, PhWrench } from "@phosphor-icons/vue"
+import type { CalendarEvent } from "@@/models/CalendarEvent"
+import type { CalendarMonth } from "@@/models/CalendarMonth"
+import type { RPGDate } from "@@/models/Date"
+import {
+  PhCalendarDots,
+  PhCalendarPlus,
+  PhCircleNotch,
+  PhListNumbers,
+  PhWarning,
+  PhWrench
+} from "@phosphor-icons/vue"
 import type { World } from "@@/models/World"
-import { sortMonths } from "#shared/utils/calendarDate"
+import {
+  calendarFrame,
+  eventDateIssues,
+  fitDateToYear,
+  sortMonths
+} from "#shared/utils/calendarDate"
+import {
+  areValidFormLeapRules,
+  areValidFormMonths,
+  toFormLeapRules,
+  toLeapRules,
+  type FormLeapRule
+} from "~/utils/leapRuleForm"
 
 const props = defineProps<{
   calendar: Calendar | null
   world: World | null
 }>()
 
-/** Weeks are only edited (and sent) when the calendar was loaded with them */
-const hasWeeksData = props.calendar?.weekdays !== undefined
+const { t } = useI18n()
 
-// The weekdays are edited in place: copy them, so the page's calendar only changes once saved
+/** Weeks are only edited (and sent) when the calendar was loaded with them; leap rules too */
+const hasWeeksData = props.calendar?.weekdays !== undefined
+const hasLeapData = props.calendar?.leapRules !== undefined
+
+/** The months as stored, in calendar order: what event dates point to */
+const storedMonths = sortMonths(props.calendar?.months ?? [])
+
+// The months and weekdays are edited in place: copy them, so the page's calendar only changes
+// once saved. Months keep their id: the API keeps (and moves) the months that have one
 const calendarSkeleton = ref<Calendar>({
   ...props.calendar,
+  months: storedMonths.map((month) => ({ ...month })),
   weekdays: [...(props.calendar?.weekdays ?? [])],
   weekStart: props.calendar?.weekStart ?? 0
 } as Calendar)
 
-/** Months in calendar order, which is what dates use */
-const sortedMonths = computed(() => sortMonths(calendarSkeleton.value.months ?? []))
+/** Leap rules point to month objects while edited (see FormLeapRule) */
+const leapRules = ref<FormLeapRule[]>(
+  toFormLeapRules(props.calendar?.leapRules ?? [], calendarSkeleton.value.months)
+)
+/** The leap rules as stored: months by their index in the list, which is the calendar order */
+const storedLeapRules = computed(() => toLeapRules(leapRules.value, calendarSkeleton.value.months))
 
-type FormTabs = "global" | "weeks"
+/** Months in calendar order, which is what dates use */
+const sortedMonths = computed(() => calendarSkeleton.value.months)
+
+/** Extra days can only be outside the week when the calendar has weeks */
+const hasWeeks = computed(() => (calendarSkeleton.value.weekdays?.length ?? 0) > 0)
+
+type FormTabs = "global" | "months" | "leapDays" | "weeks"
 const activeTab = ref<FormTabs>("global")
+const tabCount = 2 + (hasLeapData ? 1 : 0) + (hasWeeksData ? 1 : 0)
 
 const newCalendarName = shallowRef<HTMLInputElement>()
 useFocus(newCalendarName, { initialValue: true })
 
 /**
+ * === Events and the new months ===
+ *
+ * Changing the months or the leap rules can leave events on days that no longer exist: they
+ * are kept, but listed so the GM knows to move them. A month with events cannot be removed.
+ */
+const events = shallowRef<CalendarEvent[]>([])
+onMounted(async () => {
+  if (!props.calendar?.id) return
+  const { data } = await tryCatch(
+    $fetch<{ data: Calendar | null }>("/api/calendars/query", {
+      query: { id: props.calendar.id, full: true }
+    })
+  )
+  events.value = data?.data?.events ?? []
+})
+
+/** A stored date, moved along with its month: null when its month is removed */
+function movedDate(date: RPGDate, months: CalendarMonth[]): RPGDate | null {
+  const id = storedMonths[Number(date.month)]?.id
+  const month = months.findIndex((m) => m.id !== undefined && m.id === id)
+  return month < 0 ? null : { ...date, month }
+}
+
+/** Events in removed months, by month name */
+const removedMonthsWithEvents = computed(() => {
+  const removed = new Set<string>()
+  for (const event of events.value) {
+    for (const date of [event.startDate, event.endDate, event.repeat?.until]) {
+      if (!date) continue
+      const stored = storedMonths[Number(date.month)]
+      if (stored && !movedDate(date, calendarSkeleton.value.months)) removed.add(stored.name)
+    }
+  }
+  return [...removed]
+})
+
+/** Events whose dates fit the stored calendar but would not fit the edited one */
+const strandedEvents = computed(() => {
+  if (!events.value.length || !areValidFormMonths(calendarSkeleton.value.months)) return []
+  if (!areValidFormLeapRules(leapRules.value, calendarSkeleton.value.months)) return []
+
+  const before = calendarFrame(storedMonths, props.calendar?.leapRules ?? [])
+  const after = calendarFrame(
+    calendarSkeleton.value.months.map((month, position) => ({ ...month, position })),
+    storedLeapRules.value
+  )
+  return events.value.filter((event) => {
+    const start = movedDate(event.startDate, calendarSkeleton.value.months)
+    const end = event.endDate && movedDate(event.endDate, calendarSkeleton.value.months)
+    const until =
+      event.repeat?.until && movedDate(event.repeat.until, calendarSkeleton.value.months)
+    // In a removed month: listed apart
+    if (!start || end === null || until === null) return false
+
+    const fitted = !eventDateIssues(event.startDate, event.endDate, before, event.repeat).length
+    const repeat = event.repeat && { ...event.repeat, until: until ?? event.repeat.until }
+    return fitted && eventDateIssues(start, end, after, repeat).length > 0
+  })
+})
+
+/**
+ * Today in the new month order, moved to a day that exists: null when its month is removed
+ * (the API needs today in the new order, like the leap rules)
+ */
+const movedToday = computed<RPGDate | null>(() => {
+  const today = props.calendar?.today
+  const moved = today && movedDate(today, calendarSkeleton.value.months)
+  if (!moved || !areValidFormMonths(calendarSkeleton.value.months)) return moved ?? null
+  const after = calendarFrame(
+    calendarSkeleton.value.months.map((month, position) => ({ ...month, position })),
+    storedLeapRules.value
+  )
+  return fitDateToYear(moved, after)
+})
+
+/** The name of today's month, when it is removed */
+const removedTodayMonth = computed(() =>
+  props.calendar?.today && !movedToday.value
+    ? (storedMonths[Number(props.calendar.today.month)]?.name ?? null)
+    : null
+)
+
+/** Events listed in the warning, the others counted */
+const STRANDED_LISTED = 5
+
+/**
  * === Form Validation ===
  */
 
-/** Whether the skeleton has valid month data */
-const validSkeletonMonths = computed(() => calendarSkeleton.value.months.length > 0)
+/**
+ * Whether the skeleton has valid month data: a regular month at least, each month of a length
+ * that suits its kind, leap rules that fit them, and no removed month with events
+ */
+const validSkeletonMonths = computed(
+  () =>
+    areValidFormMonths(calendarSkeleton.value.months) &&
+    areValidFormLeapRules(leapRules.value, calendarSkeleton.value.months) &&
+    !removedMonthsWithEvents.value.length &&
+    !removedTodayMonth.value
+)
 
 /** Whether the skeleton has a valid name */
 const validSkeletonGeneral = computed(() => calendarSkeleton.value.name)
@@ -48,14 +184,20 @@ const validSkeleton = computed(
 
 /** Send the data to the store for validation */
 const isUpdatingCalendar = ref<boolean>(false)
+const hasSaveError = ref<boolean>(false)
 
 async function handleSubmit() {
   isUpdatingCalendar.value = true
+  hasSaveError.value = false
 
-  // Without weeks in the body, the API keeps the calendar's
+  // Without weeks (or leap rules) in the body, the API keeps the calendar's. Today and the leap
+  // rules use the new month order
   const { weekdays, weekStart, ...rest } = calendarSkeleton.value
   const fetchBody = {
     ...rest,
+    today: movedToday.value ?? rest.today,
+    // Undefined is left out of the body
+    leapRules: hasLeapData ? storedLeapRules.value : undefined,
     ...(hasWeeksData && { weekdays, weekStart }),
     worldId: props.world?.id
   }
@@ -66,6 +208,7 @@ async function handleSubmit() {
 
   if (error) {
     console.log(error.message)
+    hasSaveError.value = true
     isUpdatingCalendar.value = false
     return
   }
@@ -96,12 +239,29 @@ function handleFormCancel() {
   <template v-if="calendarSkeleton">
     <form class="h-full grid grid-rows-[1fr_auto]" @submit.prevent="handleSubmit">
       <UiTabs v-model:model-value="activeTab">
-        <UiTabsList class="grid w-full mb-4" :class="hasWeeksData ? 'grid-cols-2' : 'grid-cols-1'">
+        <UiTabsList
+          class="grid w-full h-auto gap-1 mb-4"
+          :class="tabCount > 2 ? 'grid-cols-2 md:grid-cols-4' : 'grid-cols-2'"
+        >
           <UiTabsTrigger value="global" class="font-bold">
             <div class="flex items-center gap-1">
               <PhWrench size="18" weight="fill" />
 
               {{ $t("entity.calendar.actionDialog.tabs.general.title") }}
+            </div>
+          </UiTabsTrigger>
+          <UiTabsTrigger value="months" class="font-bold">
+            <div class="flex items-center gap-1">
+              <PhCalendarDots size="18" weight="fill" />
+
+              {{ $t("entity.calendar.actionDialog.tabs.months.title") }}
+            </div>
+          </UiTabsTrigger>
+          <UiTabsTrigger v-if="hasLeapData" value="leapDays" class="font-bold">
+            <div class="flex items-center gap-1">
+              <PhCalendarPlus size="18" weight="fill" />
+
+              {{ $t("entity.calendar.actionDialog.tabs.leapDays.title") }}
             </div>
           </UiTabsTrigger>
           <UiTabsTrigger v-if="hasWeeksData" value="weeks" class="font-bold">
@@ -141,15 +301,85 @@ function handleFormCancel() {
             <InputColor id="new-calendar-color" v-model="calendarSkeleton.color" />
           </div>
         </UiTabsContent>
+        <UiTabsContent value="months">
+          <CalendarInputMonthList
+            v-model:model-value="calendarSkeleton.months"
+            :has-weeks="hasWeeks"
+          />
+        </UiTabsContent>
+        <UiTabsContent v-if="hasLeapData" value="leapDays">
+          <CalendarInputLeapRules
+            v-model="leapRules"
+            :months="calendarSkeleton.months"
+            :today="calendarSkeleton.today"
+          />
+        </UiTabsContent>
         <UiTabsContent v-if="hasWeeksData" value="weeks">
           <CalendarInputWeeks
             v-model:weekdays="calendarSkeleton.weekdays!"
             v-model:week-start="calendarSkeleton.weekStart!"
             :today="calendarSkeleton.today"
             :months="sortedMonths"
+            :leap-rules="storedLeapRules"
           />
         </UiTabsContent>
       </UiTabs>
+
+      <div class="grid gap-2 mt-4">
+        <p
+          v-for="name in removedMonthsWithEvents"
+          :key="`removed-${name}`"
+          class="flex items-start gap-2 text-sm text-destructive"
+          data-testid="month-has-events"
+        >
+          <PhWarning size="18" class="shrink-0" />
+          {{ t("entity.calendar.updateDialog.monthHasEvents", { month: name }) }}
+        </p>
+        <p
+          v-if="removedTodayMonth"
+          class="flex items-start gap-2 text-sm text-destructive"
+          data-testid="month-has-today"
+        >
+          <PhWarning size="18" class="shrink-0" />
+          {{ t("entity.calendar.updateDialog.monthHasToday", { month: removedTodayMonth }) }}
+        </p>
+        <div
+          v-if="strandedEvents.length"
+          class="flex items-start gap-2 rounded-md border border-amber-500/60 p-3 text-sm"
+          data-testid="stranded-events"
+        >
+          <PhWarning size="18" class="shrink-0 text-amber-500" />
+          <div>
+            <p>
+              {{
+                t(
+                  "entity.calendar.updateDialog.stranded",
+                  { count: strandedEvents.length },
+                  strandedEvents.length
+                )
+              }}
+            </p>
+            <ul class="list-disc pl-5">
+              <li
+                v-for="event in strandedEvents.slice(0, STRANDED_LISTED)"
+                :key="`stranded-${event.id}`"
+              >
+                {{ event.title }}
+              </li>
+              <li v-if="strandedEvents.length > STRANDED_LISTED" class="list-none -ml-5">
+                {{
+                  t("entity.calendar.updateDialog.strandedMore", {
+                    count: strandedEvents.length - STRANDED_LISTED
+                  })
+                }}
+              </li>
+            </ul>
+          </div>
+        </div>
+        <p v-if="hasSaveError" class="text-sm text-destructive" data-testid="save-error">
+          {{ t("entity.calendar.updateDialog.saveError") }}
+        </p>
+      </div>
 
       <footer class="flex justify-end gap-2 mt-6">
         <UiButton type="button" variant="destructive" @click="handleFormCancel">

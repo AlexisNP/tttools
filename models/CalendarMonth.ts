@@ -35,6 +35,13 @@ export function isMonthInWeek(month: Pick<CalendarMonth, "kind" | "inWeek">): bo
   return isRegularMonth(month) || month.inWeek !== false
 }
 
+/** Whether a month's length suits its kind: at least 12 days for a month, 0 to 11 extra days */
+export function isValidMonthLength(month: { kind?: CalendarMonthKind; days: unknown }): boolean {
+  const days = month.days
+  if (typeof days !== "number" || !Number.isInteger(days)) return false
+  return isRegularMonth(month) ? days >= MONTH_MIN_DAYS : days >= 0 && days <= EXTRA_MAX_DAYS
+}
+
 /**
  * A regular month has at least 12 days and is always in the week. A block of extra days has
  * 0 to 11: an empty block only exists in the years a leap rule gives it days.

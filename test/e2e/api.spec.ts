@@ -243,7 +243,7 @@ describe("API", async () => {
     const leapBody = (worldId: number) => ({
       name: "Leap calendar",
       worldId,
-      today,
+      today: { day: 10, month: 0, year: 5 },
       months: [
         { name: "Primo", days: 30 },
         { name: "Feast", days: 0, kind: "extra", inWeek: false },
@@ -430,6 +430,47 @@ describe("API", async () => {
       expect(errors(refused)).toEqual([
         { path: ["months"], code: "month_has_events", message: expect.any(String) }
       ])
+    })
+
+    it("moves today along with its month, and keeps today's month from being deleted", async () => {
+      // Today in Secundo
+      const { world, id } = await create()
+      const [primo, feast, secundo] = await storedMonths(id)
+      const storedToday = async () =>
+        (await admin.from("calendars").select("today").eq("id", id).single()).data!.today
+      await admin
+        .from("calendars")
+        .update({ today: { day: 10, month: 2, year: 5 } })
+        .eq("id", id)
+
+      // Primo deleted on its own: today, in Secundo, moves to month 1
+      expect((await call(gm, "DELETE", `/api/calendars/months/${primo!.id}`)).status).toBe(200)
+      expect(await storedToday()).toEqual({ day: 10, month: 1, year: 5 })
+
+      // Another regular month, so that Secundo is not the last one
+      await call(gm, "POST", "/api/calendars/months/create", {
+        name: "Tertio",
+        days: 31,
+        calendar_id: id
+      })
+      const refused = await call(gm, "DELETE", `/api/calendars/months/${secundo!.id}`)
+      expect(refused.status).toBe(401)
+      expect(errors(refused)).toEqual([
+        { path: ["months"], code: "month_has_today", message: expect.any(String) }
+      ])
+
+      // An update sends today in the new month order: Secundo can go, today moving to the Feast
+      const res = await call(gm, "PATCH", `/api/calendars/${id}`, {
+        ...leapBody(world.id),
+        leapRules: [{ month: 0, days: 1, every: 4, offset: 0 }],
+        today: { day: 1, month: 0, year: 4 },
+        months: [
+          { id: feast!.id, name: "Feast", days: 0, kind: "extra", inWeek: false },
+          { name: "Quarto", days: 30 }
+        ]
+      })
+      expect(res.status).toBe(200)
+      expect(await storedToday()).toEqual({ day: 1, month: 0, year: 4 })
     })
 
     it("does not let another user change the months", async () => {

@@ -98,6 +98,11 @@ select results_eq(
   $$ values ('2'), ('1 0 0'), ('0') $$,
   'event dates follow reordered months'
 );
+select results_eq(
+  $$ select today ->> 'month' from public.calendars where id = 9841 $$,
+  $$ values ('1') $$,
+  'today follows its month'
+);
 
 select throws_ok(
   $$ select public.update_calendar_months(9841, '[{"id":9853,"name":"Tertio","days":31},{"id":9851,"name":"Primo","days":30}]', '[]') $$,
@@ -123,6 +128,24 @@ select results_eq(
   'select name, days from pg_temp.months()',
   $$ values ('Tertio', 31), ('Primo', 30), ('Secundo', 29) $$,
   'a refused change leaves the months as they were'
+);
+
+-- Today is in Primo; no event is
+update public.calendar_events set start_date = '{"day":3,"month":0,"year":5}', end_date = null, repeat = null
+  where calendar_id = 9841;
+select throws_ok(
+  $$ select public.update_calendar_months(9841, '[{"id":9853,"name":"Tertio","days":31},{"id":9852,"name":"Secundo","days":29}]', '[]') $$,
+  '23503', 'month_has_today',
+  'the month today is in cannot be deleted'
+);
+select lives_ok(
+  $$ select public.update_calendar_months(9841, '[{"id":9853,"name":"Tertio","days":31},{"id":9852,"name":"Secundo","days":29}]', '[]', '{"day":2,"month":1,"year":1}') $$,
+  'it can, with a new today'
+);
+select results_eq(
+  $$ select today::jsonb from public.calendars where id = 9841 $$,
+  $$ values ('{"day":2,"month":1,"year":1}'::jsonb) $$,
+  'the new today is saved'
 );
 
 select * from finish();

@@ -1,0 +1,363 @@
+import { afterEach, describe, expect, it } from "vitest"
+import { mountSuspended, registerEndpoint } from "@nuxt/test-utils/runtime"
+import { flushPromises } from "@vue/test-utils"
+import { readBody } from "h3"
+import {
+  CalendarFormCreate,
+  CalendarFormUpdate,
+  CalendarInputLeapRules,
+  CalendarInputMonthList
+} from "#components"
+import type { Calendar } from "@@/models/CalendarConfig"
+import type { CalendarMonth } from "@@/models/CalendarMonth"
+import {
+  areValidFormLeapRules,
+  areValidFormMonths,
+  toFormLeapRules,
+  toLeapRules,
+  type FormLeapRule
+} from "~/utils/leapRuleForm"
+import { calendar } from "../fixtures"
+
+afterEach(() => {
+  document.body.innerHTML = ""
+})
+
+const months = (): CalendarMonth[] => [
+  { name: "Primo", days: 30, position: 0, kind: "month", inWeek: true },
+  { name: "Secundo", days: 28, position: 1, kind: "month", inWeek: true },
+  { name: "Tertio", days: 31, position: 2, kind: "month", inWeek: true }
+]
+
+const buttonNamed = (name: string) =>
+  [...document.body.querySelectorAll<HTMLButtonElement>("button")].find(
+    (button) => button.getAttribute("aria-label") === name
+  )!
+
+describe("leap rules in the forms", () => {
+  it("point to month objects while edited, and to indexes once stored", () => {
+    const list = months()
+    const rules = toFormLeapRules([{ month: 1, days: 1, every: 4, offset: 2 }], list)
+
+    expect(rules[0]!.month).toBe(list[1])
+    // Secundo moved first: the rule follows it
+    expect(toLeapRules(rules, [list[1]!, list[0]!, list[2]!])).toEqual([
+      { month: 0, days: 1, every: 4, offset: 2 }
+    ])
+    // Any year the rule applies to gives its offset
+    expect(toLeapRules([{ ...rules[0]!, year: 2026 }], list)[0]!.offset).toBe(2)
+    expect(toLeapRules([{ ...rules[0]!, year: -1 }], list)[0]!.offset).toBe(3)
+    // Its month removed: the rule goes
+    expect(toLeapRules(rules, [list[0]!, list[2]!])).toEqual([])
+  })
+
+  it("are checked against the months", () => {
+    const list = months()
+    const rule = (extra: Partial<FormLeapRule>): FormLeapRule => ({
+      month: list[1]!,
+      days: 1,
+      every: 4,
+      year: 0,
+      ...extra
+    })
+
+    expect(areValidFormLeapRules([rule({})], list)).toBe(true)
+    expect(areValidFormLeapRules([rule({ days: 0 })], list)).toBe(false)
+    expect(areValidFormLeapRules([rule({ every: 0 })], list)).toBe(false)
+    expect(areValidFormLeapRules([rule({ days: -28 })], list)).toBe(false)
+  })
+
+  it("need months of a length that suits their kind, one of them a regular month", () => {
+    expect(areValidFormMonths(months())).toBe(true)
+    expect(
+      areValidFormMonths([...months(), { name: "Feast", days: 0, position: 3, kind: "extra" }])
+    ).toBe(true)
+    expect(areValidFormMonths([{ name: "Feast", days: 2, position: 0, kind: "extra" }])).toBe(false)
+    expect(
+      areValidFormMonths([...months(), { name: "Feast", days: 12, position: 3, kind: "extra" }])
+    ).toBe(false)
+    expect(areValidFormMonths([])).toBe(false)
+  })
+})
+
+describe("month list", () => {
+  async function mountList(hasWeeks = true) {
+    const list = reactive(months())
+    const wrapper = await mountSuspended(CalendarInputMonthList, {
+      props: { modelValue: list, hasWeeks },
+      attachTo: document.body
+    })
+    const add = async (kind: "month" | "extra", name: string, days: number) => {
+      wrapper.findComponent({ name: "SelectRoot" }).vm.$emit("update:modelValue", kind)
+      await wrapper.find("#new-month-name").setValue(name)
+      await wrapper.find("#new-month-days").setValue(String(days))
+      await flushPromises()
+      const addButton = wrapper
+        .find("#new-month-days")
+        .element.parentElement!.nextElementSibling!.querySelector("button")!
+      const disabled = addButton.disabled
+      addButton.click()
+      await flushPromises()
+      return !disabled
+    }
+    return { wrapper, list, add }
+  }
+
+  it("adds extra days of 0 to 11 days, and months of 12 days or more", async () => {
+    const { list, add } = await mountList()
+
+    expect(await add("extra", "Feast", 0)).toBe(true)
+    expect(await add("extra", "Long feast", 12)).toBe(false)
+    expect(await add("month", "Short", 11)).toBe(false)
+    expect(await add("month", "Quarto", 12)).toBe(true)
+
+    expect(list.map(({ name, days, kind, position }) => [name, days, kind, position])).toEqual([
+      ["Primo", 30, "month", 0],
+      ["Secundo", 28, "month", 1],
+      ["Tertio", 31, "month", 2],
+      ["Feast", 0, "extra", 3],
+      ["Quarto", 12, "month", 4]
+    ])
+  })
+
+  it("lets extra days be outside the week, when the calendar has weeks", async () => {
+    const { wrapper, list, add } = await mountList()
+    await add("extra", "Feast", 1)
+
+    const checkboxes = wrapper.findAll('[data-testid="month-outside-week"]')
+    expect(checkboxes).toHaveLength(1)
+    await checkboxes[0]!.trigger("click")
+    expect(list[3]!.inWeek).toBe(false)
+
+    // Back to a regular month: in the week again
+    wrapper.findAllComponents({ name: "SelectRoot" })[4]!.vm.$emit("update:modelValue", "month")
+    await flushPromises()
+    expect(list[3]).toMatchObject({ kind: "month", inWeek: true })
+  })
+
+  it("has no outside-the-week option without weeks", async () => {
+    const { wrapper, add } = await mountList(false)
+    await add("extra", "Feast", 1)
+
+    expect(wrapper.findAll('[data-testid="month-outside-week"]')).toHaveLength(0)
+  })
+
+  it("renumbers positions when a month is removed", async () => {
+    const { list } = await mountList()
+
+    buttonNamed("Remove Primo from this calendar").click()
+    await flushPromises()
+
+    expect(list.map(({ name, position }) => [name, position])).toEqual([
+      ["Secundo", 0],
+      ["Tertio", 1]
+    ])
+  })
+})
+
+describe("leap rules input", () => {
+  async function mountRules(rules: FormLeapRule[] = []) {
+    const state = reactive({ months: months(), rules })
+    const wrapper = await mountSuspended(CalendarInputLeapRules, {
+      props: {
+        modelValue: state.rules,
+        months: state.months,
+        today: { day: 1, month: 0, year: 3209 },
+        "onUpdate:modelValue": (value: FormLeapRule[]) => {
+          state.rules = value
+          wrapper.setProps({ modelValue: value })
+        }
+      },
+      attachTo: document.body
+    })
+    return { wrapper, state }
+  }
+
+  it("adds a rule of one more day every 4 years, and previews the next leap years", async () => {
+    const { wrapper, state } = await mountRules()
+    expect(wrapper.find('[data-testid="leap-preview"]').exists()).toBe(false)
+
+    await wrapper.find('[data-testid="add-leap-rule"]').trigger("click")
+    await flushPromises()
+
+    expect(state.rules).toEqual([{ month: state.months[0], days: 1, every: 4, year: 0 }])
+    const preview = wrapper.find('[data-testid="leap-preview"]').text()
+    expect(preview).toContain("3212: 90 days")
+    expect(preview).toContain("3224: 90 days")
+    expect(preview).toContain("On average, 89.25 days a year.")
+  })
+
+  it("flags numbers out of range, and months left too short", async () => {
+    const { wrapper, state } = await mountRules()
+    await wrapper.find('[data-testid="add-leap-rule"]').trigger("click")
+    await flushPromises()
+
+    await wrapper.find('[data-testid="leap-rule-days"]').setValue("0")
+    expect(wrapper.find('[data-testid="leap-rules-invalid"]').exists()).toBe(true)
+
+    await wrapper.find('[data-testid="leap-rule-days"]').setValue("-30")
+    expect(wrapper.find('[data-testid="leap-rules-invalid"]').exists()).toBe(false)
+    expect(wrapper.find('[data-testid="leap-rules-too-short"]').text()).toContain("Primo")
+    expect(state.rules[0]!.days).toBe(-30)
+  })
+
+  it("drops the rules of a removed month", async () => {
+    const list = months()
+    const { wrapper, state } = await mountRules([{ month: list[1]!, days: 1, every: 4, year: 0 }])
+    // The rules point to the state's own months
+    state.rules[0]!.month = state.months[1]!
+
+    state.months.splice(1, 1)
+    await flushPromises()
+
+    expect(state.rules).toEqual([])
+    expect(wrapper.text()).toContain("No leap days")
+  })
+})
+
+describe("calendar update form", () => {
+  // Secundo has 29 days every 4 years; today is 10 Secundo 5
+  const leapCalendar = (): Calendar =>
+    calendar({
+      months: [
+        { id: 1, name: "Primo", days: 30, position: 0, kind: "month", inWeek: true },
+        { id: 2, name: "Secundo", days: 28, position: 1, kind: "month", inWeek: true },
+        { id: 3, name: "Tertio", days: 31, position: 2, kind: "month", inWeek: true }
+      ],
+      leapRules: [{ month: 1, days: 1, every: 4, offset: 0 }]
+    })
+
+  async function mountForm() {
+    registerEndpoint("/api/calendars/query", () => ({
+      data: {
+        events: [
+          { id: 1, title: "Leap feast", startDate: { day: 29, month: 1, year: 4 } },
+          { id: 2, title: "In Tertio", startDate: { day: 3, month: 2, year: 5 } }
+        ]
+      }
+    }))
+    let body: Record<string, unknown> | undefined
+    registerEndpoint("/api/calendars/42", {
+      method: "PATCH",
+      handler: async (event) => (body = await readBody(event))
+    })
+    const wrapper = await mountSuspended(CalendarFormUpdate, {
+      props: { calendar: leapCalendar(), world: { id: 7, name: "World" } },
+      attachTo: document.body
+    })
+    await flushPromises()
+    const submit = async () => {
+      await wrapper.find("form").trigger("submit")
+      await flushPromises()
+      return body
+    }
+    const saveButton = () => wrapper.find<HTMLButtonElement>('button[type="submit"]').element
+    /** Only the open tab is rendered */
+    const openTab = async (name: string) => {
+      const tab = wrapper.findAll('[role="tab"]').find((tab) => tab.text().includes(name))!
+      await tab.trigger("mousedown", { button: 0 })
+      await flushPromises()
+    }
+    return { wrapper, submit, saveButton, openTab }
+  }
+
+  it("warns about events left on days that would no longer exist", async () => {
+    const { wrapper, saveButton, openTab } = await mountForm()
+    expect(wrapper.find('[data-testid="stranded-events"]').exists()).toBe(false)
+
+    await openTab("Leap days")
+    buttonNamed("Remove this leap rule").click()
+    await flushPromises()
+
+    const warning = wrapper.find('[data-testid="stranded-events"]').text()
+    expect(warning).toContain("1 event falls on a day that would no longer exist")
+    expect(warning).toContain("Leap feast")
+    expect(warning).not.toContain("In Tertio")
+    // Only a warning: the events are kept
+    expect(saveButton().disabled).toBe(false)
+  })
+
+  it("refuses to remove a month with events", async () => {
+    const { wrapper, saveButton, openTab } = await mountForm()
+
+    await openTab("Months")
+    buttonNamed("Remove Tertio from this calendar").click()
+    await flushPromises()
+    expect(wrapper.find('[data-testid="month-has-events"]').text()).toContain("Tertio")
+    expect(saveButton().disabled).toBe(true)
+  })
+
+  it("sends the months with their ids, and today and the leap rules in the new month order", async () => {
+    const { wrapper, submit, openTab } = await mountForm()
+
+    await openTab("Months")
+    // Primo removed: Secundo (today's month, with the leap rule) becomes the first month
+    buttonNamed("Remove Primo from this calendar").click()
+    await flushPromises()
+    expect(wrapper.find('[data-testid="month-has-today"]').exists()).toBe(false)
+
+    const body = await submit()
+    expect(body).toMatchObject({
+      months: [
+        { id: 2, name: "Secundo", position: 0 },
+        { id: 3, name: "Tertio", position: 1 }
+      ],
+      leapRules: [{ month: 0, days: 1, every: 4, offset: 0 }],
+      today: { day: 10, month: 0, year: 5 },
+      worldId: 7
+    })
+  })
+
+  it("refuses to remove today's month", async () => {
+    const { wrapper, saveButton, openTab } = await mountForm()
+
+    await openTab("Months")
+    buttonNamed("Remove Secundo from this calendar").click()
+    await flushPromises()
+
+    // Secundo also has an event
+    expect(wrapper.find('[data-testid="month-has-today"]').text()).toContain("Secundo")
+    expect(saveButton().disabled).toBe(true)
+  })
+})
+
+describe("calendar creation form", () => {
+  it("sends extra days and leap rules, months by index", async () => {
+    let body: Record<string, unknown> | undefined
+    registerEndpoint("/api/calendars/create", {
+      method: "POST",
+      handler: async (event) => (body = await readBody(event))
+    })
+    const wrapper = await mountSuspended(CalendarFormCreate, {
+      props: { worldId: 7 },
+      attachTo: document.body
+    })
+    // The form's state: filling the months through the inputs is tested above
+    const form = (wrapper.vm.$ as unknown as { setupState: unknown }).setupState as {
+      calendarSkeleton: Calendar
+      leapRules: FormLeapRule[]
+    }
+
+    form.calendarSkeleton.name = "Leap calendar"
+    form.calendarSkeleton.months.push(
+      { name: "Primo", days: 30, position: 0, kind: "month", inWeek: true },
+      { name: "Feast", days: 0, position: 1, kind: "extra", inWeek: true }
+    )
+    await flushPromises()
+    form.leapRules.push({ month: form.calendarSkeleton.months[1]!, days: 1, every: 4, year: 2 })
+    await flushPromises()
+
+    await wrapper.find("form").trigger("submit")
+    await flushPromises()
+
+    expect(body).toMatchObject({
+      name: "Leap calendar",
+      months: [
+        { name: "Primo", position: 0, kind: "month" },
+        { name: "Feast", position: 1, kind: "extra", days: 0 }
+      ],
+      leapRules: [{ month: 1, days: 1, every: 4, offset: 2 }],
+      worldId: 7
+    })
+  })
+})

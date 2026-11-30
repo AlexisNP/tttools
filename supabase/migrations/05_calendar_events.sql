@@ -240,12 +240,15 @@ create policy "Allow GMs to delete their events categories"
 -- resized, moved), months without one are added, and the calendar's other months are deleted.
 -- Positions are renumbered from 0. Event dates (start, end, repeat end) follow their month when
 -- it moves; a month an event date is in cannot be deleted. `new_leap_rules` point to months by
--- their new index. Runs as the caller: RLS decides who may change the calendar.
+-- their new index, and so does `new_today` when given; without it, today follows its month, and
+-- the month it is in cannot be deleted. Runs as the caller: RLS decides who may change the
+-- calendar.
 -- The API checks the months and rules against each other first (see server/utils/calendarMonths.ts).
 create function public.update_calendar_months(
   target_calendar bigint,
   new_months jsonb,
-  new_leap_rules jsonb
+  new_leap_rules jsonb,
+  new_today json default null
 )
 returns void
 language plpgsql
@@ -302,6 +305,13 @@ begin
     raise exception 'month_has_events' using errcode = '23503';
   end if;
 
+  if new_today is null and exists (
+    select 1 from public.calendars c
+    where c.id = target_calendar and c.today ->> 'month' = any(removed)
+  ) then
+    raise exception 'month_has_today' using errcode = '23503';
+  end if;
+
   -- Event dates follow their month, when any month moves
   if exists (select 1 from jsonb_each(moved) as kv where kv.key <> kv.value::text) then
     update public.calendar_events e set
@@ -346,6 +356,14 @@ begin
   from jsonb_array_elements(new_months) with ordinality as n
   where n.value ->> 'id' is null;
 
-  update public.calendars c set leap_rules = new_leap_rules where c.id = target_calendar;
+  update public.calendars c set
+    leap_rules = new_leap_rules,
+    today = case
+      when new_today is not null then new_today
+      when moved ? (c.today ->> 'month')
+        then jsonb_set(c.today::jsonb, '{month}', moved -> (c.today ->> 'month'))::json
+      else c.today
+    end
+  where c.id = target_calendar;
 end
 $$;
