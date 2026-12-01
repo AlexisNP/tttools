@@ -2,6 +2,7 @@
 import { type HTMLAttributes, computed } from "vue"
 import { ToastClose, type ToastCloseProps } from "reka-ui"
 import { cn } from "@/lib/utils"
+import { clickable, focusRing, ghostHover } from "@/lib/interactive"
 import { PhX } from "@phosphor-icons/vue"
 
 const props = defineProps<
@@ -22,7 +23,13 @@ const delegatedProps = computed(() => {
     v-bind="delegatedProps"
     :class="
       cn(
-        'absolute right-2 top-2 rounded-md p-1 text-foreground/50 opacity-0 transition-opacity hover:text-foreground focus:opacity-100 focus:outline-hidden focus:ring-2 group-hover:opacity-100 group-[.destructive]:text-red-300 hover:group-[.destructive]:text-red-50 focus:group-[.destructive]:ring-red-400 focus:group-[.destructive]:ring-offset-red-600',
+        // Small ghost icon button, shown when hovering the toast
+        'absolute right-2 top-2 rounded-md p-1 text-foreground/50 opacity-0 transition group-hover:opacity-100 focus-visible:opacity-100',
+        clickable,
+        focusRing,
+        ghostHover,
+        // On a red toast, green would clash: keep the light text colours instead
+        'group-[.destructive]:text-red-300 group-[.destructive]:hover:bg-transparent group-[.destructive]:hover:text-red-50 group-[.destructive]:focus-visible:ring-red-400 group-[.destructive]:focus-visible:ring-offset-red-600',
         props.class
       )
     "
