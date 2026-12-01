@@ -64,3 +64,25 @@ export const itemHighlight =
 
 /** Disabled items (Reka sets `data-disabled`, not the `disabled` attribute) */
 export const itemDisabled = "data-disabled:pointer-events-none data-disabled:opacity-50"
+
+/*
+ * Selected states: look like the solid button, hover included.
+ * Reka names the state differently per component, hence one string each.
+ * The selected hover is scoped to the state (`data-[state=x]:hover:`) so its higher
+ * specificity beats the plain hover tint, whatever the order Tailwind emits them in.
+ */
+
+/** Toggle, toggle group item */
+export const onFill =
+  "data-[state=on]:bg-primary data-[state=on]:text-primary-foreground data-[state=on]:hover:bg-primary/70"
+
+/** Tab trigger */
+export const activeFill =
+  "data-[state=active]:bg-primary data-[state=active]:text-primary-foreground data-[state=active]:hover:bg-primary/70"
+
+/** Checkbox, switch */
+export const checkedFill =
+  "data-[state=checked]:bg-primary data-[state=checked]:text-primary-foreground data-[state=checked]:hover:bg-primary/70"
+
+/** Unchecked checkbox or switch: secondary button tint, hinting at the green it will turn */
+export const uncheckedHover = "data-[state=unchecked]:hover:bg-primary/40"
