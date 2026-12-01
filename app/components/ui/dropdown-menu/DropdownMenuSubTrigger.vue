@@ -2,6 +2,7 @@
 import { type HTMLAttributes, computed } from "vue"
 import { DropdownMenuSubTrigger, type DropdownMenuSubTriggerProps, useForwardProps } from "reka-ui"
 import { cn } from "@/lib/utils"
+import { itemBase, itemDisabled, itemHighlight } from "@/lib/interactive"
 import { PhCaretLeft, PhCaretRight } from "@phosphor-icons/vue"
 
 const props = defineProps<
@@ -25,7 +26,12 @@ const forwardedProps = useForwardProps(delegatedProps)
     v-bind="forwardedProps"
     :class="
       cn(
-        'flex cursor-default select-none items-center rounded-sm px-2 py-1.5 text-sm outline-hidden focus:bg-accent data-[state=open]:text-accent-foreground data-[state=open]:bg-accent transition-colors',
+        'px-2 py-1.5',
+        itemBase,
+        itemHighlight,
+        // Stays highlighted while its submenu is open
+        'data-[state=open]:bg-primary/70 data-[state=open]:text-primary-foreground',
+        itemDisabled,
         props.class
       )
     "

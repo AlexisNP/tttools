@@ -2,6 +2,7 @@
 import { type HTMLAttributes, computed } from "vue"
 import { DropdownMenuItem, type DropdownMenuItemProps, useForwardProps } from "reka-ui"
 import { cn } from "@/lib/utils"
+import { itemBase, itemDisabled, itemHighlight } from "@/lib/interactive"
 
 const props = defineProps<
   DropdownMenuItemProps & { class?: HTMLAttributes["class"]; inset?: boolean }
@@ -19,13 +20,7 @@ const forwardedProps = useForwardProps(delegatedProps)
 <template>
   <DropdownMenuItem
     v-bind="forwardedProps"
-    :class="
-      cn(
-        'relative flex cursor-default select-none items-center rounded-sm px-2 py-1.5 text-sm outline-hidden transition-colors focus:bg-accent focus:text-accent-foreground data-disabled:pointer-events-none data-disabled:opacity-50',
-        inset && 'pl-8',
-        props.class
-      )
-    "
+    :class="cn('px-2 py-1.5', itemBase, itemHighlight, itemDisabled, inset && 'pl-8', props.class)"
   >
     <slot />
   </DropdownMenuItem>

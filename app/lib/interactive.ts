@@ -48,3 +48,19 @@ export const fieldFocusWithin =
 
 /** Disabled fields stay hoverable so the cursor explains why nothing happens */
 export const fieldDisabled = "disabled:cursor-not-allowed disabled:opacity-50"
+
+/* List items (dropdown menu, select, command) */
+
+/** Row inside a menu or list */
+export const itemBase =
+  "relative flex cursor-pointer select-none items-center rounded-sm text-sm outline-hidden transition-colors"
+
+/**
+ * Ghost button hover, applied to the highlighted item.
+ * Reka sets `data-highlighted` for both mouse hover and keyboard navigation.
+ */
+export const itemHighlight =
+  "data-highlighted:bg-primary/70 data-highlighted:text-primary-foreground"
+
+/** Disabled items (Reka sets `data-disabled`, not the `disabled` attribute) */
+export const itemDisabled = "data-disabled:pointer-events-none data-disabled:opacity-50"
