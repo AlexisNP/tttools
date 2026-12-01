@@ -21,7 +21,9 @@
   --secondary: hsl(210 50% 95%);
   --secondary-foreground: hsl(222.2 84% 4.9%);
 
-  --accent: hsl(11, 100%, 86%);
+  /* Amber: rare by design (focus rings, link hover, "current" markers), never a large fill.
+     Dark enough to keep a 3:1 contrast against the white background. */
+  --accent: hsl(32 95% 44%);
   --accent-foreground: hsl(222.2 84% 4.9%);
 
   --destructive: hsl(0, 100%, 63%);
@@ -31,7 +33,8 @@
   --success-muted: hsl(156 72% 90%);
   --success-foreground: hsl(222.2 84% 4.9%);
 
-  --ring: hsl(222.2 84% 4.9%);
+  /* Keyboard focus uses the accent, so it stands apart from the green hover states */
+  --ring: var(--accent);
 
   --radius: 0.5rem;
 }
@@ -59,8 +62,8 @@
   --secondary: hsl(0, 0%, 22.5%);
   --secondary-foreground: hsl(210 40% 98%);
 
-  --accent: hsl(11, 87%, 69%);
-  --accent-foreground: hsl(222.2 84% 4.9%);
+  --accent: hsl(43 96% 56%);
+  --accent-foreground: hsl(180 0 4.9%);
 
   --destructive: hsl(0, 62%, 49%);
   --destructive-foreground: hsl(210 40% 98%);
@@ -69,7 +72,7 @@
   --success-muted: hsl(142 72% 10%);
   --success-foreground: hsl(210 40% 98%);
 
-  --ring: hsl(212.7 26.8% 83.9%);
+  --ring: var(--accent);
 
   --radius: 0.5rem;
 }
