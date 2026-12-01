@@ -33,3 +33,18 @@ export const secondaryHover = "bg-secondary text-secondary-foreground hover:bg-p
 
 /** Transparent, strong green on hover */
 export const ghostHover = "hover:bg-primary/70 hover:text-primary-foreground"
+
+/* Fields (text inputs, tags inputs) */
+
+/** Field box: same border and radius as the outline button */
+export const fieldBase = "rounded-md border border-input bg-background text-sm transition-colors"
+
+/** Green border on hover, not when the field is disabled */
+export const fieldHover = "enabled:hover:border-primary"
+
+/** Field focus ring when the focused element is inside the box (e.g. tags input) */
+export const fieldFocusWithin =
+  "ring-offset-background has-focus-visible:ring-2 has-focus-visible:ring-ring has-focus-visible:ring-offset-2"
+
+/** Disabled fields stay hoverable so the cursor explains why nothing happens */
+export const fieldDisabled = "disabled:cursor-not-allowed disabled:opacity-50"
