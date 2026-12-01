@@ -24,6 +24,9 @@ export const buttonVariants = cva(
         default: solidHover,
         destructive: "bg-destructive text-destructive-foreground hover:bg-destructive/90",
         outline: outlineHover,
+        // Delete actions next to outline buttons: same look, red on hover
+        "outline-destructive":
+          "border border-input hover:bg-destructive hover:border-destructive hover:text-destructive-foreground",
         secondary: secondaryHover,
         ghost: ghostHover,
         link: "text-primary underline-offset-4 hover:underline"

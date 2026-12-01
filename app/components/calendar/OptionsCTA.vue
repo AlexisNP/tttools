@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { breakpointsTailwind } from "@vueuse/core"
-import { cn } from "@/lib/utils"
+import { selectedText } from "@/lib/interactive"
 import { useCalendar } from "@/stores/CalendarStore"
 import {
   PhCalendarBlank,
@@ -50,12 +50,12 @@ const viewTypeTitle = computed(() => getViewTypeTitle(currentConfig.viewType))
       </UiDropdownMenuItem>
 
       <UiDropdownMenuSub>
-        <UiDropdownMenuSubTrigger arrow-direction="left" class="p-0 rounded-none">
-          <UiDropdownMenuItem class="flex gap-[1ch] justify-end items-center pointer-events-none">
+        <UiDropdownMenuSubTrigger arrow-direction="left" class="rounded-none">
+          <span class="flex gap-[1ch] justify-end items-center">
             {{ $t("ui.displayMode") }}
 
             <PhCalendarBlank size="18" weight="fill" />
-          </UiDropdownMenuItem>
+          </span>
         </UiDropdownMenuSubTrigger>
         <UiDropdownMenuPortal>
           <UiDropdownMenuSubContent>
@@ -63,7 +63,7 @@ const viewTypeTitle = computed(() => getViewTypeTitle(currentConfig.viewType))
               v-for="option in viewTypeOptions"
               :key="option"
               class="flex gap-[.5ch] items-center rounded-none transition-colors"
-              :class="cn({ 'text-emerald-600': viewTypeTitle === getViewTypeTitle(option) })"
+              :class="{ [selectedText]: viewTypeTitle === getViewTypeTitle(option) }"
               @click="setViewType(option)"
             >
               <PhCheckCircle

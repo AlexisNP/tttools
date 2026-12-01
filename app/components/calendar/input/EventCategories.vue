@@ -37,7 +37,7 @@ const filteredCategories = computed(() =>
         role="combobox"
         :aria-expanded="isPopoverOpen"
         aria-controls="event-categories"
-        class="relative w-full max-w-full h-fit justify-between hover:bg-secondary hover:text-primary-foreground"
+        class="relative w-full max-w-full h-fit justify-between"
       >
         <template v-if="!model.length">
           {{ props.placeholder }}

@@ -15,7 +15,7 @@ import {
   PhUserCircle,
   PhInfo
 } from "@phosphor-icons/vue"
-import { cn } from "@/lib/utils"
+import { ghostOpen, selectedText } from "@/lib/interactive"
 
 const router = useRouter()
 
@@ -65,11 +65,7 @@ async function handleLogout() {
   <ClientOnly>
     <UiDropdownMenu v-model:open="menuOpened">
       <UiDropdownMenuTrigger as-child>
-        <UiButton
-          variant="ghost"
-          class="w-full justify-start p-2 h-fit hover:text-secondary-foreground hover:bg-secondary"
-          :class="cn({ 'bg-secondary': menuOpened })"
-        >
+        <UiButton variant="ghost" class="w-full justify-start p-2 h-fit" :class="ghostOpen">
           <TransitionGroup name="fade-group" appear>
             <div v-if="user" class="flex gap-2 items-center">
               <UiAvatar
@@ -116,19 +112,19 @@ async function handleLogout() {
         </template>
 
         <UiDropdownMenuSub>
-          <UiDropdownMenuSubTrigger class="p-0 rounded-none">
-            <UiDropdownMenuItem class="flex gap-[.5ch] items-center pointer-events-none">
+          <UiDropdownMenuSubTrigger class="rounded-none">
+            <span class="flex gap-[.5ch] items-center">
               <PhPalette size="20" weight="fill" />
               <span>
                 {{ $t("ui.sidebarMenu.appearance") }}
               </span>
-            </UiDropdownMenuItem>
+            </span>
           </UiDropdownMenuSubTrigger>
           <UiDropdownMenuPortal>
             <UiDropdownMenuSubContent>
               <UiDropdownMenuItem
                 class="flex gap-[.5ch] items-center rounded-none transition-colors"
-                :class="cn({ 'text-emerald-600': $colorMode.preference === 'dark' })"
+                :class="{ [selectedText]: $colorMode.preference === 'dark' }"
                 @select.prevent="$colorMode.preference = 'dark'"
               >
                 <PhCheckCircle v-if="$colorMode.preference === 'dark'" size="20" weight="fill" />
@@ -140,7 +136,7 @@ async function handleLogout() {
               </UiDropdownMenuItem>
               <UiDropdownMenuItem
                 class="flex gap-[.5ch] items-center rounded-none transition-colors"
-                :class="cn({ 'text-emerald-600': $colorMode.preference === 'light' })"
+                :class="{ [selectedText]: $colorMode.preference === 'light' }"
                 @select.prevent="$colorMode.preference = 'light'"
               >
                 <PhCheckCircle v-if="$colorMode.preference === 'light'" size="20" weight="fill" />
@@ -152,7 +148,7 @@ async function handleLogout() {
               </UiDropdownMenuItem>
               <UiDropdownMenuItem
                 class="flex gap-[.5ch] items-center rounded-none transition-colors"
-                :class="cn({ 'text-emerald-600': $colorMode.preference === 'system' })"
+                :class="{ [selectedText]: $colorMode.preference === 'system' }"
                 @select.prevent="$colorMode.preference = 'system'"
               >
                 <PhCheckCircle v-if="$colorMode.preference === 'system'" size="20" weight="fill" />
@@ -167,20 +163,20 @@ async function handleLogout() {
         </UiDropdownMenuSub>
 
         <UiDropdownMenuSub>
-          <UiDropdownMenuSubTrigger class="p-0 rounded-none">
-            <UiDropdownMenuItem class="flex gap-[.5ch] items-center pointer-events-none">
+          <UiDropdownMenuSubTrigger class="rounded-none">
+            <span class="flex gap-[.5ch] items-center">
               <PhTranslate size="20" />
               <span>
                 {{ $t("ui.sidebarMenu.language") }}
               </span>
-            </UiDropdownMenuItem>
+            </span>
           </UiDropdownMenuSubTrigger>
           <UiDropdownMenuPortal>
             <UiDropdownMenuSubContent>
               <UiDropdownMenuSubContent>
                 <UiDropdownMenuItem
                   class="flex gap-[.5ch] items-center rounded-none transition-colors"
-                  :class="cn({ 'text-emerald-600': locale === 'fr' })"
+                  :class="{ [selectedText]: locale === 'fr' }"
                   @select.prevent="setLocale('fr')"
                 >
                   <PhCheckCircle v-if="locale === 'fr'" size="20" weight="fill" />
@@ -189,7 +185,7 @@ async function handleLogout() {
                 </UiDropdownMenuItem>
                 <UiDropdownMenuItem
                   class="flex gap-[.5ch] items-center rounded-none transition-colors"
-                  :class="cn({ 'text-emerald-600': locale === 'en' })"
+                  :class="{ [selectedText]: locale === 'en' }"
                   @select.prevent="setLocale('en')"
                 >
                   <PhCheckCircle v-if="locale === 'en'" size="20" weight="fill" />

@@ -6,6 +6,7 @@ import { PhXCircle } from "@phosphor-icons/vue"
 import { isRegularMonth } from "@@/models/CalendarMonth"
 import { fitDateToYear } from "#shared/utils/calendarDate"
 import { cn } from "~/lib/utils"
+import { clickable, focusRing, ghostHover, solidHover } from "~/lib/interactive"
 
 const model = defineModel<RPGDate | null>()
 
@@ -168,10 +169,7 @@ function handleValueReset() {
               :key="`popover-day-grid-${id}-${day}`"
               class="aspect-square rounded-full text-[.8em] transition-colors"
               :class="
-                cn({
-                  'hover:bg-accent hover:text-accent-foreground': day !== model.day,
-                  'bg-primary text-primary-foreground hover:bg-accent hover:text-accent-foreground':
-                    day === model.day,
+                cn(clickable, focusRing, day === model.day ? solidHover : ghostHover, {
                   'leap-day border border-dashed border-muted-foreground/60': isLeapDay(day)
                 })
               "

@@ -176,7 +176,7 @@ function deployDeleteModal() {
         <ul class="flex gap-1">
           <li v-if="event.category">
             <UiBadge
-              class="mix-blend-luminosity font-bold bg-gray-400 hover:bg-gray-300 dark:bg-gray-800 dark:hover:bg-gray-600 lowercase"
+              class="mix-blend-luminosity font-bold bg-gray-400 dark:bg-gray-800 lowercase"
               variant="secondary"
             >
               {{ event.category?.name }}
@@ -185,7 +185,7 @@ function deployDeleteModal() {
 
           <li v-for="cat in event.secondaryCategories" :key="cat.id">
             <UiBadge
-              class="mix-blend-luminosity bg-gray-300 hover:bg-gray-200 dark:bg-gray-800 dark:hover:bg-gray-600 lowercase"
+              class="mix-blend-luminosity bg-gray-300 dark:bg-gray-800 lowercase"
               variant="secondary"
             >
               {{ cat.name }}

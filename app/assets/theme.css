@@ -17,6 +17,8 @@
 
   --primary: rgb(101, 230, 166);
   --primary-foreground: hsl(222.2 84% 4.9%);
+  /* Green text on the background: the mint primary is too light to read on white */
+  --primary-strong: hsl(150 70% 30%);
 
   --secondary: hsl(210 50% 95%);
   --secondary-foreground: hsl(222.2 84% 4.9%);
@@ -58,6 +60,7 @@
 
   --primary: rgb(101, 230, 166);
   --primary-foreground: hsl(180 0 4.9%);
+  --primary-strong: var(--primary);
 
   --secondary: hsl(0, 0%, 22.5%);
   --secondary-foreground: hsl(210 40% 98%);
@@ -96,6 +99,7 @@
 
   --color-primary: var(--primary);
   --color-primary-foreground: var(--primary-foreground);
+  --color-primary-strong: var(--primary-strong);
 
   --color-secondary: var(--secondary);
   --color-secondary-foreground: var(--secondary-foreground);

@@ -100,7 +100,7 @@ const hasActions = computed(() => isOwner.value && props.showActions)
           <UiButton
             size="icon"
             variant="outline"
-            class="size-8 border-foreground/20 group-hover:border-foreground/30 hover:text-background hover:border-foreground hover:bg-foreground"
+            class="size-8 border-foreground/20 group-hover:border-foreground/30"
             @click="emit('on-edit')"
           >
             <PhPencil size="15" weight="fill" />
@@ -109,8 +109,8 @@ const hasActions = computed(() => isOwner.value && props.showActions)
         <Transition name="fade" appear>
           <UiButton
             size="icon"
-            variant="outline"
-            class="size-8 border-foreground/25 group-hover:border-foreground/40 hover:text-background hover:border-rose-500 hover:bg-rose-500"
+            variant="outline-destructive"
+            class="size-8 border-foreground/25 group-hover:border-foreground/40"
             @click="emit('on-delete')"
           >
             <PhTrash size="15" weight="fill" />

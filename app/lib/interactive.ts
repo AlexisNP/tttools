@@ -65,6 +65,12 @@ export const itemHighlight =
 /** Disabled items (Reka sets `data-disabled`, not the `disabled` attribute) */
 export const itemDisabled = "data-disabled:pointer-events-none data-disabled:opacity-50"
 
+/** Trigger of an open menu or submenu: stays highlighted like a hovered ghost button */
+export const ghostOpen = "data-[state=open]:bg-primary/70 data-[state=open]:text-primary-foreground"
+
+/** Current choice in a list of options (paired with a check icon), when not a solid fill */
+export const selectedText = "text-primary-strong"
+
 /*
  * Selected states: look like the solid button, hover included.
  * Reka names the state differently per component, hence one string each.
