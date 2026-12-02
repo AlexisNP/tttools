@@ -78,7 +78,7 @@ async function handleLogout() {
                   :alt="userMeta?.full_name"
                   referrerpolicy="no-referrer"
                 />
-                <UiAvatarFallback>
+                <UiAvatarFallback class="text-xs">
                   {{ $t("ui.sidebarMenu.avatarFallback") }}
                 </UiAvatarFallback>
               </UiAvatar>
