@@ -158,116 +158,120 @@ function toFutureFar(): void {
 
 <template>
   <div class="flex gap-2">
-    <div
-      class="grid items-center w-40 px-3 md:px-4 py-2 bg-background border-border border-x border-t rounded-t-sm text-sm max-md:text-xs transition-colors"
-    >
-      <span>{{ currentDate.currentDateTitle }}</span>
-      <!-- Phones have no room for the season's own box: it goes under the date -->
-      <span v-if="season" class="md:hidden" data-testid="current-season-inline">
-        <!-- Its own span: .bgc sets a display that would beat md:hidden -->
-        <span
-          class="flex items-center text-[0.625rem] leading-tight"
-          :class="seasonColor ? ['bgc before:w-2', `element-${seasonColor}`] : ''"
-          data-testid="current-season-inline-text"
-        >
-          <span class="truncate opacity-75">
-            {{ t("entity.calendar.seasons.current", { season }) }}
+    <nav class="flex gap-2 items-end">
+      <div>
+        <UiTooltipProvider :delay-duration="250">
+          <UiTooltip>
+            <UiTooltipTrigger as-child>
+              <UiButton
+                variant="outline"
+                size="icon-sm"
+                class="rounded-t-sm rounded-b-none border-b-0"
+                @click="toPastFar()"
+              >
+                <PhCaretDoubleLeft size="16" />
+              </UiButton>
+            </UiTooltipTrigger>
+            <UiTooltipContent>
+              <p>{{ activeDirectionLabels.pastFar }}</p>
+            </UiTooltipContent>
+          </UiTooltip>
+        </UiTooltipProvider>
+      </div>
+      <div>
+        <UiTooltipProvider :delay-duration="250">
+          <UiTooltip>
+            <UiTooltipTrigger as-child>
+              <UiButton
+                variant="outline"
+                size="icon-sm"
+                class="rounded-t-sm rounded-b-none border-b-0"
+                @click="toPastNear()"
+              >
+                <PhCaretLeft size="16" />
+              </UiButton>
+            </UiTooltipTrigger>
+            <UiTooltipContent>
+              <p>{{ activeDirectionLabels.pastNear }}</p>
+            </UiTooltipContent>
+          </UiTooltip>
+        </UiTooltipProvider>
+      </div>
+      <div>
+        <UiTooltipProvider :delay-duration="250">
+          <UiTooltip>
+            <UiTooltipTrigger as-child>
+              <UiButton
+                variant="outline"
+                size="icon-sm"
+                class="rounded-t-sm rounded-b-none border-b-0"
+                @click="toFutureNear()"
+              >
+                <PhCaretRight size="16" />
+              </UiButton>
+            </UiTooltipTrigger>
+            <UiTooltipContent>
+              <p>{{ activeDirectionLabels.futureNear }}</p>
+            </UiTooltipContent>
+          </UiTooltip>
+        </UiTooltipProvider>
+      </div>
+      <div>
+        <UiTooltipProvider :delay-duration="250">
+          <UiTooltip>
+            <UiTooltipTrigger as-child>
+              <UiButton
+                variant="outline"
+                size="icon-sm"
+                class="rounded-t-sm rounded-b-none border-b-0"
+                @click="toFutureFar()"
+              >
+                <PhCaretDoubleRight size="16" />
+              </UiButton>
+            </UiTooltipTrigger>
+            <UiTooltipContent>
+              <p>{{ activeDirectionLabels.futureFar }}</p>
+            </UiTooltipContent>
+          </UiTooltip>
+        </UiTooltipProvider>
+      </div>
+    </nav>
+    <div class="flex gap-2 items-end">
+      <div
+        class="grid items-center w-fit px-3 md:px-4 py-2 bg-background border-border border-x border-t rounded-t-sm text-sm max-md:text-xs transition-colors"
+      >
+        <span>{{ currentDate.currentDateTitle }}</span>
+        <!-- Phones have no room for the season's own box: it goes under the date -->
+        <span v-if="season" class="mt-0.5 md:hidden" data-testid="current-season-inline">
+          <!-- Its own span: .bgc sets a display that would beat md:hidden -->
+          <span
+            class="flex items-center text-[0.625rem] leading-tight"
+            :class="seasonColor ? ['bgc before:w-2', `element-${seasonColor}`] : ''"
+            data-testid="current-season-inline-text"
+          >
+            <span class="truncate opacity-75">
+              {{ t("entity.calendar.seasons.current", { season }) }}
+            </span>
           </span>
         </span>
-      </span>
-    </div>
-    <div
-      v-if="season"
-      class="max-md:hidden flex items-center gap-2 max-w-48 px-4 py-2 bg-background border-border border-x border-t rounded-t-sm text-sm transition-colors"
-      :title="t('entity.calendar.seasons.current', { season })"
-      data-testid="current-season"
-    >
-      <PhLeaf
-        size="16"
-        weight="fill"
-        class="shrink-0"
-        :class="seasonColor ? ['text-(--bg-color)', `element-${seasonColor}`] : 'opacity-60'"
-        aria-hidden="true"
-        data-testid="current-season-leaf"
-      />
-      <span class="sr-only">{{ t("entity.calendar.seasons.current", { season }) }}</span>
-      <span class="truncate" aria-hidden="true">{{ season }}</span>
-    </div>
-    <div>
-      <UiTooltipProvider :delay-duration="250">
-        <UiTooltip>
-          <UiTooltipTrigger as-child>
-            <UiButton
-              variant="outline"
-              size="icon"
-              class="rounded-t-sm rounded-b-none border-b-0"
-              @click="toPastFar()"
-            >
-              <PhCaretDoubleLeft size="18" />
-            </UiButton>
-          </UiTooltipTrigger>
-          <UiTooltipContent>
-            <p>{{ activeDirectionLabels.pastFar }}</p>
-          </UiTooltipContent>
-        </UiTooltip>
-      </UiTooltipProvider>
-    </div>
-    <div>
-      <UiTooltipProvider :delay-duration="250">
-        <UiTooltip>
-          <UiTooltipTrigger as-child>
-            <UiButton
-              variant="outline"
-              size="icon"
-              class="rounded-t-sm rounded-b-none border-b-0"
-              @click="toPastNear()"
-            >
-              <PhCaretLeft size="18" />
-            </UiButton>
-          </UiTooltipTrigger>
-          <UiTooltipContent>
-            <p>{{ activeDirectionLabels.pastNear }}</p>
-          </UiTooltipContent>
-        </UiTooltip>
-      </UiTooltipProvider>
-    </div>
-    <div>
-      <UiTooltipProvider :delay-duration="250">
-        <UiTooltip>
-          <UiTooltipTrigger as-child>
-            <UiButton
-              variant="outline"
-              size="icon"
-              class="rounded-t-sm rounded-b-none border-b-0"
-              @click="toFutureNear()"
-            >
-              <PhCaretRight size="18" />
-            </UiButton>
-          </UiTooltipTrigger>
-          <UiTooltipContent>
-            <p>{{ activeDirectionLabels.futureNear }}</p>
-          </UiTooltipContent>
-        </UiTooltip>
-      </UiTooltipProvider>
-    </div>
-    <div>
-      <UiTooltipProvider :delay-duration="250">
-        <UiTooltip>
-          <UiTooltipTrigger as-child>
-            <UiButton
-              variant="outline"
-              size="icon"
-              class="rounded-t-sm rounded-b-none border-b-0"
-              @click="toFutureFar()"
-            >
-              <PhCaretDoubleRight size="18" />
-            </UiButton>
-          </UiTooltipTrigger>
-          <UiTooltipContent>
-            <p>{{ activeDirectionLabels.futureFar }}</p>
-          </UiTooltipContent>
-        </UiTooltip>
-      </UiTooltipProvider>
+      </div>
+      <div
+        v-if="season"
+        class="max-md:hidden flex items-center gap-1.5 max-w-48 pl-3 pr-4 py-2 bg-background border-border border-x border-t rounded-t-sm text-sm transition-colors"
+        :title="t('entity.calendar.seasons.current', { season })"
+        data-testid="current-season"
+      >
+        <PhLeaf
+          size="16"
+          weight="fill"
+          class="shrink-0"
+          :class="seasonColor ? ['text-(--bg-color)', `element-${seasonColor}`] : 'opacity-60'"
+          aria-hidden="true"
+          data-testid="current-season-leaf"
+        />
+        <span class="sr-only">{{ t("entity.calendar.seasons.current", { season }) }}</span>
+        <span class="truncate" aria-hidden="true">{{ season }}</span>
+      </div>
     </div>
   </div>
 </template>
