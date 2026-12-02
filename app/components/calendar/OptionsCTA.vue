@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { breakpointsTailwind } from "@vueuse/core"
-import { selectedText } from "@/lib/interactive"
+import { ghostOpen, selectedText } from "@/lib/interactive"
 import { useCalendar } from "@/stores/CalendarStore"
 import {
   PhCalendarBlank,
@@ -20,7 +20,12 @@ const viewTypeTitle = computed(() => getViewTypeTitle(currentConfig.viewType))
 <template>
   <UiDropdownMenu>
     <UiDropdownMenuTrigger as-child>
-      <UiButton variant="secondary" size="icon" :aria-label="$t('entity.calendar.seeOptions')">
+      <UiButton
+        variant="secondary"
+        size="icon"
+        :class="ghostOpen"
+        :aria-label="$t('entity.calendar.seeOptions')"
+      >
         <PhGear class="max-md:hidden" size="20" weight="fill" />
         <PhDotsThreeVertical class="md:hidden" size="26" weight="bold" />
       </UiButton>

@@ -48,11 +48,11 @@
 
   /* Normal link */
   p a:not([class]) {
-    color: var(--color-primary);
+    color: var(--color-primary-strong);
     text-underline-offset: 0.25rem;
 
     &:hover {
-      color: var(--color-accent);
+      color: var(--color-accent-strong);
       text-decoration: underline;
     }
   }

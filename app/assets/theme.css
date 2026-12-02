@@ -27,6 +27,8 @@
      Dark enough to keep a 3:1 contrast against the white background. */
   --accent: hsl(32 95% 44%);
   --accent-foreground: hsl(222.2 84% 4.9%);
+  /* Amber text on the background (link hover): 5.5:1 on white */
+  --accent-strong: hsl(26 90% 35%);
 
   --destructive: hsl(0, 100%, 63%);
   --destructive-foreground: hsl(210 40% 98%);
@@ -67,6 +69,7 @@
 
   --accent: hsl(43 96% 56%);
   --accent-foreground: hsl(180 0 4.9%);
+  --accent-strong: var(--accent);
 
   --destructive: hsl(0, 62%, 49%);
   --destructive-foreground: hsl(210 40% 98%);
@@ -106,6 +109,7 @@
 
   --color-accent: var(--accent);
   --color-accent-foreground: var(--accent-foreground);
+  --color-accent-strong: var(--accent-strong);
 
   --color-destructive: var(--destructive);
   --color-destructive-foreground: var(--destructive-foreground);
