@@ -31,6 +31,7 @@ export default defineEventHandler(async (event) => {
       weekdays,
       weekStart:week_start,
       leapRules:leap_rules,
+      seasons,
       createdAt:created_at,
       updatedAt:updated_at,
       eventNb:calendar_events(count)
