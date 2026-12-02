@@ -146,7 +146,7 @@ useSortable(list, weekdays, { animation: 150, handle: ".handle" })
         <li
           v-for="(name, index) in weekdays"
           :key="`weekday-${index}`"
-          class="flex gap-2 items-center text-slate-900 bg-slate-200 rounded-md pr-1"
+          class="flex p-1 gap-2 items-center text-slate-900 bg-slate-200 rounded-md pr-1"
         >
           <UiButton
             type="button"
