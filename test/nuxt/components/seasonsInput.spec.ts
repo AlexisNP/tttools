@@ -6,6 +6,8 @@ import type { CalendarMonth } from "@@/models/CalendarMonth"
 import {
   areValidFormSeasons,
   followRemovedMonths,
+  nextSeasonColor,
+  SEASON_COLORS,
   toFormSeasons,
   toSeasons,
   type FormSeason
@@ -89,6 +91,12 @@ describe("seasons in the forms", () => {
     ])
   })
 
+  it("get the next unused colour", () => {
+    expect(nextSeasonColor([])).toBe("emerald")
+    expect(nextSeasonColor([{ color: "emerald" }, {}, { color: "orange" }])).toBe("amber")
+    expect(nextSeasonColor(SEASON_COLORS.map((color) => ({ color })))).toBe("emerald")
+  })
+
   it("need names and different first months", () => {
     const list = months()
 
@@ -148,7 +156,7 @@ describe("seasons input", () => {
     await newName().setValue(" Hiver ")
     await addButton().trigger("click")
     await flushPromises()
-    expect(state.seasons).toEqual([{ name: "Hiver", month: state.months[0] }])
+    expect(state.seasons).toEqual([{ name: "Hiver", month: state.months[0], color: "emerald" }])
     expect(newName().element.value).toBe("")
     expect(document.activeElement).toBe(newName().element)
     // Opened on its options
@@ -158,7 +166,7 @@ describe("seasons input", () => {
     await newName().setValue("Été")
     await newName().trigger("keydown", { key: "Enter" })
     await flushPromises()
-    expect(state.seasons[1]).toEqual({ name: "Été", month: state.months[1] })
+    expect(state.seasons[1]).toEqual({ name: "Été", month: state.months[1], color: "amber" })
   })
 
   it("opens and closes a season's options with the toggle on its left", async () => {
@@ -176,6 +184,8 @@ describe("seasons input", () => {
     await flushPromises()
     expect(toggle.attributes("aria-expanded")).toBe("true")
     expect(wrapper.find('[data-testid="season-month"]').text()).toContain("Feast")
+    // No colour yet (older seasons): the picker says so
+    expect(wrapper.find('button[id$="-color"]').text()).toBe("No color")
 
     await toggle.trigger("click")
     await flushPromises()
@@ -185,11 +195,16 @@ describe("seasons input", () => {
   it("previews each season's months, in the order they start", async () => {
     const { wrapper } = await mountSeasons((list) => [
       { name: "Hiver", month: list[3]! },
-      { name: "Été", month: list[1]! }
+      { name: "Été", month: list[1]!, color: "amber" }
     ])
 
-    const items = wrapper.findAll('[data-testid="seasons-preview"] li').map((li) => li.text())
-    expect(items).toEqual(["Été: Feast, Secundo", "Hiver: Tertio, Primo"])
+    const items = wrapper.findAll('[data-testid="seasons-preview"] li')
+    expect(items.map((li) => li.text())).toEqual(["Été: Feast, Secundo", "Hiver: Tertio, Primo"])
+    // With a colour square when the season has a colour
+    expect(items.map((li) => li.classes())).toEqual([
+      expect.arrayContaining(["bgc", "element-amber"]),
+      []
+    ])
   })
 
   it("flags blank names and seasons starting with the same month", async () => {

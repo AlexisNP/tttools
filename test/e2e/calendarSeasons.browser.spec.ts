@@ -163,9 +163,10 @@ describe("seasons", async () => {
         .select("seasons")
         .eq("name", name)
         .single()
+      // New seasons get the next unused colour
       expect(calendar!.seasons).toEqual([
-        { name: "Été", month: 0 },
-        { name: "Hiver", month: 2 }
+        { name: "Été", month: 0, color: "amber" },
+        { name: "Hiver", month: 2, color: "emerald" }
       ])
       await page.close()
     })

@@ -3,10 +3,15 @@ import { PhPlus, PhTrash } from "@phosphor-icons/vue"
 import { cn } from "@/lib/utils"
 import type { CalendarMonth } from "@@/models/CalendarMonth"
 import { SEASON_MAX, seasonMonths } from "@@/models/Season"
-import { isValidFormSeason, seasonMonthIndex, type FormSeason } from "~/utils/seasonForm"
+import {
+  isValidFormSeason,
+  nextSeasonColor,
+  seasonMonthIndex,
+  type FormSeason
+} from "~/utils/seasonForm"
 
 /**
- * A calendar's seasons: a name and the month each one starts with. A season lasts until the
+ * A calendar's seasons: a name, the month each one starts with and an optional colour. A season lasts until the
  * next one starts, past the end of the year if need be; a preview lists each season's months.
  * Each season is an accordion item: its name in the header, its options inside.
  * The form keeps the seasons on its months when months are removed (useSeasonsFollowMonths).
@@ -44,14 +49,17 @@ const newName = ref("")
 const newNameInput = useTemplateRef<{ $el: HTMLInputElement }>("newNameInput")
 const canAdd = computed(() => !isFull.value && !!newName.value.trim())
 
-/** Adds a season on the first month that does not start one yet, open to pick its month */
+/**
+ * Adds a season on the first month that does not start one yet, in the next unused colour,
+ * open to pick its month
+ */
 function addSeason() {
   const month = props.months.find((m, index) =>
     seasons.value.every((season) => seasonMonthIndex(season, props.months) !== index)
   )
   if (!month || !canAdd.value) return
 
-  const season = { name: newName.value.trim(), month }
+  const season = { name: newName.value.trim(), month, color: nextSeasonColor(seasons.value) }
   seasons.value.push(season)
   openItems.value.push(keyOf(season))
   newName.value = ""
@@ -94,6 +102,7 @@ const preview = computed(() => {
     .filter(({ start }) => start >= 0)
     .toSorted((a, b) => a.start - b.start)
     .map(({ season, start }) => ({
+      color: season.color,
       name: season.name.trim() || t("entity.calendar.seasons.unnamed"),
       months: seasonMonths({ month: start }, starts, props.months.length).map(
         (month) => props.months[month]?.name ?? ""
@@ -224,6 +233,16 @@ function setMonth(season: FormSeason, value: unknown) {
               </UiSelectItem>
             </UiSelectContent>
           </UiSelect>
+
+          <UiLabel :for="`${keyOf(season)}-color`">
+            {{ t("ui.colors.label") }}
+          </UiLabel>
+          <InputColor
+            :id="`${keyOf(season)}-color`"
+            v-model="season.color"
+            theme="subtle"
+            clearable
+          />
         </UiAccordionContent>
       </UiAccordionItem>
     </UiAccordion>
@@ -251,7 +270,11 @@ function setMonth(season: FormSeason, value: unknown) {
     >
       <p class="font-semibold">{{ t("entity.calendar.seasons.previewTitle") }}</p>
       <ul class="grid gap-1">
-        <li v-for="(item, index) in preview" :key="`preview-${index}`">
+        <li
+          v-for="(item, index) in preview"
+          :key="`preview-${index}`"
+          :class="cn({ [`bgc element-${item.color}`]: item.color })"
+        >
           {{
             t("entity.calendar.seasons.previewSeason", {
               name: item.name,

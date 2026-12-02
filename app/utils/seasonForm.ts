@@ -87,3 +87,25 @@ export function areValidFormSeasons(seasons: FormSeason[], months: CalendarMonth
   const starts = seasons.map((season) => ({ month: seasonMonthIndex(season, months) }))
   return seasonIssues(months.length, starts).length === 0
 }
+
+/** Colours new seasons get in turn: distinct, and readable as seasons (spring, summer…) */
+export const SEASON_COLORS: RPGColor[] = [
+  "emerald",
+  "amber",
+  "orange",
+  "sky",
+  "rose",
+  "violet",
+  "lime",
+  "cyan",
+  "yellow",
+  "pink",
+  "indigo",
+  "teal"
+]
+
+/** The first of `SEASON_COLORS` no season uses yet (back to the first once all are used) */
+export function nextSeasonColor(seasons: Pick<FormSeason, "color">[]): RPGColor {
+  const used = new Set(seasons.map((season) => season.color))
+  return SEASON_COLORS.find((color) => !used.has(color)) ?? SEASON_COLORS[0]!
+}

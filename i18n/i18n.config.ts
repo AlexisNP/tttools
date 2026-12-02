@@ -37,6 +37,7 @@ export default defineI18nConfig(() => ({
         colors: {
           label: "Color",
           selectOne: "Select a color",
+          none: "No color",
           red: "Red",
           orange: "Orange",
           amber: "Amber",
@@ -546,6 +547,7 @@ export default defineI18nConfig(() => ({
         colors: {
           label: "Couleur",
           selectOne: "Sélectionner une couleur",
+          none: "Aucune couleur",
           red: "Rouge",
           orange: "Orange",
           amber: "Ambre",
