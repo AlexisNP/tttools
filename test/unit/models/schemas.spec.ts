@@ -254,6 +254,70 @@ describe("postCalendarSchema extra days and leap rules", () => {
   })
 })
 
+describe("postCalendarSchema seasons", () => {
+  const calendar = {
+    name: "Calendrier solaire",
+    worldId: 1,
+    months: [
+      { name: "Jalen", days: 30, position: 0 },
+      { name: "Fév", days: 28, position: 1 },
+      { name: "Mi-hiver", days: 0, kind: "extra", position: 2 }
+    ]
+  }
+  const paths = (body: unknown) => issuePaths(postCalendarSchema.safeParse(body))
+
+  it("leaves the seasons out when they are not sent", () => {
+    expect(postCalendarSchema.parse(calendar).seasons).toBeUndefined()
+  })
+
+  it("accepts no seasons, and seasons starting with any month, extra days included", () => {
+    expect(paths({ ...calendar, seasons: [] })).toEqual([])
+    expect(
+      paths({
+        ...calendar,
+        seasons: [
+          { name: "Été", month: 0 },
+          { name: "Fêtes", month: 2 }
+        ]
+      })
+    ).toEqual([])
+  })
+
+  it("trims season names", () => {
+    expect(
+      postCalendarSchema.parse({ ...calendar, seasons: [{ name: " Été ", month: 0 }] }).seasons
+    ).toEqual([{ name: "Été", month: 0 }])
+  })
+
+  it("rejects malformed seasons", () => {
+    expect(paths({ ...calendar, seasons: [{ name: " ", month: 0 }] })).toEqual(["seasons.0.name"])
+    expect(paths({ ...calendar, seasons: [{ name: "Été", month: -1 }] })).toEqual([
+      "seasons.0.month"
+    ])
+    expect(paths({ ...calendar, seasons: [{ name: "x".repeat(65), month: 0 }] })).toEqual([
+      "seasons.0.name"
+    ])
+    expect(
+      paths({ ...calendar, seasons: Array.from({ length: 13 }, () => ({ name: "Été", month: 0 })) })
+    ).toEqual(["seasons"])
+  })
+
+  it("rejects a missing month and two seasons starting with the same month", () => {
+    expect(paths({ ...calendar, seasons: [{ name: "Été", month: 3 }] })).toEqual([
+      "seasons.0.month"
+    ])
+    expect(
+      paths({
+        ...calendar,
+        seasons: [
+          { name: "Été", month: 1 },
+          { name: "Hiver", month: 1 }
+        ]
+      })
+    ).toEqual(["seasons.1.month"])
+  })
+})
+
 describe("areValidWeekdays", () => {
   it("accepts no weeks, or 2 to 14 distinct non-blank names", () => {
     expect(areValidWeekdays([])).toBe(true)
