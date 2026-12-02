@@ -7,6 +7,7 @@ import {
   PhCalendarDots,
   PhCalendarPlus,
   PhCircleNotch,
+  PhLeaf,
   PhListNumbers,
   PhWarning,
   PhWrench
@@ -25,6 +26,7 @@ import {
   toLeapRules,
   type FormLeapRule
 } from "~/utils/leapRuleForm"
+import { areValidFormSeasons, toFormSeasons, toSeasons, type FormSeason } from "~/utils/seasonForm"
 
 const props = defineProps<{
   calendar: Calendar | null
@@ -33,9 +35,13 @@ const props = defineProps<{
 
 const { t } = useI18n()
 
-/** Weeks are only edited (and sent) when the calendar was loaded with them; leap rules too */
+/**
+ * Weeks are only edited (and sent) when the calendar was loaded with them; leap rules and
+ * seasons too
+ */
 const hasWeeksData = props.calendar?.weekdays !== undefined
 const hasLeapData = props.calendar?.leapRules !== undefined
+const hasSeasonsData = props.calendar?.seasons !== undefined
 
 /** The months as stored, in calendar order: what event dates point to */
 const storedMonths = sortMonths(props.calendar?.months ?? [])
@@ -56,15 +62,28 @@ const leapRules = ref<FormLeapRule[]>(
 /** The leap rules as stored: months by their index in the list, which is the calendar order */
 const storedLeapRules = computed(() => toLeapRules(leapRules.value, calendarSkeleton.value.months))
 
+/** Seasons point to their first month object while edited (see FormSeason) */
+const seasons = ref<FormSeason[]>(
+  toFormSeasons(props.calendar?.seasons ?? [], calendarSkeleton.value.months)
+)
+useSeasonsFollowMonths(seasons, () => calendarSkeleton.value.months)
+
 /** Months in calendar order, which is what dates use */
 const sortedMonths = computed(() => calendarSkeleton.value.months)
 
 /** Extra days can only be outside the week when the calendar has weeks */
 const hasWeeks = computed(() => (calendarSkeleton.value.weekdays?.length ?? 0) > 0)
 
-type FormTabs = "global" | "months" | "leapDays" | "weeks"
+type FormTabs = "global" | "months" | "seasons" | "leapDays" | "weeks"
 const activeTab = ref<FormTabs>("global")
-const tabCount = 2 + (hasLeapData ? 1 : 0) + (hasWeeksData ? 1 : 0)
+const tabCount = 2 + Number(hasSeasonsData) + Number(hasLeapData) + Number(hasWeeksData)
+/** Up to 5 tabs fit in a row from md; 2 per row on phones */
+const tabColumns =
+  {
+    3: "grid-cols-3",
+    4: "grid-cols-2 md:grid-cols-4",
+    5: "grid-cols-2 md:grid-cols-5"
+  }[tabCount] ?? "grid-cols-2"
 
 const newCalendarName = shallowRef<HTMLInputElement>()
 useFocus(newCalendarName, { initialValue: true })
@@ -163,12 +182,13 @@ const STRANDED_LISTED = 5
 
 /**
  * Whether the skeleton has valid month data: a regular month at least, each month of a length
- * that suits its kind, leap rules that fit them, and no removed month with events
+ * that suits its kind, leap rules and seasons that fit them, and no removed month with events
  */
 const validSkeletonMonths = computed(
   () =>
     areValidFormMonths(calendarSkeleton.value.months) &&
     areValidFormLeapRules(leapRules.value, calendarSkeleton.value.months) &&
+    areValidFormSeasons(seasons.value, calendarSkeleton.value.months) &&
     !removedMonthsWithEvents.value.length &&
     !removedTodayMonth.value
 )
@@ -192,14 +212,15 @@ async function handleSubmit() {
   isUpdatingCalendar.value = true
   hasSaveError.value = false
 
-  // Without weeks (or leap rules) in the body, the API keeps the calendar's. Today and the leap
-  // rules use the new month order
+  // Without weeks (or leap rules, or seasons) in the body, the API keeps the calendar's. Today,
+  // the leap rules and the seasons use the new month order
   const { weekdays, weekStart, ...rest } = calendarSkeleton.value
   const fetchBody = {
     ...rest,
     today: movedToday.value ?? rest.today,
     // Undefined is left out of the body
     leapRules: hasLeapData ? storedLeapRules.value : undefined,
+    seasons: hasSeasonsData ? toSeasons(seasons.value, calendarSkeleton.value.months) : undefined,
     ...(hasWeeksData && { weekdays, weekStart }),
     worldId: props.world?.id
   }
@@ -241,10 +262,7 @@ function handleFormCancel() {
   <template v-if="calendarSkeleton">
     <form class="h-full grid grid-rows-[1fr_auto]" @submit.prevent="handleSubmit">
       <UiTabs v-model:model-value="activeTab">
-        <UiTabsList
-          class="grid w-full h-auto gap-1 mb-4"
-          :class="tabCount > 2 ? 'grid-cols-2 md:grid-cols-4' : 'grid-cols-2'"
-        >
+        <UiTabsList class="grid w-full h-auto gap-1 mb-4" :class="tabColumns">
           <UiTabsTrigger value="global" class="font-bold">
             <div class="flex items-center gap-1">
               <PhWrench size="18" weight="fill" />
@@ -257,6 +275,13 @@ function handleFormCancel() {
               <PhCalendarDots size="18" weight="fill" />
 
               {{ $t("entity.calendar.actionDialog.tabs.months.title") }}
+            </div>
+          </UiTabsTrigger>
+          <UiTabsTrigger v-if="hasSeasonsData" value="seasons" class="font-bold">
+            <div class="flex items-center gap-1">
+              <PhLeaf size="18" weight="fill" />
+
+              {{ $t("entity.calendar.actionDialog.tabs.seasons.title") }}
             </div>
           </UiTabsTrigger>
           <UiTabsTrigger v-if="hasLeapData" value="leapDays" class="font-bold">
@@ -308,6 +333,9 @@ function handleFormCancel() {
             v-model:model-value="calendarSkeleton.months"
             :has-weeks="hasWeeks"
           />
+        </UiTabsContent>
+        <UiTabsContent v-if="hasSeasonsData" value="seasons">
+          <CalendarInputSeasons v-model="seasons" :months="calendarSkeleton.months" />
         </UiTabsContent>
         <UiTabsContent v-if="hasLeapData" value="leapDays">
           <CalendarInputLeapRules

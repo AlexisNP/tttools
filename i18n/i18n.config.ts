@@ -334,6 +334,9 @@ export default defineI18nConfig(() => ({
               months: {
                 title: "Months"
               },
+              seasons: {
+                title: "Seasons"
+              },
               today: {
                 title: "Today"
               },
@@ -845,6 +848,9 @@ export default defineI18nConfig(() => ({
               },
               months: {
                 title: "Mois de l'année"
+              },
+              seasons: {
+                title: "Saisons"
               },
               today: {
                 title: "Aujourd'hui"

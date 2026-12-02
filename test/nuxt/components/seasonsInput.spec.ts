@@ -156,18 +156,6 @@ describe("seasons input", () => {
     expect(state.seasons[1]!.name).toBe(" ")
   })
 
-  it("moves a season to its next month when its own is removed", async () => {
-    const { wrapper, state } = await mountSeasons((list) => [{ name: "Été", month: list[1]! }])
-
-    state.months.splice(1, 1)
-    await flushPromises()
-
-    expect(state.seasons).toEqual([{ name: "Été", month: state.months[1] }])
-    expect(wrapper.find('[data-testid="seasons-preview"]').text()).toContain(
-      "Été: Secundo, Tertio, Primo"
-    )
-  })
-
   it("removes a season", async () => {
     const { wrapper, state } = await mountSeasons((list) => [{ name: "Été", month: list[1]! }])
 

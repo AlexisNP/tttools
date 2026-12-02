@@ -2,16 +2,12 @@
 import { PhPlus, PhTrash } from "@phosphor-icons/vue"
 import type { CalendarMonth } from "@@/models/CalendarMonth"
 import { SEASON_MAX, seasonMonths } from "@@/models/Season"
-import {
-  followRemovedMonths,
-  isValidFormSeason,
-  seasonMonthIndex,
-  type FormSeason
-} from "~/utils/seasonForm"
+import { isValidFormSeason, seasonMonthIndex, type FormSeason } from "~/utils/seasonForm"
 
 /**
  * A calendar's seasons: a name and the month each one starts with. A season lasts until the
  * next one starts, past the end of the year if need be; a preview lists each season's months.
+ * The form keeps the seasons on its months when months are removed (useSeasonsFollowMonths).
  */
 const seasons = defineModel<FormSeason[]>({ required: true })
 
@@ -22,16 +18,6 @@ const props = defineProps<{
 
 const { t } = useI18n()
 const id = useId()
-
-// A removed month hands its seasons over to their next month (or takes them with it)
-watch(
-  () => [...props.months],
-  (months, oldMonths) => {
-    if (seasons.value.some((season) => seasonMonthIndex(season, months) < 0)) {
-      seasons.value = followRemovedMonths(seasons.value, oldMonths, months)
-    }
-  }
-)
 
 /** At most 12 seasons, each starting with a different month */
 const isFull = computed(() => seasons.value.length >= Math.min(SEASON_MAX, props.months.length))
