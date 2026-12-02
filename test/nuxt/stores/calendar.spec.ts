@@ -258,6 +258,53 @@ describe("leap days and extra days", () => {
   })
 })
 
+describe("seasons", () => {
+  // Primo, Secundo, Tertio; today is 10 Secundo 5
+  const seasons = [
+    { name: "Été", month: 1 },
+    { name: "Hiver", month: 2 }
+  ]
+
+  it("has no seasons when the calendar has none", () => {
+    const store = setup()
+
+    expect(store.seasons).toEqual([])
+    expect(store.hasSeasons).toBe(false)
+    expect(store.getSeason(0)).toBeUndefined()
+    expect(store.currentSeason).toBeUndefined()
+  })
+
+  it("loads the seasons in the order they start", () => {
+    const store = setup(calendar({ seasons: seasons.toReversed() }))
+
+    expect(store.seasons).toEqual(seasons)
+    expect(store.hasSeasons).toBe(true)
+  })
+
+  it("knows each month's season, the last one running on into the next year", () => {
+    const store = setup(calendar({ seasons }))
+
+    expect([0, 1, 2].map((month) => store.getSeason(month)?.name)).toEqual([
+      "Hiver",
+      "Été",
+      "Hiver"
+    ])
+  })
+
+  it("follows the viewed month", () => {
+    const store = setup(calendar({ seasons }))
+    expect(store.currentSeason?.name).toBe("Été")
+
+    store.incrementViewMonth()
+    expect(store.currentSeason?.name).toBe("Hiver")
+    store.incrementViewMonth()
+    expect(store.currentRPGDate).toMatchObject({ month: 0, year: 6 })
+    expect(store.currentSeason?.name).toBe("Hiver")
+    store.incrementViewMonth()
+    expect(store.currentSeason?.name).toBe("Été")
+  })
+})
+
 describe("titles", () => {
   it("formats dates with the calendar's month names", () => {
     const store = setup()
