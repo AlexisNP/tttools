@@ -473,7 +473,8 @@ export default defineI18nConfig(() => ({
             sameMonth: "Two seasons start with {month}: one season per month.",
             unnamed: "Unnamed season",
             previewTitle: "Months of each season",
-            previewSeason: "{name}: {months}"
+            previewSeason: "{name}: {months}",
+            current: "Season: {season}"
           }
         },
         character: {
@@ -992,7 +993,8 @@ export default defineI18nConfig(() => ({
             sameMonth: "Deux saisons commencent en {month} : une saison par mois.",
             unnamed: "Saison sans nom",
             previewTitle: "Mois de chaque saison",
-            previewSeason: "{name} : {months}"
+            previewSeason: "{name} : {months}",
+            current: "Saison : {season}"
           }
         },
         character: {

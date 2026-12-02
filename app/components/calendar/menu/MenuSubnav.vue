@@ -3,10 +3,12 @@ import {
   PhCaretDoubleLeft,
   PhCaretDoubleRight,
   PhCaretLeft,
-  PhCaretRight
+  PhCaretRight,
+  PhLeaf
 } from "@phosphor-icons/vue"
 
 const { currentDate } = useCalendar()
+const { currentSeason } = storeToRefs(useCalendar())
 
 const { t } = useI18n()
 
@@ -24,6 +26,11 @@ const {
   decrementViewYear,
   incrementViewYear
 } = useCalendar()
+
+/** The viewed month's season: only the month view has a single one */
+const season = computed(() =>
+  currentConfig.viewType === "month" ? (currentSeason.value?.name ?? null) : null
+)
 
 const activeDirectionLabels: ComputedRef<DirectionLabels> = computed(() => {
   switch (currentConfig.viewType) {
@@ -153,6 +160,24 @@ function toFutureFar(): void {
       class="grid items-center w-40 px-3 md:px-4 py-2 bg-background border-border border-x border-t rounded-t-sm text-sm max-md:text-xs transition-colors"
     >
       <span>{{ currentDate.currentDateTitle }}</span>
+      <!-- Phones have no room for the season's own box: it goes under the date -->
+      <span
+        v-if="season"
+        class="md:hidden truncate text-[0.625rem] leading-tight opacity-75"
+        data-testid="current-season-inline"
+      >
+        {{ t("entity.calendar.seasons.current", { season }) }}
+      </span>
+    </div>
+    <div
+      v-if="season"
+      class="max-md:hidden flex items-center gap-2 max-w-48 px-4 py-2 bg-background border-border border-x border-t rounded-t-sm text-sm transition-colors"
+      :title="t('entity.calendar.seasons.current', { season })"
+      data-testid="current-season"
+    >
+      <PhLeaf size="16" weight="fill" class="shrink-0 opacity-60" aria-hidden="true" />
+      <span class="sr-only">{{ t("entity.calendar.seasons.current", { season }) }}</span>
+      <span class="truncate" aria-hidden="true">{{ season }}</span>
     </div>
     <div>
       <UiTooltipProvider :delay-duration="250">
