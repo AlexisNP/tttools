@@ -3,8 +3,8 @@ import { createPage, setup, url } from "@nuxt/test-utils/e2e"
 import { admin, createUser, createWorld, deleteUser, uid, type TestUser } from "./helpers/supabase"
 
 /**
- * Seasons, in a browser: a calendar of Primo, Secundo, Tertio and Quarto, with spring from
- * Secundo and winter from Quarto, running on into the next year. Today is 10 Secundo 5.
+ * Seasons, in a browser: a calendar of Primo, Secundo, Tertio and Quarto, with spring (lime)
+ * from Secundo and winter (no colour) from Quarto, running on into the next year. Today is 10 Secundo 5.
  */
 describe("seasons", async () => {
   await setup({ host: inject("e2eHost"), browser: true })
@@ -14,7 +14,7 @@ describe("seasons", async () => {
   let shortId: string
 
   const seasons = [
-    { name: "Printemps", month: 1 },
+    { name: "Printemps", month: 1, color: "lime" },
     { name: "Hiver", month: 3 }
   ]
 
@@ -198,7 +198,7 @@ describe("seasons", async () => {
         .single()
       expect(calendar!.seasons).toEqual([
         { name: "Hiver", month: 0 },
-        { name: "Printemps", month: 1 }
+        { name: "Printemps", month: 1, color: "lime" }
       ])
       await page.close()
     })
