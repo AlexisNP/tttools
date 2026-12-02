@@ -14,6 +14,7 @@ create table public.calendars (
   weekdays          jsonb not null default '[]',
   week_start        int not null default 0,
   leap_rules        jsonb not null default '[]',
+  seasons           jsonb not null default '[]',
   created_at        timestamptz default now(),
   updated_at        timestamptz,
   world_id          bigint references public.worlds on delete cascade not null
@@ -25,6 +26,8 @@ comment on column public.calendars.week_start is
   'Index in weekdays of the weekday that day 1 of the first month of year 0 falls on. 0 without weeks.';
 comment on column public.calendars.leap_rules is
   'Days some years add to months (or remove from them): up to 12 rules { month, days, every, offset }, month being an index in calendar order. Empty: every year is the same.';
+comment on column public.calendars.seasons is
+  'Seasons: up to 12 { name, month }, month being the index (in calendar order) of the month the season starts with, one season per month. A season lasts until the next one starts, past the end of the year if need be. Empty: no seasons.';
 create trigger handle_updated_at before update on public.calendars
   for each row execute procedure moddatetime (updated_at);
 
@@ -99,6 +102,45 @@ $$;
 alter table public.calendars
   add constraint calendars_leap_rules_check
   check (public.is_valid_leap_rules(leap_rules));
+
+-- Shape of a calendar's seasons: at most 12 objects { name, month }, a non-blank name of at most
+-- 64 characters and a whole month index (in calendar order), no two seasons starting with the
+-- same month. Whether the months exist is checked by the API, as for leap rules.
+-- CASE keeps each test behind the type checks before it: a malformed season fails the check instead of erroring.
+create function public.is_valid_seasons(seasons jsonb)
+returns boolean
+language sql
+immutable
+set search_path = ''
+as $$
+  select case
+    when jsonb_typeof(seasons) <> 'array' then false
+    when jsonb_array_length(seasons) > 12 then false
+    when exists (
+      select 1 from jsonb_array_elements(seasons) as season
+      where case
+        when jsonb_typeof(season) <> 'object' then true
+        when exists (
+          select 1 from jsonb_object_keys(season) as key
+          where key not in ('name', 'month')
+        ) then true
+        when jsonb_typeof(season -> 'name') is distinct from 'string'
+          or jsonb_typeof(season -> 'month') is distinct from 'number' then true
+        when (season ->> 'name') !~ '\S' or char_length(season ->> 'name') > 64 then true
+        when (season ->> 'month')::numeric % 1 <> 0 or (season ->> 'month')::numeric < 0 then true
+        else false
+      end
+    ) then false
+    when (
+      select count(distinct (season ->> 'month')::numeric) from jsonb_array_elements(seasons) as season
+    ) <> jsonb_array_length(seasons) then false
+    else true
+  end
+$$;
+
+alter table public.calendars
+  add constraint calendars_seasons_check
+  check (public.is_valid_seasons(seasons));
 
 -- Calendar Months
 create table public.calendar_months (
