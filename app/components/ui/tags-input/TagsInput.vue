@@ -7,6 +7,7 @@ import {
   useForwardPropsEmits
 } from "reka-ui"
 import { cn } from "@/lib/utils"
+import { fieldBase, fieldFocusWithin } from "@/lib/interactive"
 
 const props = defineProps<TagsInputRootProps & { class?: HTMLAttributes["class"] }>()
 const emits = defineEmits<TagsInputRootEmits>()
@@ -25,7 +26,11 @@ const forwarded = useForwardPropsEmits(delegatedProps, emits)
     v-bind="forwarded"
     :class="
       cn(
-        'flex flex-wrap gap-2 items-center rounded-md border border-input bg-background px-3 py-2 text-sm',
+        'flex flex-wrap gap-2 items-center px-3 py-2',
+        fieldBase,
+        // The root is a div, so `enabled:` from fieldHover never matches here
+        'hover:border-primary',
+        fieldFocusWithin,
         props.class
       )
     "

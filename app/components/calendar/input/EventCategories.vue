@@ -37,7 +37,7 @@ const filteredCategories = computed(() =>
         role="combobox"
         :aria-expanded="isPopoverOpen"
         aria-controls="event-categories"
-        class="relative w-full max-w-full h-fit justify-between hover:bg-secondary hover:text-primary-foreground"
+        class="relative w-full max-w-full h-fit justify-between"
       >
         <template v-if="!model.length">
           {{ props.placeholder }}
@@ -65,7 +65,8 @@ const filteredCategories = computed(() =>
       <UiCommand v-model="modelBuffer" :multiple="true" ignore-filter>
         <UiCommandInput v-model="searchTerm" :placeholder="$t('entity.category.search')" />
         <UiCommandEmpty>{{ $t("entity.category.notFoundAny") }}</UiCommandEmpty>
-        <UiCommandList>
+        <!-- The command list is its own dismissable layer: it swallows Escape before the popover sees it -->
+        <UiCommandList @escape-key-down="isPopoverOpen = false">
           <UiCommandGroup>
             <UiCommandItem
               v-for="category in filteredCategories"

@@ -10,7 +10,7 @@
               <NuxtLink
                 to="/"
                 class="block p-1 font-medium text-foreground/80 dark:text-foreground/70 underline-offset-4 focus-visible:underline hover:underline dark:hover:text-foreground hover:text-foreground transition-colors"
-                active-class="text-primary dark:text-primary"
+                active-class="text-primary-strong dark:text-primary-strong"
               >
                 {{ $t("breadcrumbs.home") }}
               </NuxtLink>
@@ -19,7 +19,7 @@
               <NuxtLink
                 to="/explore"
                 class="block p-1 font-medium text-foreground/80 dark:text-foreground/70 underline-offset-4 focus-visible:underline hover:underline dark:hover:text-foreground hover:text-foreground transition-colors"
-                active-class="text-primary dark:text-primary"
+                active-class="text-primary-strong dark:text-primary-strong"
               >
                 {{ $t("pages.explore.menuLabel") }}
               </NuxtLink>
@@ -28,7 +28,7 @@
               <NuxtLink
                 to="/about"
                 class="block p-1 font-medium text-foreground/80 dark:text-foreground/70 underline-offset-4 focus-visible:underline hover:underline dark:hover:text-foreground hover:text-foreground transition-colors"
-                active-class="text-primary dark:text-primary"
+                active-class="text-primary-strong dark:text-primary-strong"
               >
                 {{ $t("pages.about.menuLabel") }}
               </NuxtLink>

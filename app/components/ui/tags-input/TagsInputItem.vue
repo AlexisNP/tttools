@@ -3,6 +3,7 @@ import { type HTMLAttributes, computed } from "vue"
 import { TagsInputItem, type TagsInputItemProps, useForwardProps } from "reka-ui"
 
 import { cn } from "@/lib/utils"
+import { secondaryHover } from "@/lib/interactive"
 
 const props = defineProps<TagsInputItemProps & { class?: HTMLAttributes["class"] }>()
 
@@ -20,7 +21,10 @@ const forwardedProps = useForwardProps(delegatedProps)
     v-bind="forwardedProps"
     :class="
       cn(
-        'flex h-6 items-center rounded bg-secondary hover:bg-primary/20 data-[state=active]:ring-ring data-[state=active]:ring-2 data-[state=active]:ring-offset-2 ring-offset-background transition-colors',
+        'flex h-6 items-center rounded transition-colors',
+        secondaryHover,
+        // Selected with the arrow keys: same amber ring as keyboard focus
+        'ring-offset-background data-[state=active]:ring-2 data-[state=active]:ring-ring data-[state=active]:ring-offset-2',
         props.class
       )
     "

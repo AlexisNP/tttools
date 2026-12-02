@@ -2,6 +2,7 @@
 import { type HTMLAttributes, computed } from "vue"
 import { ComboboxInput, type ComboboxInputProps, useForwardProps } from "reka-ui"
 import { cn } from "@/lib/utils"
+import { fieldDisabled } from "@/lib/interactive"
 import { PhMagnifyingGlass } from "@phosphor-icons/vue"
 
 defineOptions({
@@ -31,7 +32,9 @@ const forwardedProps = useForwardProps(delegatedProps)
       auto-focus
       :class="
         cn(
-          'flex h-11 w-full rounded-md bg-transparent py-3 text-sm outline-hidden placeholder:text-muted-foreground disabled:cursor-not-allowed disabled:opacity-50',
+          // No box or ring: it is the auto-focused search bar at the top of a popover
+          'flex h-11 w-full rounded-md bg-transparent py-3 text-sm outline-hidden placeholder:text-muted-foreground',
+          fieldDisabled,
           props.class
         )
       "

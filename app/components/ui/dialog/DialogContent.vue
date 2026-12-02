@@ -10,6 +10,7 @@ import {
   useForwardPropsEmits
 } from "reka-ui"
 import { cn } from "@/lib/utils"
+import { clickable, disabledState, focusRing, ghostHover } from "@/lib/interactive"
 import { PhX } from "@phosphor-icons/vue"
 
 const props = defineProps<DialogContentProps & { class?: HTMLAttributes["class"] }>()
@@ -41,7 +42,16 @@ const forwarded = useForwardPropsEmits(delegatedProps, emits)
       <slot />
 
       <DialogClose
-        class="absolute right-4 top-4 rounded-sm opacity-70 ring-offset-background transition-opacity hover:opacity-100 focus:outline-hidden focus:ring-2 focus:ring-ring focus:ring-offset-2 disabled:pointer-events-none data-[state=open]:bg-accent data-[state=open]:text-muted-foreground"
+        :class="
+          cn(
+            // Small ghost icon button
+            'absolute right-3 top-3 rounded-sm p-1 text-muted-foreground transition-colors',
+            clickable,
+            focusRing,
+            disabledState,
+            ghostHover
+          )
+        "
       >
         <PhX class="w-4 h-4" />
         <span class="sr-only">Close</span>

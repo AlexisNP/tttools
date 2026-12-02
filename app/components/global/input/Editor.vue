@@ -233,7 +233,7 @@ function clearFormatting() {
       </div>
     </div>
 
-    <EditorContent :editor class="overflow-y-auto md:text-sm border-b-1 border-border" />
+    <EditorContent :editor class="overflow-y-auto md:text-sm border-b bg-transparent focus-within:outline-hidden hover:not-focus-within:border-primary focus-within:border-ring invalid:border-destructive" />
   </div>
 </template>
 
