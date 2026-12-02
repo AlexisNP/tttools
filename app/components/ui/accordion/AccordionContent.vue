@@ -1,0 +1,25 @@
+<script setup lang="ts">
+import { type HTMLAttributes, computed } from "vue"
+import { AccordionContent, type AccordionContentProps, useForwardProps } from "reka-ui"
+
+const props = defineProps<AccordionContentProps & { class?: HTMLAttributes["class"] }>()
+
+const delegatedProps = computed(() => {
+  const { class: _, ...delegated } = props
+
+  return delegated
+})
+
+const forwardedProps = useForwardProps(delegatedProps)
+</script>
+
+<template>
+  <AccordionContent
+    v-bind="forwardedProps"
+    class="overflow-hidden data-[state=closed]:animate-accordion-up data-[state=open]:animate-accordion-down"
+  >
+    <div :class="props.class">
+      <slot />
+    </div>
+  </AccordionContent>
+</template>

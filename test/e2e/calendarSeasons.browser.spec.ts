@@ -144,12 +144,13 @@ describe("seasons", async () => {
       }
 
       await dialog.getByRole("tab", { name: "Seasons" }).click()
+      // A new season opens on its options
+      await dialog.getByTestId("new-season-name").fill("Hiver")
       await dialog.getByTestId("add-season").click()
-      await page.keyboard.type("Hiver")
       await dialog.getByRole("combobox", { name: "First month of the season" }).click()
       await page.getByRole("option", { name: "Tertio" }).click()
-      await dialog.getByTestId("add-season").click()
-      await page.keyboard.type("Été")
+      await dialog.getByTestId("new-season-name").fill("Été")
+      await dialog.getByTestId("new-season-name").press("Enter")
       await expect
         .poll(() => dialog.getByTestId("seasons-preview").locator("li").allTextContents())
         .toEqual(["Été: Primo, Secundo", "Hiver: Tertio"])

@@ -117,19 +117,49 @@ describe("seasons input", () => {
     return { wrapper, state }
   }
 
-  it("adds seasons on the first months without one, focusing their name", async () => {
+  it("adds a named season on the first month without one, opened, and clears the name", async () => {
     const { wrapper, state } = await mountSeasons()
+    const addButton = () => wrapper.find<HTMLButtonElement>('[data-testid="add-season"]')
+    const newName = () => wrapper.find<HTMLInputElement>('[data-testid="new-season-name"]')
     expect(wrapper.text()).toContain("No seasons.")
+    // No name, no season
+    expect(addButton().element.disabled).toBe(true)
 
-    await wrapper.find('[data-testid="add-season"]').trigger("click")
+    await newName().setValue(" Hiver ")
+    await addButton().trigger("click")
     await flushPromises()
-    expect(state.seasons).toEqual([{ name: "", month: state.months[0] }])
-    expect(document.activeElement).toBe(wrapper.find('[data-testid="season-name"]').element)
-    expect(wrapper.find('[data-testid="seasons-invalid-name"]').exists()).toBe(true)
+    expect(state.seasons).toEqual([{ name: "Hiver", month: state.months[0] }])
+    expect(newName().element.value).toBe("")
+    expect(document.activeElement).toBe(newName().element)
+    // Opened on its options
+    expect(wrapper.find('[data-testid="season-month"]').exists()).toBe(true)
 
-    await wrapper.find('[data-testid="add-season"]').trigger("click")
+    // Enter adds too, on the next month
+    await newName().setValue("Été")
+    await newName().trigger("keydown", { key: "Enter" })
     await flushPromises()
-    expect(state.seasons[1]!.month).toStrictEqual(state.months[1])
+    expect(state.seasons[1]).toEqual({ name: "Été", month: state.months[1] })
+  })
+
+  it("opens and closes a season's options with the toggle on its left", async () => {
+    const { wrapper } = await mountSeasons((list) => [{ name: "Été", month: list[1]! }])
+    const toggle = wrapper.find('[data-testid="season-toggle"]')
+    const header = toggle.element.parentElement!
+
+    // The toggle comes first, before the name and the delete button
+    expect(header.firstElementChild).toBe(toggle.element)
+    expect(toggle.attributes("aria-expanded")).toBe("false")
+    expect(toggle.text()).toBe("Show or hide the options of Été")
+    expect(wrapper.find('[data-testid="season-month"]').exists()).toBe(false)
+
+    await toggle.trigger("click")
+    await flushPromises()
+    expect(toggle.attributes("aria-expanded")).toBe("true")
+    expect(wrapper.find('[data-testid="season-month"]').text()).toContain("Feast")
+
+    await toggle.trigger("click")
+    await flushPromises()
+    expect(toggle.attributes("aria-expanded")).toBe("false")
   })
 
   it("previews each season's months, in the order they start", async () => {
