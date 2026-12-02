@@ -159,7 +159,7 @@ useSortable(monthSortableList, model.value, { animation: 150, handle: ".handle" 
         <div v-if="model.length" class="hidden md:block col-span-1">
           <ul class="grid gap-y-4 justify-center">
             <li v-for="(m, i) in model" :key="`num-${m.name}`">
-              <UiButton size="icon" variant="secondary" class="size-8 rounded-full">
+              <UiButton size="icon" variant="secondary" class="size-8 rounded-full" type="button">
                 <span class="font-bold text-sm">{{ i + 1 }}</span>
               </UiButton>
             </li>
