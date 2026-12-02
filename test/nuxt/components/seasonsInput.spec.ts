@@ -46,6 +46,26 @@ describe("seasons in the forms", () => {
     ])
   })
 
+  it("keep their colour, and leave it out when they have none", () => {
+    const list = months()
+    const seasons = toFormSeasons(
+      [
+        { name: "Hiver", month: 3, color: "sky" },
+        { name: "Été", month: 1 }
+      ],
+      list
+    )
+
+    expect(seasons).toEqual([
+      { name: "Été", month: list[1] },
+      { name: "Hiver", month: list[3], color: "sky" }
+    ])
+    expect(toSeasons(seasons, list)).toEqual([
+      { name: "Été", month: 1 },
+      { name: "Hiver", month: 3, color: "sky" }
+    ])
+  })
+
   it("start with their next month left when theirs is removed, and go with all their months", () => {
     const list = months()
     const seasons: FormSeason[] = [

@@ -505,6 +505,41 @@ describe("API", async () => {
         expect(listed.body.data.calendars[0].seasons).toEqual(sorted)
       })
 
+      it("keeps season colours on creation and when months move, and rejects others", async () => {
+        const world = await createWorld(gm)
+        const created = await call(gm, "POST", "/api/calendars/create", {
+          ...leapBody(world.id),
+          seasons: [
+            { name: "Été", month: 2, color: "amber" },
+            { name: "Hiver", month: 0 }
+          ]
+        })
+        expect(created.status).toBe(200)
+        const id = created.body.data.id as number
+        expect(await storedSeasons(id)).toEqual([
+          { name: "Hiver", month: 0 },
+          { name: "Été", month: 2, color: "amber" }
+        ])
+
+        // A month added first: the seasons move, colours and all
+        await call(gm, "POST", "/api/calendars/months/create", {
+          name: "Tertio",
+          days: 31,
+          position: 0,
+          calendar_id: id
+        })
+        expect(await storedSeasons(id)).toEqual([
+          { name: "Hiver", month: 1 },
+          { name: "Été", month: 3, color: "amber" }
+        ])
+
+        const refused = await call(gm, "POST", "/api/calendars/create", {
+          ...leapBody(world.id),
+          seasons: [{ name: "Été", month: 2, color: "azure" }]
+        })
+        expect(refused.status).toBe(401)
+      })
+
       it("creates calendars without seasons", async () => {
         const { id } = await create()
 

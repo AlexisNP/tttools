@@ -1,4 +1,4 @@
--- Seasons: the `seasons` column on calendars, the shape its check enforces, and
+-- Seasons: the `seasons` column on calendars, the shape its check enforces (colours included), and
 -- update_calendar_months replacing them (or leaving them alone).
 begin;
 select no_plan();
@@ -44,6 +44,8 @@ from (values
   ('[{"name":"Hiver","month":9},{"name":"Été","month":4}]', 'seasons in any order'),
   ('[{"name":"Saison","month":2.0}]', 'a whole month written with a decimal point'),
   ('[{"name":"' || repeat('x', 64) || '","month":0}]', 'a 64-character name'),
+  ('[{"name":"Hiver","month":0,"color":"sky"},{"name":"Été","month":4}]', 'a colour on some seasons only'),
+  ('[{"name":"Nuit","month":0,"color":"black"},{"name":"Jour","month":1,"color":"white"}]', 'black and white'),
   ('[' || (select string_agg(format('{"name":"S%s","month":%s}', i, i), ',') from generate_series(0, 11) as i) || ']', '12 seasons')
 ) as cases(sql, label);
 
@@ -54,7 +56,11 @@ from (values
   ('["Hiver"]', 'a season that is not an object'),
   ('[{"name":"Hiver"}]', 'a missing month'),
   ('[{"month":0}]', 'a missing name'),
-  ('[{"name":"Hiver","month":0,"color":"sky"}]', 'an unknown key'),
+  ('[{"name":"Hiver","month":0,"colour":"sky"}]', 'an unknown key'),
+  ('[{"name":"Hiver","month":0,"color":"azure"}]', 'a colour the app does not have'),
+  ('[{"name":"Hiver","month":0,"color":"Sky"}]', 'a colour in the wrong case'),
+  ('[{"name":"Hiver","month":0,"color":null}]', 'a null colour'),
+  ('[{"name":"Hiver","month":0,"color":3}]', 'a colour that is not a string'),
   ('[{"name":"Hiver","month":"0"}]', 'a month that is not a number'),
   ('[{"name":"Hiver","month":0.5}]', 'a month that is not whole'),
   ('[{"name":"Hiver","month":-1}]', 'a negative month'),

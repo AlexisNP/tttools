@@ -283,6 +283,30 @@ describe("postCalendarSchema seasons", () => {
     ).toEqual([])
   })
 
+  it("accepts the app's colours, on some seasons only", () => {
+    const parsed = postCalendarSchema.parse({
+      ...calendar,
+      seasons: [
+        { name: "Été", month: 0, color: "amber" },
+        { name: "Hiver", month: 1 }
+      ]
+    })
+
+    expect(parsed.seasons).toEqual([
+      { name: "Été", month: 0, color: "amber" },
+      { name: "Hiver", month: 1 }
+    ])
+  })
+
+  it("rejects colours the app does not have", () => {
+    expect(paths({ ...calendar, seasons: [{ name: "Été", month: 0, color: "azure" }] })).toEqual([
+      "seasons.0.color"
+    ])
+    expect(paths({ ...calendar, seasons: [{ name: "Été", month: 0, color: null }] })).toEqual([
+      "seasons.0.color"
+    ])
+  })
+
   it("trims season names", () => {
     expect(
       postCalendarSchema.parse({ ...calendar, seasons: [{ name: " Été ", month: 0 }] }).seasons
