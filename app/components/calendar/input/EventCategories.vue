@@ -65,7 +65,8 @@ const filteredCategories = computed(() =>
       <UiCommand v-model="modelBuffer" :multiple="true" ignore-filter>
         <UiCommandInput v-model="searchTerm" :placeholder="$t('entity.category.search')" />
         <UiCommandEmpty>{{ $t("entity.category.notFoundAny") }}</UiCommandEmpty>
-        <UiCommandList>
+        <!-- The command list is its own dismissable layer: it swallows Escape before the popover sees it -->
+        <UiCommandList @escape-key-down="isPopoverOpen = false">
           <UiCommandGroup>
             <UiCommandItem
               v-for="category in filteredCategories"

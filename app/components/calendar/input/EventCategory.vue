@@ -60,7 +60,7 @@ const filteredCategories = computed(() =>
       <UiCommand v-model="model" ignore-filter>
         <UiCommandInput v-model="searchTerm" :placeholder="$t('entity.category.search')" />
         <UiCommandEmpty>{{ $t("entity.category.notFoundAny") }}</UiCommandEmpty>
-        <UiCommandList>
+        <UiCommandList @escape-key-down="isPopoverOpen = false">
           <UiCommandGroup>
             <UiCommandItem
               v-for="category in filteredCategories"
