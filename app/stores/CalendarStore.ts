@@ -781,6 +781,11 @@ export const useCalendar = defineStore("calendar", () => {
     else openEventDetails(event, anchor)
   }
 
+  // Another month, year or view: the event buttons are replaced, so the details go too
+  watch([currentMonth, currentYear, () => currentConfig.value.viewType], () => {
+    if (isEventDetailsOpen.value) closeEventDetails()
+  })
+
   /**
    * EVENT CREATION FUNCTIONS
    */

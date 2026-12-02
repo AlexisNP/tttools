@@ -633,6 +633,51 @@ describe("repeated events", () => {
   })
 })
 
+describe("event details", () => {
+  const anchor = () => document.createElement("button")
+  /** The store, once loading the calendar has moved the view to its today */
+  async function loaded() {
+    const store = setup()
+    await nextTick()
+    return store
+  }
+
+  it("close when the view moves to another month or year", async () => {
+    const store = await loaded()
+    const event = store.baseEvents[0]!
+
+    store.openEventDetails(event, anchor())
+    store.incrementViewMonth()
+    await nextTick()
+    expect(store.isEventDetailsOpen).toBe(false)
+    // The event stays, for the popover's exit animation
+    expect(store.detailsEvent).toBe(event)
+
+    store.openEventDetails(event, anchor())
+    store.decrementViewYear()
+    await nextTick()
+    expect(store.isEventDetailsOpen).toBe(false)
+  })
+
+  it("close when the view type changes", async () => {
+    const store = await loaded()
+
+    store.openEventDetails(store.baseEvents[0]!, anchor())
+    store.setViewType("year")
+    await nextTick()
+    expect(store.isEventDetailsOpen).toBe(false)
+  })
+
+  it("stay open while the view stays on the same page", async () => {
+    const store = await loaded()
+
+    store.openEventDetails(store.baseEvents[0]!, anchor())
+    store.selectDate({ day: 3, month: 1, year: 5 })
+    await nextTick()
+    expect(store.isEventDetailsOpen).toBe(true)
+  })
+})
+
 describe("event requests", () => {
   const created: CalendarEvent = { id: 99, title: "New", startDate: { day: 1, month: 2, year: 5 } }
 
