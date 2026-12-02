@@ -3,8 +3,8 @@ import { createPage, setup, url } from "@nuxt/test-utils/e2e"
 import { admin, createUser, createWorld, deleteUser, uid, type TestUser } from "./helpers/supabase"
 
 /**
- * Seasons, in a browser: a calendar of Primo, Secundo, Tertio and Quarto, with spring from
- * Secundo and winter from Quarto, running on into the next year. Today is 10 Secundo 5.
+ * Seasons, in a browser: a calendar of Primo, Secundo, Tertio and Quarto, with spring (lime)
+ * from Secundo and winter (no colour) from Quarto, running on into the next year. Today is 10 Secundo 5.
  */
 describe("seasons", async () => {
   await setup({ host: inject("e2eHost"), browser: true })
@@ -14,7 +14,7 @@ describe("seasons", async () => {
   let shortId: string
 
   const seasons = [
-    { name: "Printemps", month: 1 },
+    { name: "Printemps", month: 1, color: "lime" },
     { name: "Hiver", month: 3 }
   ]
 
@@ -144,12 +144,13 @@ describe("seasons", async () => {
       }
 
       await dialog.getByRole("tab", { name: "Seasons" }).click()
+      // A new season opens on its options
+      await dialog.getByTestId("new-season-name").fill("Hiver")
       await dialog.getByTestId("add-season").click()
-      await page.keyboard.type("Hiver")
       await dialog.getByRole("combobox", { name: "First month of the season" }).click()
       await page.getByRole("option", { name: "Tertio" }).click()
-      await dialog.getByTestId("add-season").click()
-      await page.keyboard.type("Été")
+      await dialog.getByTestId("new-season-name").fill("Été")
+      await dialog.getByTestId("new-season-name").press("Enter")
       await expect
         .poll(() => dialog.getByTestId("seasons-preview").locator("li").allTextContents())
         .toEqual(["Été: Primo, Secundo", "Hiver: Tertio"])
@@ -162,9 +163,10 @@ describe("seasons", async () => {
         .select("seasons")
         .eq("name", name)
         .single()
+      // New seasons get the next unused colour
       expect(calendar!.seasons).toEqual([
-        { name: "Été", month: 0 },
-        { name: "Hiver", month: 2 }
+        { name: "Été", month: 0, color: "amber" },
+        { name: "Hiver", month: 2, color: "emerald" }
       ])
       await page.close()
     })
@@ -196,8 +198,58 @@ describe("seasons", async () => {
         .single()
       expect(calendar!.seasons).toEqual([
         { name: "Hiver", month: 0 },
-        { name: "Printemps", month: 1 }
+        { name: "Printemps", month: 1, color: "lime" }
       ])
+      await page.close()
+    })
+
+    it("gives a season a colour, removes another's, and shows it in the month view", async () => {
+      const name = `Calendrier ${uid()}`
+      const { id, short_id } = await createSeasonsCalendar(name)
+      const page = await openWorldPage()
+      const card = page.locator("li", { hasText: name })
+      await card.hover()
+      await card.locator(".absolute button").first().click()
+      const dialog = page.getByRole("alertdialog")
+      await dialog.getByRole("tab", { name: "Seasons" }).click()
+
+      // Spring (lime) first, winter (no colour) second
+      await dialog.getByRole("button", { name: "Show or hide the options of Printemps" }).click()
+      await dialog.getByRole("button", { name: "Show or hide the options of Hiver" }).click()
+      const colours = dialog.getByRole("combobox", { name: "Color" })
+      await expect.poll(() => colours.allTextContents()).toEqual(["Lime", "No color"])
+
+      await colours.nth(0).click()
+      await page.getByRole("option", { name: "No color" }).click()
+      await colours.nth(1).click()
+      await page.getByRole("option", { name: "Sky" }).click()
+      await expect.poll(() => colours.allTextContents()).toEqual(["No color", "Sky"])
+
+      await dialog.getByRole("button", { name: "Save" }).click()
+      await expect.poll(() => dialog.isVisible()).toBe(false)
+
+      const { data: calendar } = await admin
+        .from("calendars")
+        .select("seasons")
+        .eq("id", id)
+        .single()
+      expect(calendar!.seasons).toEqual([
+        { name: "Printemps", month: 1 },
+        { name: "Hiver", month: 3, color: "sky" }
+      ])
+
+      // Spring has no colour any more; two months on, Quarto 5 is in winter: a sky leaf
+      await page.goto(url(`/calendars/${short_id}`), { waitUntil: "hydration" })
+      const leaf = page.getByTestId("current-season-leaf")
+      await expect.poll(() => leaf.getAttribute("class")).toContain("opacity-60")
+      const next = page
+        .locator("header div.w-40")
+        .locator("xpath=following-sibling::div//button")
+        .nth(2)
+      await next.click()
+      await next.click()
+      await expect.poll(() => page.getByTestId("current-season").textContent()).toContain("Hiver")
+      expect(await leaf.getAttribute("class")).toContain("element-sky")
       await page.close()
     })
   })

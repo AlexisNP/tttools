@@ -1,5 +1,6 @@
 import { toRaw } from "vue"
 import type { CalendarMonth } from "@@/models/CalendarMonth"
+import type { RPGColor } from "@@/models/Color"
 import {
   SEASON_MAX,
   seasonIssues,
@@ -17,7 +18,11 @@ import {
 export interface FormSeason {
   name: string
   month: CalendarMonth
+  color?: RPGColor
 }
+
+/** A season's colour, left out when it has none (rather than sent as undefined or null) */
+const withColor = (color: RPGColor | undefined) => (color ? { color } : {})
 
 const sameMonth = (a: CalendarMonth, b: CalendarMonth) => toRaw(a) === toRaw(b)
 
@@ -30,7 +35,7 @@ export function seasonMonthIndex(season: FormSeason, months: CalendarMonth[]): n
 export function toFormSeasons(seasons: Season[], months: CalendarMonth[]): FormSeason[] {
   return sortSeasons(seasons).flatMap((season) => {
     const month = months[season.month]
-    return month ? [{ name: season.name, month }] : []
+    return month ? [{ name: season.name, month, ...withColor(season.color) }] : []
   })
 }
 
@@ -42,7 +47,7 @@ export function toSeasons(seasons: FormSeason[], months: CalendarMonth[]): Seaso
   return sortSeasons(
     seasons.flatMap((season) => {
       const month = seasonMonthIndex(season, months)
-      return month < 0 ? [] : [{ name: season.name.trim(), month }]
+      return month < 0 ? [] : [{ name: season.name.trim(), month, ...withColor(season.color) }]
     })
   )
 }
@@ -81,4 +86,26 @@ export function areValidFormSeasons(seasons: FormSeason[], months: CalendarMonth
   if (seasons.some((season) => seasonMonthIndex(season, months) < 0)) return false
   const starts = seasons.map((season) => ({ month: seasonMonthIndex(season, months) }))
   return seasonIssues(months.length, starts).length === 0
+}
+
+/** Colours new seasons get in turn: distinct, and readable as seasons (spring, summer…) */
+export const SEASON_COLORS: RPGColor[] = [
+  "emerald",
+  "amber",
+  "orange",
+  "sky",
+  "rose",
+  "violet",
+  "lime",
+  "cyan",
+  "yellow",
+  "pink",
+  "indigo",
+  "teal"
+]
+
+/** The first of `SEASON_COLORS` no season uses yet (back to the first once all are used) */
+export function nextSeasonColor(seasons: Pick<FormSeason, "color">[]): RPGColor {
+  const used = new Set(seasons.map((season) => season.color))
+  return SEASON_COLORS.find((color) => !used.has(color)) ?? SEASON_COLORS[0]!
 }

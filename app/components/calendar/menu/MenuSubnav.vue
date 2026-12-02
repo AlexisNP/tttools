@@ -31,6 +31,8 @@ const {
 const season = computed(() =>
   currentConfig.viewType === "month" ? (currentSeason.value?.name ?? null) : null
 )
+/** Its colour, on the leaf (and the phone's square) only: the box stays neutral */
+const seasonColor = computed(() => (season.value ? (currentSeason.value?.color ?? null) : null))
 
 const activeDirectionLabels: ComputedRef<DirectionLabels> = computed(() => {
   switch (currentConfig.viewType) {
@@ -161,12 +163,17 @@ function toFutureFar(): void {
     >
       <span>{{ currentDate.currentDateTitle }}</span>
       <!-- Phones have no room for the season's own box: it goes under the date -->
-      <span
-        v-if="season"
-        class="md:hidden truncate text-[0.625rem] leading-tight opacity-75"
-        data-testid="current-season-inline"
-      >
-        {{ t("entity.calendar.seasons.current", { season }) }}
+      <span v-if="season" class="md:hidden" data-testid="current-season-inline">
+        <!-- Its own span: .bgc sets a display that would beat md:hidden -->
+        <span
+          class="flex items-center text-[0.625rem] leading-tight"
+          :class="seasonColor ? ['bgc before:w-2', `element-${seasonColor}`] : ''"
+          data-testid="current-season-inline-text"
+        >
+          <span class="truncate opacity-75">
+            {{ t("entity.calendar.seasons.current", { season }) }}
+          </span>
+        </span>
       </span>
     </div>
     <div
@@ -175,7 +182,14 @@ function toFutureFar(): void {
       :title="t('entity.calendar.seasons.current', { season })"
       data-testid="current-season"
     >
-      <PhLeaf size="16" weight="fill" class="shrink-0 opacity-60" aria-hidden="true" />
+      <PhLeaf
+        size="16"
+        weight="fill"
+        class="shrink-0"
+        :class="seasonColor ? ['text-(--bg-color)', `element-${seasonColor}`] : 'opacity-60'"
+        aria-hidden="true"
+        data-testid="current-season-leaf"
+      />
       <span class="sr-only">{{ t("entity.calendar.seasons.current", { season }) }}</span>
       <span class="truncate" aria-hidden="true">{{ season }}</span>
     </div>

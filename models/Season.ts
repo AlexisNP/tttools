@@ -1,4 +1,5 @@
 import { z } from "zod"
+import { rpgColorSchema, type RPGColor } from "./Color"
 
 /**
  * A season starts with a month and lasts until the next season starts, past the end of the
@@ -9,13 +10,16 @@ export interface Season {
   name: string
   /** Index of the month the season starts with, in calendar order, like a date's `month` */
   month: number
+  /** One of the app's colours; none (older seasons) shows the season without a colour */
+  color?: RPGColor
 }
 
 export const SEASON_MAX = 12
 
 export const seasonSchema = z.object({
   name: z.string().trim().min(1).max(64),
-  month: z.number().int().min(0)
+  month: z.number().int().min(0),
+  color: rpgColorSchema.optional()
 })
 
 /** Seasons in the order they start in the year */

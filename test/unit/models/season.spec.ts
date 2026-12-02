@@ -130,6 +130,16 @@ describe("moveSeasons", () => {
     ])
   })
 
+  it("keeps each season's colour", () => {
+    const moved = moveSeasons(
+      [{ name: "Hiver", month: 1, color: "sky" as const }],
+      (oldIndex) => (oldIndex === 1 ? undefined : oldIndex),
+      3
+    )
+
+    expect(moved).toEqual([{ name: "Hiver", month: 2, color: "sky" }])
+  })
+
   it("drops every season when no month is left", () => {
     expect(moveSeasons(seasons, () => undefined, 12)).toEqual([])
   })
