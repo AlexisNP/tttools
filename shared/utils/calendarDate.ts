@@ -1,6 +1,7 @@
 import type { EventRepeat } from "@@/models/CalendarEvent"
 import { isMonthInWeek, isRegularMonth, type CalendarMonth } from "@@/models/CalendarMonth"
 import type { RPGDate, RPGDateOrder } from "@@/models/Date"
+import { compareEraDates, type Era, type EraCalendar } from "@@/models/Era"
 import { leapCycle, leapRuleAppliesIn, type LeapRule } from "@@/models/LeapRule"
 
 /**
@@ -13,6 +14,10 @@ import { leapCycle, leapRuleAppliesIn, type LeapRule } from "@@/models/LeapRule"
  * "Months" include blocks of extra days (days outside the regular months): they have dates
  * like any month, but month counts ("2 months ago") skip them. Leap rules make some months
  * longer (or shorter) in some years, so a month's length, and a year's, depend on the year.
+ *
+ * Eras ending their year early cut that year short: the days after the era's end never happen
+ * (they have no date and no weekday), and the next day is the first day of the next year.
+ * Month counts ignore cuts: a month a cut removes still counts, like a month without days.
  */
 
 /** Months in calendar order */
@@ -20,14 +25,27 @@ export function sortMonths(months: CalendarMonth[]): CalendarMonth[] {
   return months.toSorted((a, b) => a.position - b.position)
 }
 
+/** A year an era ends early: its last day, and the days the cut removes from it */
+export interface YearCut {
+  /** The year's last day: the days after it, that year, never happen */
+  end: RPGDate
+  /** Days removed from the year */
+  days: number
+  /** Days with a weekday removed from the year */
+  weekDays: number
+}
+
 /**
  * What date arithmetic needs to know about a calendar, worked out once: its months in calendar
- * order and its leap rules. Build it with `calendarFrame`.
+ * order, its leap rules and its eras. Build it with `calendarFrame`.
  */
 export interface CalendarFrame {
   /** Months in calendar order (a date's `month` is an index here) */
   months: CalendarMonth[]
   leapRules: LeapRule[]
+  eras: Era[]
+  /** Years eras end early, by year */
+  cuts: Map<number, YearCut>
   /** Leap rules of each month, in the same order as `months` */
   monthRules: LeapRule[][]
   /** Whether each month's days have weekdays */
@@ -39,12 +57,16 @@ export interface CalendarFrame {
   baseDaysPerYear: number
   /** Days with a weekday in a year without leap days */
   baseWeekDaysPerYear: number
-  /** Average days per year, leap days included */
+  /** Average days per year, leap days included (days removed by eras left in) */
   averageDaysPerYear: number
 }
 
-/** A calendar's frame, from its months (in any order) and leap rules */
-export function calendarFrame(months: CalendarMonth[], leapRules: LeapRule[] = []): CalendarFrame {
+/** A calendar's frame, from its months (in any order), leap rules and eras */
+export function calendarFrame(
+  months: CalendarMonth[],
+  leapRules: LeapRule[] = [],
+  eras: Era[] = []
+): CalendarFrame {
   const sorted = sortMonths(months)
   const inWeek = sorted.map(isMonthInWeek)
   const regularMonthsBefore: number[] = []
@@ -56,9 +78,11 @@ export function calendarFrame(months: CalendarMonth[], leapRules: LeapRule[] = [
   // Number(): form inputs can hand over numeric strings, or "" while being typed in
   const baseDaysPerYear = sorted.reduce((acc, month) => acc + (Number(month.days) || 0), 0)
 
-  return {
+  const frame: CalendarFrame = {
     months: sorted,
     leapRules,
+    eras,
+    cuts: new Map(),
     monthRules: sorted.map((_, index) => leapRules.filter((rule) => rule.month === index)),
     inWeek,
     regularMonthsBefore,
@@ -73,10 +97,41 @@ export function calendarFrame(months: CalendarMonth[], leapRules: LeapRule[] = [
       baseDaysPerYear
     )
   }
+  frame.cuts = yearCuts(eras, frame)
+  return frame
 }
 
-/** Days in a month in `year`, leap days included (0 for a month the calendar does not have) */
-export function monthDays(month: number, year: number, frame: CalendarFrame): number {
+/**
+ * The years eras end early, from eras ending their year (and having an end in one of the
+ * calendar's months). Should two eras end the same year early, the earlier end cuts it.
+ */
+function yearCuts(eras: Era[], frame: CalendarFrame): Map<number, YearCut> {
+  const ends = eras
+    .flatMap((era) => (era.endsYear && era.end ? [era.end] : []))
+    .map((end) => ({ day: Number(end.day), month: Number(end.month), year: Number(end.year) }))
+    .filter((end) => frame.months[end.month])
+    .sort(compareEraDates)
+
+  const cuts = new Map<number, YearCut>()
+  for (const end of ends) {
+    if (cuts.has(end.year)) continue
+
+    let days = 0
+    let weekDays = 0
+    frame.months.forEach((_, index) => {
+      const length = uncutMonthDays(index, end.year, frame)
+      const removed =
+        index < end.month ? 0 : index === end.month ? Math.max(0, length - end.day) : length
+      days += removed
+      if (frame.inWeek[index]) weekDays += removed
+    })
+    cuts.set(end.year, { end, days, weekDays })
+  }
+  return cuts
+}
+
+/** Days in a month in `year`, leap days included, as if no era cut the year short */
+function uncutMonthDays(month: number, year: number, frame: CalendarFrame): number {
   const base = frame.months[Number(month)]?.days
   if (base === undefined) return 0
 
@@ -86,17 +141,49 @@ export function monthDays(month: number, year: number, frame: CalendarFrame): nu
   )
 }
 
-/** Days in `year`, leap days included */
+/**
+ * Days in a month in `year`, leap days included (0 for a month the calendar does not have).
+ * In a year an era ends early, the months after its end have none, and its month ends with it.
+ */
+export function monthDays(month: number, year: number, frame: CalendarFrame): number {
+  const days = uncutMonthDays(month, year, frame)
+  const cut = frame.cuts.get(Number(year))
+  if (!cut || Number(month) < cut.end.month) return days
+  return Number(month) === cut.end.month ? Math.min(days, cut.end.day) : 0
+}
+
+/** Days in `year`, leap days included and days removed by an era left out */
 export function daysInYear(year: number, frame: CalendarFrame): number {
-  return frame.leapRules.reduce(
-    (acc, rule) => acc + (leapRuleAppliesIn(rule, Number(year)) ? rule.days : 0),
-    frame.baseDaysPerYear
+  return (
+    frame.leapRules.reduce(
+      (acc, rule) => acc + (leapRuleAppliesIn(rule, Number(year)) ? rule.days : 0),
+      frame.baseDaysPerYear
+    ) - (frame.cuts.get(Number(year))?.days ?? 0)
   )
 }
 
-/** Whether a leap rule changes the length of a month in `year` (rules cancelling out do not) */
+/**
+ * Whether a leap rule changes the length of a month in `year` (rules cancelling out do not).
+ * An era cutting the year short does not make it a leap year.
+ */
 export function isLeapYear(year: number, frame: CalendarFrame): boolean {
-  return frame.months.some((month, index) => monthDays(index, year, frame) !== month.days)
+  return frame.months.some(
+    (month, index) => uncutMonthDays(index, year, frame) !== Number(month.days)
+  )
+}
+
+/** Whether `date` is one of the days an era ending its year early removes */
+export function isRemovedDate(date: RPGDate, frame: CalendarFrame): boolean {
+  const cut = frame.cuts.get(Number(date.year))
+  return cut !== undefined && compareEraDates(date, cut.end) > 0
+}
+
+/** What era checks need to know about the frame's calendar (see `EraCalendar`) */
+export function frameEraCalendar(frame: CalendarFrame): EraCalendar {
+  return {
+    monthCount: frame.months.length,
+    monthDays: (month, year) => uncutMonthDays(month, year, frame)
+  }
 }
 
 /**
@@ -132,13 +219,20 @@ export function previousMonthIndex(month: number, monthsPerYear: number): number
 /**
  * Days (or, with `weekDaysOnly`, days with a weekday) from day 1 of year 0 to day 1 of `year`;
  * negative before year 0. A rule applying every `every` years from `offset` has applied
- * ceil((year - offset) / every) times since year 0, counted negatively before it.
+ * ceil((year - offset) / every) times since year 0, counted negatively before it. Days removed
+ * by eras in the years between are left out.
  */
 function daysBeforeYear(year: number, frame: CalendarFrame, weekDaysOnly = false): number {
   let days = year * (weekDaysOnly ? frame.baseWeekDaysPerYear : frame.baseDaysPerYear)
   for (const rule of frame.leapRules) {
     if (weekDaysOnly && !frame.inWeek[rule.month]) continue
     days += rule.days * Math.ceil((year - rule.offset) / rule.every)
+  }
+  for (const [cutYear, cut] of frame.cuts) {
+    const removed = weekDaysOnly ? cut.weekDays : cut.days
+    // Years 0 to `year` - 1 lose the days; before year 0, years `year` to -1 count negatively
+    if (cutYear >= 0 && cutYear < year) days -= removed
+    else if (cutYear < 0 && cutYear >= year) days += removed
   }
   return days
 }
@@ -454,12 +548,23 @@ export const REPEAT_CYCLE_LIMIT = 10_000
  * month n × `every` regular months later (extra days are stepped over).
  */
 export interface RepeatSteps {
-  /** Step `n`'s date, or null when its month is too short for the start day that year */
+  /**
+   * Step `n`'s date, or null when its month is too short for the start day that year, or an
+   * era removes the day
+   */
   dateOf(n: number): RPGDate | null
   /** A step no later than the first one on `date` or after it (where to start looking) */
   stepBefore(date: RPGDate): number
-  /** Steps after which months, and their lengths, come round again */
+  /**
+   * Steps after which months, and their lengths, come round again (days eras remove aside:
+   * they only happen once)
+   */
   cycle: number
+  /**
+   * Steps from 0 on whose date would exist but for an era ending its year early, in order:
+   * they break the cycle, as they do not come round again
+   */
+  removedSteps: number[]
 }
 
 /**
@@ -477,15 +582,23 @@ export function repeatSteps(
   const firstYear = Number(start.year)
   const at = (month: number, year: number): RPGDate | null =>
     monthDays(month, year, frame) >= day ? { day, month, year } : null
+  // Steps fitting their month, but on a day an era removes
+  const isRemoved = (month: number, year: number) =>
+    uncutMonthDays(month, year, frame) >= day && isRemovedDate({ day, month, year }, frame)
 
   // Month lengths, and days between steps, come round again with the leap rules' cycle
   const leapYears = leapCycle(frame.leapRules)
+  const cutYears = [...frame.cuts.keys()].sort((a, b) => a - b)
 
   if (unit === "year") {
     return {
       dateOf: (n) => at(month, firstYear + n * every),
       stepBefore: (date) => Math.floor((Number(date.year) - firstYear) / every),
-      cycle: leapYears / gcd(every, leapYears)
+      cycle: leapYears / gcd(every, leapYears),
+      removedSteps: cutYears.flatMap((year) => {
+        const n = (year - firstYear) / every
+        return Number.isInteger(n) && n >= 0 && isRemoved(month, year) ? [n] : []
+      })
     }
   }
 
@@ -506,16 +619,24 @@ export function repeatSteps(
       return at(regularMonths[rank - year * perYear]!, year)
     },
     stepBefore: (date) => Math.floor((rankOf(date) - firstRank) / every),
-    cycle: period / gcd(every, period)
+    cycle: period / gcd(every, period),
+    // The steps landing in each cut year's regular months
+    removedSteps: cutYears.flatMap((year) =>
+      regularMonths.flatMap((month, rank) => {
+        const n = (year * perYear + rank - firstRank) / every
+        return Number.isInteger(n) && n >= 0 && isRemoved(month, year) ? [n] : []
+      })
+    )
   }
 }
 
 /**
  * Fewest days between the starts of two consecutive occurrences of a repeated event starting
  * on `start`. Monthly and yearly repeats skip months too short for the start day (leap days
- * only come back in leap years), which can only lengthen the gap. Exact unless the rule's
- * cycle is longer than `REPEAT_CYCLE_LIMIT` steps, when only that many are looked at.
- * Infinity for a monthly repeat from extra days.
+ * only come back in leap years), which can only lengthen the gap. Days removed by an era
+ * ending its year early shorten the gaps around them, which are looked at too. Exact unless
+ * the rule's cycle is longer than `REPEAT_CYCLE_LIMIT` steps, when only that many are looked
+ * at. Infinity for a monthly repeat from extra days.
  */
 export function shortestRepeatGap(
   repeat: Pick<EventRepeat, "unit" | "every">,
@@ -524,18 +645,38 @@ export function shortestRepeatGap(
 ): number {
   if (repeat.unit === "day") return repeat.every
 
+  // Away from the days eras remove, gaps come round again with the cycle: the steps up to the
+  // cycle's end, as if no era cut a year short, cover them all
+  const uncut: CalendarFrame = frame.cuts.size ? { ...frame, cuts: new Map() } : frame
+  const cycleSteps = repeatSteps(start, repeat.unit, repeat.every, uncut)
   const steps = repeatSteps(start, repeat.unit, repeat.every, frame)
-  if (!steps) return Infinity
+  if (!steps || !cycleSteps) return Infinity
 
-  // Gaps come round again with the cycle: the steps up to the cycle's end cover them all
   let shortest = Infinity
-  let previous = rpgDateToDays(start, frame)
-  for (let n = 1; n <= Math.min(steps.cycle, REPEAT_CYCLE_LIMIT); n++) {
-    const date = steps.dateOf(n)
+  let previous = rpgDateToDays(start, uncut)
+  for (let n = 1; n <= Math.min(cycleSteps.cycle, REPEAT_CYCLE_LIMIT); n++) {
+    const date = cycleSteps.dateOf(n)
     if (!date) continue
-    const days = rpgDateToDays(date, frame)
+    const days = rpgDateToDays(date, uncut)
     shortest = Math.min(shortest, days - previous)
     previous = days
+  }
+
+  // Except across the days eras remove: from the last occurrence before each cut year (or the
+  // start) to the first one after it
+  for (const year of frame.cuts.keys()) {
+    if (year < Number(start.year)) continue
+
+    let n = Math.max(0, steps.stepBefore({ day: 1, month: 0, year }))
+    for (let tries = 0; n > 0 && !steps.dateOf(n) && tries < REPEAT_CYCLE_LIMIT; tries++) n--
+    let before = steps.dateOf(n)
+    for (let tries = 0; before && tries < REPEAT_CYCLE_LIMIT; tries++) {
+      const date = steps.dateOf(++n)
+      if (!date) continue
+      shortest = Math.min(shortest, rpgDaysBetween(before, date, frame))
+      if (Number(date.year) > year) break
+      before = date
+    }
   }
   return shortest
 }
@@ -546,6 +687,8 @@ export interface EventDateIssue {
   code:
     | "month_out_of_year"
     | "day_out_of_month"
+    /** On a day an era ending its year early removes */
+    | "after_year_end"
     | "before_start"
     | "longer_than_interval"
     | "monthly_on_extra_days"
@@ -553,7 +696,8 @@ export interface EventDateIssue {
 
 /**
  * Checks event dates against a calendar: each date's month must exist in the year and its day
- * in the month, and the end (if any) must not come before the start.
+ * in the month (and not be removed by an era ending its year early), and the end (if any) must
+ * not come before the start.
  *
  * For a repeated event, the repeat's end date is checked the same way, and an occurrence may
  * not last longer than the gap to the next one (occurrences of a series never overlap). Extra
@@ -570,6 +714,10 @@ export function eventDateIssues(
   const check = (field: EventDateIssue["field"], date: RPGDate) => {
     if (!Number.isInteger(date.month) || !frame.months[date.month]) {
       issues.push({ field, code: "month_out_of_year" })
+      return false
+    }
+    if (isRemovedDate(date, frame)) {
+      issues.push({ field, code: "after_year_end" })
       return false
     }
     // Leap days only exist in some years, and leap-only extra days have no days in the others

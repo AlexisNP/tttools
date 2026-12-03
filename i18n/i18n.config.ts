@@ -306,6 +306,11 @@ export default defineI18nConfig(() => ({
               repeatUntil_month_out_of_year:
                 "The repeat's last month does not exist in this calendar.",
               repeatUntil_day_out_of_month: "The repeat's last day does not exist in that month.",
+              startDate_after_year_end:
+                "The start day does not exist: an era ends that year early.",
+              endDate_after_year_end: "The end day does not exist: an era ends that year early.",
+              repeatUntil_after_year_end:
+                "The repeat's last day does not exist: an era ends that year early.",
               repeatUntil_before_start: "The repeat ends before the event starts.",
               repeat_longer_than_interval:
                 "The event lasts longer than the time between two repeats.",
@@ -826,6 +831,12 @@ export default defineI18nConfig(() => ({
                 "Le mois de fin de la répétition n'existe pas dans ce calendrier.",
               repeatUntil_day_out_of_month:
                 "Le jour de fin de la répétition n'existe pas dans ce mois.",
+              startDate_after_year_end:
+                "Le jour de début n'existe pas : une ère termine cette année plus tôt.",
+              endDate_after_year_end:
+                "Le jour de fin n'existe pas : une ère termine cette année plus tôt.",
+              repeatUntil_after_year_end:
+                "Le jour de fin de la répétition n'existe pas : une ère termine cette année plus tôt.",
               repeatUntil_before_start: "La répétition se termine avant le début de l'évènement.",
               repeat_longer_than_interval:
                 "L'évènement dure plus longtemps que l'intervalle entre deux répétitions.",

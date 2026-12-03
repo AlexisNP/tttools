@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest"
 import type { CalendarEvent, EventRepeat } from "@@/models/CalendarEvent"
 import type { CalendarMonth } from "@@/models/CalendarMonth"
 import type { RPGDate } from "@@/models/Date"
+import type { Era } from "@@/models/Era"
 import {
   calendarFrame,
   monthBounds,
@@ -346,6 +347,70 @@ describe("leap days", () => {
     ])
     // Asking again, from earlier on, numbers them the same
     expect(previousOccurrence(leapDays, date(1, 0, 9970), oddRules)?.index).toBe(2)
+  })
+})
+
+describe("eras ending their year early", () => {
+  // An era ends on 12 Secundo, year 5, and the year with it: the rest of the year never happens
+  const kings: Era = {
+    name: "Âge des Rois",
+    acronym: "AR",
+    start: date(1, 0, 0),
+    end: date(12, 1, 5),
+    resetYears: true,
+    endsYear: true
+  }
+  const cut = calendarFrame(months, [], [kings])
+  const yearly = event(date(20, 1, 0), { unit: "year", every: 1 })
+
+  it("skips occurrences on removed days, and does not number them", () => {
+    expect(brief(eventOccurrences(yearly, date(1, 0, 3), date(31, 2, 7), cut))).toEqual([
+      "3:20/1/3",
+      "4:20/1/4",
+      "5:20/1/6",
+      "6:20/1/7"
+    ])
+    // 10 Secundo is still there in year 5
+    const early = event(date(10, 1, 0), { unit: "year", every: 1 })
+    expect(brief(eventOccurrences(early, date(1, 0, 5), date(31, 2, 6), cut))).toEqual([
+      "5:10/1/5",
+      "6:10/1/6"
+    ])
+  })
+
+  it("lists which steps the cut removes", () => {
+    expect(repeatSteps(date(20, 1, 0), "year", 1, cut)!.removedSteps).toEqual([5])
+    expect(repeatSteps(date(10, 1, 0), "year", 1, cut)!.removedSteps).toEqual([])
+    expect(repeatSteps(date(15, 0, 0), "month", 1, cut)!.removedSteps).toEqual([16, 17])
+    expect(repeatSteps(date(20, 1, 6), "year", 1, cut)!.removedSteps).toEqual([])
+  })
+
+  it("goes on monthly into the next year after the cut", () => {
+    const monthly = event(date(15, 0, 0), { unit: "month", every: 1 })
+    expect(brief(eventOccurrences(monthly, date(1, 0, 5), date(31, 1, 6), cut))).toEqual([
+      "15:15/0/5",
+      "16:15/0/6",
+      "17:15/1/6"
+    ])
+  })
+
+  it("numbers far-away occurrences like a walk from the start would", () => {
+    const monthly = event(date(15, 0, 0), { unit: "month", every: 2 })
+    const [found] = eventOccurrences(monthly, date(1, 0, 100), null, cut, 1)
+
+    let walked = 0
+    for (let rank = 0; rank < 100 * 3 + found!.startDate.month; rank += 2) {
+      if (monthDays(rank % 3, Math.floor(rank / 3), cut) >= 15) walked++
+    }
+    expect(found!.index).toBe(walked)
+    expect(found!.startDate.year).toBe(100)
+  })
+
+  it("finds the occurrence before a cut, and counts up to an end date", () => {
+    expect(previousOccurrence(yearly, date(1, 0, 6), cut)?.startDate).toEqual(date(20, 1, 4))
+    expect(
+      seriesLength({ ...yearly, repeat: { unit: "year", every: 1, until: date(1, 0, 10) } }, cut)
+    ).toBe(9)
   })
 })
 
