@@ -165,9 +165,9 @@ export const useCalendar = defineStore("calendar", () => {
 
   const hasSeasons = computed<boolean>(() => seasons.value.length > 0)
 
-  /** The season `month` (index in calendar order) is in; none without seasons */
-  function getSeason(month: number): Season | undefined {
-    return seasonOf(month, seasons.value)
+  /** The season `date` is in (its year does not matter); none without seasons */
+  function getSeason(date: Pick<RPGDate, "month" | "day">): Season | undefined {
+    return seasonOf(date, seasons.value)
   }
 
   /**
@@ -216,8 +216,10 @@ export const useCalendar = defineStore("calendar", () => {
   )
   // Gets the label from currentMonth index
   const currentMonthName = computed<string>(() => getMonthName(currentMonth.value))
-  /** The season of the viewed month; none without seasons */
-  const currentSeason = computed<Season | undefined>(() => getSeason(currentMonth.value))
+  /** The season the viewed month starts in; none without seasons */
+  const currentSeason = computed<Season | undefined>(() =>
+    getSeason({ month: currentMonth.value, day: 1 })
+  )
 
   const currentYear = computed<number>(() => {
     return Number(params.year)

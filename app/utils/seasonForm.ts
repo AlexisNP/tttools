@@ -80,12 +80,13 @@ export function isValidFormSeason(season: FormSeason): boolean {
   return seasonSchema.shape.name.safeParse(season.name).success
 }
 
-/** Whether the forms' seasons can be saved, against the forms' months: one per first month */
+/** Whether the forms' seasons can be saved, against the forms' months: one per start day */
 export function areValidFormSeasons(seasons: FormSeason[], months: CalendarMonth[]): boolean {
   if (seasons.length > SEASON_MAX || !seasons.every(isValidFormSeason)) return false
   if (seasons.some((season) => seasonMonthIndex(season, months) < 0)) return false
   const starts = seasons.map((season) => ({ month: seasonMonthIndex(season, months) }))
-  return seasonIssues(months.length, starts).length === 0
+  const monthDays = months.map((month) => month.days)
+  return seasonIssues(monthDays, starts).length === 0
 }
 
 /** Colours new seasons get in turn: distinct, and readable as seasons (spring, summer…) */

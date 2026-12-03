@@ -270,7 +270,7 @@ describe("seasons", () => {
 
     expect(store.seasons).toEqual([])
     expect(store.hasSeasons).toBe(false)
-    expect(store.getSeason(0)).toBeUndefined()
+    expect(store.getSeason({ month: 0, day: 1 })).toBeUndefined()
     expect(store.currentSeason).toBeUndefined()
   })
 
@@ -284,11 +284,19 @@ describe("seasons", () => {
   it("knows each month's season, the last one running on into the next year", () => {
     const store = setup(calendar({ seasons }))
 
-    expect([0, 1, 2].map((month) => store.getSeason(month)?.name)).toEqual([
+    expect([0, 1, 2].map((month) => store.getSeason({ month, day: 1 })?.name)).toEqual([
       "Hiver",
       "Été",
       "Hiver"
     ])
+  })
+
+  it("changes season on the day one starts, mid-month", () => {
+    const store = setup(calendar({ seasons: [seasons[0]!, { name: "Hiver", month: 2, day: 15 }] }))
+
+    expect(store.getSeason({ month: 2, day: 14 })?.name).toBe("Été")
+    expect(store.getSeason({ month: 2, day: 15 })?.name).toBe("Hiver")
+    expect(store.getSeason({ month: 0, day: 1 })?.name).toBe("Hiver")
   })
 
   it("follows the viewed month", () => {

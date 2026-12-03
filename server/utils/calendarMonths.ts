@@ -1,8 +1,14 @@
 import type { SupabaseClient } from "@supabase/supabase-js"
 import { inCalendarOrder, isRegularMonth, type CalendarMonth } from "@@/models/CalendarMonth"
 import type { RPGDate } from "@@/models/Date"
-import { leapRuleIssues, moveLeapRules, type LeapRule } from "@@/models/LeapRule"
-import { moveSeasons, seasonIssues, sortSeasons, type Season } from "@@/models/Season"
+import { leapRuleIssues, longestMonthDays, moveLeapRules, type LeapRule } from "@@/models/LeapRule"
+import {
+  moveSeasons,
+  seasonIssues,
+  sortSeasons,
+  type Season,
+  type SeasonIssue
+} from "@@/models/Season"
 
 /** Columns of a month as the app reads it (`CalendarMonth`), for Supabase selects */
 export const MONTH_FIELDS = `
@@ -58,6 +64,12 @@ function unknownError() {
   })
 }
 
+const SEASON_ISSUE_MESSAGES: Record<SeasonIssue["code"], string> = {
+  unknown_month: "Une saison commence dans un mois que le calendrier n'a pas.",
+  day_out_of_month: "Une saison commence un jour que son mois n'a pas.",
+  same_day: "Deux saisons commencent le même jour."
+}
+
 /**
  * Problems with months, leap rules and seasons together (each month is checked by its schema)
  */
@@ -90,14 +102,11 @@ export function calendarMonthsIssues(
           }
     )
   }
-  for (const issue of seasonIssues(sortedMonths.length, seasons)) {
+  for (const issue of seasonIssues(longestMonthDays(sortedMonths, leapRules), seasons)) {
     issues.push({
-      path: ["seasons", issue.season, "month"],
+      path: ["seasons", issue.season, issue.code === "unknown_month" ? "month" : "day"],
       code: issue.code,
-      message:
-        issue.code === "unknown_month"
-          ? "Une saison commence par un mois que le calendrier n'a pas."
-          : "Deux saisons commencent par le même mois."
+      message: SEASON_ISSUE_MESSAGES[issue.code]
     })
   }
   return issues
