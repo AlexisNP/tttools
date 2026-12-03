@@ -26,8 +26,14 @@ const {
   isDraggingEvent,
   weekdays,
   weekLength,
-  hasWeeks
+  hasWeeks,
+  currentSeasonStarts
 } = storeToRefs(useCalendar())
+
+/** The season starting on each day of the viewed month, by day */
+const seasonStartsByDay = computed(
+  () => new Map(currentSeasonStarts.value.map(({ season, day }) => [day, season]))
+)
 
 /**
  * Days per row. With weeks, one row is one week on every screen, so a day keeps its weekday's
@@ -221,6 +227,7 @@ function handleClosing() {
                 month: currentDate.currentMonth,
                 year: currentDate.currentYear
               }"
+              :season-start="seasonStartsByDay.get(day)"
               @on-open-create-dialog="handleDialogOpen"
               @drag-enter="(date) => (dragOverDay = date.day)"
             />

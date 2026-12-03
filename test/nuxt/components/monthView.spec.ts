@@ -158,3 +158,49 @@ describe("month view with leap days and extra days", () => {
     expect(root.querySelector('[data-testid="weekday-header"]')).not.toBeNull()
   })
 })
+
+describe("month view with seasons", () => {
+  /** Day number and title of each day marked with a season start */
+  const seasonMarks = (root: HTMLElement) =>
+    [...root.querySelectorAll<HTMLElement>('[data-testid="season-start"]')].map((mark) => [
+      mark.closest("button")!.querySelector("span")!.textContent!.trim(),
+      mark.title
+    ])
+
+  it("marks the day a season starts on with a leaf in its colour", async () => {
+    // Today is 10 Secundo 5; Hiver starts on 15 Tertio
+    const { store, root } = await mount(
+      calendar({
+        seasons: [
+          { name: "Été", month: 1 },
+          { name: "Hiver", month: 2, day: 15, color: "sky" }
+        ]
+      })
+    )
+    expect(seasonMarks(root)).toEqual([["1", "Été starts"]])
+    expect(root.querySelector('[data-testid="season-start"] svg')!.classList).toContain(
+      "opacity-60"
+    )
+
+    store.incrementViewMonth()
+    await nextTick()
+    expect(seasonMarks(root)).toEqual([["15", "Hiver starts"]])
+    const leaf = root.querySelector('[data-testid="season-start"] svg')!
+    expect([...leaf.classList]).toEqual(
+      expect.arrayContaining(["element-sky", "text-(--bg-color)"])
+    )
+
+    // Winter carries on: nothing starts in Primo
+    store.incrementViewMonth()
+    await nextTick()
+    expect(seasonMarks(root)).toEqual([])
+  })
+
+  it("marks nothing without seasons, or with a single one", async () => {
+    const { root } = await mount(calendar())
+    expect(seasonMarks(root)).toEqual([])
+
+    const { root: lone } = await mount(calendar({ seasons: [{ name: "Saison", month: 1 }] }))
+    expect(seasonMarks(lone)).toEqual([])
+  })
+})

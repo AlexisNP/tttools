@@ -311,6 +311,69 @@ describe("seasons", () => {
     store.incrementViewMonth()
     expect(store.currentSeason?.name).toBe("Été")
   })
+
+  describe("season starts", () => {
+    const midMonth = [
+      { name: "Été", month: 1 },
+      { name: "Hiver", month: 2, day: 15 }
+    ]
+    const starts = (list: { season: { name: string }; day: number }[]) =>
+      list.map(({ season, day }) => [season.name, day])
+
+    it("lists the seasons starting during a month, on day 1 or later", () => {
+      const store = setup(calendar({ seasons: midMonth }))
+
+      expect(starts(store.getSeasonStarts(0, 5))).toEqual([])
+      expect(starts(store.getSeasonStarts(1, 5))).toEqual([["Été", 1]])
+      expect(starts(store.getSeasonStarts(2, 5))).toEqual([["Hiver", 15]])
+    })
+
+    it("lists several starts in one month in order, and none for a lone season", () => {
+      const store = setup(
+        calendar({
+          seasons: [
+            { name: "C", month: 2, day: 20 },
+            { name: "A", month: 0 },
+            { name: "B", month: 2, day: 2 }
+          ]
+        })
+      )
+      expect(starts(store.getSeasonStarts(2, 5))).toEqual([
+        ["B", 2],
+        ["C", 20]
+      ])
+
+      const lone = setup(calendar({ seasons: [{ name: "A", month: 1, day: 5 }] }))
+      expect(lone.getSeasonStarts(1, 5)).toEqual([])
+    })
+
+    it("starts a season the day after a day the month lacks that year", () => {
+      // Secundo has 29 days every 4 years
+      const store = setup(
+        calendar({
+          leapRules: [{ month: 1, days: 1, every: 4, offset: 0 }],
+          seasons: [
+            { name: "Hiver", month: 0 },
+            { name: "Printemps", month: 1, day: 29 }
+          ]
+        })
+      )
+
+      expect(starts(store.getSeasonStarts(1, 4))).toEqual([["Printemps", 29]])
+      expect(starts(store.getSeasonStarts(2, 4))).toEqual([])
+      expect(starts(store.getSeasonStarts(1, 5))).toEqual([])
+      expect(starts(store.getSeasonStarts(2, 5))).toEqual([["Printemps", 1]])
+    })
+
+    it("follows the viewed month", () => {
+      const store = setup(calendar({ seasons: midMonth }))
+      expect(starts(store.currentSeasonStarts)).toEqual([["Été", 1]])
+
+      store.incrementViewMonth()
+      expect(store.currentSeason?.name).toBe("Été")
+      expect(starts(store.currentSeasonStarts)).toEqual([["Hiver", 15]])
+    })
+  })
 })
 
 describe("titles", () => {

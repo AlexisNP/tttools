@@ -38,6 +38,12 @@ import {
 
 type CalendarViewType = "month" | "year" | "decade" | "century"
 
+/** A season and the day of a month it starts on, in a given year */
+export interface SeasonStartDay {
+  season: Season
+  day: number
+}
+
 type CalendarCurrentConfig = {
   viewType: CalendarViewType
 }
@@ -171,6 +177,27 @@ export const useCalendar = defineStore("calendar", () => {
   }
 
   /**
+   * The seasons starting during `month` of `year`, in order, with the day each starts on: a
+   * season starting on a day the month lacks that year (29 February outside leap years)
+   * starts the day after, maybe in the next month. A lone season never starts: it lasts all
+   * year.
+   */
+  function getSeasonStarts(month: number, year: number): SeasonStartDay[] {
+    const days = getMonthDays(month, year)
+    if (seasons.value.length < 2 || days < 1) return []
+
+    const firstDay = rpgDateToDays({ day: 1, month, year }, frame.value)
+    let previous = getSeason(daysToRPGDate(firstDay - 1, frame.value))
+    const starts: SeasonStartDay[] = []
+    for (let day = 1; day <= days; day++) {
+      const season = getSeason({ month, day })!
+      if (season !== previous) starts.push({ season, day })
+      previous = season
+    }
+    return starts
+  }
+
+  /**
    * Weeks: weekday names in order (the week is as long as the list) and the weekday year 0
    * starts on. No weekdays means the calendar has no weeks.
    */
@@ -219,6 +246,10 @@ export const useCalendar = defineStore("calendar", () => {
   /** The season the viewed month starts in; none without seasons */
   const currentSeason = computed<Season | undefined>(() =>
     getSeason({ month: currentMonth.value, day: 1 })
+  )
+  /** The seasons starting during the viewed month, with their start day (see `getSeasonStarts`) */
+  const currentSeasonStarts = computed<SeasonStartDay[]>(() =>
+    getSeasonStarts(currentMonth.value, currentYear.value)
   )
 
   const currentYear = computed<number>(() => {
@@ -930,6 +961,7 @@ export const useCalendar = defineStore("calendar", () => {
     seasons,
     hasSeasons,
     getSeason,
+    getSeasonStarts,
     frame,
     sortedMonths,
     monthsPerYear,
@@ -950,6 +982,7 @@ export const useCalendar = defineStore("calendar", () => {
     currentMonthData,
     currentMonthDays,
     currentSeason,
+    currentSeasonStarts,
     defaultDate: defaultDate,
     selectedDate: selectedDate,
     selectDate,

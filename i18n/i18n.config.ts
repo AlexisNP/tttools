@@ -477,7 +477,9 @@ export default defineI18nConfig(() => ({
             unnamed: "Unnamed season",
             previewTitle: "Months of each season",
             previewSeason: "{name}: {months}",
-            current: "Season: {season}"
+            current: "Season: {season}",
+            then: "then {season} from day {day}",
+            starts: "{season} starts"
           }
         },
         character: {
@@ -1000,7 +1002,9 @@ export default defineI18nConfig(() => ({
             unnamed: "Saison sans nom",
             previewTitle: "Mois de chaque saison",
             previewSeason: "{name} : {months}",
-            current: "Saison : {season}"
+            current: "Saison : {season}",
+            then: "puis {season} à partir du {day}",
+            starts: "{season} commence"
           }
         },
         character: {
