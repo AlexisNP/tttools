@@ -1,6 +1,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js"
 import type { EventRepeat } from "@@/models/CalendarEvent"
 import type { CalendarMonth } from "@@/models/CalendarMonth"
+import type { Era } from "@@/models/Era"
 import type { LeapRule } from "@@/models/LeapRule"
 import type { RPGDate } from "@@/models/Date"
 import { calendarFrame, eventDateIssues } from "#shared/utils/calendar"
@@ -15,7 +16,8 @@ const messages = {
 }
 
 /**
- * Checks an event's dates (and repeat rule) against its calendar's months, and throws a validation error
+ * Checks an event's dates (and repeat rule) against its calendar's months, leap rules and eras
+ * (no date on a day an era removes), and throws a validation error
  * (same shape as schema errors: `data.errors[]` with `path` and `code`) when they do not fit.
  */
 export async function assertValidEventDates(
@@ -25,9 +27,9 @@ export async function assertValidEventDates(
 ) {
   const { data: calendar } = await client
     .from("calendars")
-    .select(`leapRules:leap_rules, months:calendar_months (${MONTH_FIELDS})`)
+    .select(`leapRules:leap_rules, eras, months:calendar_months (${MONTH_FIELDS})`)
     .eq("id", calendarId)
-    .maybeSingle<{ leapRules: LeapRule[]; months: CalendarMonth[] }>()
+    .maybeSingle<{ leapRules: LeapRule[]; eras: Era[]; months: CalendarMonth[] }>()
 
   // No months: the calendar does not exist or is not visible, and the write will be refused anyway
   if (!calendar?.months.length) return
@@ -35,7 +37,7 @@ export async function assertValidEventDates(
   const issues = eventDateIssues(
     event.startDate,
     event.endDate,
-    calendarFrame(calendar.months, calendar.leapRules),
+    calendarFrame(calendar.months, calendar.leapRules, calendar.eras ?? []),
     event.repeat
   )
   if (!issues.length) return

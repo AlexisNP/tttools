@@ -70,6 +70,8 @@ export default defineEventHandler(async (event) => {
         hidden: bodyData.event.hidden,
         category: bodyData.event.category?.id,
         ...(bodyData.event.repeat !== undefined && { repeat: bodyData.event.repeat }),
+        // Its dates were just checked against the calendar: they exist
+        orphaned: false,
         calendar_id: bodyData?.calendarId
       } as never)
       .eq("id", params.id)

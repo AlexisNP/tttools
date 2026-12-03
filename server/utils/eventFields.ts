@@ -9,6 +9,7 @@ export const EVENT_FIELDS = `
   endDate:end_date,
   wiki,
   repeat,
+  orphaned,
   category:calendar_event_categories!calendar_events_category_fkey (*),
   secondaryCategories:calendar_event_categories!calendar_event_categories_links (*)
 `

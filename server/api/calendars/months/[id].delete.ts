@@ -7,8 +7,9 @@ const paramsSchema = z.object({
 })
 
 /**
- * Deletes a month no event is in (a validation error otherwise). Later months move down one
- * place: event dates and leap rules follow them, and the month's own leap rules go with it.
+ * Deletes a month no event, era date or today is in (a validation error otherwise). Later months
+ * move down one place: event dates, leap rules and eras follow them, and the month's own leap
+ * rules go with it.
  * A month you cannot see answers 204, like a real deletion.
  */
 export default defineEventHandler(async (event) => {
