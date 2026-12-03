@@ -3,8 +3,7 @@ import { PhRepeat } from "@phosphor-icons/vue"
 import type { EventRepeat, RepeatUnit } from "@@/models/CalendarEvent"
 import { REPEAT_MAX_COUNT, REPEAT_MAX_EVERY } from "@@/models/CalendarEvent"
 import type { RPGDate } from "@@/models/Date"
-import { eventDateIssues } from "#shared/utils/calendarDate"
-import { eventOccurrences } from "#shared/utils/eventRepeat"
+import { eventDateIssues, eventOccurrences } from "#shared/utils/calendar"
 
 /**
  * An event's repeat rule: every N days, months or years, forever, until a date or a number of

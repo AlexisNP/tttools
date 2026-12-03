@@ -2,7 +2,7 @@
 import type { CalendarMonth } from "@@/models/CalendarMonth"
 import type { RPGDate } from "@@/models/Date"
 import type { LeapRule } from "@@/models/LeapRule"
-import { calendarFrame, fitDateToYear, monthDays } from "#shared/utils/calendarDate"
+import { calendarFrame, fitDateToYear, monthDays } from "#shared/utils/calendar"
 
 import { PhCalendarBlank } from "@phosphor-icons/vue"
 

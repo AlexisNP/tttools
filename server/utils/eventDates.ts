@@ -3,7 +3,7 @@ import type { EventRepeat } from "@@/models/CalendarEvent"
 import type { CalendarMonth } from "@@/models/CalendarMonth"
 import type { LeapRule } from "@@/models/LeapRule"
 import type { RPGDate } from "@@/models/Date"
-import { calendarFrame, eventDateIssues } from "#shared/utils/calendarDate"
+import { calendarFrame, eventDateIssues } from "#shared/utils/calendar"
 
 const messages = {
   month_out_of_year: "Ce mois n'existe pas dans ce calendrier.",

@@ -5,7 +5,7 @@ import { WEEK_MAX_DAYS, WEEK_MIN_DAYS } from "@@/models/CalendarConfig"
 import type { CalendarMonth } from "@@/models/CalendarMonth"
 import type { RPGDate } from "@@/models/Date"
 import type { LeapRule } from "@@/models/LeapRule"
-import { calendarFrame, weekdayOf, weekStartFromToday } from "#shared/utils/calendarDate"
+import { calendarFrame, weekdayOf, weekStartFromToday } from "#shared/utils/calendar"
 
 /**
  * A calendar's weeks: its weekday names, in order, and which weekday today is. The GM picks

@@ -4,7 +4,7 @@ import type { RPGDate } from "@@/models/Date"
 
 import { PhXCircle } from "@phosphor-icons/vue"
 import { isRegularMonth } from "@@/models/CalendarMonth"
-import { fitDateToYear } from "#shared/utils/calendarDate"
+import { fitDateToYear } from "#shared/utils/calendar"
 import { cn } from "~/lib/utils"
 import { clickable, focusRing, ghostHover, solidHover } from "~/lib/interactive"
 

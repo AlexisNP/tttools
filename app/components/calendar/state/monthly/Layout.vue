@@ -4,7 +4,7 @@ import { breakpointsTailwind, useMounted, useThrottleFn } from "@vueuse/core"
 import type { RPGDate } from "@@/models/Date"
 import { VisuallyHidden } from "reka-ui"
 import { isMonthInWeek, isRegularMonth } from "@@/models/CalendarMonth"
-import { rpgDateToDays, rpgSpanInDays } from "#shared/utils/calendarDate"
+import { rpgDateToDays, rpgSpanInDays } from "#shared/utils/calendar"
 import { layoutMonth, monthRows, type MonthLayoutItem } from "~/utils/monthLayout"
 import type { MonthEventItem } from "./EventRow.vue"
 

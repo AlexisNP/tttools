@@ -18,7 +18,7 @@ import {
   eventDateIssues,
   fitDateToYear,
   sortMonths
-} from "#shared/utils/calendarDate"
+} from "#shared/utils/calendar"
 import {
   areValidFormLeapRules,
   areValidFormMonths,

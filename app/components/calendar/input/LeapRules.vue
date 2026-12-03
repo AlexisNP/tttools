@@ -3,7 +3,7 @@ import { PhPlus, PhTrash } from "@phosphor-icons/vue"
 import { isRegularMonth, type CalendarMonth } from "@@/models/CalendarMonth"
 import type { RPGDate } from "@@/models/Date"
 import { LEAP_MAX_DAYS, LEAP_MAX_EVERY, LEAP_MAX_RULES, leapRuleIssues } from "@@/models/LeapRule"
-import { calendarFrame, daysInYear, isLeapYear } from "#shared/utils/calendarDate"
+import { calendarFrame, daysInYear, isLeapYear } from "#shared/utils/calendar"
 import {
   isValidFormLeapRule,
   leapRuleMonthIndex,

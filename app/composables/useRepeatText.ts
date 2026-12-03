@@ -1,5 +1,5 @@
 import type { CalendarEvent, EventRepeat } from "@@/models/CalendarEvent"
-import { seriesLength } from "#shared/utils/eventRepeat"
+import { seriesLength } from "#shared/utils/calendar"
 
 /**
  * Repeated events in words: the rule ("Every 2 months, 12 times") and which occurrence one is

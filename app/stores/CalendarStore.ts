@@ -26,15 +26,13 @@ import {
   rpgDaysBetween,
   rpgSpanInDays,
   weekdayOf,
-  yearBounds
-} from "#shared/utils/calendarDate"
-import {
+  yearBounds,
   eventOccurrences,
   nextOccurrence,
   OCCURRENCES_LIMIT,
   previousOccurrence,
   type EventOccurrence
-} from "#shared/utils/eventRepeat"
+} from "#shared/utils/calendar"
 
 type CalendarViewType = "month" | "year" | "decade" | "century"
 
@@ -536,7 +534,7 @@ export const useCalendar = defineStore("calendar", () => {
    * Used to convert dates, sort them and compare them
    */
   /**
-   * Converts a RPGDate to its equivalent in days (see shared/utils/calendarDate)
+   * Converts a RPGDate to its equivalent in days (see shared/utils/calendar)
    */
   function convertDateToDays(dateToConvert: RPGDate): number {
     return rpgDateToDays(dateToConvert, frame.value)
