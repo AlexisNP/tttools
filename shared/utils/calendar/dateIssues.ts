@@ -1,4 +1,4 @@
-import type { EventRepeat } from "@@/models/CalendarEvent"
+import type { CalendarEvent, EventRepeat } from "@@/models/CalendarEvent"
 import { isRegularMonth } from "@@/models/CalendarMonth"
 import type { RPGDate } from "@@/models/Date"
 import { rpgDaysBetween } from "./days"
@@ -76,4 +76,33 @@ export function eventDateIssues(
   }
 
   return issues
+}
+
+/**
+ * Whether a date is one of the calendar's: its month exists, and has that day that year (leap
+ * days included, days an era removes left out)
+ */
+export function isCalendarDate(date: RPGDate, frame: CalendarFrame): boolean {
+  const month = Number(date.month)
+  if (!Number.isInteger(month) || !frame.months[month]) return false
+  const day = Number(date.day)
+  return (
+    day >= 1 && day <= monthDays(month, Number(date.year), frame) && !isRemovedDate(date, frame)
+  )
+}
+
+/**
+ * Whether an event is orphaned: its start or end date no longer exists in its calendar (a day
+ * an era ending its year early removes, a leap day its rule no longer gives…). A repeat's last
+ * date does not count: the series still has its occurrences, and ends where that date would be.
+ * Orphaned events are kept, but not shown (the API marks them, see `calendar_events.orphaned`).
+ */
+export function isOrphanedEvent(
+  event: Pick<CalendarEvent, "startDate" | "endDate">,
+  frame: CalendarFrame
+): boolean {
+  return (
+    !isCalendarDate(event.startDate, frame) ||
+    (!!event.endDate && !isCalendarDate(event.endDate, frame))
+  )
 }

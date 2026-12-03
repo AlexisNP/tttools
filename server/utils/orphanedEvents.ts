@@ -3,23 +3,9 @@ import type { CalendarEvent } from "@@/models/CalendarEvent"
 import type { CalendarMonth } from "@@/models/CalendarMonth"
 import type { Era } from "@@/models/Era"
 import type { LeapRule } from "@@/models/LeapRule"
-import { calendarFrame, eventDateIssues, type CalendarFrame } from "#shared/utils/calendar"
+import { calendarFrame, isOrphanedEvent } from "#shared/utils/calendar"
 
-/** Date issues meaning a date is not one of the calendar's (any longer) */
-const MISSING_DATE_CODES = new Set(["month_out_of_year", "day_out_of_month", "after_year_end"])
-
-type DatedEvent = Pick<CalendarEvent, "startDate" | "endDate" | "repeat">
-
-/**
- * Whether an event is orphaned: its start or end date no longer exists in its calendar (a day
- * an era ending its year early removes, a leap day its rule no longer gives…). A repeat's last
- * date does not count: the series still has its occurrences, and ends where that date would be.
- */
-export function isOrphanedEvent(event: DatedEvent, frame: CalendarFrame): boolean {
-  return eventDateIssues(event.startDate, event.endDate, frame, event.repeat).some(
-    (issue) => issue.field !== "repeatUntil" && MISSING_DATE_CODES.has(issue.code)
-  )
-}
+type DatedEvent = Pick<CalendarEvent, "startDate" | "endDate">
 
 interface CalendarWithEvents {
   leapRules: LeapRule[]
@@ -43,7 +29,7 @@ export async function refreshOrphanedEvents(
       leapRules:leap_rules,
       eras,
       months:calendar_months (${MONTH_FIELDS}),
-      events:calendar_events (id, startDate:start_date, endDate:end_date, repeat, orphaned)
+      events:calendar_events (id, startDate:start_date, endDate:end_date, orphaned)
     `
     )
     .eq("id", calendarId)

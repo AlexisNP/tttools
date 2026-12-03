@@ -7,6 +7,16 @@ import type { CalendarEvent, CalendarEventOccurrence } from "@@/models/CalendarE
 import type { CalendarMonth } from "@@/models/CalendarMonth"
 import type { Category } from "@@/models/Category"
 import type { LeapRule } from "@@/models/LeapRule"
+import {
+  compareEraDates,
+  dayAfterEra,
+  eraSpans,
+  eraYear,
+  sortEras,
+  type Era,
+  type EraSpan,
+  type EraYear
+} from "@@/models/Era"
 import { seasonOf, sortSeasons, type Season } from "@@/models/Season"
 import {
   calendarFrame,
@@ -17,7 +27,9 @@ import {
   describeDuration,
   describeRelativeDate,
   fitDateToYear,
+  frameEraCalendar,
   isLeapYear as isLeapYearIn,
+  isOrphanedEvent,
   isRPGDateInSpan,
   isSameRPGDate,
   monthBounds,
@@ -40,6 +52,19 @@ type CalendarViewType = "month" | "year" | "decade" | "century"
 export interface SeasonStartDay {
   season: Season
   day: number
+}
+
+/** An era's first or last day, on a day of a month in a given year */
+export interface EraMark {
+  span: EraSpan
+  day: number
+  kind: "start" | "end"
+}
+
+/** A year as shown from a given day on: in an era's count, or plain (see `getEraYears`) */
+export interface EraYearFrom extends EraYear {
+  /** The first day this year count is shown on, within the period asked for */
+  from: RPGDate
 }
 
 type CalendarCurrentConfig = {
@@ -89,6 +114,8 @@ export const useCalendar = defineStore("calendar", () => {
   const leapRules = ref<LeapRule[]>([])
   /** Seasons, in the order they start in the year; empty: the calendar has no seasons */
   const seasons = ref<Season[]>([])
+  /** Eras, in the order they start; empty: plain years only */
+  const eras = ref<Era[]>([])
 
   function setActiveCalendar(calendarData: Calendar) {
     if (!calendarData.id) return
@@ -118,10 +145,12 @@ export const useCalendar = defineStore("calendar", () => {
     leapRules.value = calendarData.leapRules ?? []
     // Missing in older data: no seasons
     seasons.value = sortSeasons(calendarData.seasons ?? [])
+    // Missing in older data: no eras
+    eras.value = sortEras(calendarData.eras ?? [])
     // Missing in older data: no weeks
     weekdays.value = calendarData.weekdays ?? []
     weekStart.value = calendarData.weekStart ?? 0
-    // A link may point to a block of extra days that year does not have
+    // A link may point to a block of extra days that year does not have, or to days an era removes
     keepViewMonthInYear()
 
     baseEvents.value = calendarData.events
@@ -135,17 +164,22 @@ export const useCalendar = defineStore("calendar", () => {
   /**
    * Sorted month data using the raw months
    */
-  const frame = computed<CalendarFrame>(() => calendarFrame(months.value, leapRules.value))
+  const frame = computed<CalendarFrame>(() =>
+    calendarFrame(months.value, leapRules.value, eras.value)
+  )
   const sortedMonths = computed<CalendarMonth[]>(() => frame.value.months)
   /** Months in a year, blocks of extra days included (some may have no days some years) */
   const monthsPerYear = computed<number>(() => months.value.length)
 
-  /** Days in a month in `year`, leap days included (0 for a block of extra days missing that year) */
+  /**
+   * Days in a month in `year`, leap days included (0 for a block of extra days missing that year,
+   * or a month an era ending its year early removes)
+   */
   function getMonthDays(month: number, year: number): number {
     return monthDays(month, year, frame.value)
   }
 
-  /** Days in `year`, leap days included */
+  /** Days in `year`, leap days included (and days an era removes left out) */
   function getYearDays(year: number): number {
     return daysInYear(year, frame.value)
   }
@@ -165,6 +199,72 @@ export const useCalendar = defineStore("calendar", () => {
       const days = getMonthDays(index, year)
       return days > 0 ? [{ month, index, days }] : []
     })
+  }
+
+  const hasEras = computed<boolean>(() => eras.value.length > 0)
+  /** Eras in start order, with their year counts (see `eraSpans`) */
+  const spans = computed<EraSpan[]>(() => eraSpans(eras.value, frameEraCalendar(frame.value)))
+
+  /** The year `date` is in, as shown: in its era's count, or plain outside every era */
+  function getEraYear(date: RPGDate): EraYear {
+    return eraYear(date, spans.value)
+  }
+
+  /** A year as shown: "210 AL" in an era, "3209" outside every era */
+  function formatEraYear({ year, span }: EraYear): string {
+    return span ? `${year} ${span.era.acronym}` : `${year}`
+  }
+
+  /** `date`'s year as shown: "210 AL" in an era, "3209" outside every era */
+  function formatYear(date: RPGDate): string {
+    return formatEraYear(getEraYear(date))
+  }
+
+  /**
+   * The year counts shown from `from` to `to` (both included), in order, each with the first
+   * day it is shown on: one, unless an era starts or ends in between ("3300 AL", then "1 AC")
+   */
+  function getEraYears(from: RPGDate, to: RPGDate): EraYearFrom[] {
+    const inPeriod = (date: RPGDate) =>
+      compareEraDates(from, date) < 0 && compareEraDates(date, to) <= 0
+    // The days the year count may change on: eras' first days, and days after their last
+    const changes = spans.value.flatMap(({ era }) => {
+      const after = era.end && dayAfterEra(era.end, era.endsYear, frameEraCalendar(frame.value))
+      return [era.start, ...(after ? [after] : [])].filter(inPeriod)
+    })
+
+    const years: EraYearFrom[] = []
+    for (const day of [from, ...changes.sort(compareEraDates)]) {
+      const shown = getEraYear(day)
+      const last = years.at(-1)
+      if (last && last.year === shown.year && last.span?.era === shown.span?.era) continue
+      years.push({ ...shown, from: day })
+    }
+    return years
+  }
+
+  /**
+   * The first and last days of eras in `month` of `year`, in day order. An era's first day
+   * falling on a day an earlier era removes is not marked (it never comes).
+   */
+  function getEraMarks(month: number, year: number): EraMark[] {
+    const days = getMonthDays(month, year)
+    const inMonth = (date: RPGDate | undefined): date is RPGDate =>
+      !!date &&
+      Number(date.month) === month &&
+      Number(date.year) === year &&
+      Number(date.day) <= days
+
+    return spans.value
+      .flatMap((span) => [
+        ...(inMonth(span.era.start)
+          ? [{ span, day: Number(span.era.start.day), kind: "start" as const }]
+          : []),
+        ...(inMonth(span.era.end)
+          ? [{ span, day: Number(span.era.end.day), kind: "end" as const }]
+          : [])
+      ])
+      .sort((a, b) => a.day - b.day || (a.kind === "end" ? -1 : 1))
   }
 
   const hasSeasons = computed<boolean>(() => seasons.value.length > 0)
@@ -249,33 +349,47 @@ export const useCalendar = defineStore("calendar", () => {
   const currentSeasonStarts = computed<SeasonStartDay[]>(() =>
     getSeasonStarts(currentMonth.value, currentYear.value)
   )
+  /** Eras starting or ending during the viewed month (see `getEraMarks`) */
+  const currentEraMarks = computed<EraMark[]>(() =>
+    getEraMarks(currentMonth.value, currentYear.value)
+  )
 
   const currentYear = computed<number>(() => {
     return Number(params.year)
   })
 
+  /**
+   * Years as shown from `from` to `to`: "Farene 210 AL", or with an era starting in between
+   * "210 AL · 1 AN" (see `getEraYears`)
+   */
+  function formatEraYears(from: RPGDate, to: RPGDate): string {
+    return getEraYears(from, to).map(formatEraYear).join(" · ")
+  }
+
   const currentDateTitle = computed<string>(() => {
+    const year = currentYear.value
     switch (currentConfig.value.viewType) {
-      case "month":
-        return getFormattedDateTitle({
-          day: currentDate.currentDay.value,
-          month: currentDate.currentMonth.value,
-          year: currentDate.currentYear.value
-        })
+      case "month": {
+        // Every year count the month shows (an era may start during it)
+        const [first, last] = monthBounds(currentMonth.value, year, frame.value)
+        return `${getMonthName(currentMonth.value)} ${formatEraYears(first, last)}`
+      }
 
       case "year":
-        return t("entity.calendar.years.viewTitle", { year: currentYear.value })
+        return t("entity.calendar.years.viewTitle", {
+          year: formatEraYears(...yearBounds(year, frame.value))
+        })
 
       case "decade":
         return t("entity.calendar.decades.viewTitle", {
-          from: currentYear.value,
-          to: currentYear.value + 10
+          from: formatYear(yearBounds(year, frame.value)[0]),
+          to: formatYear(yearBounds(year + 10, frame.value)[0])
         })
 
       case "century":
         return t("entity.calendar.centuries.viewTitle", {
-          from: currentYear.value,
-          to: currentYear.value + 100
+          from: formatYear(yearBounds(year, frame.value)[0]),
+          to: formatYear(yearBounds(year + 100, frame.value)[0])
         })
 
       default:
@@ -483,20 +597,22 @@ export const useCalendar = defineStore("calendar", () => {
   /**
    * From a RPGDate, returns the legible date title: "Farene 3209", or with the day number
    * "23 Farene 3209", preceded by its weekday when the calendar has weeks ("Mardi 23 Farene
-   * 3209"). Every full date on screen goes through here, so they all read the same.
+   * 3209"). In an era, the year is the era's, with its acronym ("23 Farene 210 AL"). Every full
+   * date on screen goes through here, so they all read the same.
    *
    * @param date Date target
    * @param showNumber Should the date show the day number (and weekday)
    * @returns Formatted date name
    */
   function getFormattedDateTitle(date: RPGDate, showNumber?: boolean): string {
+    const year = formatYear(date)
     if (showNumber) {
-      const dayAndMonth = `${date.day} ${getMonthName(date.month)} ${date.year}`
+      const dayAndMonth = `${date.day} ${getMonthName(date.month)} ${year}`
       const weekday = getWeekdayName(date)
       return weekday ? `${weekday} ${dayAndMonth}` : dayAndMonth
     }
 
-    return `${getMonthName(date.month)} ${date.year}`
+    return `${getMonthName(date.month)} ${year}`
   }
 
   /**
@@ -603,9 +719,19 @@ export const useCalendar = defineStore("calendar", () => {
   const baseEvents = ref<CalendarEvent[]>([])
   const categories = ref<Category[]>([])
 
-  // Order base events by dates
+  /**
+   * Events whose dates no longer exist in the calendar (see `isOrphanedEvent`): kept, but not
+   * shown, as their dates would land on other days
+   */
+  const orphanedEvents = computed<CalendarEvent[]>(() =>
+    baseEvents.value.filter((event) => isOrphanedEvent(event, frame.value))
+  )
+
+  // Order base events by dates, orphaned ones left out
   const allEvents = computed<CalendarEvent[]>(() =>
-    [...baseEvents.value].sort((a, b) => compareDates(a.startDate, b.startDate, "desc"))
+    baseEvents.value
+      .filter((event) => !isOrphanedEvent(event, frame.value))
+      .sort((a, b) => compareDates(a.startDate, b.startDate, "desc"))
   )
 
   // First and last day of the current view
@@ -960,6 +1086,15 @@ export const useCalendar = defineStore("calendar", () => {
     hasSeasons,
     getSeason,
     getSeasonStarts,
+    eras,
+    hasEras,
+    spans,
+    getEraYear,
+    formatEraYear,
+    formatYear,
+    getEraYears,
+    formatEraYears,
+    getEraMarks,
     frame,
     sortedMonths,
     monthsPerYear,
@@ -981,6 +1116,7 @@ export const useCalendar = defineStore("calendar", () => {
     currentMonthDays,
     currentSeason,
     currentSeasonStarts,
+    currentEraMarks,
     defaultDate: defaultDate,
     selectedDate: selectedDate,
     selectDate,
@@ -1009,6 +1145,7 @@ export const useCalendar = defineStore("calendar", () => {
     getDurationString,
     baseEvents,
     allEvents,
+    orphanedEvents,
     categories,
     currentEvents,
     getRelativeEventFromDate,
