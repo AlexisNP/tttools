@@ -24,6 +24,7 @@ create table public.calendar_events (
   hidden            boolean default false,
   wiki              text,
   repeat            jsonb,
+  orphaned          boolean not null default false,
   created_at        timestamptz default now(),
   updated_at        timestamptz,
   calendar_id       bigint references public.calendars on delete cascade not null
@@ -31,6 +32,8 @@ create table public.calendar_events (
 comment on table public.calendar_events is 'Events linked to a world';
 comment on column public.calendar_events.repeat is
   'How the event repeats: {"unit": "day" | "month" | "year", "every": 1-1000, "until"?: date, "count"?: 1-1000}. Null: it does not.';
+comment on column public.calendar_events.orphaned is
+  'Whether the event''s dates no longer exist in its calendar (on days an era ending its year early removes, or a leap day its rule no longer gives). Kept up to date by the API whenever the calendar''s months, leap rules or eras change; orphaned events are kept, not shown.';
 
 -- Calendar Events restrictions
 alter table public.calendar_events
@@ -235,7 +238,7 @@ create policy "Allow GMs to delete their events categories"
 );
 
 -- Calendar months and the events dated in them
--- Replaces a calendar's months, leap rules and seasons in one go. `new_months` lists the months in
+-- Replaces a calendar's months, leap rules, seasons and eras in one go. `new_months` lists the months in
 -- calendar order, as { id?, name, days, kind, in_week }: months with an id are kept (renamed,
 -- resized, moved), months without one are added, and the calendar's other months are deleted.
 -- Positions are renumbered from 0. Event dates (start, end, repeat end) follow their month when
@@ -243,15 +246,18 @@ create policy "Allow GMs to delete their events categories"
 -- their new index, and so does `new_today` when given; without it, today follows its month, and
 -- the month it is in cannot be deleted. `new_seasons` point to months by their new index too;
 -- without them, the seasons are left as they are (the API always sends them, moved along with
--- their months). Runs as the caller: RLS decides who may change the calendar.
--- The API checks the months, rules and seasons against each other first (see
+-- their months). `new_eras` date their start and end in the new months; without them, the stored
+-- eras' dates follow their months, and a month one of them is in cannot be deleted. Runs as the
+-- caller: RLS decides who may change the calendar.
+-- The API checks the months, rules, seasons and eras against each other first (see
 -- server/utils/calendarMonths.ts).
 create function public.update_calendar_months(
   target_calendar bigint,
   new_months jsonb,
   new_leap_rules jsonb,
   new_today json default null,
-  new_seasons jsonb default null
+  new_seasons jsonb default null,
+  new_eras jsonb default null
 )
 returns void
 language plpgsql
@@ -315,6 +321,19 @@ begin
     raise exception 'month_has_today' using errcode = '23503';
   end if;
 
+  if new_eras is null and exists (
+    select 1
+    from public.calendars c
+    cross join lateral jsonb_array_elements(c.eras) as era
+    where c.id = target_calendar
+      and (
+        era -> 'start' ->> 'month' = any(removed)
+        or era -> 'end' ->> 'month' = any(removed)
+      )
+  ) then
+    raise exception 'month_has_era' using errcode = '23503';
+  end if;
+
   -- Event dates follow their month, when any month moves
   if exists (select 1 from jsonb_each(moved) as kv where kv.key <> kv.value::text) then
     update public.calendar_events e set
@@ -362,6 +381,24 @@ begin
   update public.calendars c set
     leap_rules = new_leap_rules,
     seasons = coalesce(new_seasons, c.seasons),
+    eras = coalesce(new_eras, (
+      select coalesce(jsonb_agg(
+        case
+          when moved_start.era ? 'end' and moved ? (moved_start.era -> 'end' ->> 'month')
+            then jsonb_set(moved_start.era, '{end,month}', moved -> (moved_start.era -> 'end' ->> 'month'))
+          else moved_start.era
+        end
+        order by stored.ord
+      ), '[]'::jsonb)
+      from jsonb_array_elements(c.eras) with ordinality as stored(era, ord)
+      cross join lateral (
+        select case
+          when moved ? (stored.era -> 'start' ->> 'month')
+            then jsonb_set(stored.era, '{start,month}', moved -> (stored.era -> 'start' ->> 'month'))
+          else stored.era
+        end as era
+      ) as moved_start
+    )),
     today = case
       when new_today is not null then new_today
       when moved ? (c.today ->> 'month')
