@@ -2,6 +2,7 @@ import { serverSupabaseClient } from "#supabase/server"
 import type { Calendar } from "@@/models/CalendarConfig"
 import { postCalendarSchema } from "@@/models/CalendarConfig"
 import { inCalendarOrder } from "@@/models/CalendarMonth"
+import { sortSeasons } from "@@/models/Season"
 
 export default defineEventHandler(async (event) => {
   const client = await serverSupabaseClient(event)
@@ -37,7 +38,9 @@ export default defineEventHandler(async (event) => {
           week_start: bodyData.weekStart
         }),
         // Rules point to months by index: the months below are inserted in that order
-        leap_rules: bodyData.leapRules ?? []
+        leap_rules: bodyData.leapRules ?? [],
+        // Seasons too, stored in the order they start
+        seasons: sortSeasons(bodyData.seasons ?? [])
       } as never)
       .select("id")
       .single()
@@ -57,7 +60,7 @@ export default defineEventHandler(async (event) => {
     })
   }
 
-  // Months in calendar order (as the leap rules count them), numbered from 0
+  // Months in calendar order (as the leap rules and seasons count them), numbered from 0
   const months = inCalendarOrder(bodyData.months).map((month, position) => ({
     ...toMonthRow(month),
     position,

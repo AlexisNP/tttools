@@ -16,6 +16,29 @@ const { isEventDetailsOpen, detailsEvent, detailsAnchor, lastActiveEvent, isRead
 const DETAILS_ROOM = 384 + 8 + 50
 const side = ref<PopoverSide>("left")
 
+/**
+ * The anchor as the popover sees it: the event button's box while it is on the page, then the
+ * last box it had. When the button goes (another month shown, the "N others" list closed), the
+ * popover stays where it was while it closes, instead of jumping to the corner of the page.
+ */
+const reference = computed(() => {
+  const anchor = detailsAnchor.value
+  if (!anchor) return undefined
+
+  let lastRect: DOMRect | null = null
+  return {
+    // Scroll and resize tracking follow the button's ancestors
+    contextElement: anchor,
+    getBoundingClientRect(): DOMRect {
+      const rect = anchor.getBoundingClientRect()
+      // A button off the page (or hidden) measures as an empty box at 0, 0
+      const isGone = !anchor.isConnected || (rect.width === 0 && rect.height === 0)
+      if (!isGone || !lastRect) lastRect = rect
+      return lastRect
+    }
+  }
+})
+
 // Whether the popover was closed by clicking elsewhere: focus then stays where the click went
 let interactedOutside = false
 
@@ -59,7 +82,7 @@ onKeyStroke("Delete", () => {
 
 <template>
   <UiPopover :open="isEventDetailsOpen" @update:open="handleOpenChange">
-    <PopoverAnchor :reference="detailsAnchor ?? undefined" class="hidden" />
+    <PopoverAnchor :reference class="hidden" />
 
     <LazyCalendarEventDetails
       v-if="detailsEvent"

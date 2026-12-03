@@ -46,9 +46,13 @@ export default defineEventHandler(async (event) => {
     throw error
   }
 
-  // Months (and leap rules, and today) first: a refused change leaves the calendar as it was
-  // Today, like the leap rules, uses the new month order
-  await saveCalendarMonths(client, params.id, bodyData.months, bodyData.leapRules, bodyData.today)
+  // Months (and leap rules, seasons and today) first: a refused change leaves the calendar as it
+  // was. Today, like the leap rules and seasons, uses the new month order
+  await saveCalendarMonths(client, params.id, bodyData.months, {
+    leapRules: bodyData.leapRules,
+    seasons: bodyData.seasons,
+    today: bodyData.today
+  })
 
   try {
     const { data, error } = await client
@@ -75,6 +79,7 @@ export default defineEventHandler(async (event) => {
         weekdays,
         weekStart:week_start,
         leapRules:leap_rules,
+        seasons,
         months:calendar_months (${MONTH_FIELDS}),
         createdAt:created_at,
         updatedAt:updated_at

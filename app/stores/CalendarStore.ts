@@ -7,6 +7,7 @@ import type { CalendarEvent, CalendarEventOccurrence } from "@@/models/CalendarE
 import type { CalendarMonth } from "@@/models/CalendarMonth"
 import type { Category } from "@@/models/Category"
 import type { LeapRule } from "@@/models/LeapRule"
+import { seasonOf, sortSeasons, type Season } from "@@/models/Season"
 import {
   calendarFrame,
   type CalendarFrame,
@@ -82,6 +83,8 @@ export const useCalendar = defineStore("calendar", () => {
   const months = ref<CalendarMonth[]>([])
   /** Days some years add to months (or remove from them) */
   const leapRules = ref<LeapRule[]>([])
+  /** Seasons, in the order they start in the year; empty: the calendar has no seasons */
+  const seasons = ref<Season[]>([])
 
   function setActiveCalendar(calendarData: Calendar) {
     if (!calendarData.id) return
@@ -109,6 +112,8 @@ export const useCalendar = defineStore("calendar", () => {
 
     months.value = calendarData.months
     leapRules.value = calendarData.leapRules ?? []
+    // Missing in older data: no seasons
+    seasons.value = sortSeasons(calendarData.seasons ?? [])
     // Missing in older data: no weeks
     weekdays.value = calendarData.weekdays ?? []
     weekStart.value = calendarData.weekStart ?? 0
@@ -158,6 +163,13 @@ export const useCalendar = defineStore("calendar", () => {
     })
   }
 
+  const hasSeasons = computed<boolean>(() => seasons.value.length > 0)
+
+  /** The season `month` (index in calendar order) is in; none without seasons */
+  function getSeason(month: number): Season | undefined {
+    return seasonOf(month, seasons.value)
+  }
+
   /**
    * Weeks: weekday names in order (the week is as long as the list) and the weekday year 0
    * starts on. No weekdays means the calendar has no weeks.
@@ -204,6 +216,8 @@ export const useCalendar = defineStore("calendar", () => {
   )
   // Gets the label from currentMonth index
   const currentMonthName = computed<string>(() => getMonthName(currentMonth.value))
+  /** The season of the viewed month; none without seasons */
+  const currentSeason = computed<Season | undefined>(() => getSeason(currentMonth.value))
 
   const currentYear = computed<number>(() => {
     return Number(params.year)
@@ -767,6 +781,11 @@ export const useCalendar = defineStore("calendar", () => {
     else openEventDetails(event, anchor)
   }
 
+  // Another month, year or view: the event buttons are replaced, so the details go too
+  watch([currentMonth, currentYear, () => currentConfig.value.viewType], () => {
+    if (isEventDetailsOpen.value) closeEventDetails()
+  })
+
   /**
    * EVENT CREATION FUNCTIONS
    */
@@ -906,6 +925,9 @@ export const useCalendar = defineStore("calendar", () => {
     activeCalendar,
     months,
     leapRules,
+    seasons,
+    hasSeasons,
+    getSeason,
     frame,
     sortedMonths,
     monthsPerYear,
@@ -925,6 +947,7 @@ export const useCalendar = defineStore("calendar", () => {
     currentRPGDate,
     currentMonthData,
     currentMonthDays,
+    currentSeason,
     defaultDate: defaultDate,
     selectedDate: selectedDate,
     selectDate,

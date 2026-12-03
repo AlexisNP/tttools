@@ -2,6 +2,7 @@ import type { SupabaseClient } from "@supabase/supabase-js"
 import { inCalendarOrder, isRegularMonth, type CalendarMonth } from "@@/models/CalendarMonth"
 import type { RPGDate } from "@@/models/Date"
 import { leapRuleIssues, moveLeapRules, type LeapRule } from "@@/models/LeapRule"
+import { moveSeasons, seasonIssues, sortSeasons, type Season } from "@@/models/Season"
 
 /** Columns of a month as the app reads it (`CalendarMonth`), for Supabase selects */
 export const MONTH_FIELDS = `
@@ -43,7 +44,7 @@ export function validationError(errors: RequestIssue[]) {
     fatal: false,
     statusCode: 401,
     statusMessage: "Validation Error",
-    message: "Les mois ou les jours bissextiles du calendrier ne sont pas valides.",
+    message: "Les mois, les jours bissextiles ou les saisons du calendrier ne sont pas valides.",
     data: { errors }
   })
 }
@@ -57,8 +58,14 @@ function unknownError() {
   })
 }
 
-/** Problems with months and leap rules together (each month is checked by its schema) */
-export function calendarMonthsIssues(sortedMonths: MonthInput[], leapRules: LeapRule[]) {
+/**
+ * Problems with months, leap rules and seasons together (each month is checked by its schema)
+ */
+export function calendarMonthsIssues(
+  sortedMonths: MonthInput[],
+  leapRules: LeapRule[],
+  seasons: Season[] = []
+) {
   const issues: RequestIssue[] = []
 
   if (!sortedMonths.some(isRegularMonth)) {
@@ -83,16 +90,28 @@ export function calendarMonthsIssues(sortedMonths: MonthInput[], leapRules: Leap
           }
     )
   }
+  for (const issue of seasonIssues(sortedMonths.length, seasons)) {
+    issues.push({
+      path: ["seasons", issue.season, "month"],
+      code: issue.code,
+      message:
+        issue.code === "unknown_month"
+          ? "Une saison commence par un mois que le calendrier n'a pas."
+          : "Deux saisons commencent par le même mois."
+    })
+  }
   return issues
 }
 
-/** A calendar's months (id and position, in calendar order) and leap rules, as stored */
+/**
+ * A calendar's months (id and position, in calendar order), leap rules and seasons, as stored
+ */
 export async function storedCalendarMonths(client: SupabaseClient, calendarId: number) {
   const { data, error } = await client
     .from("calendars")
-    .select(`leapRules:leap_rules, months:calendar_months (${MONTH_FIELDS})`)
+    .select(`leapRules:leap_rules, seasons, months:calendar_months (${MONTH_FIELDS})`)
     .eq("id", calendarId)
-    .maybeSingle<{ leapRules: LeapRule[]; months: CalendarMonth[] }>()
+    .maybeSingle<{ leapRules: LeapRule[]; seasons: Season[]; months: CalendarMonth[] }>()
 
   if (error) throw unknownError()
   // Not visible: writes would be refused anyway, which answers 500
@@ -101,45 +120,57 @@ export async function storedCalendarMonths(client: SupabaseClient, calendarId: n
   const months = data.months.toSorted(
     (a, b) => a.position - b.position || (a.id ?? 0) - (b.id ?? 0)
   )
-  return { months, leapRules: data.leapRules }
+  return { months, leapRules: data.leapRules, seasons: data.seasons }
+}
+
+/** What else a months update may replace (see `saveCalendarMonths`) */
+export interface CalendarMonthsChanges {
+  leapRules?: LeapRule[]
+  seasons?: Season[]
+  today?: RPGDate | null
 }
 
 /**
  * Replaces a calendar's months with `months` (ordered by position, else as listed): months with
  * an id are kept, others added, missing ones deleted, and event dates follow their month when
- * months move (see `update_calendar_months`). Without `leapRules`, the calendar's rules follow
- * their months, and go with a deleted month. `today`, when given, is in the new month order;
- * without it, today follows its month.
+ * months move (see `update_calendar_months`). Leap rules, seasons and `today`, when given, are
+ * in the new month order. Without them:
+ * - the calendar's leap rules follow their months, and go with a deleted month;
+ * - its seasons follow their first month, else start with their next month left (see
+ *   `moveSeasons`);
+ * - today follows its month.
  *
- * Throws a validation error when the months and rules do not fit together, or when a deleted
- * month still has events, or today (without a new today).
+ * Throws a validation error when the months, rules and seasons do not fit together, or when a
+ * deleted month still has events, or today (without a new today).
  */
 export async function saveCalendarMonths(
   client: SupabaseClient,
   calendarId: number,
   months: MonthInput[],
-  leapRules?: LeapRule[],
-  today?: RPGDate | null
+  { leapRules, seasons, today }: CalendarMonthsChanges = {}
 ) {
   const sortedMonths = inCalendarOrder(months)
   let rules = leapRules
+  let newSeasons = seasons && sortSeasons(seasons)
 
-  if (!rules) {
+  if (!rules || !newSeasons) {
     const stored = await storedCalendarMonths(client, calendarId)
     const newIndexById = new Map(sortedMonths.map((month, index) => [month.id, index]))
-    rules = moveLeapRules(stored.leapRules, (oldIndex) =>
-      newIndexById.get(stored.months[oldIndex]?.id)
-    )
+    const newIndexOf = (oldIndex: number) => newIndexById.get(stored.months[oldIndex]?.id)
+
+    rules ??= moveLeapRules(stored.leapRules, newIndexOf)
+    newSeasons ??= moveSeasons(stored.seasons, newIndexOf, stored.months.length)
   }
 
-  const issues = calendarMonthsIssues(sortedMonths, rules)
+  const issues = calendarMonthsIssues(sortedMonths, rules, newSeasons)
   if (issues.length) throw validationError(issues)
 
   const { error } = await client.rpc("update_calendar_months", {
     target_calendar: calendarId,
     new_months: sortedMonths.map((month) => ({ id: month.id ?? null, ...toMonthRow(month) })),
     new_leap_rules: rules,
-    new_today: today ?? null
+    new_today: today ?? null,
+    new_seasons: newSeasons
   })
 
   if (error?.message === "month_has_events") {

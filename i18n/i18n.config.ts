@@ -37,6 +37,7 @@ export default defineI18nConfig(() => ({
         colors: {
           label: "Color",
           selectOne: "Select a color",
+          none: "No color",
           red: "Red",
           orange: "Orange",
           amber: "Amber",
@@ -334,6 +335,9 @@ export default defineI18nConfig(() => ({
               months: {
                 title: "Months"
               },
+              seasons: {
+                title: "Seasons"
+              },
               today: {
                 title: "Today"
               },
@@ -454,6 +458,26 @@ export default defineI18nConfig(() => ({
             previewYear: "{year}: {days} days",
             previewNone: "No leap year in the next {years} years.",
             average: "On average, {days} days a year."
+          },
+          seasons: {
+            description:
+              "Each season starts with a month and lasts until the next one starts, past the end of the year if need be.",
+            add: "Add a season",
+            deleteOne: "Remove this season",
+            name: "Season name",
+            namePlaceholder: "Season name",
+            newLabel: "New season:",
+            toggle: "Show or hide the options of {season}",
+            month: "First month of the season",
+            startsWith: "Starts in",
+            none: "No seasons.",
+            full: "No more seasons: at most {max}, each starting with a different month.",
+            invalidName: "Each season needs a name of 64 characters at most.",
+            sameMonth: "Two seasons start with {month}: one season per month.",
+            unnamed: "Unnamed season",
+            previewTitle: "Months of each season",
+            previewSeason: "{name}: {months}",
+            current: "Season: {season}"
           }
         },
         character: {
@@ -523,6 +547,7 @@ export default defineI18nConfig(() => ({
         colors: {
           label: "Couleur",
           selectOne: "Sélectionner une couleur",
+          none: "Aucune couleur",
           red: "Rouge",
           orange: "Orange",
           amber: "Ambre",
@@ -829,6 +854,9 @@ export default defineI18nConfig(() => ({
               months: {
                 title: "Mois de l'année"
               },
+              seasons: {
+                title: "Saisons"
+              },
               today: {
                 title: "Aujourd'hui"
               },
@@ -953,6 +981,26 @@ export default defineI18nConfig(() => ({
             previewYear: "{year} : {days} jours",
             previewNone: "Aucune année bissextile dans les {years} prochaines années.",
             average: "En moyenne, {days} jours par an."
+          },
+          seasons: {
+            description:
+              "Chaque saison commence avec un mois et dure jusqu'au début de la suivante, quitte à déborder sur l'année d'après.",
+            add: "Ajouter une saison",
+            deleteOne: "Retirer cette saison",
+            name: "Nom de la saison",
+            namePlaceholder: "Nom de la saison",
+            newLabel: "Nouvelle saison :",
+            toggle: "Afficher ou masquer les options de {season}",
+            month: "Premier mois de la saison",
+            startsWith: "Commence en",
+            none: "Pas de saisons.",
+            full: "Plus de saisons possibles : {max} au plus, chacune commençant par un mois différent.",
+            invalidName: "Chaque saison a un nom de 64 caractères au plus.",
+            sameMonth: "Deux saisons commencent en {month} : une saison par mois.",
+            unnamed: "Saison sans nom",
+            previewTitle: "Mois de chaque saison",
+            previewSeason: "{name} : {months}",
+            current: "Saison : {season}"
           }
         },
         character: {

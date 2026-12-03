@@ -33,7 +33,7 @@ const { isReadOnly, defaultDate } = storeToRefs(useCalendar())
       </menu>
     </div>
 
-    <div class="ml-4 md:ml-8">
+    <div class="mx-4 md:mx-8">
       <CalendarMenuSubnav />
     </div>
   </header>

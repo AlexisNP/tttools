@@ -235,20 +235,23 @@ create policy "Allow GMs to delete their events categories"
 );
 
 -- Calendar months and the events dated in them
--- Replaces a calendar's months and leap rules in one go. `new_months` lists the months in
+-- Replaces a calendar's months, leap rules and seasons in one go. `new_months` lists the months in
 -- calendar order, as { id?, name, days, kind, in_week }: months with an id are kept (renamed,
 -- resized, moved), months without one are added, and the calendar's other months are deleted.
 -- Positions are renumbered from 0. Event dates (start, end, repeat end) follow their month when
 -- it moves; a month an event date is in cannot be deleted. `new_leap_rules` point to months by
 -- their new index, and so does `new_today` when given; without it, today follows its month, and
--- the month it is in cannot be deleted. Runs as the caller: RLS decides who may change the
--- calendar.
--- The API checks the months and rules against each other first (see server/utils/calendarMonths.ts).
+-- the month it is in cannot be deleted. `new_seasons` point to months by their new index too;
+-- without them, the seasons are left as they are (the API always sends them, moved along with
+-- their months). Runs as the caller: RLS decides who may change the calendar.
+-- The API checks the months, rules and seasons against each other first (see
+-- server/utils/calendarMonths.ts).
 create function public.update_calendar_months(
   target_calendar bigint,
   new_months jsonb,
   new_leap_rules jsonb,
-  new_today json default null
+  new_today json default null,
+  new_seasons jsonb default null
 )
 returns void
 language plpgsql
@@ -358,6 +361,7 @@ begin
 
   update public.calendars c set
     leap_rules = new_leap_rules,
+    seasons = coalesce(new_seasons, c.seasons),
     today = case
       when new_today is not null then new_today
       when moved ? (c.today ->> 'month')

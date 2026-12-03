@@ -7,6 +7,7 @@ import {
   type CalendarMonth
 } from "./CalendarMonth"
 import { LEAP_MAX_RULES, leapRuleIssues, leapRuleSchema, type LeapRule } from "./LeapRule"
+import { SEASON_MAX, seasonIssues, seasonSchema, type Season } from "./Season"
 import { dateSchema, type RPGDate } from "./Date"
 import type { World } from "./World"
 import type { ContentState } from "./Entity"
@@ -25,6 +26,8 @@ export interface CalendarConfig {
   weekStart?: number
   /** Days some years add to (or remove from) months; empty or missing: every year is the same */
   leapRules?: LeapRule[]
+  /** Seasons, each from its first month to the next one's; empty or missing: no seasons */
+  seasons?: Season[]
 }
 
 /** Bounds of a week's length, when a calendar has weeks */
@@ -68,6 +71,7 @@ export type CalendarChannelPayload = Calendar & Record<string, any>
  *
  * A calendar has at least one regular month (besides any blocks of extra days). Leap rules
  * point to months by their index in calendar order; an update without them keeps the rules.
+ * Seasons too: one per start month, and an update without them keeps them.
  */
 export const postCalendarSchema = z
   .object({
@@ -78,6 +82,7 @@ export const postCalendarSchema = z
     weekdays: z.array(weekdayNameSchema).max(WEEK_MAX_DAYS).optional(),
     weekStart: z.number().int().min(0).optional(),
     leapRules: z.array(leapRuleSchema).max(LEAP_MAX_RULES).optional(),
+    seasons: z.array(seasonSchema).max(SEASON_MAX).optional(),
     worldId: z.number().int(),
     state: z.string().optional().nullable().default("draft")
   })
@@ -119,5 +124,19 @@ export const postCalendarSchema = z
           path: ["leapRules"]
         })
       }
+    }
+  })
+  .superRefine((calendar, context) => {
+    if (!calendar.seasons?.length) return
+
+    for (const issue of seasonIssues(calendar.months.length, calendar.seasons)) {
+      context.addIssue({
+        code: "custom",
+        message:
+          issue.code === "unknown_month"
+            ? "A season starts with a month the calendar does not have"
+            : "Two seasons start with the same month",
+        path: ["seasons", issue.season, "month"]
+      })
     }
   })

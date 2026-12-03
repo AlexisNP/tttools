@@ -42,6 +42,9 @@ describe("event details popover", async () => {
 
   const chip = (title: string) => page.locator("button.event-button", { hasText: title }).first()
   const popover = () => page.locator(".event-popover")
+  /** Sub-navigation: « ‹ › » */
+  const subnavButton = (index: number) =>
+    page.locator("header nav").first().locator("button").nth(index)
 
   it("moves from one event to the next, and toggles on the same event", async () => {
     await chip("Alpha").click()
@@ -64,6 +67,42 @@ describe("event details popover", async () => {
     await page.keyboard.press("Escape")
     await expect.poll(() => popover().count()).toBe(0)
     expect(await chip("Alpha").evaluate((b) => b === document.activeElement)).toBe(true)
+  })
+
+  it("closes in place when another month is shown, instead of jumping to the corner", async () => {
+    await chip("Alpha").click()
+    await expect.poll(() => popover().count()).toBe(1)
+    const opened = (await popover().boundingBox())!
+
+    // Every frame until it is gone, the popover's place on screen
+    const frames = page.evaluate(
+      () =>
+        new Promise<{ x: number; y: number }[]>((resolve) => {
+          const boxes: { x: number; y: number }[] = []
+          const tick = () => {
+            const element = document.querySelector(".event-popover")
+            if (!element) return resolve(boxes)
+            const { x, y } = element.getBoundingClientRect()
+            boxes.push({ x, y })
+            requestAnimationFrame(tick)
+          }
+          requestAnimationFrame(tick)
+        })
+    )
+    // The next month button: its events replace Alpha's button
+    await subnavButton(2).click()
+
+    const boxes = await frames
+    expect(boxes.length).toBeGreaterThan(0)
+    // It may shrink as it fades out, but it does not move away
+    for (const box of boxes) {
+      expect(Math.abs(box.x - opened.x)).toBeLessThan(opened.width / 2)
+      expect(Math.abs(box.y - opened.y)).toBeLessThan(opened.height / 2)
+    }
+
+    // Back to the events' month for the next tests
+    await subnavButton(1).click()
+    await expect.poll(() => chip("Alpha").isVisible()).toBe(true)
   })
 
   it("opens on an event of the 'N others' list, next to it", async () => {

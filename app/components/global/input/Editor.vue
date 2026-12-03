@@ -8,6 +8,9 @@ import {
   PhListNumbers,
   PhQuotes,
   PhTextB,
+  PhTextHFour,
+  PhTextHThree,
+  PhTextHTwo,
   PhTextItalic,
   PhTextStrikethrough,
   PhTextTSlash
@@ -16,6 +19,7 @@ import {
 const props = defineProps<{
   disableInlines?: boolean
   disableBlocks?: boolean
+  disableHeadings?: boolean
 }>()
 
 const model = defineModel<any>()
@@ -39,6 +43,72 @@ function clearFormatting() {
   <div v-if="editor">
     <!-- Toolbar -->
     <div class="flex gap-1.5">
+      <!-- Heading styles -->
+      <div v-if="!props.disableHeadings" class="flex">
+        <UiTooltipProvider :delay-duration="250">
+          <UiTooltip>
+            <UiTooltipTrigger as-child>
+              <UiButton
+                :disabled="!editor.can().chain().focus().toggleBold().run()"
+                :variant="editor.isActive('bold') ? 'default' : 'secondary'"
+                class="size-7 rounded-e-none"
+                size="icon"
+                @click.prevent="editor.chain().focus().toggleHeading({ level: 2 }).run()"
+              >
+                <PhTextHTwo weight="bold" />
+              </UiButton>
+            </UiTooltipTrigger>
+            <UiTooltipContent>
+              <p>
+                {{ $t("editor.h2") }}
+              </p>
+            </UiTooltipContent>
+          </UiTooltip>
+        </UiTooltipProvider>
+
+        <UiTooltipProvider :delay-duration="250">
+          <UiTooltip>
+            <UiTooltipTrigger as-child>
+              <UiButton
+                :disabled="!editor.can().chain().focus().toggleBold().run()"
+                :variant="editor.isActive('bold') ? 'default' : 'secondary'"
+                class="size-7 rounded-none"
+                size="icon"
+                @click.prevent="editor.chain().focus().toggleHeading({ level: 3 }).run()"
+              >
+                <PhTextHThree weight="bold" />
+              </UiButton>
+            </UiTooltipTrigger>
+            <UiTooltipContent>
+              <p>
+                {{ $t("editor.h3") }}
+              </p>
+            </UiTooltipContent>
+          </UiTooltip>
+        </UiTooltipProvider>
+
+        <UiTooltipProvider :delay-duration="250">
+          <UiTooltip>
+            <UiTooltipTrigger as-child>
+              <UiButton
+                :disabled="!editor.can().chain().focus().toggleBold().run()"
+                :variant="editor.isActive('bold') ? 'default' : 'secondary'"
+                class="size-7 rounded-s-none"
+                size="icon"
+                @click.prevent="editor.chain().focus().toggleHeading({ level: 4 }).run()"
+              >
+                <PhTextHFour weight="bold" />
+              </UiButton>
+            </UiTooltipTrigger>
+            <UiTooltipContent>
+              <p>
+                {{ $t("editor.h4") }}
+              </p>
+            </UiTooltipContent>
+          </UiTooltip>
+        </UiTooltipProvider>
+      </div>
+
       <!-- Inline styles -->
       <div v-if="!props.disableInlines" class="flex">
         <UiTooltipProvider :delay-duration="250">
@@ -252,6 +322,10 @@ function clearFormatting() {
     }
   }
 
+  > * + * {
+    margin-top: .5em;
+  }
+
   ul {
     list-style-type: disc;
   }
@@ -268,14 +342,7 @@ function clearFormatting() {
   h5,
   h6 {
     line-height: 1.1;
-    margin-top: 2.5rem;
     text-wrap: pretty;
-  }
-
-  h1,
-  h2 {
-    margin-top: 3.5rem;
-    margin-bottom: 1.5rem;
   }
 
   h1 {

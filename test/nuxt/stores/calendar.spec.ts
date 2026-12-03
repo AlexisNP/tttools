@@ -258,6 +258,53 @@ describe("leap days and extra days", () => {
   })
 })
 
+describe("seasons", () => {
+  // Primo, Secundo, Tertio; today is 10 Secundo 5
+  const seasons = [
+    { name: "Été", month: 1 },
+    { name: "Hiver", month: 2 }
+  ]
+
+  it("has no seasons when the calendar has none", () => {
+    const store = setup()
+
+    expect(store.seasons).toEqual([])
+    expect(store.hasSeasons).toBe(false)
+    expect(store.getSeason(0)).toBeUndefined()
+    expect(store.currentSeason).toBeUndefined()
+  })
+
+  it("loads the seasons in the order they start", () => {
+    const store = setup(calendar({ seasons: seasons.toReversed() }))
+
+    expect(store.seasons).toEqual(seasons)
+    expect(store.hasSeasons).toBe(true)
+  })
+
+  it("knows each month's season, the last one running on into the next year", () => {
+    const store = setup(calendar({ seasons }))
+
+    expect([0, 1, 2].map((month) => store.getSeason(month)?.name)).toEqual([
+      "Hiver",
+      "Été",
+      "Hiver"
+    ])
+  })
+
+  it("follows the viewed month", () => {
+    const store = setup(calendar({ seasons }))
+    expect(store.currentSeason?.name).toBe("Été")
+
+    store.incrementViewMonth()
+    expect(store.currentSeason?.name).toBe("Hiver")
+    store.incrementViewMonth()
+    expect(store.currentRPGDate).toMatchObject({ month: 0, year: 6 })
+    expect(store.currentSeason?.name).toBe("Hiver")
+    store.incrementViewMonth()
+    expect(store.currentSeason?.name).toBe("Été")
+  })
+})
+
 describe("titles", () => {
   it("formats dates with the calendar's month names", () => {
     const store = setup()
@@ -583,6 +630,51 @@ describe("repeated events", () => {
       event: { title: "Fair" },
       targetDate: { day: 27, month: 2, year: 99 }
     })
+  })
+})
+
+describe("event details", () => {
+  const anchor = () => document.createElement("button")
+  /** The store, once loading the calendar has moved the view to its today */
+  async function loaded() {
+    const store = setup()
+    await nextTick()
+    return store
+  }
+
+  it("close when the view moves to another month or year", async () => {
+    const store = await loaded()
+    const event = store.baseEvents[0]!
+
+    store.openEventDetails(event, anchor())
+    store.incrementViewMonth()
+    await nextTick()
+    expect(store.isEventDetailsOpen).toBe(false)
+    // The event stays, for the popover's exit animation
+    expect(store.detailsEvent).toBe(event)
+
+    store.openEventDetails(event, anchor())
+    store.decrementViewYear()
+    await nextTick()
+    expect(store.isEventDetailsOpen).toBe(false)
+  })
+
+  it("close when the view type changes", async () => {
+    const store = await loaded()
+
+    store.openEventDetails(store.baseEvents[0]!, anchor())
+    store.setViewType("year")
+    await nextTick()
+    expect(store.isEventDetailsOpen).toBe(false)
+  })
+
+  it("stay open while the view stays on the same page", async () => {
+    const store = await loaded()
+
+    store.openEventDetails(store.baseEvents[0]!, anchor())
+    store.selectDate({ day: 3, month: 1, year: 5 })
+    await nextTick()
+    expect(store.isEventDetailsOpen).toBe(true)
   })
 })
 

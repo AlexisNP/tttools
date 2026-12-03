@@ -17,6 +17,7 @@ import {
   toLeapRules,
   type FormLeapRule
 } from "~/utils/leapRuleForm"
+import type { FormSeason } from "~/utils/seasonForm"
 import { calendar } from "../fixtures"
 
 afterEach(() => {
@@ -216,18 +217,24 @@ describe("leap rules input", () => {
 })
 
 describe("calendar update form", () => {
-  // Secundo has 29 days every 4 years; today is 10 Secundo 5
-  const leapCalendar = (): Calendar =>
+  // Secundo has 29 days every 4 years; today is 10 Secundo 5; summer from Primo, winter from
+  // Tertio
+  const leapCalendar = (overrides: Partial<Calendar> = {}): Calendar =>
     calendar({
       months: [
         { id: 1, name: "Primo", days: 30, position: 0, kind: "month", inWeek: true },
         { id: 2, name: "Secundo", days: 28, position: 1, kind: "month", inWeek: true },
         { id: 3, name: "Tertio", days: 31, position: 2, kind: "month", inWeek: true }
       ],
-      leapRules: [{ month: 1, days: 1, every: 4, offset: 0 }]
+      leapRules: [{ month: 1, days: 1, every: 4, offset: 0 }],
+      seasons: [
+        { name: "Été", month: 0 },
+        { name: "Hiver", month: 2 }
+      ],
+      ...overrides
     })
 
-  async function mountForm() {
+  async function mountForm(data = leapCalendar()) {
     registerEndpoint("/api/calendars/query", () => ({
       data: {
         events: [
@@ -249,7 +256,7 @@ describe("calendar update form", () => {
       handler: async (event) => (body = await readBody(event))
     })
     const wrapper = await mountSuspended(CalendarFormUpdate, {
-      props: { calendar: leapCalendar(), world: { id: 7, name: "World" } },
+      props: { calendar: data, world: { id: 7, name: "World" } },
       attachTo: document.body
     })
     await flushPromises()
@@ -310,9 +317,41 @@ describe("calendar update form", () => {
         { id: 3, name: "Tertio", position: 1 }
       ],
       leapRules: [{ month: 0, days: 1, every: 4, offset: 0 }],
+      // Summer's first month removed: it starts with the next one, Secundo
+      seasons: [
+        { name: "Été", month: 0 },
+        { name: "Hiver", month: 1 }
+      ],
       today: { day: 10, month: 0, year: 5 },
       worldId: 7
     })
+  })
+
+  it("edits the seasons in a tab after the months, and refuses blank names", async () => {
+    const { wrapper, submit, saveButton, openTab } = await mountForm()
+    const tabs = wrapper.findAll('[role="tab"]').map((tab) => tab.text())
+    expect(tabs.indexOf("Seasons")).toBe(tabs.indexOf("Months") + 1)
+
+    await openTab("Seasons")
+    const names = wrapper.findAll('[data-testid="season-name"]')
+    expect(names.map((name) => (name.element as HTMLInputElement).value)).toEqual(["Été", "Hiver"])
+
+    await names[1]!.setValue(" ")
+    expect(saveButton().disabled).toBe(true)
+    await names[1]!.setValue("Saison froide")
+    expect(saveButton().disabled).toBe(false)
+
+    expect((await submit())!.seasons).toEqual([
+      { name: "Été", month: 0 },
+      { name: "Saison froide", month: 2 }
+    ])
+  })
+
+  it("leaves the seasons out when the calendar was loaded without them", async () => {
+    const { wrapper, submit } = await mountForm(leapCalendar({ seasons: undefined }))
+
+    expect(wrapper.findAll('[role="tab"]').map((tab) => tab.text())).not.toContain("Seasons")
+    expect(await submit()).not.toHaveProperty("seasons")
   })
 
   it("refuses to remove today's month", async () => {
@@ -329,7 +368,7 @@ describe("calendar update form", () => {
 })
 
 describe("calendar creation form", () => {
-  it("sends extra days and leap rules, months by index", async () => {
+  it("sends extra days, leap rules and seasons, months by index", async () => {
     let body: Record<string, unknown> | undefined
     registerEndpoint("/api/calendars/create", {
       method: "POST",
@@ -343,6 +382,7 @@ describe("calendar creation form", () => {
     const form = (wrapper.vm.$ as unknown as { setupState: unknown }).setupState as {
       calendarSkeleton: Calendar
       leapRules: FormLeapRule[]
+      seasons: FormSeason[]
     }
 
     form.calendarSkeleton.name = "Leap calendar"
@@ -352,6 +392,10 @@ describe("calendar creation form", () => {
     )
     await flushPromises()
     form.leapRules.push({ month: form.calendarSkeleton.months[1]!, days: 1, every: 4, year: 2 })
+    form.seasons.push(
+      { name: "Hiver ", month: form.calendarSkeleton.months[1]! },
+      { name: "Été", month: form.calendarSkeleton.months[0]! }
+    )
     await flushPromises()
 
     await wrapper.find("form").trigger("submit")
@@ -364,6 +408,10 @@ describe("calendar creation form", () => {
         { name: "Feast", position: 1, kind: "extra", days: 0 }
       ],
       leapRules: [{ month: 1, days: 1, every: 4, offset: 2 }],
+      seasons: [
+        { name: "Été", month: 0 },
+        { name: "Hiver", month: 1 }
+      ],
       worldId: 7
     })
   })
