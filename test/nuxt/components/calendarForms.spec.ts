@@ -347,6 +347,45 @@ describe("calendar update form", () => {
     ])
   })
 
+  describe("season start days", () => {
+    // Hiver starts on 29 Secundo, a day only leap years have
+    const midMonth = () =>
+      leapCalendar({
+        seasons: [
+          { name: "Été", month: 0 },
+          { name: "Hiver", month: 1, day: 29 }
+        ]
+      })
+
+    it("sends them, a leap day included", async () => {
+      const { submit, openTab, wrapper } = await mountForm(midMonth())
+
+      await openTab("Seasons")
+      expect(wrapper.find('[data-testid="seasons-preview"]').text()).toContain(
+        "Hiver: 29 Secundo → 31 Tertio"
+      )
+      expect((await submit())!.seasons).toEqual([
+        { name: "Été", month: 0 },
+        { name: "Hiver", month: 1, day: 29 }
+      ])
+    })
+
+    it("refuses one its month no longer has, once the leap rule goes", async () => {
+      const { wrapper, saveButton, openTab } = await mountForm(midMonth())
+      expect(saveButton().disabled).toBe(false)
+
+      await openTab("Leap days")
+      buttonNamed("Remove this leap rule").click()
+      await flushPromises()
+      expect(saveButton().disabled).toBe(true)
+
+      await openTab("Seasons")
+      expect(wrapper.find('[data-testid="seasons-day-out-of-month"]').text()).toBe(
+        "Hiver starts on day 29, but Secundo has 28 days at most."
+      )
+    })
+  })
+
   it("leaves the seasons out when the calendar was loaded without them", async () => {
     const { wrapper, submit } = await mountForm(leapCalendar({ seasons: undefined }))
 
