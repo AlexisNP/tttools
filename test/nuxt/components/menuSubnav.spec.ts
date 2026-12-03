@@ -74,6 +74,36 @@ describe("calendar subnav", () => {
     expect(inline().classes()).not.toContain("bgc")
   })
 
+  it("shows a season starting during the month after the one it starts in", async () => {
+    const { store, wrapper } = await mountSubnav(
+      calendar({
+        seasons: [
+          { name: "Été", month: 1, color: "amber" },
+          { name: "Hiver", month: 2, day: 15, color: "sky" }
+        ]
+      })
+    )
+    const box = () => wrapper.find('[data-testid="current-season"]')
+    // Secundo: summer from day 1, nothing else
+    expect(box().findAll('[data-testid="current-season-arrow"]')).toHaveLength(0)
+
+    store.incrementViewMonth()
+    await flushPromises()
+    expect(box().attributes("title")).toBe("Season: Été, then Hiver from day 15")
+    expect(box().text()).toContain("Season: Été, then Hiver from day 15")
+    expect(box().findAll('[data-testid="current-season-arrow"]')).toHaveLength(1)
+    const leaves = box().findAll('[data-testid="current-season-leaf"]')
+    expect(leaves.map((leaf) => leaf.classes().find((c) => c.startsWith("element-")))).toEqual([
+      "element-amber",
+      "element-sky"
+    ])
+    expect(wrapper.find('[data-testid="current-season-inline"]').text()).toBe("Season: Été → Hiver")
+    // The phone's square keeps the colour of the season the month starts in
+    expect(wrapper.find('[data-testid="current-season-inline-text"]').classes()).toContain(
+      "element-amber"
+    )
+  })
+
   it("shows no season without seasons, or outside the month view", async () => {
     const { wrapper } = await mountSubnav(calendar())
     expect(wrapper.find('[data-testid="current-season"]').exists()).toBe(false)

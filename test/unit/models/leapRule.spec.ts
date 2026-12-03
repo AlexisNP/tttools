@@ -5,6 +5,7 @@ import {
   leapCycle,
   leapRuleAppliesIn,
   leapRuleIssues,
+  longestMonthDays,
   monthLengthBounds,
   moveLeapRules
 } from "@@/models/LeapRule"
@@ -162,5 +163,19 @@ describe("inCalendarOrder", () => {
     ).toEqual(["a", "b"])
     const unpositioned: { name: string; position?: number }[] = [{ name: "a" }, { name: "b" }]
     expect(inCalendarOrder(unpositioned).map((m) => m.name)).toEqual(["a", "b"])
+  })
+})
+
+describe("longestMonthDays", () => {
+  it("is each month's length with the leap days its rules add at most", () => {
+    const months = [{ days: 31 }, { days: 28 }, { days: 0 }, { days: 30 }]
+    const rules = [
+      { month: 1, days: 1, every: 4, offset: 0 },
+      { month: 1, days: -1, every: 100, offset: 0 },
+      { month: 2, days: 2, every: 4, offset: 1 },
+      { month: 3, days: -1, every: 2, offset: 0 }
+    ]
+
+    expect(longestMonthDays(months, rules)).toEqual([31, 29, 2, 30])
   })
 })

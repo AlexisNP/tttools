@@ -10,6 +10,7 @@ import {
   seedCalendarShortId,
   type TestUser
 } from "./helpers/supabase"
+import { subnav } from "./helpers/subnav"
 
 type Page = Awaited<ReturnType<typeof createPage>>
 
@@ -64,8 +65,7 @@ describe("repeated events, in the month view", async () => {
     bars().evaluateAll((buttons) =>
       buttons.map((b) => (b.parentElement as HTMLElement).style.gridColumn.replace(/\s+/g, " "))
     )
-  const next = () =>
-    page.locator("header div.w-40").locator("xpath=following-sibling::div//button").nth(2)
+  const next = () => subnav(page).next
 
   it("draws the occurrence of each month on its own days", async () => {
     await expect.poll(() => spans()).toEqual(["3 / span 2"])
@@ -145,7 +145,7 @@ describe("repeated events, in the month view", async () => {
     await bars().first().click()
     await page.locator(".event-popover").getByRole("button", { name: "First" }).click()
 
-    await expect.poll(() => page.locator("header div.w-40").textContent()).toContain("Primo 5")
+    await expect.poll(() => subnav(page).viewed.textContent()).toContain("Primo 5")
     await expect.poll(() => spans()).toEqual(["3 / span 2"])
     await bars().first().click()
     await expect.poll(() => page.locator(".event-popover").textContent()).toContain("Occurrence 1")
@@ -209,7 +209,7 @@ describe("repeated events, in the month view", async () => {
 
     await result.click()
     await expect.poll(() => dialog.isVisible()).toBe(false)
-    await expect.poll(() => page.locator("header div.w-40").textContent()).toContain("Tertio 5")
+    await expect.poll(() => subnav(page).viewed.textContent()).toContain("Tertio 5")
   })
 
   it("marks every occurrence's days in the year view", async () => {

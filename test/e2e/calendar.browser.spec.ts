@@ -11,6 +11,7 @@ import {
   seedCalendarShortId,
   type TestUser
 } from "./helpers/supabase"
+import { subnav } from "./helpers/subnav"
 
 type Page = Awaited<ReturnType<typeof createPage>>
 
@@ -57,16 +58,9 @@ describe("calendar in a browser, as a visitor (seed calendar)", async () => {
     afterAll(() => page?.close())
 
     it("navigates month by month, across the year boundary", async () => {
-      // Sub-navigation: the viewed month, then « ‹ › » buttons
-      const viewed = page.locator("header div.w-40 span").first()
-      const next = page
-        .locator("header div.w-40")
-        .locator("xpath=following-sibling::div//button")
-        .nth(2)
-      const previous = page
-        .locator("header div.w-40")
-        .locator("xpath=following-sibling::div//button")
-        .nth(1)
+      const viewed = subnav(page).viewed
+      const next = subnav(page).next
+      const previous = subnav(page).previous
       await expect.poll(() => viewed.textContent()).toBe("Farene 3209")
 
       await next.click()

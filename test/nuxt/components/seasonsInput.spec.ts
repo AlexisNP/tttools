@@ -3,8 +3,10 @@ import { mountSuspended } from "@nuxt/test-utils/runtime"
 import { flushPromises } from "@vue/test-utils"
 import { CalendarInputSeasons } from "#components"
 import type { CalendarMonth } from "@@/models/CalendarMonth"
+import type { LeapRule } from "@@/models/LeapRule"
 import {
   areValidFormSeasons,
+  firstFreeStart,
   followRemovedMonths,
   nextSeasonColor,
   SEASON_COLORS,
@@ -91,10 +93,99 @@ describe("seasons in the forms", () => {
     ])
   })
 
+  it("keep their start day, and leave it out on day 1", () => {
+    const list = months()
+    const seasons = toFormSeasons(
+      [
+        { name: "Hiver", month: 3, day: 21 },
+        { name: "Été", month: 0, day: 1 }
+      ],
+      list
+    )
+
+    expect(seasons).toEqual([
+      { name: "Été", month: list[0] },
+      { name: "Hiver", month: list[3], day: 21 }
+    ])
+    expect(toSeasons([...seasons, { name: "Automne", month: list[3]!, day: 2 }], list)).toEqual([
+      { name: "Été", month: 0 },
+      { name: "Automne", month: 3, day: 2 },
+      { name: "Hiver", month: 3, day: 21 }
+    ])
+  })
+
+  it("keep their day when their month stays, and start on day 1 of the next one otherwise", () => {
+    const list = months()
+    const seasons: FormSeason[] = [
+      { name: "Hiver", month: list[3]!, day: 21 },
+      { name: "Été", month: list[1]!, day: 2 }
+    ]
+
+    // The Feast removed: Été starts on 1 Secundo, Hiver keeps its day
+    const moved = followRemovedMonths(seasons, list, [list[0]!, list[2]!, list[3]!])
+    expect(moved).toEqual([
+      { name: "Hiver", month: list[3], day: 21 },
+      { name: "Été", month: list[2] }
+    ])
+    expect(moved[1]).not.toHaveProperty("day")
+  })
+
+  it("drop a season whose days were all in a removed month", () => {
+    const list = months()
+    const seasons: FormSeason[] = [
+      { name: "Hiver", month: list[0]! },
+      { name: "Été", month: list[0]!, day: 15 }
+    ]
+
+    // Primo removed: Hiver only had its days 1 to 14, Été goes on into the Feast
+    expect(followRemovedMonths(seasons, list, list.slice(1))).toEqual([
+      { name: "Été", month: list[1] }
+    ])
+  })
+
+  it("start new seasons on the first free day 1, then on a free day", () => {
+    const list = months()
+
+    expect(firstFreeStart([], list)).toEqual({ month: list[0] })
+    expect(firstFreeStart([{ name: "A", month: list[0]! }], list)).toEqual({ month: list[1] })
+    const allFirstDays = list.map((month) => ({ name: month.name, month }))
+    expect(firstFreeStart(allFirstDays, list)).toEqual({ month: list[0], day: 2 })
+  })
+
   it("get the next unused colour", () => {
     expect(nextSeasonColor([])).toBe("emerald")
     expect(nextSeasonColor([{ color: "emerald" }, {}, { color: "orange" }])).toBe("amber")
     expect(nextSeasonColor(SEASON_COLORS.map((color) => ({ color })))).toBe("emerald")
+  })
+
+  it("start on different days, which their month has", () => {
+    const list = months()
+    const leapSecundo = [{ month: 2, days: 1, every: 4, offset: 0 }]
+
+    // Several in a month
+    expect(
+      areValidFormSeasons(
+        [
+          { name: "Hiver", month: list[0]! },
+          { name: "Été", month: list[0]!, day: 15 }
+        ],
+        list
+      )
+    ).toBe(true)
+    expect(
+      areValidFormSeasons(
+        [
+          { name: "Hiver", month: list[0]!, day: 15 },
+          { name: "Été", month: list[0]!, day: 15 }
+        ],
+        list
+      )
+    ).toBe(false)
+    // 29 Secundo only with a leap rule
+    expect(areValidFormSeasons([{ name: "Été", month: list[2]!, day: 29 }], list)).toBe(false)
+    expect(
+      areValidFormSeasons([{ name: "Été", month: list[2]!, day: 29 }], list, leapSecundo)
+    ).toBe(true)
   })
 
   it("need names and different first months", () => {
@@ -128,13 +219,17 @@ describe("seasons in the forms", () => {
 })
 
 describe("seasons input", () => {
-  async function mountSeasons(seasons: (list: CalendarMonth[]) => FormSeason[] = () => []) {
+  async function mountSeasons(
+    seasons: (list: CalendarMonth[]) => FormSeason[] = () => [],
+    leapRules: LeapRule[] = []
+  ) {
     const list = months()
     const state = reactive({ months: list, seasons: seasons(list) })
     const wrapper = await mountSuspended(CalendarInputSeasons, {
       props: {
         modelValue: state.seasons,
         months: state.months,
+        leapRules,
         "onUpdate:modelValue": (value: FormSeason[]) => {
           state.seasons = value
           wrapper.setProps({ modelValue: value })
@@ -160,7 +255,7 @@ describe("seasons input", () => {
     expect(newName().element.value).toBe("")
     expect(document.activeElement).toBe(newName().element)
     // Opened on its options
-    expect(wrapper.find('[data-testid="season-month"]').exists()).toBe(true)
+    expect(wrapper.find('[data-testid="season-start-day"]').exists()).toBe(true)
 
     // Enter adds too, on the next month
     await newName().setValue("Été")
@@ -178,12 +273,12 @@ describe("seasons input", () => {
     expect(header.firstElementChild).toBe(toggle.element)
     expect(toggle.attributes("aria-expanded")).toBe("false")
     expect(toggle.text()).toBe("Show or hide the options of Été")
-    expect(wrapper.find('[data-testid="season-month"]').exists()).toBe(false)
+    expect(wrapper.find('[data-testid="season-start-day"]').exists()).toBe(false)
 
     await toggle.trigger("click")
     await flushPromises()
     expect(toggle.attributes("aria-expanded")).toBe("true")
-    expect(wrapper.find('[data-testid="season-month"]').text()).toContain("Feast")
+    expect(wrapper.find('[data-testid="season-start-day"]').text()).toBe("1 Feast")
     // No colour yet (older seasons): the picker says so
     expect(wrapper.find('button[id$="-color"]').text()).toBe("No color")
 
@@ -192,14 +287,17 @@ describe("seasons input", () => {
     expect(toggle.attributes("aria-expanded")).toBe("false")
   })
 
-  it("previews each season's months, in the order they start", async () => {
+  it("previews each season's dates, in the order they start", async () => {
     const { wrapper } = await mountSeasons((list) => [
-      { name: "Hiver", month: list[3]! },
+      { name: "Hiver", month: list[3]!, day: 21 },
       { name: "Été", month: list[1]!, color: "amber" }
     ])
 
     const items = wrapper.findAll('[data-testid="seasons-preview"] li')
-    expect(items.map((li) => li.text())).toEqual(["Été: Feast, Secundo", "Hiver: Tertio, Primo"])
+    expect(items.map((li) => li.text())).toEqual([
+      "Été: 1 Feast → 20 Tertio",
+      "Hiver: 21 Tertio → 30 Primo"
+    ])
     // With a colour square when the season has a colour
     expect(items.map((li) => li.classes())).toEqual([
       expect.arrayContaining(["bgc", "element-amber"]),
@@ -207,18 +305,107 @@ describe("seasons input", () => {
     ])
   })
 
-  it("flags blank names and seasons starting with the same month", async () => {
+  it("flags blank names and seasons starting on the same day", async () => {
     const { wrapper, state } = await mountSeasons((list) => [
       { name: "Hiver", month: list[0]! },
-      { name: "Été", month: list[0]! }
+      { name: "Été", month: list[0]!, day: 1 }
     ])
 
-    expect(wrapper.find('[data-testid="seasons-same-month"]').text()).toContain("Primo")
+    expect(wrapper.find('[data-testid="seasons-same-day"]').text()).toBe(
+      "Two seasons start on 1 Primo: one season per day."
+    )
     expect(wrapper.find('[data-testid="seasons-preview"]').exists()).toBe(false)
 
     await wrapper.findAll('[data-testid="season-name"]')[1]!.setValue(" ")
     expect(wrapper.find('[data-testid="seasons-invalid-name"]').exists()).toBe(true)
     expect(state.seasons[1]!.name).toBe(" ")
+  })
+
+  it("flags a start day its month never has, leap days aside", async () => {
+    const season = (list: CalendarMonth[]) => [{ name: "Été", month: list[2]!, day: 29 }]
+
+    const { wrapper } = await mountSeasons(season)
+    expect(wrapper.find('[data-testid="seasons-day-out-of-month"]').text()).toBe(
+      "Été starts on day 29, but Secundo has 28 days at most."
+    )
+
+    const { wrapper: leap } = await mountSeasons(season, [
+      { month: 2, days: 1, every: 4, offset: 0 }
+    ])
+    expect(leap.find('[data-testid="seasons-day-out-of-month"]').exists()).toBe(false)
+  })
+
+  describe("start day picker", () => {
+    async function openPicker(...[seasons, leapRules]: Parameters<typeof mountSeasons>) {
+      const mounted = await mountSeasons(seasons, leapRules)
+      await mounted.wrapper.findAll('[data-testid="season-toggle"]').at(-1)!.trigger("click")
+      await flushPromises()
+      const trigger = mounted.wrapper.findAll('[data-testid="season-start-day"]').at(-1)!
+      await trigger.trigger("click")
+      await flushPromises()
+      const panel = () => document.querySelector('[data-testid="season-start-panel"]')
+      const monthButtons = () => [
+        ...document.querySelectorAll<HTMLButtonElement>('[data-testid="season-start-month"]')
+      ]
+      const days = () => [
+        ...document.querySelectorAll<HTMLButtonElement>('[data-testid="season-start-day-option"]')
+      ]
+      return { ...mounted, trigger, panel, monthButtons, days }
+    }
+
+    it("shows the season's month and days, and sets both on a click", async () => {
+      const { state, trigger, panel, monthButtons, days } = await openPicker((list) => [
+        { name: "Été", month: list[0]!, day: 3 }
+      ])
+
+      expect(monthButtons().map((button) => button.textContent!.trim())).toEqual([
+        "Primo",
+        expect.stringContaining("Feast"),
+        "Secundo",
+        "Tertio"
+      ])
+      expect(monthButtons()[0]!.getAttribute("aria-pressed")).toBe("true")
+      expect(days()).toHaveLength(30)
+      expect(days()[2]!.getAttribute("aria-pressed")).toBe("true")
+
+      monthButtons()[2]!.click()
+      await flushPromises()
+      expect(days()).toHaveLength(28)
+      // Not picked until a day is
+      expect(state.seasons[0]!.month).toBe(state.months[0])
+
+      days()[20]!.click()
+      await flushPromises()
+      expect(state.seasons[0]).toMatchObject({ month: state.months[2], day: 21 })
+      expect(trigger.text()).toBe("21 Secundo")
+      expect(panel()).toBeNull()
+    })
+
+    it("leaves the day out for day 1", async () => {
+      const { state, days } = await openPicker((list) => [{ name: "Été", month: list[0]!, day: 3 }])
+
+      days()[0]!.click()
+      await flushPromises()
+      expect(state.seasons[0]!.day).toBeUndefined()
+    })
+
+    it("offers leap days, marked, and not the days other seasons start on", async () => {
+      const { monthButtons, days } = await openPicker(
+        (list) => [
+          { name: "Hiver", month: list[2]!, day: 10 },
+          { name: "Été", month: list[0]! }
+        ],
+        [{ month: 2, days: 1, every: 4, offset: 0 }]
+      )
+
+      monthButtons()[2]!.click()
+      await flushPromises()
+      expect(days()).toHaveLength(29)
+      expect(days()[28]!.classList).toContain("leap-day")
+      expect(days()[28]!.title).toBe("Leap day: only in some years")
+      expect(days()[9]!.disabled).toBe(true)
+      expect(days()[9]!.title).toBe("Hiver starts on this day")
+    })
   })
 
   it("removes a season", async () => {

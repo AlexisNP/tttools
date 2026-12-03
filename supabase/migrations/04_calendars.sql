@@ -27,7 +27,7 @@ comment on column public.calendars.week_start is
 comment on column public.calendars.leap_rules is
   'Days some years add to months (or remove from them): up to 12 rules { month, days, every, offset }, month being an index in calendar order. Empty: every year is the same.';
 comment on column public.calendars.seasons is
-  'Seasons: up to 12 { name, month, color? }, month being the index (in calendar order) of the month the season starts with, one season per month, color one of app_colors (none: no colour). A season lasts until the next one starts, past the end of the year if need be. Empty: no seasons.';
+  'Seasons: up to 12 { name, month, day?, color? }, month being the index (in calendar order) of the month the season starts in, day the day of that month it starts on (from 1; none: 1), one season per start day, color one of app_colors (none: no colour). A season lasts until the next one starts, past the end of the year if need be. Empty: no seasons.';
 create trigger handle_updated_at before update on public.calendars
   for each row execute procedure moddatetime (updated_at);
 
@@ -103,10 +103,11 @@ alter table public.calendars
   add constraint calendars_leap_rules_check
   check (public.is_valid_leap_rules(leap_rules));
 
--- Shape of a calendar's seasons: at most 12 objects { name, month, color? }, a non-blank name of
--- at most 64 characters, a whole month index (in calendar order) and, optionally, one of the app
--- colours; no two seasons starting with the same month. Whether the months exist is checked by
--- the API, as for leap rules.
+-- Shape of a calendar's seasons: at most 12 objects { name, month, day?, color? }, a non-blank
+-- name of at most 64 characters, a whole month index (in calendar order), optionally a whole
+-- start day from 1 (none: 1) and one of the app colours; no two seasons starting on the same day
+-- of the same month. Whether the months and days exist is checked by the API, as for leap rules
+-- (a day may be one only leap years have).
 -- CASE keeps each test behind the type checks before it: a malformed season fails the check instead of erroring.
 create function public.is_valid_seasons(seasons jsonb)
 returns boolean
@@ -123,12 +124,16 @@ as $$
         when jsonb_typeof(season) <> 'object' then true
         when exists (
           select 1 from jsonb_object_keys(season) as key
-          where key not in ('name', 'month', 'color')
+          where key not in ('name', 'month', 'day', 'color')
         ) then true
         when jsonb_typeof(season -> 'name') is distinct from 'string'
           or jsonb_typeof(season -> 'month') is distinct from 'number' then true
         when (season ->> 'name') !~ '\S' or char_length(season ->> 'name') > 64 then true
         when (season ->> 'month')::numeric % 1 <> 0 or (season ->> 'month')::numeric < 0 then true
+        when season ? 'day' and jsonb_typeof(season -> 'day') is distinct from 'number' then true
+        when season ? 'day' and (
+          (season ->> 'day')::numeric % 1 <> 0 or (season ->> 'day')::numeric < 1
+        ) then true
         when season ? 'color' and (
           jsonb_typeof(season -> 'color') is distinct from 'string'
           or not ((season ->> 'color') = any (enum_range(null::public.app_colors)::text[]))
@@ -137,7 +142,8 @@ as $$
       end
     ) then false
     when (
-      select count(distinct (season ->> 'month')::numeric) from jsonb_array_elements(seasons) as season
+      select count(distinct ((season ->> 'month')::numeric, coalesce((season ->> 'day')::numeric, 1)))
+      from jsonb_array_elements(seasons) as season
     ) <> jsonb_array_length(seasons) then false
     else true
   end

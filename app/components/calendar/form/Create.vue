@@ -77,7 +77,7 @@ const validSkeletonMonths = computed(
   () =>
     areValidFormMonths(calendarSkeleton.value.months) &&
     areValidFormLeapRules(leapRules.value, calendarSkeleton.value.months) &&
-    areValidFormSeasons(seasons.value, calendarSkeleton.value.months)
+    areValidFormSeasons(seasons.value, calendarSkeleton.value.months, storedLeapRules.value)
 )
 
 /** Whether the skeleton has a valid name */
@@ -223,7 +223,11 @@ function handleFormCancel() {
           />
         </UiTabsContent>
         <UiTabsContent value="seasons">
-          <CalendarInputSeasons v-model="seasons" :months="calendarSkeleton.months" />
+          <CalendarInputSeasons
+            v-model="seasons"
+            :months="calendarSkeleton.months"
+            :leap-rules="storedLeapRules"
+          />
         </UiTabsContent>
         <UiTabsContent value="leapDays">
           <CalendarInputLeapRules

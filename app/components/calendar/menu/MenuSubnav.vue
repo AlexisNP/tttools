@@ -1,5 +1,6 @@
 <script lang="ts" setup>
 import {
+  PhArrowRight,
   PhCaretDoubleLeft,
   PhCaretDoubleRight,
   PhCaretLeft,
@@ -8,7 +9,7 @@ import {
 } from "@phosphor-icons/vue"
 
 const { currentDate } = useCalendar()
-const { currentSeason } = storeToRefs(useCalendar())
+const { currentSeason, currentSeasonStarts } = storeToRefs(useCalendar())
 
 const { t } = useI18n()
 
@@ -27,12 +28,33 @@ const {
   incrementViewYear
 } = useCalendar()
 
-/** The viewed month's season: only the month view has a single one */
+/**
+ * The viewed month's seasons, only in the month view: the one it starts in, then any starting
+ * later in the month, with their start day
+ */
+const seasons = computed(() => {
+  if (currentConfig.viewType !== "month" || !currentSeason.value) return []
+  return [
+    { season: currentSeason.value, day: 1 },
+    ...currentSeasonStarts.value.filter(({ day }) => day > 1)
+  ]
+})
+/** Their names, as one line: "Hiver → Printemps" */
 const season = computed(() =>
-  currentConfig.viewType === "month" ? (currentSeason.value?.name ?? null) : null
+  seasons.value.length ? seasons.value.map(({ season }) => season.name).join(" → ") : null
 )
-/** Its colour, on the leaf (and the phone's square) only: the box stays neutral */
-const seasonColor = computed(() => (season.value ? (currentSeason.value?.color ?? null) : null))
+/** "Season: Hiver, then Printemps from day 21" */
+const seasonLabel = computed(() =>
+  seasons.value
+    .map(({ season, day }, index) =>
+      index
+        ? t("entity.calendar.seasons.then", { season: season.name, day })
+        : t("entity.calendar.seasons.current", { season: season.name })
+    )
+    .join(", ")
+)
+/** The colour of the season the month starts in, on the phone's square */
+const seasonColor = computed(() => seasons.value[0]?.season.color ?? null)
 
 const activeDirectionLabels: ComputedRef<DirectionLabels> = computed(() => {
   switch (currentConfig.viewType) {
@@ -167,6 +189,8 @@ function toFutureFar(): void {
                 variant="outline"
                 size="icon-sm"
                 class="rounded-t-sm rounded-b-none border-b-0"
+                :aria-label="activeDirectionLabels.pastFar"
+                data-testid="subnav-past-far"
                 @click="toPastFar()"
               >
                 <PhCaretDoubleLeft size="16" />
@@ -186,6 +210,8 @@ function toFutureFar(): void {
                 variant="outline"
                 size="icon-sm"
                 class="rounded-t-sm rounded-b-none border-b-0"
+                :aria-label="activeDirectionLabels.pastNear"
+                data-testid="subnav-past-near"
                 @click="toPastNear()"
               >
                 <PhCaretLeft size="16" />
@@ -205,6 +231,8 @@ function toFutureFar(): void {
                 variant="outline"
                 size="icon-sm"
                 class="rounded-t-sm rounded-b-none border-b-0"
+                :aria-label="activeDirectionLabels.futureNear"
+                data-testid="subnav-future-near"
                 @click="toFutureNear()"
               >
                 <PhCaretRight size="16" />
@@ -224,6 +252,8 @@ function toFutureFar(): void {
                 variant="outline"
                 size="icon-sm"
                 class="rounded-t-sm rounded-b-none border-b-0"
+                :aria-label="activeDirectionLabels.futureFar"
+                data-testid="subnav-future-far"
                 @click="toFutureFar()"
               >
                 <PhCaretDoubleRight size="16" />
@@ -240,7 +270,7 @@ function toFutureFar(): void {
       <div
         class="grid items-center w-fit px-3 md:px-4 py-2 bg-background border-border border-x border-t rounded-t-sm text-sm max-md:text-xs transition-colors"
       >
-        <span>{{ currentDate.currentDateTitle }}</span>
+        <span data-testid="subnav-date">{{ currentDate.currentDateTitle }}</span>
         <!-- Phones have no room for the season's own box: it goes under the date -->
         <span v-if="season" class="mt-0.5 md:hidden" data-testid="current-season-inline">
           <!-- Its own span: .bgc sets a display that would beat md:hidden -->
@@ -249,7 +279,7 @@ function toFutureFar(): void {
             :class="seasonColor ? ['bgc before:w-2', `element-${seasonColor}`] : ''"
             data-testid="current-season-inline-text"
           >
-            <span class="truncate opacity-75">
+            <span class="truncate opacity-75" :title="seasonLabel">
               {{ t("entity.calendar.seasons.current", { season }) }}
             </span>
           </span>
@@ -257,20 +287,29 @@ function toFutureFar(): void {
       </div>
       <div
         v-if="season"
-        class="max-md:hidden flex items-center gap-1.5 max-w-48 pl-3 pr-4 py-2 bg-background border-border border-x border-t rounded-t-sm text-sm transition-colors"
-        :title="t('entity.calendar.seasons.current', { season })"
+        class="max-md:hidden flex items-center gap-1.5 max-w-80 pl-3 pr-4 py-2 bg-background border-border border-x border-t rounded-t-sm text-sm transition-colors"
+        :title="seasonLabel"
         data-testid="current-season"
       >
-        <PhLeaf
-          size="16"
-          weight="fill"
-          class="shrink-0"
-          :class="seasonColor ? ['text-(--bg-color)', `element-${seasonColor}`] : 'opacity-60'"
-          aria-hidden="true"
-          data-testid="current-season-leaf"
-        />
-        <span class="sr-only">{{ t("entity.calendar.seasons.current", { season }) }}</span>
-        <span class="truncate" aria-hidden="true">{{ season }}</span>
+        <span class="sr-only">{{ seasonLabel }}</span>
+        <template v-for="({ season: shown }, index) in seasons" :key="index">
+          <PhArrowRight
+            v-if="index"
+            size="12"
+            class="shrink-0 opacity-60"
+            aria-hidden="true"
+            data-testid="current-season-arrow"
+          />
+          <PhLeaf
+            size="16"
+            weight="fill"
+            class="shrink-0"
+            :class="shown.color ? ['text-(--bg-color)', `element-${shown.color}`] : 'opacity-60'"
+            aria-hidden="true"
+            data-testid="current-season-leaf"
+          />
+          <span class="truncate" aria-hidden="true">{{ shown.name }}</span>
+        </template>
       </div>
     </div>
   </div>
