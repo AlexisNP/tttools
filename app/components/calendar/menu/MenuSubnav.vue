@@ -189,6 +189,8 @@ function toFutureFar(): void {
                 variant="outline"
                 size="icon-sm"
                 class="rounded-t-sm rounded-b-none border-b-0"
+                :aria-label="activeDirectionLabels.pastFar"
+                data-testid="subnav-past-far"
                 @click="toPastFar()"
               >
                 <PhCaretDoubleLeft size="16" />
@@ -208,6 +210,8 @@ function toFutureFar(): void {
                 variant="outline"
                 size="icon-sm"
                 class="rounded-t-sm rounded-b-none border-b-0"
+                :aria-label="activeDirectionLabels.pastNear"
+                data-testid="subnav-past-near"
                 @click="toPastNear()"
               >
                 <PhCaretLeft size="16" />
@@ -227,6 +231,8 @@ function toFutureFar(): void {
                 variant="outline"
                 size="icon-sm"
                 class="rounded-t-sm rounded-b-none border-b-0"
+                :aria-label="activeDirectionLabels.futureNear"
+                data-testid="subnav-future-near"
                 @click="toFutureNear()"
               >
                 <PhCaretRight size="16" />
@@ -246,6 +252,8 @@ function toFutureFar(): void {
                 variant="outline"
                 size="icon-sm"
                 class="rounded-t-sm rounded-b-none border-b-0"
+                :aria-label="activeDirectionLabels.futureFar"
+                data-testid="subnav-future-far"
                 @click="toFutureFar()"
               >
                 <PhCaretDoubleRight size="16" />
@@ -262,7 +270,7 @@ function toFutureFar(): void {
       <div
         class="grid items-center w-fit px-3 md:px-4 py-2 bg-background border-border border-x border-t rounded-t-sm text-sm max-md:text-xs transition-colors"
       >
-        <span>{{ currentDate.currentDateTitle }}</span>
+        <span data-testid="subnav-date">{{ currentDate.currentDateTitle }}</span>
         <!-- Phones have no room for the season's own box: it goes under the date -->
         <span v-if="season" class="mt-0.5 md:hidden" data-testid="current-season-inline">
           <!-- Its own span: .bgc sets a display that would beat md:hidden -->
