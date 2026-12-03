@@ -1,6 +1,7 @@
 import { afterAll, beforeAll, describe, expect, inject, it } from "vitest"
 import { createPage, setup, url } from "@nuxt/test-utils/e2e"
 import { admin, createUser, createWorld, deleteUser, uid, type TestUser } from "./helpers/supabase"
+import { subnav } from "./helpers/subnav"
 
 /**
  * Seasons, in a browser: a calendar of Primo, Secundo, Tertio and Quarto, with spring (lime)
@@ -18,8 +19,8 @@ describe("seasons", async () => {
     { name: "Hiver", month: 3 }
   ]
 
-  /** A calendar with the months and seasons above */
-  async function createSeasonsCalendar(name: string) {
+  /** A calendar with the months above, and these seasons (the ones above by default) */
+  async function createSeasonsCalendar(name: string, calendarSeasons: object[] = seasons) {
     const { data: calendar, error } = await admin
       .from("calendars")
       .insert({
@@ -27,7 +28,7 @@ describe("seasons", async () => {
         world_id: worldId,
         today: { day: 10, month: 1, year: 5 },
         state: "published",
-        seasons
+        seasons: calendarSeasons
       })
       .select("id, short_id")
       .single()
@@ -56,12 +57,8 @@ describe("seasons", async () => {
     page.setDefaultTimeout(10_000)
     await page.context().addCookies([{ name: "tttools_lang", value: "en", url: url("/") }])
     await page.goto(url(`/calendars/${shortId}`), { waitUntil: "hydration" })
-    // Sub-navigation: the viewed month or year, the season, then « ‹ › » buttons
-    const viewed = page.locator("header div.w-40 span").first()
-    const previous = page
-      .locator("header div.w-40")
-      .locator("xpath=following-sibling::div//button")
-      .nth(1)
+    const viewed = subnav(page).viewed
+    const previous = subnav(page).previous
     return { page, viewed, previous }
   }
 
@@ -147,13 +144,20 @@ describe("seasons", async () => {
       // A new season opens on its options
       await dialog.getByTestId("new-season-name").fill("Hiver")
       await dialog.getByTestId("add-season").click()
-      await dialog.getByRole("combobox", { name: "First month of the season" }).click()
-      await page.getByRole("option", { name: "Tertio" }).click()
+      // Winter from 21 Tertio, picked in the start day's panel
+      const start = dialog.getByRole("button", { name: "Start day of the season: 1 Primo" })
+      await start.click()
+      await page.getByTestId("season-start-month").filter({ hasText: "Tertio" }).click()
+      await page.getByTestId("season-start-day-option").filter({ hasText: /^21$/ }).click()
+      await expect
+        .poll(() => dialog.getByTestId("season-start-day").textContent())
+        .toBe("21 Tertio")
+      // Summer on the first free day 1
       await dialog.getByTestId("new-season-name").fill("Été")
       await dialog.getByTestId("new-season-name").press("Enter")
       await expect
         .poll(() => dialog.getByTestId("seasons-preview").locator("li").allTextContents())
-        .toEqual(["Été: Primo, Secundo", "Hiver: Tertio"])
+        .toEqual(["Été: 1 Primo → 20 Tertio", "Hiver: 21 Tertio → 30 Tertio"])
 
       await dialog.getByRole("button", { name: "Save" }).click()
       await expect.poll(() => dialog.isVisible()).toBe(false)
@@ -166,7 +170,7 @@ describe("seasons", async () => {
       // New seasons get the next unused colour
       expect(calendar!.seasons).toEqual([
         { name: "Été", month: 0, color: "amber" },
-        { name: "Hiver", month: 2, color: "emerald" }
+        { name: "Hiver", month: 2, day: 21, color: "emerald" }
       ])
       await page.close()
     })
@@ -186,7 +190,7 @@ describe("seasons", async () => {
       await dialog.getByRole("tab", { name: "Seasons" }).click()
       await expect
         .poll(() => dialog.getByTestId("seasons-preview").locator("li").allTextContents())
-        .toEqual(["Hiver: Primo", "Printemps: Secundo, Tertio"])
+        .toEqual(["Hiver: 1 Primo → 30 Primo", "Printemps: 1 Secundo → 30 Tertio"])
 
       await dialog.getByRole("button", { name: "Save" }).click()
       await expect.poll(() => dialog.isVisible()).toBe(false)
@@ -199,6 +203,96 @@ describe("seasons", async () => {
       expect(calendar!.seasons).toEqual([
         { name: "Hiver", month: 0 },
         { name: "Printemps", month: 1, color: "lime" }
+      ])
+      await page.close()
+    })
+
+    /** The Update form of a calendar of the world page, on its seasons tab */
+    async function openUpdateForm(name: string) {
+      const page = await openWorldPage()
+      const card = page.locator("li", { hasText: name })
+      await card.hover()
+      await card.locator(".absolute button").first().click()
+      const dialog = page.getByRole("alertdialog")
+      await dialog.getByRole("tab", { name: "Seasons" }).click()
+      return { page, dialog }
+    }
+    const storedSeasons = async (id: number) =>
+      (await admin.from("calendars").select("seasons").eq("id", id).single()).data!.seasons
+
+    it("starts a season mid-month, shown in the top bar and on its first day", async () => {
+      const name = `Calendrier ${uid()}`
+      const { id, short_id } = await createSeasonsCalendar(name)
+      const { page, dialog } = await openUpdateForm(name)
+
+      // Spring from 21 Secundo: the panel opens on Secundo
+      await dialog.getByRole("button", { name: "Show or hide the options of Printemps" }).click()
+      await dialog.getByRole("button", { name: "Start day of the season: 1 Secundo" }).click()
+      const months = page.getByTestId("season-start-month")
+      await expect
+        .poll(() => months.filter({ hasText: "Secundo" }).getAttribute("aria-pressed"))
+        .toBe("true")
+      await page.getByTestId("season-start-day-option").filter({ hasText: /^21$/ }).click()
+      await expect
+        .poll(() => dialog.getByTestId("seasons-preview").locator("li").allTextContents())
+        .toEqual(["Printemps: 21 Secundo → 30 Tertio", "Hiver: 1 Quarto → 20 Secundo"])
+
+      await dialog.getByRole("button", { name: "Save" }).click()
+      await expect.poll(() => dialog.isVisible()).toBe(false)
+      expect(await storedSeasons(id)).toEqual([
+        { name: "Printemps", month: 1, day: 21, color: "lime" },
+        { name: "Hiver", month: 3 }
+      ])
+
+      // Today is 10 Secundo 5: winter, then spring from the 21st
+      await page.goto(url(`/calendars/${short_id}`), { waitUntil: "hydration" })
+      const { viewed, next } = subnav(page)
+      const season = page.getByTestId("current-season")
+      await expect.poll(() => viewed.textContent()).toBe("Secundo 5")
+      await expect
+        .poll(() => season.getAttribute("title"))
+        .toBe("Season: Hiver, then Printemps from day 21")
+      expect(await season.getByTestId("current-season-arrow").count()).toBe(1)
+
+      const marks = page.getByTestId("season-start")
+      expect(await marks.count()).toBe(1)
+      expect(await marks.getAttribute("title")).toBe("Printemps starts")
+      expect(await marks.locator("svg").getAttribute("class")).toContain("element-lime")
+      // On day 21's button
+      expect(await marks.locator("xpath=ancestor::button[1]/span[1]").textContent()).toContain("21")
+
+      // Tertio is all spring: no arrow, no mark
+      await next.click()
+      await expect.poll(() => viewed.textContent()).toBe("Tertio 5")
+      await expect.poll(() => season.getAttribute("title")).toBe("Season: Printemps")
+      expect(await marks.count()).toBe(0)
+      await page.close()
+    })
+
+    it("starts a season on day 1 of its next month when the month it starts in is removed", async () => {
+      const name = `Calendrier ${uid()}`
+      const { id } = await createSeasonsCalendar(name, [
+        { name: "Printemps", month: 2, day: 15, color: "lime" },
+        { name: "Hiver", month: 3, day: 10 }
+      ])
+      const { page, dialog } = await openUpdateForm(name)
+      await expect
+        .poll(() => dialog.getByTestId("seasons-preview").locator("li").allTextContents())
+        .toEqual(["Printemps: 15 Tertio → 9 Quarto", "Hiver: 10 Quarto → 14 Tertio"])
+
+      // Tertio removed: spring keeps 1 to 9 Quarto, winter its day and runs on to Secundo
+      await dialog.getByRole("tab", { name: "Months" }).click()
+      await dialog.getByRole("button", { name: "Remove Tertio from this calendar" }).click()
+      await dialog.getByRole("tab", { name: "Seasons" }).click()
+      await expect
+        .poll(() => dialog.getByTestId("seasons-preview").locator("li").allTextContents())
+        .toEqual(["Printemps: 1 Quarto → 9 Quarto", "Hiver: 10 Quarto → 30 Secundo"])
+
+      await dialog.getByRole("button", { name: "Save" }).click()
+      await expect.poll(() => dialog.isVisible()).toBe(false)
+      expect(await storedSeasons(id)).toEqual([
+        { name: "Printemps", month: 2, color: "lime" },
+        { name: "Hiver", month: 2, day: 10 }
       ])
       await page.close()
     })
@@ -242,10 +336,7 @@ describe("seasons", async () => {
       await page.goto(url(`/calendars/${short_id}`), { waitUntil: "hydration" })
       const leaf = page.getByTestId("current-season-leaf")
       await expect.poll(() => leaf.getAttribute("class")).toContain("opacity-60")
-      const next = page
-        .locator("header div.w-40")
-        .locator("xpath=following-sibling::div//button")
-        .nth(2)
+      const next = subnav(page).next
       await next.click()
       await next.click()
       await expect.poll(() => page.getByTestId("current-season").textContent()).toContain("Hiver")

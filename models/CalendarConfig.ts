@@ -6,8 +6,14 @@ import {
   isRegularMonth,
   type CalendarMonth
 } from "./CalendarMonth"
-import { LEAP_MAX_RULES, leapRuleIssues, leapRuleSchema, type LeapRule } from "./LeapRule"
-import { SEASON_MAX, seasonIssues, seasonSchema, type Season } from "./Season"
+import {
+  LEAP_MAX_RULES,
+  leapRuleIssues,
+  leapRuleSchema,
+  longestMonthDays,
+  type LeapRule
+} from "./LeapRule"
+import { SEASON_MAX, seasonIssues, seasonSchema, type Season, type SeasonIssue } from "./Season"
 import { dateSchema, type RPGDate } from "./Date"
 import type { World } from "./World"
 import type { ContentState } from "./Entity"
@@ -65,13 +71,20 @@ export interface Calendar extends CalendarConfig {
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 export type CalendarChannelPayload = Calendar & Record<string, any>
 
+const SEASON_ISSUE_MESSAGES: Record<SeasonIssue["code"], string> = {
+  unknown_month: "A season starts in a month the calendar does not have",
+  day_out_of_month: "A season starts on a day its month does not have",
+  same_day: "Two seasons start on the same day"
+}
+
 /**
  * Weekdays and the start weekday are sent together or not at all (an update without them
  * keeps the calendar's weeks). No weekdays means no weeks, and the start weekday is then 0.
  *
  * A calendar has at least one regular month (besides any blocks of extra days). Leap rules
  * point to months by their index in calendar order; an update without them keeps the rules.
- * Seasons too: one per start month, and an update without them keeps them.
+ * Seasons too: one per start day, on a day its month has (in leap years at least), and an
+ * update without them keeps them.
  */
 export const postCalendarSchema = z
   .object({
@@ -129,14 +142,17 @@ export const postCalendarSchema = z
   .superRefine((calendar, context) => {
     if (!calendar.seasons?.length) return
 
-    for (const issue of seasonIssues(calendar.months.length, calendar.seasons)) {
+    // An update without leap rules keeps the stored ones, which only the API knows: start days
+    // are then checked there (`calendarMonthsIssues`)
+    const longestMonths = calendar.leapRules
+      ? longestMonthDays(inCalendarOrder(calendar.months), calendar.leapRules)
+      : calendar.months.map(() => Infinity)
+
+    for (const issue of seasonIssues(longestMonths, calendar.seasons)) {
       context.addIssue({
         code: "custom",
-        message:
-          issue.code === "unknown_month"
-            ? "A season starts with a month the calendar does not have"
-            : "Two seasons start with the same month",
-        path: ["seasons", issue.season, "month"]
+        message: SEASON_ISSUE_MESSAGES[issue.code],
+        path: ["seasons", issue.season, issue.code === "unknown_month" ? "month" : "day"]
       })
     }
   })

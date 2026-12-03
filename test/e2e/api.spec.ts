@@ -648,6 +648,174 @@ describe("API", async () => {
         })
         expect(await storedSeasons(id)).toEqual([{ name: "Été", month: 1 }])
       })
+
+      describe("start days", () => {
+        const issueCodes = (res: { body: { data?: { errors?: unknown } } }) =>
+          (errors(res) as { path: unknown[]; code: string }[] | undefined)?.map((issue) => [
+            issue.path.join("."),
+            issue.code
+          ])
+
+        it("saves start days, several seasons in a month ordered by day", async () => {
+          const world = await createWorld(gm)
+          const created = await call(gm, "POST", "/api/calendars/create", {
+            ...leapBody(world.id),
+            seasons: [
+              { name: "Hiver", month: 2, day: 20 },
+              { name: "Automne", month: 2, day: 1 },
+              { name: "Été", month: 0, day: 15, color: "amber" },
+              { name: "Printemps", month: 0 }
+            ]
+          })
+          expect(created.status).toBe(200)
+          const id = created.body.data.id as number
+          const sorted = [
+            { name: "Printemps", month: 0 },
+            { name: "Été", month: 0, day: 15, color: "amber" },
+            { name: "Automne", month: 2, day: 1 },
+            { name: "Hiver", month: 2, day: 20 }
+          ]
+
+          expect(await storedSeasons(id)).toEqual(sorted)
+          const calendar = await call(gm, "GET", `/api/calendars/query?id=${id}&full=true`)
+          expect(calendar.body.data.seasons).toEqual(sorted)
+        })
+
+        it("accepts a day only leap years have, and refuses days the month never has", async () => {
+          const world = await createWorld(gm)
+          const createWith = (body: object) =>
+            call(gm, "POST", "/api/calendars/create", { ...leapBody(world.id), ...body })
+
+          // Secundo has 28 days, 29 in leap years; the Feast none, 1 in leap years
+          const leap = await createWith({
+            seasons: [
+              { name: "Été", month: 2, day: 29 },
+              { name: "Fêtes", month: 1 }
+            ]
+          })
+          expect(leap.status).toBe(200)
+
+          const past = await createWith({
+            seasons: [
+              { name: "Été", month: 2, day: 30 },
+              { name: "Fêtes", month: 1, day: 2 }
+            ]
+          })
+          // Refused by the request schema, which lists no issues on creation
+          expect(past.status).toBe(401)
+
+          // Without leap rules, Secundo never has a 29th: only the API can tell
+          const noLeaps = await createWith({
+            leapRules: undefined,
+            seasons: [{ name: "Été", month: 2, day: 29 }]
+          })
+          expect(noLeaps.status).toBe(401)
+          expect(issueCodes(noLeaps)).toEqual([["seasons.0.day", "day_out_of_month"]])
+        })
+
+        it("refuses two seasons on the same day, day 1 included", async () => {
+          const world = await createWorld(gm)
+          const res = await call(gm, "POST", "/api/calendars/create", {
+            ...leapBody(world.id),
+            leapRules: undefined,
+            seasons: [
+              { name: "Été", month: 0 },
+              { name: "Hiver", month: 0, day: 1 }
+            ]
+          })
+
+          expect(res.status).toBe(401)
+        })
+
+        it("checks start days against the stored leap rules on an update without them", async () => {
+          const { world, id } = await createWithSeasons()
+          const months = (await storedMonths(id)).map(
+            (month: { id: number; name: string; kind: string; in_week: boolean }) => ({
+              id: month.id,
+              name: month.name,
+              days: month.name === "Primo" ? 30 : month.name === "Feast" ? 0 : 28,
+              kind: month.kind,
+              inWeek: month.in_week
+            })
+          )
+          const update = (seasons: object[]) =>
+            call(gm, "PATCH", `/api/calendars/${id}`, {
+              ...leapBody(world.id),
+              leapRules: undefined,
+              months,
+              seasons
+            })
+
+          const leap = await update([{ name: "Été", month: 2, day: 29 }])
+          expect(leap.status).toBe(200)
+          expect(await storedSeasons(id)).toEqual([{ name: "Été", month: 2, day: 29 }])
+
+          const past = await update([{ name: "Été", month: 2, day: 30 }])
+          expect(past.status).toBe(401)
+          expect(issueCodes(past)).toEqual([["seasons.0.day", "day_out_of_month"]])
+          expect(await storedSeasons(id)).toEqual([{ name: "Été", month: 2, day: 29 }])
+        })
+
+        it("refuses to shorten a month under a season's start day", async () => {
+          const world = await createWorld(gm)
+          const created = await call(gm, "POST", "/api/calendars/create", {
+            ...leapBody(world.id),
+            seasons: [
+              { name: "Hiver", month: 0 },
+              { name: "Été", month: 0, day: 25 }
+            ]
+          })
+          const id = created.body.data.id as number
+          const [primo] = await storedMonths(id)
+
+          const res = await call(gm, "PATCH", `/api/calendars/months/${primo!.id}`, {
+            name: "Primo",
+            days: 24
+          })
+          expect(res.status).toBe(401)
+          expect(issueCodes(res)).toEqual([["seasons.1.day", "day_out_of_month"]])
+
+          const longer = await call(gm, "PATCH", `/api/calendars/months/${primo!.id}`, {
+            name: "Primo",
+            days: 25
+          })
+          expect(longer.status).toBe(200)
+        })
+
+        it("keeps start days when months move, and starts on day 1 of the next month when theirs is deleted", async () => {
+          const world = await createWorld(gm)
+          const created = await call(gm, "POST", "/api/calendars/create", {
+            ...leapBody(world.id),
+            // Today out of Primo, so that it can be deleted
+            today: { day: 10, month: 2, year: 5 },
+            seasons: [
+              { name: "Hiver", month: 0, day: 10, color: "sky" },
+              { name: "Été", month: 2, day: 5 }
+            ]
+          })
+          const id = created.body.data.id as number
+          const [primo] = await storedMonths(id)
+
+          // A month added first: both seasons move, on the same days
+          await call(gm, "POST", "/api/calendars/months/create", {
+            name: "Tertio",
+            days: 31,
+            position: 0,
+            calendar_id: id
+          })
+          expect(await storedSeasons(id)).toEqual([
+            { name: "Hiver", month: 1, day: 10, color: "sky" },
+            { name: "Été", month: 3, day: 5 }
+          ])
+
+          // Primo deleted: Hiver starts on day 1 of the Feast, now month 1
+          expect((await call(gm, "DELETE", `/api/calendars/months/${primo!.id}`)).status).toBe(200)
+          expect(await storedSeasons(id)).toEqual([
+            { name: "Hiver", month: 1, color: "sky" },
+            { name: "Été", month: 2, day: 5 }
+          ])
+        })
+      })
     })
 
     it("does not let another user change the months", async () => {

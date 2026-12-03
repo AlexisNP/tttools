@@ -8,6 +8,7 @@ import {
   deleteUser,
   type TestUser
 } from "./helpers/supabase"
+import { subnav } from "./helpers/subnav"
 
 type Page = Awaited<ReturnType<typeof createPage>>
 
@@ -64,10 +65,7 @@ describe("events spanning several months, in the month view", async () => {
   })
 
   it("starts the bar on its start day", async () => {
-    const previous = page
-      .locator("header div.w-40")
-      .locator("xpath=following-sibling::div//button")
-      .nth(1)
+    const previous = subnav(page).previous
     await previous.click()
 
     // Primo: 25 → 30, in the row 21-30
@@ -75,10 +73,7 @@ describe("events spanning several months, in the month view", async () => {
   })
 
   it("ends the bar on its end day", async () => {
-    const next = page
-      .locator("header div.w-40")
-      .locator("xpath=following-sibling::div//button")
-      .nth(2)
+    const next = subnav(page).next
     await next.click()
     await next.click()
 

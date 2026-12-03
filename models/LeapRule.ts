@@ -90,6 +90,20 @@ export function monthLengthBounds(
   return [shortest, longest]
 }
 
+/**
+ * The most days each month gets over the years with its leap `rules`, in calendar order (see
+ * `monthLengthBounds`)
+ */
+export function longestMonthDays(
+  sortedMonths: Pick<CalendarMonth, "days">[],
+  rules: Pick<LeapRule, "month" | "days" | "every" | "offset">[]
+): number[] {
+  return sortedMonths.map((month, index) => {
+    const monthRules = rules.filter((rule) => rule.month === index)
+    return monthRules.length ? monthLengthBounds(month.days, monthRules)[1] : month.days
+  })
+}
+
 /** A problem with a calendar's leap rules, against its months (in calendar order) */
 export type LeapRuleIssue =
   /** `rule` (index in the rules) points to a month the calendar does not have */

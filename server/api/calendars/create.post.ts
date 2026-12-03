@@ -19,6 +19,15 @@ export default defineEventHandler(async (event) => {
     })
   }
 
+  // Start days against the months' lengths: the schema only knows them when leap rules are sent,
+  // and a calendar created without any has none
+  const issues = calendarMonthsIssues(
+    inCalendarOrder(bodyData.months),
+    bodyData.leapRules ?? [],
+    bodyData.seasons ?? []
+  )
+  if (issues.length) throw validationError(issues)
+
   // Store calendarId for rollback / links
   let calendarId: number | null = null
 

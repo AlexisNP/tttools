@@ -1,6 +1,7 @@
 import { afterAll, beforeAll, describe, expect, inject, it } from "vitest"
 import { createPage, setup, url } from "@nuxt/test-utils/e2e"
 import { admin, createUser, createWorld, deleteUser, type TestUser } from "./helpers/supabase"
+import { subnav } from "./helpers/subnav"
 
 describe("creating a calendar in a browser", async () => {
   await setup({ host: inject("e2eHost"), browser: true })
@@ -74,9 +75,7 @@ describe("creating a calendar in a browser", async () => {
     expect(calendar!.today).toEqual({ day: 12, month: 2, year: 7 })
 
     await page.goto(url(`/calendars/${calendar!.short_id}`), { waitUntil: "hydration" })
-    await expect
-      .poll(() => page.locator("header div.w-40 span").first().textContent())
-      .toBe("Tertio 7")
+    await expect.poll(() => subnav(page).viewed.textContent()).toBe("Tertio 7")
     await page.close()
   })
 

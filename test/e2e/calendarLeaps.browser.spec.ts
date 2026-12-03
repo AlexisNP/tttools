@@ -9,6 +9,7 @@ import {
   uid,
   type TestUser
 } from "./helpers/supabase"
+import { subnav } from "./helpers/subnav"
 
 type Page = Awaited<ReturnType<typeof createPage>>
 
@@ -72,12 +73,8 @@ describe("leap days and extra days", async () => {
     page.setDefaultTimeout(10_000)
     await page.context().addCookies([{ name: "tttools_lang", value: "en", url: url("/") }])
     await page.goto(url(`/calendars/${shortId}`), { waitUntil: "hydration" })
-    // Sub-navigation: the viewed month or year, then « ‹ › » buttons
-    const viewed = page.locator("header div.w-40 span").first()
-    const previous = page
-      .locator("header div.w-40")
-      .locator("xpath=following-sibling::div//button")
-      .nth(1)
+    const viewed = subnav(page).viewed
+    const previous = subnav(page).previous
     return { page, viewed, previous }
   }
 

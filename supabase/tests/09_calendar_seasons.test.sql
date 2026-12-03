@@ -1,4 +1,5 @@
--- Seasons: the `seasons` column on calendars, the shape its check enforces (colours included), and
+-- Seasons: the `seasons` column on calendars, the shape its check enforces (start days and colours
+-- included), and
 -- update_calendar_months replacing them (or leaving them alone).
 begin;
 select no_plan();
@@ -46,7 +47,11 @@ from (values
   ('[{"name":"' || repeat('x', 64) || '","month":0}]', 'a 64-character name'),
   ('[{"name":"Hiver","month":0,"color":"sky"},{"name":"Été","month":4}]', 'a colour on some seasons only'),
   ('[{"name":"Nuit","month":0,"color":"black"},{"name":"Jour","month":1,"color":"white"}]', 'black and white'),
-  ('[' || (select string_agg(format('{"name":"S%s","month":%s}', i, i), ',') from generate_series(0, 11) as i) || ']', '12 seasons')
+  ('[' || (select string_agg(format('{"name":"S%s","month":%s}', i, i), ',') from generate_series(0, 11) as i) || ']', '12 seasons'),
+  ('[{"name":"Hiver","month":9,"day":21},{"name":"Été","month":4}]', 'a start day on some seasons only'),
+  ('[{"name":"Été","month":1},{"name":"Automne","month":1,"day":15},{"name":"Hiver","month":1,"day":30}]', 'several seasons in a month, on different days'),
+  ('[{"name":"Saison","month":0,"day":3.0}]', 'a whole day written with a decimal point'),
+  ('[{"name":"Saison","month":0,"day":400}]', 'a day past the end of the month (the API checks it)')
 ) as cases(sql, label);
 
 select throws_ok(format('select pg_temp.insert_seasons(%L)', sql), '23514', null, 'rejected: ' || label)
@@ -67,7 +72,14 @@ from (values
   ('[{"name":3,"month":0}]', 'a name that is not a string'),
   ('[{"name":" ","month":0}]', 'a blank name'),
   ('[{"name":"' || repeat('x', 65) || '","month":0}]', 'a 65-character name'),
-  ('[{"name":"Hiver","month":1},{"name":"Été","month":1.0}]', 'two seasons starting with the same month')
+  ('[{"name":"Hiver","month":1},{"name":"Été","month":1.0}]', 'two seasons starting with the same month'),
+  ('[{"name":"Hiver","month":1,"day":9},{"name":"Été","month":1,"day":9.0}]', 'two seasons starting on the same day'),
+  ('[{"name":"Hiver","month":1},{"name":"Été","month":1,"day":1}]', 'two seasons on day 1, one without a day'),
+  ('[{"name":"Hiver","month":0,"day":0}]', 'day 0'),
+  ('[{"name":"Hiver","month":0,"day":-2}]', 'a negative day'),
+  ('[{"name":"Hiver","month":0,"day":2.5}]', 'a day that is not whole'),
+  ('[{"name":"Hiver","month":0,"day":"2"}]', 'a day that is not a number'),
+  ('[{"name":"Hiver","month":0,"day":null}]', 'a null day')
 ) as cases(sql, label);
 
 -- update_calendar_months ---------------------------------------------------------------
@@ -78,14 +90,14 @@ select lives_ok(
        9871,
        '[{"id":9881,"name":"Primo","days":30},{"id":9882,"name":"Secundo","days":30},{"id":9883,"name":"Tertio","days":30}]',
        '[]',
-       new_seasons => '[{"name":"Été","month":0},{"name":"Hiver","month":2}]'
+       new_seasons => '[{"name":"Été","month":0},{"name":"Hiver","month":2,"day":21}]'
      ) $$,
   'the GM can set the seasons with the months'
 );
 select results_eq(
   'select seasons from public.calendars where id = 9871',
-  $$ values ('[{"name":"Été","month":0},{"name":"Hiver","month":2}]'::jsonb) $$,
-  'the seasons are replaced'
+  $$ values ('[{"name":"Été","month":0},{"name":"Hiver","month":2,"day":21}]'::jsonb) $$,
+  'the seasons are replaced, start days included'
 );
 
 select lives_ok(
@@ -98,7 +110,7 @@ select lives_ok(
 );
 select results_eq(
   'select seasons from public.calendars where id = 9871',
-  $$ values ('[{"name":"Été","month":0},{"name":"Hiver","month":2}]'::jsonb) $$,
+  $$ values ('[{"name":"Été","month":0},{"name":"Hiver","month":2,"day":21}]'::jsonb) $$,
   'without seasons, the seasons are left as they are'
 );
 
@@ -107,7 +119,7 @@ select throws_ok(
        9871,
        '[{"id":9881,"name":"Primo","days":30},{"id":9882,"name":"Secundo","days":30},{"id":9883,"name":"Tertio","days":30}]',
        '[]',
-       new_seasons => '[{"name":"Été","month":0},{"name":"Hiver","month":0}]'
+       new_seasons => '[{"name":"Été","month":0,"day":5},{"name":"Hiver","month":0,"day":5}]'
      ) $$,
   '23514', null,
   'malformed seasons are refused'

@@ -2,25 +2,31 @@
 import { PhPlus, PhTrash } from "@phosphor-icons/vue"
 import { cn } from "@/lib/utils"
 import type { CalendarMonth } from "@@/models/CalendarMonth"
-import { SEASON_MAX, seasonMonths } from "@@/models/Season"
+import { longestMonthDays, type LeapRule } from "@@/models/LeapRule"
+import { SEASON_MAX, compareSeasonStarts, seasonEnd } from "@@/models/Season"
 import {
+  firstFreeStart,
+  formSeasonIssues,
+  formSeasonStart,
   isValidFormSeason,
   nextSeasonColor,
-  seasonMonthIndex,
   type FormSeason
 } from "~/utils/seasonForm"
 
 /**
- * A calendar's seasons: a name, the month each one starts with and an optional colour. A season lasts until the
- * next one starts, past the end of the year if need be; a preview lists each season's months.
- * Each season is an accordion item: its name in the header, its options inside.
- * The form keeps the seasons on its months when months are removed (useSeasonsFollowMonths).
+ * A calendar's seasons: a name, the day of a month each one starts on and an optional colour.
+ * A season lasts until the next one starts, past the end of the year if need be; a preview
+ * gives each season's dates. Each season is an accordion item: its name in the header, its
+ * options inside. The form keeps the seasons on its months when months are removed
+ * (useSeasonsFollowMonths).
  */
 const seasons = defineModel<FormSeason[]>({ required: true })
 
 const props = defineProps<{
   /** The calendar's months, in calendar order (the "Months of the year" tab's list) */
   months: CalendarMonth[]
+  /** The form's leap rules, months by index: start days may be leap days */
+  leapRules?: LeapRule[]
 }>()
 
 const { t } = useI18n()
@@ -41,8 +47,14 @@ function keyOf(season: FormSeason): string {
 /** Keys of the open items */
 const openItems = ref<string[]>([])
 
-/** At most 12 seasons, each starting with a different month */
-const isFull = computed(() => seasons.value.length >= Math.min(SEASON_MAX, props.months.length))
+/** The most days each month gets, leap days included */
+const longestDays = computed(() => longestMonthDays(props.months, props.leapRules ?? []))
+
+/** Where each season starts: its month's index (-1 once removed) and day */
+const starts = computed(() => seasons.value.map((season) => formSeasonStart(season, props.months)))
+
+/** At most 12 seasons */
+const isFull = computed(() => seasons.value.length >= SEASON_MAX)
 
 /** The new season's name, typed above the list */
 const newName = ref("")
@@ -50,16 +62,18 @@ const newNameInput = useTemplateRef<{ $el: HTMLInputElement }>("newNameInput")
 const canAdd = computed(() => !isFull.value && !!newName.value.trim())
 
 /**
- * Adds a season on the first month that does not start one yet, in the next unused colour,
- * open to pick its month
+ * Adds a season on day 1 of the first month that no season starts on, in the next unused
+ * colour, open to pick its start
  */
 function addSeason() {
-  const month = props.months.find((m, index) =>
-    seasons.value.every((season) => seasonMonthIndex(season, props.months) !== index)
-  )
-  if (!month || !canAdd.value) return
+  const start = firstFreeStart(seasons.value, props.months)
+  if (!start || !canAdd.value) return
 
-  const season = { name: newName.value.trim(), month, color: nextSeasonColor(seasons.value) }
+  const season = {
+    name: newName.value.trim(),
+    ...start,
+    color: nextSeasonColor(seasons.value)
+  }
   seasons.value.push(season)
   openItems.value.push(keyOf(season))
   newName.value = ""
@@ -70,53 +84,73 @@ function removeSeason(index: number) {
   seasons.value.splice(index, 1)
 }
 
-/** Index in the list of each season's first month */
-const startIndexes = computed(() =>
-  seasons.value.map((season) => seasonMonthIndex(season, props.months))
-)
+const issues = computed(() => formSeasonIssues(seasons.value, props.months, props.leapRules))
+/** Indexes of the seasons whose start is wrong */
+const invalidStarts = computed(() => new Set(issues.value.map((issue) => issue.season)))
 
-/** Whether `index` (in the seasons) starts with the same month as another season */
-function hasSameMonth(index: number): boolean {
-  return startIndexes.value.some(
-    (month, other) => other !== index && month === startIndexes.value[index]
-  )
+/** "21 Jalen" */
+function dateLabel(start: { month: number; day?: number }): string {
+  return `${start.day ?? 1} ${props.months[start.month]?.name ?? ""}`
 }
 
-/** Names of the months starting several seasons */
-const sharedMonths = computed(() => {
-  const shared = new Set(
-    startIndexes.value.filter((month, index) => month >= 0 && hasSameMonth(index))
-  )
-  return [...shared].map((month) => props.months[month]?.name ?? "")
+/** The days several seasons start on, as "21 Jalen" */
+const sharedDays = computed(() => {
+  const shared = issues.value
+    .filter((issue) => issue.code === "same_day")
+    .map((issue) => dateLabel(starts.value[issue.season]!))
+  return [...new Set(shared)]
 })
+
+/** Seasons starting past the end of their month: name, day, month and its most days */
+const daysOutOfMonth = computed(() =>
+  issues.value
+    .filter((issue) => issue.code === "day_out_of_month")
+    .map((issue) => {
+      const start = starts.value[issue.season]!
+      return {
+        season: seasonName(seasons.value[issue.season]!),
+        day: start.day,
+        month: props.months[start.month]?.name ?? "",
+        days: longestDays.value[start.month] ?? 0
+      }
+    })
+)
 
 const hasInvalidName = computed(() => !seasons.value.every(isValidFormSeason))
 
-/** Each season's months, in the order the seasons start (once they all start differently) */
+function seasonName(season: FormSeason): string {
+  return season.name.trim() || t("entity.calendar.seasons.unnamed")
+}
+
+/**
+ * Each season's first and last day in a year without leap days, in the order they start
+ * (once they all start on days that exist)
+ */
 const preview = computed(() => {
-  if (!seasons.value.length || sharedMonths.value.length) return []
-  const starts = startIndexes.value.map((month) => ({ month }))
+  if (!seasons.value.length || issues.value.length) return []
+  const monthDays = props.months.map((month) => month.days)
 
   return seasons.value
-    .map((season, index) => ({ season, start: startIndexes.value[index]! }))
-    .filter(({ start }) => start >= 0)
-    .toSorted((a, b) => a.start - b.start)
-    .map(({ season, start }) => ({
-      color: season.color,
-      name: season.name.trim() || t("entity.calendar.seasons.unnamed"),
-      months: seasonMonths({ month: start }, starts, props.months.length).map(
-        (month) => props.months[month]?.name ?? ""
-      )
-    }))
+    .map((season, index) => ({ season, start: starts.value[index]! }))
+    .toSorted((a, b) => compareSeasonStarts(a.start, b.start))
+    .map(({ season, start }) => {
+      const end = seasonEnd(start, starts.value, monthDays)
+      return {
+        color: season.color,
+        name: seasonName(season),
+        start: dateLabel(start),
+        end: end ? dateLabel(end) : ""
+      }
+    })
 })
 
-/** The month select works with strings: a season's first month as its index in the list */
-function monthValue(season: FormSeason): string {
-  return String(seasonMonthIndex(season, props.months))
-}
-function setMonth(season: FormSeason, value: unknown) {
-  const month = props.months[Number(value)]
-  if (month) season.month = month
+/** Where the other seasons start, for a season's picker to leave out */
+function takenBy(index: number) {
+  return seasons.value.flatMap((season, other) =>
+    other === index || starts.value[other]!.month < 0
+      ? []
+      : [{ ...starts.value[other]!, name: seasonName(season) }]
+  )
 }
 </script>
 
@@ -207,32 +241,18 @@ function setMonth(season: FormSeason, value: unknown) {
         <UiAccordionContent
           class="grid grid-cols-[auto_1fr] items-center gap-x-4 gap-y-2 pt-3 pb-1 pl-10 pr-11"
         >
-          <UiLabel :for="`${keyOf(season)}-month`">
-            {{ t("entity.calendar.seasons.startsWith") }}
+          <UiLabel :for="`${keyOf(season)}-start`">
+            {{ t("entity.calendar.seasons.startsOn") }}
           </UiLabel>
-          <UiSelect
-            :model-value="monthValue(season)"
-            @update:model-value="(value) => setMonth(season, value)"
-          >
-            <UiSelectTrigger
-              :id="`${keyOf(season)}-month`"
-              class="h-9"
-              :class="cn({ 'border-destructive': hasSameMonth(index) })"
-              :aria-label="t('entity.calendar.seasons.month')"
-              data-testid="season-month"
-            >
-              <UiSelectValue />
-            </UiSelectTrigger>
-            <UiSelectContent>
-              <UiSelectItem
-                v-for="(month, monthIndex) in months"
-                :key="`${id}-month-${monthIndex}`"
-                :value="String(monthIndex)"
-              >
-                {{ month.name }}
-              </UiSelectItem>
-            </UiSelectContent>
-          </UiSelect>
+          <CalendarInputSeasonStart
+            :id="`${keyOf(season)}-start`"
+            v-model:month="season.month"
+            v-model:day="season.day"
+            :months
+            :longest-days="longestDays"
+            :taken="takenBy(index)"
+            :invalid="invalidStarts.has(index)"
+          />
 
           <UiLabel :for="`${keyOf(season)}-color`">
             {{ t("ui.colors.label") }}
@@ -255,12 +275,20 @@ function setMonth(season: FormSeason, value: unknown) {
       {{ t("entity.calendar.seasons.invalidName") }}
     </p>
     <p
-      v-for="name in sharedMonths"
-      :key="`same-month-${name}`"
+      v-for="date in sharedDays"
+      :key="`same-day-${date}`"
       class="text-sm text-destructive"
-      data-testid="seasons-same-month"
+      data-testid="seasons-same-day"
     >
-      {{ t("entity.calendar.seasons.sameMonth", { month: name }) }}
+      {{ t("entity.calendar.seasons.sameDay", { date }) }}
+    </p>
+    <p
+      v-for="(item, index) in daysOutOfMonth"
+      :key="`out-of-month-${index}`"
+      class="text-sm text-destructive"
+      data-testid="seasons-day-out-of-month"
+    >
+      {{ t("entity.calendar.seasons.dayOutOfMonth", item) }}
     </p>
 
     <div
@@ -278,7 +306,8 @@ function setMonth(season: FormSeason, value: unknown) {
           {{
             t("entity.calendar.seasons.previewSeason", {
               name: item.name,
-              months: item.months.join(", ")
+              start: item.start,
+              end: item.end
             })
           }}
         </li>

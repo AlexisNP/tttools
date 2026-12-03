@@ -326,7 +326,7 @@ describe("postCalendarSchema seasons", () => {
     ).toEqual(["seasons"])
   })
 
-  it("rejects a missing month and two seasons starting with the same month", () => {
+  it("rejects a missing month and two seasons starting on the same day", () => {
     expect(paths({ ...calendar, seasons: [{ name: "Été", month: 3 }] })).toEqual([
       "seasons.0.month"
     ])
@@ -335,10 +335,53 @@ describe("postCalendarSchema seasons", () => {
         ...calendar,
         seasons: [
           { name: "Été", month: 1 },
-          { name: "Hiver", month: 1 }
+          { name: "Hiver", month: 1, day: 1 }
         ]
       })
-    ).toEqual(["seasons.1.month"])
+    ).toEqual(["seasons.1.day"])
+  })
+
+  it("accepts several seasons in a month, on different days", () => {
+    expect(
+      paths({
+        ...calendar,
+        seasons: [
+          { name: "Été", month: 0 },
+          { name: "Automne", month: 0, day: 15 },
+          { name: "Hiver", month: 0, day: 30 }
+        ]
+      })
+    ).toEqual([])
+  })
+
+  it("rejects a start day below 1 or past the end of its month", () => {
+    expect(paths({ ...calendar, seasons: [{ name: "Été", month: 0, day: 0 }] })).toEqual([
+      "seasons.0.day"
+    ])
+    expect(paths({ ...calendar, seasons: [{ name: "Été", month: 0, day: 1.5 }] })).toEqual([
+      "seasons.0.day"
+    ])
+    expect(
+      paths({ ...calendar, seasons: [{ name: "Été", month: 1, day: 29 }], leapRules: [] })
+    ).toEqual(["seasons.0.day"])
+  })
+
+  it("accepts a start day only leap years have, and day 1 of an empty block of extra days", () => {
+    const leapRules = [{ month: 1, days: 1, every: 4, offset: 0 }]
+
+    expect(
+      paths({ ...calendar, seasons: [{ name: "Été", month: 1, day: 29 }], leapRules })
+    ).toEqual([])
+    expect(
+      paths({ ...calendar, seasons: [{ name: "Été", month: 1, day: 30 }], leapRules })
+    ).toEqual(["seasons.0.day"])
+    expect(
+      paths({ ...calendar, seasons: [{ name: "Fêtes", month: 2, day: 1 }], leapRules })
+    ).toEqual([])
+  })
+
+  it("leaves start days to the API when the leap rules are not sent (an update keeps them)", () => {
+    expect(paths({ ...calendar, seasons: [{ name: "Été", month: 1, day: 29 }] })).toEqual([])
   })
 })
 

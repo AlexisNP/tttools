@@ -1,5 +1,7 @@
 <script lang="ts" setup>
 import type { RPGDate } from "@@/models/Date"
+import type { Season } from "@@/models/Season"
+import { PhLeaf } from "@phosphor-icons/vue"
 import { breakpointsTailwind } from "@vueuse/core"
 import { storeToRefs } from "pinia"
 import { computed, ref } from "vue"
@@ -14,6 +16,8 @@ import { ToastLifetime } from "@/components/ui/toast/use-toast"
  */
 const props = defineProps<{
   date: RPGDate
+  /** The season starting on this day, if one does */
+  seasonStart?: Season
 }>()
 
 const emit = defineEmits<{
@@ -104,6 +108,25 @@ async function handleTileDrop() {
         {{ date.day }}
       </span>
       <span v-if="isLeapDay" class="sr-only">({{ $t("entity.calendar.months.leapDay") }})</span>
+      <!-- After the day number, which comes first -->
+      <span
+        v-if="seasonStart"
+        class="absolute top-0 left-0 flex"
+        :title="$t('entity.calendar.seasons.starts', { season: seasonStart.name })"
+        data-testid="season-start"
+      >
+        <PhLeaf
+          size="14"
+          weight="fill"
+          :class="
+            seasonStart.color ? ['text-(--bg-color)', `element-${seasonStart.color}`] : 'opacity-60'
+          "
+          aria-hidden="true"
+        />
+        <span class="sr-only">
+          ({{ $t("entity.calendar.seasons.starts", { season: seasonStart.name }) }})
+        </span>
+      </span>
     </button>
 
     <!-- Client-only: which overlay to use depends on the viewport width. They're invisible
