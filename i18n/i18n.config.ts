@@ -117,6 +117,27 @@ export default defineI18nConfig(() => ({
           notFoundAny: "No categories found.",
           addPrimary: "Add a primary category",
           addSecondaries: "Add secondary categories",
+          form: {
+            description:
+              "Categories sort the calendar's events by colour. Events of a hidden category are private: only game masters see them.",
+            newLabel: "New event category:",
+            namePlaceholder: "Event category name",
+            name: "Category name",
+            add: "Add a category",
+            deleteOne: "Delete {category}",
+            toggle: "Show or hide the options of {category}",
+            unnamed: "Unnamed category",
+            isHidden: "Hidden from viewers",
+            hiddenLabel: "Hide category from viewers",
+            hiddenHint: "Viewers see neither the category nor its events.",
+            empty: "No categories.",
+            full: "No more categories: at most {max}.",
+            invalidFields: "Each category needs a name of {max} characters at most.",
+            issues: {
+              same_name: "{category} has the same name as another category.",
+              same_id: "{category} appears twice."
+            }
+          },
           manageDialog: {
             title: "Manage categories",
             subtitle: "Add and change the categories of your calendar"
@@ -699,6 +720,27 @@ export default defineI18nConfig(() => ({
           notFoundAny: "Aucune catégorie trouvée.",
           addPrimary: "Ajouter une catégorie principale",
           addSecondaries: "Ajouter des catégories secondaires",
+          form: {
+            description:
+              "Les catégories classent les évènements du calendrier par couleur. Les évènements d'une catégorie privée le sont aussi : seuls les maîtres du jeu les voient.",
+            newLabel: "Nouvelle catégorie d'évènements :",
+            namePlaceholder: "Nom de la catégorie",
+            name: "Nom de la catégorie",
+            add: "Ajouter une catégorie",
+            deleteOne: "Supprimer {category}",
+            toggle: "Afficher ou masquer les options de {category}",
+            unnamed: "Catégorie sans nom",
+            isHidden: "Masquée aux lecteurs",
+            hiddenLabel: "Rendre la catégorie privée",
+            hiddenHint: "Les lecteurs ne voient ni la catégorie ni ses évènements.",
+            empty: "Aucune catégorie.",
+            full: "Plus de catégories possibles : {max} au maximum.",
+            invalidFields: "Chaque catégorie a besoin d'un nom de {max} caractères au plus.",
+            issues: {
+              same_name: "{category} a le même nom qu'une autre catégorie.",
+              same_id: "{category} apparaît deux fois."
+            }
+          },
           manageDialog: {
             title: "Gestion des catégories",
             subtitle: "Créer et modifier les catégories de votre calendrier"
