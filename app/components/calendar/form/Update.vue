@@ -4,6 +4,7 @@ import type { CalendarEvent } from "@@/models/CalendarEvent"
 import type { CalendarMonth } from "@@/models/CalendarMonth"
 import type { RPGDate } from "@@/models/Date"
 import { isRemovedDay } from "@@/models/Era"
+import { sortCategories } from "@@/models/Category"
 import {
   PhCalendarDots,
   PhCalendarPlus,
@@ -11,6 +12,7 @@ import {
   PhHourglassMedium,
   PhLeaf,
   PhListNumbers,
+  PhTag,
   PhWarning,
   PhWrench
 } from "@phosphor-icons/vue"
@@ -31,6 +33,13 @@ import {
   toFormEras,
   type FormEra
 } from "~/utils/eraForm"
+import {
+  areValidFormCategories,
+  deletedCategories,
+  toCategories,
+  toFormCategories,
+  type FormCategory
+} from "~/utils/categoryForm"
 
 const props = defineProps<{
   calendar: Calendar | null
@@ -41,12 +50,13 @@ const { t } = useI18n()
 
 /**
  * Weeks are only edited (and sent) when the calendar was loaded with them; leap rules,
- * seasons and eras too
+ * seasons, eras and categories too
  */
 const hasWeeksData = props.calendar?.weekdays !== undefined
 const hasLeapData = props.calendar?.leapRules !== undefined
 const hasSeasonsData = props.calendar?.seasons !== undefined
 const hasErasData = props.calendar?.eras !== undefined
+const hasCategoriesData = props.calendar?.categories !== undefined
 
 /** The months as stored, in calendar order: what event dates point to */
 const storedMonths = sortMonths(props.calendar?.months ?? [])
@@ -82,23 +92,32 @@ const validEras = computed(() =>
   areValidFormEras(eras.value, calendarSkeleton.value.months, storedLeapRules.value)
 )
 
+/** Categories keep their id: the API keeps (and updates) those that have one */
+const categories = ref<FormCategory[]>(toFormCategories(props.calendar?.categories ?? []))
+
 /** Months in calendar order, which is what dates use */
 const sortedMonths = computed(() => calendarSkeleton.value.months)
 
 /** Extra days can only be outside the week when the calendar has weeks */
 const hasWeeks = computed(() => (calendarSkeleton.value.weekdays?.length ?? 0) > 0)
 
-type FormTabs = "global" | "months" | "seasons" | "eras" | "leapDays" | "weeks"
+type FormTabs = "global" | "months" | "seasons" | "eras" | "leapDays" | "weeks" | "categories"
 const activeTab = ref<FormTabs>("global")
 const tabCount =
-  2 + Number(hasSeasonsData) + Number(hasErasData) + Number(hasLeapData) + Number(hasWeeksData)
-/** Up to 5 tabs fit in a row from md, 6 in two rows; 2 per row on phones */
+  2 +
+  Number(hasSeasonsData) +
+  Number(hasErasData) +
+  Number(hasLeapData) +
+  Number(hasWeeksData) +
+  Number(hasCategoriesData)
+/** Up to 5 tabs fit in a row from md, 6 or 7 in two rows; 2 per row on phones */
 const tabColumns =
   {
     3: "grid-cols-3",
     4: "grid-cols-2 md:grid-cols-4",
     5: "grid-cols-2 md:grid-cols-5",
-    6: "grid-cols-2 md:grid-cols-3"
+    6: "grid-cols-2 md:grid-cols-3",
+    7: "grid-cols-2 md:grid-cols-4"
   }[tabCount] ?? "grid-cols-2"
 
 const newCalendarName = shallowRef<HTMLInputElement>()
@@ -206,6 +225,18 @@ const removedMonthsWithEras = computed(() =>
   removedEraMonths(eras.value, calendarSkeleton.value.months)
 )
 
+/** Stored categories the form no longer has that events have: saving takes them off */
+const categoriesWithEvents = computed(() => {
+  if (!hasCategoriesData) return []
+  const removed = deletedCategories(props.calendar?.categories ?? [], categories.value)
+  return sortCategories(removed)
+    .map((category) => ({
+      category,
+      count: events.value.filter((event) => event.category?.id === category.id).length
+    }))
+    .filter(({ count }) => count > 0)
+})
+
 /** Events listed in the warning, the others counted */
 const STRANDED_LISTED = 5
 
@@ -235,9 +266,18 @@ const validSkeletonGeneral = computed(() => calendarSkeleton.value.name)
 /** Whether the weeks are valid: none, or enough distinct named days */
 const validSkeletonWeeks = computed(() => areValidWeekdays(calendarSkeleton.value.weekdays ?? []))
 
+/** Whether the categories are valid: distinct names, 50 at most */
+const validSkeletonCategories = computed(
+  () => !hasCategoriesData || areValidFormCategories(categories.value)
+)
+
 /** Whether all the data checks above are a-ok */
 const validSkeleton = computed(
-  () => validSkeletonGeneral.value && validSkeletonMonths.value && validSkeletonWeeks.value
+  () =>
+    validSkeletonGeneral.value &&
+    validSkeletonMonths.value &&
+    validSkeletonWeeks.value &&
+    validSkeletonCategories.value
 )
 
 /** Send the data to the store for validation */
@@ -248,7 +288,8 @@ async function handleSubmit() {
   isUpdatingCalendar.value = true
   hasSaveError.value = false
 
-  // Without weeks (or leap rules, seasons, eras) in the body, the API keeps the calendar's.
+  // Without weeks (or leap rules, seasons, eras, categories) in the body, the API keeps the
+  // calendar's.
   // Today, the leap rules, the seasons and the eras use the new month order
   const { weekdays, weekStart, ...rest } = calendarSkeleton.value
   const fetchBody = {
@@ -258,6 +299,9 @@ async function handleSubmit() {
     leapRules: hasLeapData ? storedLeapRules.value : undefined,
     seasons: hasSeasonsData ? toSeasons(seasons.value, calendarSkeleton.value.months) : undefined,
     eras: hasErasData ? storedEras.value : undefined,
+    categories: hasCategoriesData ? toCategories(categories.value) : undefined,
+    // The API does not take events: no need to send them back
+    events: undefined,
     ...(hasWeeksData && { weekdays, weekStart }),
     worldId: props.world?.id
   }
@@ -342,6 +386,13 @@ function handleFormCancel() {
               {{ $t("entity.calendar.actionDialog.tabs.weeks.title") }}
             </div>
           </UiTabsTrigger>
+          <UiTabsTrigger v-if="hasCategoriesData" value="categories" class="font-bold">
+            <div class="flex items-center gap-1">
+              <PhTag size="18" weight="fill" />
+
+              {{ $t("entity.calendar.actionDialog.tabs.categories.title") }}
+            </div>
+          </UiTabsTrigger>
         </UiTabsList>
         <UiTabsContent value="global" class="grid gap-4">
           <input
@@ -410,6 +461,9 @@ function handleFormCancel() {
             :eras="storedEras"
           />
         </UiTabsContent>
+        <UiTabsContent v-if="hasCategoriesData" value="categories">
+          <CalendarInputCategories v-model="categories" />
+        </UiTabsContent>
       </UiTabs>
 
       <div class="grid gap-2 mt-4">
@@ -475,6 +529,30 @@ function handleFormCancel() {
                   t("entity.calendar.updateDialog.strandedMore", {
                     count: strandedEvents.length - STRANDED_LISTED
                   })
+                }}
+              </li>
+            </ul>
+          </div>
+        </div>
+        <div
+          v-if="categoriesWithEvents.length"
+          class="flex items-start gap-2 rounded-md border border-amber-500/60 p-3 text-sm"
+          data-testid="category-events"
+        >
+          <PhWarning size="18" class="shrink-0 text-amber-500" />
+          <div>
+            <p>{{ t("entity.calendar.updateDialog.categoryEvents") }}</p>
+            <ul class="list-disc pl-5">
+              <li
+                v-for="{ category, count } in categoriesWithEvents"
+                :key="`deleted-${category.id}`"
+              >
+                {{
+                  t(
+                    "entity.calendar.updateDialog.categoryEventCount",
+                    { category: category.name, count },
+                    count
+                  )
                 }}
               </li>
             </ul>

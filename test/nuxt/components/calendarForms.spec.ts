@@ -9,6 +9,7 @@ import {
   CalendarInputMonthList
 } from "#components"
 import type { Calendar } from "@@/models/CalendarConfig"
+import type { CalendarEvent } from "@@/models/CalendarEvent"
 import type { CalendarMonth } from "@@/models/CalendarMonth"
 import {
   areValidFormLeapRules,
@@ -19,6 +20,7 @@ import {
 } from "~/utils/leapRuleForm"
 import type { FormSeason } from "~/utils/seasonForm"
 import type { FormEra } from "~/utils/eraForm"
+import type { FormCategory } from "~/utils/categoryForm"
 import { calendar } from "../fixtures"
 
 afterEach(() => {
@@ -235,22 +237,20 @@ describe("calendar update form", () => {
       ...overrides
     })
 
-  async function mountForm(data = leapCalendar()) {
-    registerEndpoint("/api/calendars/query", () => ({
-      data: {
-        events: [
-          // As the API sends them: null for no end date
-          {
-            id: 1,
-            title: "Leap feast",
-            startDate: { day: 29, month: 1, year: 4 },
-            endDate: null,
-            repeat: { unit: "year", every: 1, until: null }
-          },
-          { id: 2, title: "In Tertio", startDate: { day: 3, month: 2, year: 5 } }
-        ]
-      }
-    }))
+  // As the API sends them: null for no end date
+  const storedEvents = (): CalendarEvent[] => [
+    {
+      id: 1,
+      title: "Leap feast",
+      startDate: { day: 29, month: 1, year: 4 },
+      endDate: null as unknown as undefined,
+      repeat: { unit: "year", every: 1, until: null }
+    },
+    { id: 2, title: "In Tertio", startDate: { day: 3, month: 2, year: 5 } }
+  ]
+
+  async function mountForm(data = leapCalendar(), events = storedEvents()) {
+    registerEndpoint("/api/calendars/query", () => ({ data: { events } }))
     let body: Record<string, unknown> | undefined
     registerEndpoint("/api/calendars/42", {
       method: "PATCH",
@@ -478,6 +478,87 @@ describe("calendar update form", () => {
     })
   })
 
+  describe("categories", () => {
+    // The fixture's categories: mort (red), fête (lime), commerce (amber)
+    const form = (wrapper: Awaited<ReturnType<typeof mountForm>>["wrapper"]) =>
+      (wrapper.vm.$ as unknown as { setupState: { categories: FormCategory[] } }).setupState
+
+    it("edits them in the last tab, sorted by name", async () => {
+      const { wrapper, openTab } = await mountForm()
+      const tabs = wrapper.findAll('[role="tab"]').map((tab) => tab.text())
+      expect(tabs.at(-1)).toBe("Categories")
+
+      await openTab("Categories")
+      expect(
+        wrapper
+          .findAll<HTMLInputElement>('[data-testid="category-name"]')
+          .map((input) => input.element.value)
+      ).toEqual(["commerce", "fête", "mort"])
+    })
+
+    it("sends them with their ids, new ones without, and no events", async () => {
+      const { wrapper, submit } = await mountForm()
+
+      const categories = form(wrapper).categories
+      categories[0]!.hidden = true
+      categories.splice(2, 1)
+      categories.push({ name: " Bataille ", color: "red", hidden: false })
+      await flushPromises()
+      const body = await submit()
+
+      expect(body!.categories).toEqual([
+        { id: 3, name: "commerce", color: "amber", hidden: true },
+        { id: 2, name: "fête", color: "lime", hidden: false },
+        { name: "Bataille", color: "red", hidden: false }
+      ])
+      expect(body).not.toHaveProperty("events")
+    })
+
+    it("warns about the events a deleted category is taken off", async () => {
+      const events = storedEvents()
+      events[0]!.category = { id: 1, name: "mort", color: "red" }
+      events[1]!.category = { id: 2, name: "fête", color: "lime" }
+      const { wrapper, saveButton } = await mountForm(leapCalendar(), events)
+      expect(wrapper.find('[data-testid="category-events"]').exists()).toBe(false)
+
+      const categories = form(wrapper).categories
+      categories.splice(
+        categories.findIndex((category) => category.id === 1),
+        1
+      )
+      categories.splice(
+        categories.findIndex((category) => category.id === 3),
+        1
+      )
+      await flushPromises()
+
+      // Commerce has no events: not listed
+      const warning = wrapper.find('[data-testid="category-events"]')
+      expect(warning.find("p").text()).toBe(
+        "Deleted categories are taken off their events, which will have no category:"
+      )
+      expect(warning.findAll("li").map((li) => li.text())).toEqual(["mort: 1 event"])
+      expect(saveButton().disabled).toBe(false)
+    })
+
+    it("refuses two categories with the same name", async () => {
+      const { wrapper, saveButton } = await mountForm()
+
+      form(wrapper).categories.push({ name: "MORT", color: "red", hidden: false })
+      await flushPromises()
+      expect(saveButton().disabled).toBe(true)
+    })
+
+    it("leaves them out when the calendar was loaded without them", async () => {
+      const { wrapper, submit } = await mountForm(
+        leapCalendar({ categories: undefined as unknown as Calendar["categories"] })
+      )
+
+      expect(wrapper.findAll('[role="tab"]').map((tab) => tab.text())).not.toContain("Categories")
+      expect(await submit()).not.toHaveProperty("categories")
+    })
+  })
+
   it("refuses to remove today's month", async () => {
     const { wrapper, saveButton, openTab } = await mountForm()
 
@@ -508,6 +589,7 @@ describe("calendar creation form", () => {
       leapRules: FormLeapRule[]
       seasons: FormSeason[]
       eras: FormEra[]
+      categories: FormCategory[]
     }
 
     form.calendarSkeleton.name = "Leap calendar"
@@ -528,6 +610,7 @@ describe("calendar creation form", () => {
       resetYears: true,
       endsYear: false
     })
+    form.categories.push({ name: "Fête ", color: "lime", hidden: true })
     await flushPromises()
 
     await wrapper.find("form").trigger("submit")
@@ -553,6 +636,7 @@ describe("calendar creation form", () => {
           endsYear: false
         }
       ],
+      categories: [{ name: "Fête", color: "lime", hidden: true }],
       worldId: 7
     })
   })

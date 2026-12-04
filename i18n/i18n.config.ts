@@ -378,6 +378,9 @@ export default defineI18nConfig(() => ({
               },
               eras: {
                 title: "Eras"
+              },
+              categories: {
+                title: "Categories"
               }
             }
           },
@@ -391,7 +394,11 @@ export default defineI18nConfig(() => ({
             strandedMore: "and {count} more",
             monthHasEvents: "{month} still has events: move or delete them before removing it.",
             monthHasToday: "Today is in {month}: change today before removing it.",
-            saveError: "The calendar could not be saved. Check its months, leap days and eras."
+            categoryEvents:
+              "Deleted categories are taken off their events, which will have no category:",
+            categoryEventCount: "{category}: {count} event | {category}: {count} events",
+            saveError:
+              "The calendar could not be saved. Check its months, leap days, eras and categories."
           },
           deleteDialog: {
             title: "Are you sure you want to delete this calendar ?",
@@ -990,6 +997,9 @@ export default defineI18nConfig(() => ({
               },
               eras: {
                 title: "Ères"
+              },
+              categories: {
+                title: "Catégories"
               }
             }
           },
@@ -1004,8 +1014,11 @@ export default defineI18nConfig(() => ({
             monthHasEvents:
               "{month} contient encore des évènements : déplacez-les ou supprimez-les avant de le retirer.",
             monthHasToday: "La date du jour est en {month} : changez-la avant de le retirer.",
+            categoryEvents:
+              "Les catégories supprimées sont retirées de leurs évènements, qui n'auront plus de catégorie :",
+            categoryEventCount: "{category} : {count} évènement | {category} : {count} évènements",
             saveError:
-              "Le calendrier n'a pas pu être enregistré. Vérifiez ses mois, ses jours bissextiles et ses ères."
+              "Le calendrier n'a pas pu être enregistré. Vérifiez ses mois, ses jours bissextiles, ses ères et ses catégories."
           },
           deleteDialog: {
             title: "Êtes-vous sûr de supprimer ce calendrier ?",
