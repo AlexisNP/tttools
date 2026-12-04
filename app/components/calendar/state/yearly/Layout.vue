@@ -1,11 +1,8 @@
 <script lang="ts" setup>
 import { useCalendar } from "@/stores/CalendarStore"
-import { useThrottleFn } from "@vueuse/core"
 
 const {
   currentDate,
-  decrementViewYear,
-  incrementViewYear,
   getVisibleMonths,
   isLeapYear,
   isShortYear,
@@ -21,23 +18,6 @@ const isShort = computed(() => isShortYear(currentDate.currentYear))
 
 /** Day columns of each month: one per weekday with weeks, else 7 */
 const columns = computed(() => (hasWeeks.value ? weekLength.value : 7))
-
-// trailing: false keeps the VueUse ≤13 behaviour: one move per 100 ms window
-const moveCalendarLeft = useThrottleFn(
-  () => {
-    decrementViewYear()
-  },
-  100,
-  false
-)
-
-const moveCalendarRight = useThrottleFn(
-  () => {
-    incrementViewYear()
-  },
-  100,
-  false
-)
 </script>
 
 <template>
