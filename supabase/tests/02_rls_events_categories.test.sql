@@ -26,22 +26,27 @@ insert into public.worlds (id, name, gm_id, state) values
 insert into public.calendars (id, name, world_id, today, state) values
   (9301, 'Published', 9201, '{"day":1,"month":0,"year":1}', 'published'),
   (9302, 'Draft', 9201, '{"day":1,"month":0,"year":1}', 'draft');
-insert into public.calendar_event_categories (id, name, calendar_id) values
-  (9401, 'Published category', 9301),
-  (9402, 'Draft category', 9302);
-insert into public.calendar_events (id, title, start_date, calendar_id, hidden) values
-  (9501, 'Public event', '{"day":1,"month":0,"year":1}', 9301, false),
-  (9502, 'Hidden event', '{"day":2,"month":0,"year":1}', 9301, true),
-  (9503, 'Draft calendar event', '{"day":3,"month":0,"year":1}', 9302, false);
+insert into public.calendar_event_categories (id, name, calendar_id, hidden) values
+  (9401, 'Published category', 9301, false),
+  (9402, 'Draft category', 9302, false),
+  (9403, 'Hidden category', 9301, true);
+insert into public.calendar_events (id, title, start_date, calendar_id, hidden, category) values
+  (9501, 'Public event', '{"day":1,"month":0,"year":1}', 9301, false, null),
+  (9502, 'Hidden event', '{"day":2,"month":0,"year":1}', 9301, true, null),
+  (9503, 'Draft calendar event', '{"day":3,"month":0,"year":1}', 9302, false, null),
+  (9504, 'Public event of a public category', '{"day":4,"month":0,"year":1}', 9301, false, 9401),
+  (9505, 'Event of a hidden category', '{"day":5,"month":0,"year":1}', 9301, false, 9403);
 
 -- Events -----------------------------------------------------------------------
 select pg_temp.as_anon();
-select results_eq('select id from public.calendar_events where id >= 9500 order by id', array[9501::bigint],
-  'visitors see visible events of published calendars only');
+select results_eq('select id from public.calendar_events where id >= 9500 order by id', array[9501::bigint, 9504::bigint],
+  'visitors see visible events of published calendars only, not those of hidden categories');
+select results_eq($$ select c.id from public.calendar_events e join public.calendar_event_categories c on c.id = e.category where e.id = 9504 $$,
+  array[9401::bigint], 'visitors see the category of a visible event');
 
 select pg_temp.as_user('00000000-0000-0000-0000-00000000b002');
-select results_eq('select id from public.calendar_events where id >= 9500 order by id', array[9501::bigint],
-  'other users do not see hidden events nor draft calendars');
+select results_eq('select id from public.calendar_events where id >= 9500 order by id', array[9501::bigint, 9504::bigint],
+  'other users do not see hidden events, events of hidden categories nor draft calendars');
 select throws_ok(
   $$ insert into public.calendar_events (title, start_date, calendar_id) values ('Spam', '{"day":1,"month":0,"year":1}', 9301) $$,
   '42501', null, 'other users cannot add events');
@@ -52,7 +57,8 @@ select results_eq($$ with d as (delete from public.calendar_events where id = 95
 
 select pg_temp.as_user('00000000-0000-0000-0000-00000000b001');
 select results_eq('select id from public.calendar_events where id >= 9500 order by id',
-  array[9501::bigint, 9502::bigint, 9503::bigint], 'the GM sees hidden events and draft calendars');
+  array[9501::bigint, 9502::bigint, 9503::bigint, 9504::bigint, 9505::bigint],
+  'the GM sees hidden events, events of hidden categories and draft calendars');
 select lives_ok(
   $$ insert into public.calendar_events (title, start_date, calendar_id) values ('Festival', '{"day":5,"month":0,"year":1}', 9302) $$,
   'the GM can add events to a draft calendar');
@@ -67,11 +73,11 @@ select throws_ok(
 -- Event categories ---------------------------------------------------------------
 select pg_temp.as_anon();
 select results_eq('select id from public.calendar_event_categories where id >= 9400 order by id', array[9401::bigint],
-  'visitors see the categories of published calendars only');
+  'visitors see the public categories of published calendars only');
 
 select pg_temp.as_user('00000000-0000-0000-0000-00000000b002');
 select results_eq('select id from public.calendar_event_categories where id >= 9400 order by id', array[9401::bigint],
-  'other users see the categories of published calendars only');
+  'other users see the public categories of published calendars only');
 select throws_ok(
   $$ insert into public.calendar_event_categories (name, calendar_id) values ('Spam', 9301) $$,
   '42501', null, 'other users cannot add categories');
@@ -81,7 +87,7 @@ select results_eq($$ with u as (update public.calendar_event_categories set name
 select pg_temp.as_user('00000000-0000-0000-0000-00000000b001');
 -- Regression: GMs used to see no categories at all on their draft calendars
 select results_eq('select id from public.calendar_event_categories where id >= 9400 order by id',
-  array[9401::bigint, 9402::bigint], 'the GM sees the categories of their draft calendars');
+  array[9401::bigint, 9402::bigint, 9403::bigint], 'the GM sees their hidden categories and those of their draft calendars');
 select lives_ok(
   $$ insert into public.calendar_event_categories (name, calendar_id) values ('Fête', 9302) $$,
   'the GM can add categories');
