@@ -22,19 +22,6 @@ const isShort = computed(() => isShortYear(currentDate.currentYear))
 /** Day columns of each month: one per weekday with weeks, else 7 */
 const columns = computed(() => (hasWeeks.value ? weekLength.value : 7))
 
-function handleWheel(e: WheelEvent) {
-  // When the months do not fit on screen, the wheel scrolls through them instead
-  const scroller = e.currentTarget as HTMLElement
-  if (scroller.scrollHeight > scroller.clientHeight) return
-
-  const isMovingUp = e.deltaY < 0
-  if (isMovingUp) {
-    moveCalendarLeft()
-  } else {
-    moveCalendarRight()
-  }
-}
-
 // trailing: false keeps the VueUse ≤13 behaviour: one move per 100 ms window
 const moveCalendarLeft = useThrottleFn(
   () => {
@@ -54,7 +41,7 @@ const moveCalendarRight = useThrottleFn(
 </script>
 
 <template>
-  <div class="h-full min-h-0 overflow-y-auto" @wheel="handleWheel">
+  <div class="h-full min-h-0 overflow-y-auto">
     <!-- As many months per row as fit, each at least --cell wide per day column. CSS only, so
          the server render matches every screen -->
     <div
