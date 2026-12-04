@@ -1272,43 +1272,29 @@ describe("API", async () => {
   })
 
   describe("event categories", () => {
-    it("lets the GM manage the categories of a draft calendar", async () => {
+    // Regression: the GM used to get no categories at all on a draft calendar
+    it("shows the GM the categories of a draft calendar, not visitors", async () => {
       const draft = await createCalendar((await createWorld(gm)).id, "draft")
-      await createCategory(draft.id, "Mort")
+      await Promise.all([createCategory(draft.id, "Mort"), createCategory(draft.id, "Fête")])
+      const path = `/api/calendars/query?id=${draft.id}&full=true`
 
-      const created = await call(gm, "POST", "/api/calendars/categories/create", {
-        category: { name: "Fête", color: "lime" },
-        calendarId: draft.id
-      })
-      expect(created.status).toBe(200)
-
-      // Regression: the GM used to get no categories at all on a draft calendar
-      const calendar = await call(gm, "GET", `/api/calendars/query?id=${draft.id}&full=true`)
+      const calendar = await call(gm, "GET", path)
       expect(calendar.body.data.categories.map((c: { name: string }) => c.name).sort()).toEqual([
         "Fête",
         "Mort"
       ])
-
-      const renamed = await call(gm, "PATCH", `/api/calendars/categories/${created.body.id}`, {
-        category: { name: "Festival", color: "lime" },
-        calendarId: draft.id
-      })
-      expect(renamed.body).toMatchObject({ name: "Festival" })
-
-      expect(
-        (await call(gm, "DELETE", `/api/calendars/categories/${created.body.id}`)).status
-      ).toBe(204)
+      expect((await call(null, "GET", path)).body.data).toBeNull()
     })
 
-    it("refuses categories on someone else's calendar", async () => {
+    it("no longer has endpoints of its own: categories are saved with their calendar", async () => {
       const calendar = await createCalendar((await createWorld(gm)).id)
 
-      const res = await call(other, "POST", "/api/calendars/categories/create", {
-        category: { name: "Spam" },
+      const res = await call(gm, "POST", "/api/calendars/categories/create", {
+        category: { name: "Fête" },
         calendarId: calendar.id
       })
 
-      expect(res.status).toBe(500)
+      expect(res.status).toBe(404)
     })
   })
 

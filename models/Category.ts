@@ -73,15 +73,3 @@ export function sortCategories<T extends Pick<Category, "name">>(categories: T[]
 export function isPrivateEvent(event: { hidden?: boolean; category?: Category | null }): boolean {
   return !!event.hidden || !!event.category?.hidden
 }
-
-/**
- * Body of the category endpoints (/api/calendars/categories), until categories are only sent
- * with their calendar
- */
-export const categorySchema = z.object({
-  category: z.object({
-    name: z.string(),
-    color: z.string().default("black")
-  }),
-  calendarId: z.coerce.number().int().positive()
-})

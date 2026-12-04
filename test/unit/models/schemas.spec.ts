@@ -2,7 +2,6 @@ import { describe, expect, it } from "vitest"
 import { areValidWeekdays, postCalendarSchema } from "@@/models/CalendarConfig"
 import { isCalendarEvent, postEventBodySchema } from "@@/models/CalendarEvent"
 import { calendarMonthSchema } from "@@/models/CalendarMonth"
-import { categorySchema } from "@@/models/Category"
 import { isCharacter } from "@@/models/Characters"
 import { rpgColorSchema } from "@@/models/Color"
 import { dateSchema } from "@@/models/Date"
@@ -633,15 +632,6 @@ describe("postEventBodySchema", () => {
       expect(paths({ unit: "day", every: 1.5 })).toEqual(["event.repeat.every"])
       expect(paths({ unit: "day", every: 1001 })).toEqual(["event.repeat.every"])
       expect(paths({ unit: "day", every: 1, count: 0 })).toEqual(["event.repeat.count"])
-    })
-  })
-})
-
-describe("categorySchema", () => {
-  it("accepts the calendar id as a numeric string and defaults the color", () => {
-    expect(categorySchema.parse({ category: { name: "Mort" }, calendarId: "4" })).toEqual({
-      category: { name: "Mort", color: "black" },
-      calendarId: 4
     })
   })
 })

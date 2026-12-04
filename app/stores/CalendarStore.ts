@@ -1075,15 +1075,6 @@ export const useCalendar = defineStore("calendar", () => {
   })
 
   /**
-   * State for categories modal
-   */
-  const isCategoriesModalOpen = ref<boolean>(false)
-
-  function toggleCategoriesModal(state: boolean) {
-    isCategoriesModalOpen.value = state
-  }
-
-  /**
    * State for the dialog editing the calendar (its months, eras, categories…), for its GM
    */
   const isEditCalendarOpen = ref<boolean>(false)
@@ -1192,8 +1183,6 @@ export const useCalendar = defineStore("calendar", () => {
     openEventDetails,
     closeEventDetails,
     toggleEventDetails,
-    isCategoriesModalOpen,
-    toggleCategoriesModal,
     isEditCalendarOpen,
     toggleEditCalendar
   }

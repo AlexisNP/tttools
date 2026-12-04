@@ -137,27 +137,6 @@ export default defineI18nConfig(() => ({
               same_name: "{category} has the same name as another category.",
               same_id: "{category} appears twice."
             }
-          },
-          manageDialog: {
-            title: "Manage categories",
-            subtitle: "Add and change the categories of your calendar"
-          },
-          deleteDialog: {
-            title: "Delete this category ?",
-            subtitle:
-              "The events attached to this category won't be deleted, but you'll lose the category for this calendar."
-          },
-          addedToast: {
-            title: 'The category "{category}" has been added to the calendar.',
-            titleError:
-              'An error has occured and the category "{category}" wasn\'t added to the calendar.'
-          },
-          updatedToast: {
-            title: 'The category "{category}" has been successfuly updated.',
-            titleError: 'An error has occured and the category "{category}" wasn\'t updated.'
-          },
-          deletedToast: {
-            title: 'The category "{category}" has been successfuly deleted.'
           }
         },
         isLoading: "Loading in progress…",
@@ -216,7 +195,6 @@ export default defineI18nConfig(() => ({
           isLoading: "Calendar is loading…",
           hasXEvent: "{count} available event",
           hasXEvents: "{count} available events",
-          seeCategories: "Categories",
           editCalendar: "Edit the calendar",
           seeOptions: "Calendar options",
           date: {
@@ -748,27 +726,6 @@ export default defineI18nConfig(() => ({
               same_name: "{category} a le même nom qu'une autre catégorie.",
               same_id: "{category} apparaît deux fois."
             }
-          },
-          manageDialog: {
-            title: "Gestion des catégories",
-            subtitle: "Créer et modifier les catégories de votre calendrier"
-          },
-          deleteDialog: {
-            title: "Supprimer cette catégorie ?",
-            subtitle: "Les évènements l'utilisant ne seront pas supprimés."
-          },
-          addedToast: {
-            title: 'La catégorie "{category}" a été ajoutée au calendrier.',
-            titleError:
-              "Une erreur s'est produite et la catégorie \"{category}\" n'a pas pu être ajoutée."
-          },
-          updatedToast: {
-            title: 'La catégorie "{category}" a été modifiée avec succès.',
-            titleError:
-              "Une erreur s'est produite et la catégorie \"{category}\" n'a pas pu être modifiée."
-          },
-          deletedToast: {
-            title: 'La catégorie "{category}" a été supprimée avec succès.'
           }
         },
         isLoading: "Chargement en cours…",
@@ -828,7 +785,6 @@ export default defineI18nConfig(() => ({
           isLoading: "Chargement du calendrier…",
           hasXEvent: "{count} évènement disponible",
           hasXEvents: "{count} évènements disponibles",
-          seeCategories: "Catégories",
           editCalendar: "Modifier le calendrier",
           seeOptions: "Options du calendrier",
           date: {
