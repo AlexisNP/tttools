@@ -2,6 +2,7 @@
 import { cn } from "@/lib/utils"
 import type { RPGDate } from "@@/models/Date"
 import { seriesOf, type CalendarEvent, type CalendarEventOccurrence } from "@@/models/CalendarEvent"
+import { isPrivateEvent } from "@@/models/Category"
 import { useCalendar } from "@/stores/CalendarStore"
 import { breakpointsTailwind, useBreakpoints } from "@vueuse/core"
 
@@ -65,6 +66,9 @@ const dateDuration = computed<string | null>(() =>
  */
 const series = computed(() => seriesOf(props.event))
 const occurrenceNumber = computed(() => (props.event.occurrence ?? 0) + 1)
+
+/** Only game masters see it: it is hidden, or its category is */
+const isPrivate = computed(() => isPrivateEvent(props.event))
 
 const { describeRule, describeOccurrence } = useRepeatText()
 const repeatText = computed<string | null>(() =>
@@ -203,7 +207,7 @@ function deployDeleteModal() {
       </template>
     </div>
 
-    <menu v-if="!isReadOnly" class="absolute top-4 right-4" :class="cn({ 'top-6': event.hidden })">
+    <menu v-if="!isReadOnly" class="absolute top-4 right-4" :class="cn({ 'top-6': isPrivate })">
       <UiPopover v-model:open="commandMenuOpened">
         <UiPopoverTrigger as-child>
           <UiButton
@@ -264,7 +268,7 @@ function deployDeleteModal() {
       </template>
     </nav>
 
-    <UiTooltipProvider v-if="event.hidden" :delay-duration="250">
+    <UiTooltipProvider v-if="isPrivate" :delay-duration="250">
       <UiTooltip>
         <UiTooltipTrigger as-child>
           <UiBadge class="absolute -top-2 right-2 flex gap-1">
@@ -272,8 +276,14 @@ function deployDeleteModal() {
           </UiBadge>
         </UiTooltipTrigger>
         <UiTooltipContent>
-          <p>
-            {{ $t("entity.calendar.event.hiddenTooltip") }}
+          <p data-testid="private-reason">
+            {{
+              event.hidden
+                ? $t("entity.calendar.event.hiddenTooltip")
+                : $t("entity.calendar.event.hiddenByCategoryTooltip", {
+                    category: event.category?.name
+                  })
+            }}
           </p>
         </UiTooltipContent>
       </UiTooltip>

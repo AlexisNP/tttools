@@ -1,6 +1,7 @@
 <script lang="ts" setup>
 import { cn } from "@/lib/utils"
 import { seriesOf, type CalendarEvent } from "@@/models/CalendarEvent"
+import { isPrivateEvent } from "@@/models/Category"
 
 /**
  * An event chip. Its details open in the calendar's shared popover (CalendarEventDetailsPopover),
@@ -73,7 +74,7 @@ function handleDragEnd() {
       cn(
         `element-${event.category?.color ?? 'none'}`,
         {
-          'is-hidden': event.hidden
+          'is-hidden': isPrivateEvent(event)
         },
         {
           'opacity-60': isTileDragging,

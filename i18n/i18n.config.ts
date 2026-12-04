@@ -273,6 +273,9 @@ export default defineI18nConfig(() => ({
             isPublic: "Public",
             hiddenLabel: "Hide this event",
             hiddenTooltip: "This event is visible only to game masters.",
+            hiddenByCategoryTooltip:
+              "This event is visible only to game masters: its category, {category}, is hidden.",
+            privateByCategory: "Hidden anyway: its category, {category}, is hidden.",
             addLocation: "Add a place",
             oneOtherEvent: "1 other",
             multipleOtherEvents: "{count} others",
@@ -853,6 +856,9 @@ export default defineI18nConfig(() => ({
             isPublic: "Public",
             hiddenLabel: "Rendre l'évènement privé",
             hiddenTooltip: "Cet évènement est uniquement visible pour les maîtres du jeu.",
+            hiddenByCategoryTooltip:
+              "Cet évènement est uniquement visible pour les maîtres du jeu : sa catégorie, {category}, est privée.",
+            privateByCategory: "Privé de toute façon : sa catégorie, {category}, est privée.",
             addLocation: "Ajouter un endroit",
             oneOtherEvent: "1 autre",
             multipleOtherEvents: "{count} autres",

@@ -8,6 +8,7 @@ import {
   PhMapPinArea,
   PhTag
 } from "@phosphor-icons/vue"
+import { isPrivateEvent } from "@@/models/Category"
 
 const { t } = useI18n()
 
@@ -153,7 +154,7 @@ function handleCancel() {
 
       <div class="col-span-2">
         <div class="flex items-center gap-4">
-          <PhEye v-if="!eventSkeleton.hidden" size="18" weight="fill" />
+          <PhEye v-if="!isPrivateEvent(eventSkeleton)" size="18" weight="fill" />
           <PhEyeClosed v-else size="18" />
 
           <div class="flex items-center gap-x-2">
@@ -163,6 +164,17 @@ function handleCancel() {
             </UiLabel>
           </div>
         </div>
+        <p
+          v-if="eventSkeleton.category?.hidden && !eventSkeleton.hidden"
+          class="mt-1 ml-[34px] text-xs opacity-75"
+          data-testid="private-by-category"
+        >
+          {{
+            $t("entity.calendar.event.privateByCategory", {
+              category: eventSkeleton.category.name
+            })
+          }}
+        </p>
       </div>
 
       <div class="text-red-500 pl-8">
