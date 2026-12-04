@@ -29,7 +29,8 @@ export const buttonVariants = cva(
           "border border-input hover:bg-destructive hover:border-destructive hover:text-destructive-foreground",
         secondary: secondaryHover,
         ghost: ghostHover,
-        link: "text-primary-strong underline-offset-4 hover:underline"
+        link: "text-primary-strong underline-offset-4 hover:underline",
+        gradient: "text-foreground dark:text-background bg-linear-to-r from-primary from-10% via-primary via-50% to-accent hover:from-primary/70 hover:via-primary/70 hover:to-primary/70"
       },
       size: {
         default: "h-10 px-4 py-2",

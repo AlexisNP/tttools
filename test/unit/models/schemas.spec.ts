@@ -2,7 +2,6 @@ import { describe, expect, it } from "vitest"
 import { areValidWeekdays, postCalendarSchema } from "@@/models/CalendarConfig"
 import { isCalendarEvent, postEventBodySchema } from "@@/models/CalendarEvent"
 import { calendarMonthSchema } from "@@/models/CalendarMonth"
-import { categorySchema } from "@@/models/Category"
 import { isCharacter } from "@@/models/Characters"
 import { rpgColorSchema } from "@@/models/Color"
 import { dateSchema } from "@@/models/Date"
@@ -490,6 +489,53 @@ describe("postCalendarSchema eras", () => {
   })
 })
 
+describe("postCalendarSchema categories", () => {
+  const calendar = {
+    name: "Calendrier solaire",
+    worldId: 1,
+    months: [{ name: "Jalen", days: 30 }]
+  }
+  const paths = (body: unknown) => issuePaths(postCalendarSchema.safeParse(body))
+
+  it("leaves the categories out when they are not sent", () => {
+    expect(postCalendarSchema.parse(calendar).categories).toBeUndefined()
+  })
+
+  it("accepts categories, new ones without an id", () => {
+    expect(
+      postCalendarSchema.parse({
+        ...calendar,
+        categories: [{ id: 2, name: "Décès", color: "red", hidden: true }, { name: " Naissance" }]
+      }).categories
+    ).toEqual([
+      { id: 2, name: "Décès", color: "red", hidden: true },
+      { name: "Naissance", color: "black", hidden: false }
+    ])
+  })
+
+  it("refuses two categories with the same name or id", () => {
+    expect(paths({ ...calendar, categories: [{ name: "Décès" }, { name: "décès " }] })).toEqual([
+      "categories.1.name"
+    ])
+    expect(
+      paths({
+        ...calendar,
+        categories: [
+          { id: 1, name: "Décès" },
+          { id: 1, name: "Naissance" }
+        ]
+      })
+    ).toEqual(["categories.1.id"])
+  })
+
+  it("refuses more than 50 categories", () => {
+    const categories = Array.from({ length: 51 }, (_, i) => ({ name: `Catégorie ${i}` }))
+
+    expect(paths({ ...calendar, categories })).toEqual(["categories"])
+    expect(paths({ ...calendar, categories: categories.slice(0, 50) })).toEqual([])
+  })
+})
+
 describe("areValidWeekdays", () => {
   it("accepts no weeks, or 2 to 14 distinct non-blank names", () => {
     expect(areValidWeekdays([])).toBe(true)
@@ -586,15 +632,6 @@ describe("postEventBodySchema", () => {
       expect(paths({ unit: "day", every: 1.5 })).toEqual(["event.repeat.every"])
       expect(paths({ unit: "day", every: 1001 })).toEqual(["event.repeat.every"])
       expect(paths({ unit: "day", every: 1, count: 0 })).toEqual(["event.repeat.count"])
-    })
-  })
-})
-
-describe("categorySchema", () => {
-  it("accepts the calendar id as a numeric string and defaults the color", () => {
-    expect(categorySchema.parse({ category: { name: "Mort" }, calendarId: "4" })).toEqual({
-      category: { name: "Mort", color: "black" },
-      calendarId: 4
     })
   })
 })

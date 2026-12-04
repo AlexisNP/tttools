@@ -5,7 +5,7 @@ const { isReadOnly, defaultDate } = storeToRefs(useCalendar())
 </script>
 
 <template>
-  <header class="md:mt-2 grid gap-3 md:gap-4 border-border border-b transition-colors">
+  <header class="md:mt-2 grid gap-1 md:gap-4 border-border border-b transition-colors">
     <div class="px-5 md:px-8 flex items-center justify-between gap-2">
       <menu class="flex items-center md:gap-2">
         <li>
@@ -14,7 +14,7 @@ const { isReadOnly, defaultDate } = storeToRefs(useCalendar())
         <li class="max-md:hidden">
           <LazyCalendarMenuToday v-if="defaultDate" />
         </li>
-        <li class="ml-2 md:ml-4">
+        <li class="md:ml-4">
           <CalendarCurrentDate />
         </li>
       </menu>
@@ -23,9 +23,9 @@ const { isReadOnly, defaultDate } = storeToRefs(useCalendar())
         <li>
           <CalendarSearchCTA />
         </li>
-        <!-- Below md, the categories are reached from the options menu -->
+        <!-- Below md, the calendar is edited from the options menu -->
         <li v-if="!isReadOnly" class="max-md:hidden">
-          <CalendarCategoriesCTA />
+          <CalendarEditCTA />
         </li>
         <li>
           <CalendarOptionsCTA />
@@ -33,7 +33,7 @@ const { isReadOnly, defaultDate } = storeToRefs(useCalendar())
       </menu>
     </div>
 
-    <div class="mx-4 md:mx-8">
+    <div class="mx-5 md:mx-8">
       <CalendarMenuSubnav />
     </div>
   </header>

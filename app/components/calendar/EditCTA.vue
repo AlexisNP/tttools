@@ -1,8 +1,7 @@
 <script lang="ts" setup>
-import { PhTag } from "@phosphor-icons/vue"
+import { PhPencilSimple } from "@phosphor-icons/vue"
 
-const { toggleCategoriesModal } = useCalendar()
-const { isReadOnly } = storeToRefs(useCalendar())
+const { toggleEditCalendar } = useCalendar()
 </script>
 
 <template>
@@ -10,17 +9,18 @@ const { isReadOnly } = storeToRefs(useCalendar())
     <UiTooltip>
       <UiTooltipTrigger as-child>
         <UiButton
-          v-if="!isReadOnly"
           variant="secondary"
           size="icon"
-          @click="toggleCategoriesModal(true)"
+          :aria-label="$t('entity.calendar.editCalendar')"
+          data-testid="edit-calendar"
+          @click="toggleEditCalendar(true)"
         >
-          <PhTag size="20" weight="light" />
+          <PhPencilSimple size="20" weight="light" />
         </UiButton>
       </UiTooltipTrigger>
       <UiTooltipContent>
         <p>
-          {{ $t("entity.calendar.seeCategories") }}
+          {{ $t("entity.calendar.editCalendar") }}
         </p>
       </UiTooltipContent>
     </UiTooltip>

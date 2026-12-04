@@ -8,6 +8,7 @@ import {
   PhHourglassMedium,
   PhLeaf,
   PhListNumbers,
+  PhTag,
   PhWrench
 } from "@phosphor-icons/vue"
 import {
@@ -19,6 +20,7 @@ import {
 import { areValidFormSeasons, toSeasons, type FormSeason } from "~/utils/seasonForm"
 import { areValidFormEras, toEras, type FormEra } from "~/utils/eraForm"
 import { isRemovedDay } from "@@/models/Era"
+import { areValidFormCategories, toCategories, type FormCategory } from "~/utils/categoryForm"
 
 const props = defineProps<{
   worldId: number
@@ -51,10 +53,14 @@ const eras = ref<FormEra[]>([])
 /** The eras as stored: months by index, in the order they start */
 const storedEras = computed(() => toEras(eras.value, calendarSkeleton.value.months))
 
+/** The new calendar's event categories */
+const categories = ref<FormCategory[]>([])
+
 /** Extra days can only be outside the week when the calendar has weeks */
 const hasWeeks = computed(() => (calendarSkeleton.value.weekdays?.length ?? 0) > 0)
 
-type FormTabs = "global" | "months" | "seasons" | "eras" | "leapDays" | "today" | "weeks"
+type FormTabs =
+  "global" | "months" | "seasons" | "eras" | "leapDays" | "today" | "weeks" | "categories"
 const activeTab = ref<FormTabs>("global")
 
 const newCalendarName = shallowRef<HTMLInputElement>()
@@ -97,9 +103,16 @@ const validSkeletonGeneral = computed(() => calendarSkeleton.value.name)
 /** Whether the weeks are valid: none, or enough distinct named days */
 const validSkeletonWeeks = computed(() => areValidWeekdays(calendarSkeleton.value.weekdays ?? []))
 
+/** Whether the categories are valid: distinct names, 50 at most */
+const validSkeletonCategories = computed(() => areValidFormCategories(categories.value))
+
 /** Whether all the data checks above are a-ok */
 const validSkeleton = computed(
-  () => validSkeletonGeneral.value && validSkeletonMonths.value && validSkeletonWeeks.value
+  () =>
+    validSkeletonGeneral.value &&
+    validSkeletonMonths.value &&
+    validSkeletonWeeks.value &&
+    validSkeletonCategories.value
 )
 
 /** Send the data to the store for validation */
@@ -117,6 +130,7 @@ async function handleSubmit() {
         // Months by index too, in the order they start
         seasons: toSeasons(seasons.value, calendarSkeleton.value.months),
         eras: storedEras.value,
+        categories: toCategories(categories.value),
         worldId: props.worldId
       }
     })
@@ -154,7 +168,7 @@ function handleFormCancel() {
   <template v-if="calendarSkeleton">
     <form class="h-full grid grid-rows-[1fr_auto]" @submit.prevent="handleSubmit">
       <UiTabs v-model:model-value="activeTab">
-        <!-- 2 per row on phones, 4 from md: seven labels do not fit in one row -->
+        <!-- 2 per row on phones, 4 from md: eight labels do not fit in one row -->
         <UiTabsList class="grid w-full h-auto grid-cols-2 md:grid-cols-4 gap-1 mb-4">
           <UiTabsTrigger value="global" class="font-bold">
             <div class="flex items-center gap-1">
@@ -203,6 +217,13 @@ function handleFormCancel() {
               <PhListNumbers size="18" weight="fill" />
 
               {{ $t("entity.calendar.actionDialog.tabs.weeks.title") }}
+            </div>
+          </UiTabsTrigger>
+          <UiTabsTrigger value="categories" class="font-bold">
+            <div class="flex items-center gap-1">
+              <PhTag size="18" weight="fill" />
+
+              {{ $t("entity.calendar.actionDialog.tabs.categories.title") }}
             </div>
           </UiTabsTrigger>
         </UiTabsList>
@@ -281,6 +302,9 @@ function handleFormCancel() {
             :leap-rules="storedLeapRules"
             :eras="storedEras"
           />
+        </UiTabsContent>
+        <UiTabsContent value="categories">
+          <CalendarInputCategories v-model="categories" />
         </UiTabsContent>
       </UiTabs>
 

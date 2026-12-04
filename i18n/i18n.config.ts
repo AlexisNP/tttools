@@ -117,26 +117,26 @@ export default defineI18nConfig(() => ({
           notFoundAny: "No categories found.",
           addPrimary: "Add a primary category",
           addSecondaries: "Add secondary categories",
-          manageDialog: {
-            title: "Manage categories",
-            subtitle: "Add and change the categories of your calendar"
-          },
-          deleteDialog: {
-            title: "Delete this category ?",
-            subtitle:
-              "The events attached to this category won't be deleted, but you'll lose the category for this calendar."
-          },
-          addedToast: {
-            title: 'The category "{category}" has been added to the calendar.',
-            titleError:
-              'An error has occured and the category "{category}" wasn\'t added to the calendar.'
-          },
-          updatedToast: {
-            title: 'The category "{category}" has been successfuly updated.',
-            titleError: 'An error has occured and the category "{category}" wasn\'t updated.'
-          },
-          deletedToast: {
-            title: 'The category "{category}" has been successfuly deleted.'
+          form: {
+            description:
+              "Categories sort the calendar's events by colour. Events of a hidden category are private: only game masters see them.",
+            newLabel: "New event category:",
+            namePlaceholder: "Event category name",
+            name: "Category name",
+            add: "Add a category",
+            deleteOne: "Delete {category}",
+            toggle: "Show or hide the options of {category}",
+            unnamed: "Unnamed category",
+            isHidden: "Hidden from viewers",
+            hiddenLabel: "Hide category from viewers",
+            hiddenHint: "Viewers see neither the category nor its events.",
+            empty: "No categories.",
+            full: "No more categories: at most {max}.",
+            invalidFields: "Each category needs a name of {max} characters at most.",
+            issues: {
+              same_name: "{category} has the same name as another category.",
+              same_id: "{category} appears twice."
+            }
           }
         },
         isLoading: "Loading in progress…",
@@ -195,7 +195,7 @@ export default defineI18nConfig(() => ({
           isLoading: "Calendar is loading…",
           hasXEvent: "{count} available event",
           hasXEvents: "{count} available events",
-          seeCategories: "Categories",
+          editCalendar: "Edit the calendar",
           seeOptions: "Calendar options",
           date: {
             unknown: "Unknown date",
@@ -273,6 +273,9 @@ export default defineI18nConfig(() => ({
             isPublic: "Public",
             hiddenLabel: "Hide this event",
             hiddenTooltip: "This event is visible only to game masters.",
+            hiddenByCategoryTooltip:
+              "This event is visible only to game masters: its category, {category}, is hidden.",
+            privateByCategory: "Hidden anyway: its category, {category}, is hidden.",
             addLocation: "Add a place",
             oneOtherEvent: "1 other",
             multipleOtherEvents: "{count} others",
@@ -354,6 +357,9 @@ export default defineI18nConfig(() => ({
               },
               eras: {
                 title: "Eras"
+              },
+              categories: {
+                title: "Categories"
               }
             }
           },
@@ -367,7 +373,11 @@ export default defineI18nConfig(() => ({
             strandedMore: "and {count} more",
             monthHasEvents: "{month} still has events: move or delete them before removing it.",
             monthHasToday: "Today is in {month}: change today before removing it.",
-            saveError: "The calendar could not be saved. Check its months, leap days and eras."
+            categoryEvents:
+              "Deleted categories are taken off their events, which will have no category:",
+            categoryEventCount: "{category}: {count} event | {category}: {count} events",
+            saveError:
+              "The calendar could not be saved. Check its months, leap days, eras and categories."
           },
           deleteDialog: {
             title: "Are you sure you want to delete this calendar ?",
@@ -696,26 +706,26 @@ export default defineI18nConfig(() => ({
           notFoundAny: "Aucune catégorie trouvée.",
           addPrimary: "Ajouter une catégorie principale",
           addSecondaries: "Ajouter des catégories secondaires",
-          manageDialog: {
-            title: "Gestion des catégories",
-            subtitle: "Créer et modifier les catégories de votre calendrier"
-          },
-          deleteDialog: {
-            title: "Supprimer cette catégorie ?",
-            subtitle: "Les évènements l'utilisant ne seront pas supprimés."
-          },
-          addedToast: {
-            title: 'La catégorie "{category}" a été ajoutée au calendrier.',
-            titleError:
-              "Une erreur s'est produite et la catégorie \"{category}\" n'a pas pu être ajoutée."
-          },
-          updatedToast: {
-            title: 'La catégorie "{category}" a été modifiée avec succès.',
-            titleError:
-              "Une erreur s'est produite et la catégorie \"{category}\" n'a pas pu être modifiée."
-          },
-          deletedToast: {
-            title: 'La catégorie "{category}" a été supprimée avec succès.'
+          form: {
+            description:
+              "Les catégories classent les évènements du calendrier par couleur. Les évènements d'une catégorie privée le sont aussi : seuls les maîtres du jeu les voient.",
+            newLabel: "Nouvelle catégorie d'évènements :",
+            namePlaceholder: "Nom de la catégorie",
+            name: "Nom de la catégorie",
+            add: "Ajouter une catégorie",
+            deleteOne: "Supprimer {category}",
+            toggle: "Afficher ou masquer les options de {category}",
+            unnamed: "Catégorie sans nom",
+            isHidden: "Masquée aux lecteurs",
+            hiddenLabel: "Rendre la catégorie privée",
+            hiddenHint: "Les lecteurs ne voient ni la catégorie ni ses évènements.",
+            empty: "Aucune catégorie.",
+            full: "Plus de catégories possibles : {max} au maximum.",
+            invalidFields: "Chaque catégorie a besoin d'un nom de {max} caractères au plus.",
+            issues: {
+              same_name: "{category} a le même nom qu'une autre catégorie.",
+              same_id: "{category} apparaît deux fois."
+            }
           }
         },
         isLoading: "Chargement en cours…",
@@ -775,7 +785,7 @@ export default defineI18nConfig(() => ({
           isLoading: "Chargement du calendrier…",
           hasXEvent: "{count} évènement disponible",
           hasXEvents: "{count} évènements disponibles",
-          seeCategories: "Catégories",
+          editCalendar: "Modifier le calendrier",
           seeOptions: "Options du calendrier",
           date: {
             unknown: "Date inconnue",
@@ -853,6 +863,9 @@ export default defineI18nConfig(() => ({
             isPublic: "Public",
             hiddenLabel: "Rendre l'évènement privé",
             hiddenTooltip: "Cet évènement est uniquement visible pour les maîtres du jeu.",
+            hiddenByCategoryTooltip:
+              "Cet évènement est uniquement visible pour les maîtres du jeu : sa catégorie, {category}, est privée.",
+            privateByCategory: "Privé de toute façon : sa catégorie, {category}, est privée.",
             addLocation: "Ajouter un endroit",
             oneOtherEvent: "1 autre",
             multipleOtherEvents: "{count} autres",
@@ -942,6 +955,9 @@ export default defineI18nConfig(() => ({
               },
               eras: {
                 title: "Ères"
+              },
+              categories: {
+                title: "Catégories"
               }
             }
           },
@@ -956,8 +972,11 @@ export default defineI18nConfig(() => ({
             monthHasEvents:
               "{month} contient encore des évènements : déplacez-les ou supprimez-les avant de le retirer.",
             monthHasToday: "La date du jour est en {month} : changez-la avant de le retirer.",
+            categoryEvents:
+              "Les catégories supprimées sont retirées de leurs évènements, qui n'auront plus de catégorie :",
+            categoryEventCount: "{category} : {count} évènement | {category} : {count} évènements",
             saveError:
-              "Le calendrier n'a pas pu être enregistré. Vérifiez ses mois, ses jours bissextiles et ses ères."
+              "Le calendrier n'a pas pu être enregistré. Vérifiez ses mois, ses jours bissextiles, ses ères et ses catégories."
           },
           deleteDialog: {
             title: "Êtes-vous sûr de supprimer ce calendrier ?",

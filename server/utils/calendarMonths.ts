@@ -46,26 +46,28 @@ export function toMonthRow(month: MonthInput) {
 }
 
 /** One problem with a request, in the shape of schema errors */
-interface RequestIssue {
+export interface RequestIssue {
   path: PropertyKey[]
   code: string
   message: string
 }
 
 /** A validation error (401, `data.errors[]` with `path` and `code`), like schema errors */
-export function validationError(errors: RequestIssue[]) {
+export function validationError(
+  errors: RequestIssue[],
+  message = "Les mois, les jours bissextiles, les saisons ou les ères du calendrier ne sont pas valides."
+) {
   return createError({
     cause: "Utilisateur",
     fatal: false,
     statusCode: 401,
     statusMessage: "Validation Error",
-    message:
-      "Les mois, les jours bissextiles, les saisons ou les ères du calendrier ne sont pas valides.",
+    message,
     data: { errors }
   })
 }
 
-function unknownError() {
+export function unknownError() {
   return createError({
     cause: "Serveur",
     status: 500,

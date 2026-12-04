@@ -1272,43 +1272,242 @@ describe("API", async () => {
   })
 
   describe("event categories", () => {
-    it("lets the GM manage the categories of a draft calendar", async () => {
+    // Regression: the GM used to get no categories at all on a draft calendar
+    it("shows the GM the categories of a draft calendar, not visitors", async () => {
       const draft = await createCalendar((await createWorld(gm)).id, "draft")
-      await createCategory(draft.id, "Mort")
+      await Promise.all([createCategory(draft.id, "Mort"), createCategory(draft.id, "Fête")])
+      const path = `/api/calendars/query?id=${draft.id}&full=true`
 
-      const created = await call(gm, "POST", "/api/calendars/categories/create", {
-        category: { name: "Fête", color: "lime" },
-        calendarId: draft.id
-      })
-      expect(created.status).toBe(200)
-
-      // Regression: the GM used to get no categories at all on a draft calendar
-      const calendar = await call(gm, "GET", `/api/calendars/query?id=${draft.id}&full=true`)
+      const calendar = await call(gm, "GET", path)
       expect(calendar.body.data.categories.map((c: { name: string }) => c.name).sort()).toEqual([
         "Fête",
         "Mort"
       ])
-
-      const renamed = await call(gm, "PATCH", `/api/calendars/categories/${created.body.id}`, {
-        category: { name: "Festival", color: "lime" },
-        calendarId: draft.id
-      })
-      expect(renamed.body).toMatchObject({ name: "Festival" })
-
-      expect(
-        (await call(gm, "DELETE", `/api/calendars/categories/${created.body.id}`)).status
-      ).toBe(204)
+      expect((await call(null, "GET", path)).body.data).toBeNull()
     })
 
-    it("refuses categories on someone else's calendar", async () => {
+    it("no longer has endpoints of its own: categories are saved with their calendar", async () => {
       const calendar = await createCalendar((await createWorld(gm)).id)
 
-      const res = await call(other, "POST", "/api/calendars/categories/create", {
-        category: { name: "Spam" },
+      const res = await call(gm, "POST", "/api/calendars/categories/create", {
+        category: { name: "Fête" },
         calendarId: calendar.id
       })
 
-      expect(res.status).toBe(500)
+      expect(res.status).toBe(404)
+    })
+  })
+
+  describe("event categories with their calendar", () => {
+    type StoredCategory = { id: number; name: string; color: string; hidden: boolean }
+    const errors = (res: { body: { data?: { errors?: unknown } } }) =>
+      (res.body.data?.errors as { path: unknown[]; code: string }[] | undefined)?.map((issue) => [
+        issue.path.join("."),
+        issue.code
+      ])
+    const storedCategories = async (calendarId: number) =>
+      (
+        await admin
+          .from("calendar_event_categories")
+          .select("id, name, color, hidden")
+          .eq("calendar_id", calendarId)
+          .order("name")
+      ).data as StoredCategory[]
+    const eventCategory = async (id: number) =>
+      (await admin.from("calendar_events").select("category").eq("id", id).single()).data!.category
+    /** A PATCH body keeping the calendar's months (created by `createCalendar`) */
+    const patchBody = async (calendarId: number, worldId: number, categories?: object[]) => {
+      const months = (
+        await admin
+          .from("calendar_months")
+          .select("id, name, days")
+          .eq("calendar_id", calendarId)
+          .order("position")
+      ).data!
+      return { name: "Calendar", worldId, today, state: "published", months, categories }
+    }
+    const setUp = async () => {
+      const world = await createWorld(gm)
+      const calendar = await createCalendar(world.id)
+      const [birth, death] = await Promise.all([
+        createCategory(calendar.id, "Naissance", "lime"),
+        createCategory(calendar.id, "Décès", "black")
+      ])
+      return { world, calendar, birth: birth!, death: death! }
+    }
+
+    it("saves categories on creation, and sends them back in queries", async () => {
+      const world = await createWorld(gm)
+
+      const res = await call(gm, "POST", "/api/calendars/create", {
+        name: "Calendar",
+        worldId: world.id,
+        today: { day: 1, month: 0, year: 1 },
+        months: [{ name: "Primo", days: 30 }],
+        categories: [
+          { name: " Fête ", color: "lime" },
+          { name: "Secret", hidden: true }
+        ]
+      })
+
+      expect(res.status).toBe(200)
+      const id = res.body.data.id as number
+      expect(await storedCategories(id)).toMatchObject([
+        { name: "Fête", color: "lime", hidden: false },
+        { name: "Secret", color: "black", hidden: true }
+      ])
+      const calendar = await call(gm, "GET", `/api/calendars/query?id=${id}&full=true`)
+      expect(calendar.body.data.categories).toContainEqual({
+        id: expect.any(Number),
+        name: "Secret",
+        color: "black",
+        hidden: true
+      })
+    })
+
+    it("refuses two categories with the same name on creation, creating nothing", async () => {
+      const world = await createWorld(gm)
+
+      const res = await call(gm, "POST", "/api/calendars/create", {
+        name: "Duplicates",
+        worldId: world.id,
+        today: { day: 1, month: 0, year: 1 },
+        months: [{ name: "Primo", days: 30 }],
+        categories: [{ name: "Fête" }, { name: "fête" }]
+      })
+
+      expect(res.status).toBe(401)
+      const calendars = await admin.from("calendars").select("id").eq("world_id", world.id)
+      expect(calendars.data).toEqual([])
+    })
+
+    it("replaces the categories: kept ones updated, new ones added, the others deleted", async () => {
+      const { world, calendar, birth, death } = await setUp()
+      const [born, died] = await Promise.all([
+        createEvent(calendar.id, "Birth", today, { category: birth.id }),
+        createEvent(calendar.id, "Death", today, { category: death.id })
+      ])
+
+      const res = await call(
+        gm,
+        "PATCH",
+        `/api/calendars/${calendar.id}`,
+        await patchBody(calendar.id, world.id, [
+          { id: birth.id, name: "Naissances", color: "green", hidden: true },
+          { name: "Bataille", color: "red" }
+        ])
+      )
+
+      expect(res.status).toBe(200)
+      expect(await storedCategories(calendar.id)).toEqual([
+        { id: expect.any(Number), name: "Bataille", color: "red", hidden: false },
+        { id: birth.id, name: "Naissances", color: "green", hidden: true }
+      ])
+      expect(res.body.categories).toHaveLength(2)
+      expect(res.body.categories).toContainEqual({
+        id: birth.id,
+        name: "Naissances",
+        color: "green",
+        hidden: true
+      })
+      expect(await eventCategory(born!.id)).toBe(birth.id)
+      expect(await eventCategory(died!.id)).toBeNull()
+    })
+
+    it("keeps the categories when none are sent, and deletes them all when [] is", async () => {
+      const { world, calendar } = await setUp()
+
+      const kept = await call(
+        gm,
+        "PATCH",
+        `/api/calendars/${calendar.id}`,
+        await patchBody(calendar.id, world.id)
+      )
+      expect(kept.status).toBe(200)
+      expect(await storedCategories(calendar.id)).toHaveLength(2)
+
+      const emptied = await call(
+        gm,
+        "PATCH",
+        `/api/calendars/${calendar.id}`,
+        await patchBody(calendar.id, world.id, [])
+      )
+      expect(emptied.status).toBe(200)
+      expect(await storedCategories(calendar.id)).toEqual([])
+    })
+
+    it("refuses names used twice, and categories of another calendar", async () => {
+      const { world, calendar, birth } = await setUp()
+      const elsewhere = await setUp()
+
+      const twice = await call(
+        gm,
+        "PATCH",
+        `/api/calendars/${calendar.id}`,
+        await patchBody(calendar.id, world.id, [{ name: "Fête" }, { name: " FÊTE" }])
+      )
+      expect(twice.status).toBe(401)
+      expect(errors(twice)).toEqual([["categories.1.name", "custom"]])
+
+      const foreign = await call(
+        gm,
+        "PATCH",
+        `/api/calendars/${calendar.id}`,
+        await patchBody(calendar.id, world.id, [
+          { id: birth.id, name: "Naissance" },
+          { id: elsewhere.birth.id, name: "Ailleurs" }
+        ])
+      )
+      expect(foreign.status).toBe(401)
+      expect(errors(foreign)).toEqual([["categories", "unknown_category"]])
+      expect(await storedCategories(calendar.id)).toHaveLength(2)
+      expect(await storedCategories(elsewhere.calendar.id)).toHaveLength(2)
+    })
+
+    it("does not let other users change the categories", async () => {
+      const { world, calendar } = await setUp()
+
+      const res = await call(
+        other,
+        "PATCH",
+        `/api/calendars/${calendar.id}`,
+        await patchBody(calendar.id, world.id, [])
+      )
+
+      expect(res.status).not.toBe(200)
+      expect(await storedCategories(calendar.id)).toHaveLength(2)
+    })
+
+    it("hides hidden categories and their events from visitors, not from the GM", async () => {
+      const { calendar, birth, death } = await setUp()
+      await admin.from("calendar_event_categories").update({ hidden: true }).eq("id", death.id)
+      await Promise.all([
+        createEvent(calendar.id, "Birth", today, { category: birth.id }),
+        createEvent(calendar.id, "Death", today, { category: death.id }),
+        createEvent(calendar.id, "Uncategorised")
+      ])
+      const path = `/api/calendars/query?id=${calendar.id}&full=true`
+      const titles = (data: { events: { title: string }[] }) =>
+        data.events.map((event) => event.title).sort()
+      const names = (data: { categories: { name: string }[] }) =>
+        data.categories.map((category) => category.name).sort()
+
+      const visitor = (await call(null, "GET", path)).body.data
+      expect(titles(visitor)).toEqual(["Birth", "Uncategorised"])
+      expect(names(visitor)).toEqual(["Naissance"])
+      expect(
+        visitor.events.find((e: { title: string }) => e.title === "Birth").category
+      ).toMatchObject({ id: birth.id, hidden: false })
+
+      const stranger = (await call(other, "GET", path)).body.data
+      expect(titles(stranger)).toEqual(["Birth", "Uncategorised"])
+
+      const gmView = (await call(gm, "GET", path)).body.data
+      expect(titles(gmView)).toEqual(["Birth", "Death", "Uncategorised"])
+      expect(names(gmView)).toEqual(["Décès", "Naissance"])
+      expect(
+        gmView.events.find((e: { title: string }) => e.title === "Death").category
+      ).toMatchObject({ id: death.id, hidden: true })
     })
   })
 

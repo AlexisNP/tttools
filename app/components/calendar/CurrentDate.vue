@@ -27,11 +27,9 @@ const isToday = computed(() => getDifferenceInDays(defaultDate, selectedDate.val
 <template>
   <div class="grid md:flex md:gap-2 items-center">
     <h1
-      class="text-lg md:text-2xl max-md:leading-tight font-bold flex items-center gap-1"
+      class="md:text-lg lg:text-2xl max-md:leading-tight font-bold"
       :title="eraTitle"
     >
-      <!-- Only shown from md up, so the md size is the only one that matters -->
-      <PhMapPin :size="26" class="max-md:hidden" weight="light" />
       {{ mainDateTitle }}
     </h1>
     <h2 v-if="!isToday" class="text-sm max-md:leading-tight md:text-xl italic opacity-75">

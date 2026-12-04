@@ -100,6 +100,16 @@ export default defineEventHandler(async (event) => {
     })
   }
 
+  // Then the categories, if any
+  if (calendarId && bodyData.categories?.length) {
+    try {
+      await saveCalendarCategories(client, calendarId, bodyData.categories)
+    } catch (error) {
+      await client.from("calendars").delete().eq("id", calendarId).single()
+      throw error
+    }
+  }
+
   if (calendarId) {
     try {
       return client.from("calendars").select("*").eq("id", calendarId).limit(1).single<Calendar>()

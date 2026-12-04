@@ -2,6 +2,7 @@
 import { cn } from "@/lib/utils"
 import type { RPGDate } from "@@/models/Date"
 import type { CalendarEvent } from "@@/models/CalendarEvent"
+import { isPrivateEvent } from "@@/models/Category"
 
 import {
   PhArrowSquareOut,
@@ -30,6 +31,9 @@ const {
 } = useCalendar()
 const { describeRule, describeOccurrence } = useRepeatText()
 
+/** Only game masters see it: it is hidden, or its category is */
+const isPrivate = computed(() => isPrivateEvent(props.event))
+
 // Next occurrence from today (the event itself when it does not repeat)
 const shown = computed(() => nearestOccurrence(props.event))
 
@@ -49,7 +53,7 @@ const repeatText = computed<string | null>(() =>
     class="event-callout group relative block w-full text-left py-2 px-3 md:py-3 md:px-4 cursor-pointer transition-colors"
     :class="
       cn(event.category ? `element-${event.category.color}` : '', {
-        'pt-4 is-hidden': event.hidden
+        'pt-4 is-hidden': isPrivate
       })
     "
     @click="$emit('query:date-jump', shown.startDate)"
@@ -84,7 +88,7 @@ const repeatText = computed<string | null>(() =>
           }}
         </p>
       </template>
-      <div v-if="event.hidden" class="flex justify-end">
+      <div v-if="isPrivate" class="flex justify-end">
         <UiTooltipProvider :delay-duration="250">
           <UiTooltip>
             <UiTooltipTrigger as-child>
@@ -94,7 +98,13 @@ const repeatText = computed<string | null>(() =>
             </UiTooltipTrigger>
             <UiTooltipContent>
               <p>
-                {{ $t("entity.calendar.event.hiddenTooltip") }}
+                {{
+                  event.hidden
+                    ? $t("entity.calendar.event.hiddenTooltip")
+                    : $t("entity.calendar.event.hiddenByCategoryTooltip", {
+                        category: event.category?.name
+                      })
+                }}
               </p>
             </UiTooltipContent>
           </UiTooltip>

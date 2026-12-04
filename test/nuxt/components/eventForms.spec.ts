@@ -70,6 +70,35 @@ describe("create event form", () => {
   })
 })
 
+describe("events of a hidden category", () => {
+  const secret = { id: 9, name: "secret", color: "violet" as const, hidden: true }
+
+  it("tells the GM the event is hidden anyway, unless they hide it themselves", async () => {
+    const store = useCalendar()
+    store.eventSkeleton = {
+      title: "Plot",
+      startDate: { day: 1, month: 0, year: 5 },
+      category: secret
+    }
+    const wrapper = await mountSuspended(CalendarFormCreateEvent, { attachTo: document.body })
+
+    expect(wrapper.find('[data-testid="private-by-category"]').text()).toBe(
+      "Hidden anyway: its category, secret, is hidden."
+    )
+
+    await wrapper.find("#new-event-visibility").trigger("click")
+    expect(wrapper.find('[data-testid="private-by-category"]').exists()).toBe(false)
+  })
+
+  it("says nothing for a public category", async () => {
+    const store = useCalendar()
+    store.eventSkeleton = { ...store.baseEvents.find((e) => e.id === 3)! }
+    const wrapper = await mountSuspended(CalendarFormUpdateEvent, { attachTo: document.body })
+
+    expect(wrapper.find('[data-testid="private-by-category"]').exists()).toBe(false)
+  })
+})
+
 describe("delete event form", () => {
   async function mountForm() {
     const store = useCalendar()

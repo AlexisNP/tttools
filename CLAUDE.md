@@ -1,0 +1,83 @@
+# CLAUDE.md
+
+Working rules for this repo (Nuxt 4, Supabase, Vitest, pgTAP). The user commits; Claude plans,
+codes one step at a time, and reports.
+
+## Workflow
+
+- **Plan before code.** For a feature, read the code involved, then draft numbered steps and
+  list the design decisions, each with a recommendation. Write no code until the user answers and
+  asks for a step.
+- **One step per request.** "Next step" means exactly the next step of the agreed plan. Don't do
+  later steps' work early; note it for its step instead.
+- **Never commit.** End every step with a suggested commit message: short, lowercase,
+  conventional (`feat: categories in api`, `fix: …`, `test: …`, `chore: …`). Leave changes
+  unstaged, deletions included (`git rm`, then `git reset`).
+- **Usual step order:** model → database → API → store and views → form helpers and inputs →
+  form tabs → UI entry points → cleanup, i18n and e2e. Test each layer before the next builds on
+  it.
+- **Report each step** with: what changed (file links), decisions made along the way, deviations
+  from the plan, test results, anything production still needs, then the commit message.
+- If a later step shows an earlier one was wrong, fix it in the current step and say so.
+
+## Code conventions
+
+- **Models** (`models/*.ts`, no imports from `shared/utils`): a zod schema, limits as exported
+  constants (`ERA_MAX`, `CATEGORY_NAME_MAX`…), and an `*Issues()` function returning
+  `{ code, <index>, field }`. The request schema (`postCalendarSchema`), the API and the forms
+  all use that function.
+- **Calendar date math** lives in `shared/utils/calendar/` (import from `#shared/utils/calendar`).
+- **Forms:** helpers in `app/utils/<thing>Form.ts` (`toForm*`, `to*`, `isValidForm*`,
+  `areValidForm*`). List inputs are accordions like `CalendarInputEras`: a "New …" field and
+  add button on top, items with stable keys, new items open.
+- **Calendar edit form:** a field the calendar was loaded without has no tab and is left out of
+  the body, so the API keeps the stored value.
+- **API errors:** validation errors are 401 with `data.errors[{ path, code, message }]`, in French
+  (`validationError` in `server/utils/calendarMonths.ts`). Other errors are 500
+  (`unknownError`). Select columns through shared constants (`MONTH_FIELDS`, `EVENT_FIELDS`,
+  `CATEGORY_FIELDS`).
+- **Supabase:**
+  - Migrations are grouped by domain (`01_base` … `06_characters`) and edited in place.
+  - Each schema change also gets a re-runnable `supabase/fixes/<date>_<name>.sql` for existing
+    databases (production). Generate it from the migration so both stay identical.
+  - Apply fix scripts locally with
+    `docker exec -i supabase_db_leim-tools psql -U postgres -d postgres < <file>`. Run them twice
+    to prove they can be re-run.
+  - **Never `supabase db reset`**: the local database holds the user's hand-edited data.
+  - Database functions are `security invoker`, so RLS decides who may write. RLS policy
+    subqueries also go through the RLS of the tables they read.
+- **i18n:** every key in both English and French (`i18n/i18n.config.ts`). In French, a hidden
+  event or category is "privé(e)".
+- **UI:**
+  - `data-testid` on what tests target, `aria-label` on icon-only buttons.
+  - Must work at 375px wide.
+  - Accent colours follow `app/lib/interactive.ts`.
+  - The event tile component is `CalendarEvent` in `#components`; import it renamed, its name
+    clashes with the model type.
+- **Comments:** full-sentence doc comments that explain why, in the existing style.
+- **Formatting:** Prettier owns it. Run it on the files you changed only, never on whole
+  folders, which reformats untouched files.
+
+## Checks before reporting a step
+
+- `npx vitest run --maxWorkers=3` (unit + Nuxt). The default worker count times out when the
+  machine is busy.
+- The e2e tests the step touches: `npx vitest run --project e2e <files>`
+  (`E2E_HOST=http://localhost:3000` to reuse a running server, `E2E_SKIP_BUILD=1` to reuse
+  `.output/`).
+- `pnpm test:db` (pgTAP) when the database changed.
+- `npx nuxi typecheck` and ESLint on the changed files. Known old debt, not regressions:
+  - the TS2589 type error in `app/components/ui/toast/use-toast.ts`;
+  - unused `err` lint errors in several `server/api` catch blocks;
+  - other lint errors in files the step did not touch.
+- In Vitest output, look for "Errors" as well as the "Tests" line: unhandled errors don't fail
+  the count.
+- **UI changes:** check in a real browser with a temporary `test/e2e/zzTmp*.browser.spec.ts`
+  that takes screenshots at 1440px and 375px into the scratchpad. Delete it afterwards.
+
+## Things to remember
+
+- Local Supabase runs on ports 54420–54429 (API 54421, DB 54422, Studio 54423).
+- The repo path must not contain glob characters such as parentheses: they break Nuxt
+  auto-imports and i18n.
+- Production is updated by hand: when a step adds a fix script, remind the user to run it there.
