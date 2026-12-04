@@ -493,6 +493,9 @@ export default defineI18nConfig(() => ({
           eras: {
             current: "Era: {eras}",
             none: "no era",
+            label: "Era",
+            plainYears: "No era (plain years)",
+            yearIs: "That is year {year}",
             starts: "{era} starts",
             ends: "{era} ends",
             endsYear: "{era} ends, and the year with it"
@@ -1035,6 +1038,9 @@ export default defineI18nConfig(() => ({
           eras: {
             current: "Ère : {eras}",
             none: "aucune ère",
+            label: "Ère",
+            plainYears: "Sans ère (années brutes)",
+            yearIs: "Soit l'an {year}",
             starts: "{era} commence",
             ends: "{era} se termine",
             endsYear: "{era} se termine, et l'année avec elle"

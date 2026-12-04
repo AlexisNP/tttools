@@ -108,8 +108,9 @@ function handleCancel() {
       </div>
 
       <div class="col-span-2">
-        <div class="flex items-center gap-4">
-          <PhAlarm size="18" weight="fill" />
+        <!-- Wraps on narrow screens: dates with an era's year can be long -->
+        <div class="flex flex-wrap items-center gap-x-4 gap-y-2">
+          <PhAlarm size="18" weight="fill" class="shrink-0" />
 
           <CalendarInputRPGDate
             v-model:model-value="eventSkeleton.startDate"
