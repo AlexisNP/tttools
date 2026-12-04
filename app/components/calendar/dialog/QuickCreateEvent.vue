@@ -35,7 +35,7 @@ function handleClosing() {
   >
     <PhPlus class="size-6 md:size-4.5" weight="bold" />
 
-    <strong class="max-md:hidden font-semibold">
+    <strong class="max-lg:hidden font-semibold">
       {{ $t("entity.calendar.event.newEvent") }}
     </strong>
   </UiButton>
