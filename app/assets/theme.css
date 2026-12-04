@@ -25,7 +25,7 @@
 
   /* Amber: rare by design (focus rings, link hover, "current" markers), never a large fill.
      Dark enough to keep a 3:1 contrast against the white background. */
-  --accent: hsl(32 95% 44%);
+  --accent: hsl(37, 100%, 50%);
   --accent-foreground: hsl(222.2 84% 4.9%);
   /* Amber text on the background (link hover): 5.5:1 on white */
   --accent-strong: hsl(26 90% 35%);
