@@ -50,6 +50,12 @@ export interface CalendarEvent {
   hidden?: boolean
   wiki?: string
   repeat?: EventRepeat | null
+  /**
+   * Whether the event's dates no longer exist in its calendar (a day an era ending its year
+   * early removes, a leap day its rule no longer gives). Set by the API when the calendar
+   * changes; orphaned events are kept, but not shown.
+   */
+  orphaned?: boolean
 }
 
 /**

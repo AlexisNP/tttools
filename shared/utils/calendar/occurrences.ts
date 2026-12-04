@@ -1,13 +1,8 @@
 import type { CalendarEvent } from "@@/models/CalendarEvent"
 import type { RPGDate } from "@@/models/Date"
-import {
-  daysToRPGDate,
-  REPEAT_CYCLE_LIMIT,
-  repeatSteps,
-  rpgDateToDays,
-  type CalendarFrame,
-  type RepeatSteps
-} from "./calendarDate"
+import { daysToRPGDate, rpgDateToDays } from "./days"
+import type { CalendarFrame } from "./frame"
+import { REPEAT_CYCLE_LIMIT, repeatSteps, type RepeatSteps } from "./repeatSteps"
 
 /**
  * Occurrences of repeated events, worked out from their rule for the period being looked at
@@ -15,8 +10,9 @@ import {
  *
  * Steps are counted from the start date: occurrence k starts k × `every` days, months or years
  * later. A monthly (or yearly) step landing on a day its month does not have that year (a leap
- * day, the 31st…) is skipped, and does not count towards `count`. Monthly steps only count
- * regular months, not extra days. Each occurrence lasts as long as the event itself.
+ * day, the 31st…) is skipped, and does not count towards `count`, as is one landing on a day
+ * an era ending its year early removes. Monthly steps only count regular months, not extra
+ * days. Each occurrence lasts as long as the event itself.
  */
 
 /** One occurrence of an event: the event itself is occurrence 0 */
@@ -196,8 +192,9 @@ const stepCounters = new WeakMap<CalendarFrame, Map<string, StepCounter | null>>
 /**
  * Numbers the steps that fit (whose month has the start day that year). Which steps fit comes
  * round again every `cycle` steps: counting the fitting ones in a cycle once numbers any step
- * without walking all the steps before it. Null when no step fits in a cycle. Kept for the
- * frame, as previous occurrences and long series ask again and again.
+ * without walking all the steps before it. Null when no step fits in a cycle. Steps on days
+ * eras remove do not come round again: they count in the cycle, and are taken off after. Kept
+ * for the frame, as previous occurrences and long series ask again and again.
  */
 function stepCounter(steps: RepeatSteps, frame: CalendarFrame, key: string): StepCounter | null {
   let counters = stepCounters.get(frame)
@@ -221,9 +218,17 @@ function newStepCounter(steps: RepeatSteps): StepCounter | null {
     }
   }
 
+  const removed = steps.removedSteps
+  const removedSet = new Set(removed)
+  const fits = (n: number) => steps.dateOf(n) !== null || removedSet.has(n)
+
   const fittingBefore = [0]
-  for (let n = 0; n < cycle; n++) fittingBefore.push(fittingBefore[n]! + (steps.dateOf(n) ? 1 : 0))
+  for (let n = 0; n < cycle; n++) fittingBefore.push(fittingBefore[n]! + (fits(n) ? 1 : 0))
   const perCycle = fittingBefore[cycle]!
   if (!perCycle) return null
-  return (n) => Math.floor(n / cycle) * perCycle + fittingBefore[n % cycle]!
+  return (n) => {
+    let removedBefore = 0
+    while (removedBefore < removed.length && removed[removedBefore]! < n) removedBefore++
+    return Math.floor(n / cycle) * perCycle + fittingBefore[n % cycle]! - removedBefore
+  }
 }

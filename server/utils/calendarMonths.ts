@@ -1,6 +1,15 @@
 import type { SupabaseClient } from "@supabase/supabase-js"
 import { inCalendarOrder, isRegularMonth, type CalendarMonth } from "@@/models/CalendarMonth"
 import type { RPGDate } from "@@/models/Date"
+import {
+  eraCalendar,
+  eraIssues,
+  isRemovedDay,
+  moveEras,
+  sortEras,
+  type Era,
+  type EraIssue
+} from "@@/models/Era"
 import { leapRuleIssues, longestMonthDays, moveLeapRules, type LeapRule } from "@@/models/LeapRule"
 import {
   moveSeasons,
@@ -50,7 +59,8 @@ export function validationError(errors: RequestIssue[]) {
     fatal: false,
     statusCode: 401,
     statusMessage: "Validation Error",
-    message: "Les mois, les jours bissextiles ou les saisons du calendrier ne sont pas valides.",
+    message:
+      "Les mois, les jours bissextiles, les saisons ou les ères du calendrier ne sont pas valides.",
     data: { errors }
   })
 }
@@ -70,13 +80,27 @@ const SEASON_ISSUE_MESSAGES: Record<SeasonIssue["code"], string> = {
   same_day: "Deux saisons commencent le même jour."
 }
 
+const ERA_ISSUE_MESSAGES: Record<EraIssue["code"], string> = {
+  unknown_month: "Une ère commence ou finit dans un mois que le calendrier n'a pas.",
+  day_out_of_month: "Une ère commence ou finit un jour que son mois n'a pas cette année-là.",
+  end_before_start: "Une ère finit avant de commencer.",
+  overlap: "Deux ères se chevauchent.",
+  missing_end: "Seule la dernière ère peut ne pas avoir de fin.",
+  ends_year_without_end: "Une ère qui termine son année plus tôt a besoin d'une fin.",
+  in_removed_days: "Une ère commence un jour retiré par une ère qui termine son année plus tôt.",
+  same_acronym: "Deux ères ont le même sigle."
+}
+
 /**
- * Problems with months, leap rules and seasons together (each month is checked by its schema)
+ * Problems with months, leap rules, seasons and eras together (each month is checked by its
+ * schema), and with `today` when given: it may not fall on a day an era removes
  */
 export function calendarMonthsIssues(
   sortedMonths: MonthInput[],
   leapRules: LeapRule[],
-  seasons: Season[] = []
+  seasons: Season[] = [],
+  eras: Era[] = [],
+  today?: RPGDate | null
 ) {
   const issues: RequestIssue[] = []
 
@@ -109,18 +133,42 @@ export function calendarMonthsIssues(
       message: SEASON_ISSUE_MESSAGES[issue.code]
     })
   }
+  for (const issue of eraIssues(eras, eraCalendar(sortedMonths, leapRules))) {
+    issues.push({
+      path: ["eras", issue.era, issue.field],
+      code: issue.code,
+      message: ERA_ISSUE_MESSAGES[issue.code]
+    })
+  }
+  if (today && isRemovedDay(today, eras)) {
+    issues.push({
+      path: ["today"],
+      code: "today_removed",
+      message: "La date du jour tombe un jour retiré par une ère qui termine son année plus tôt."
+    })
+  }
   return issues
 }
 
+/** What `storedCalendarMonths` reads */
+interface StoredCalendarMonths {
+  leapRules: LeapRule[]
+  seasons: Season[]
+  eras: Era[]
+  today: RPGDate
+  months: CalendarMonth[]
+}
+
 /**
- * A calendar's months (id and position, in calendar order), leap rules and seasons, as stored
+ * A calendar's months (id and position, in calendar order), leap rules, seasons, eras and
+ * today, as stored
  */
 export async function storedCalendarMonths(client: SupabaseClient, calendarId: number) {
   const { data, error } = await client
     .from("calendars")
-    .select(`leapRules:leap_rules, seasons, months:calendar_months (${MONTH_FIELDS})`)
+    .select(`leapRules:leap_rules, seasons, eras, today, months:calendar_months (${MONTH_FIELDS})`)
     .eq("id", calendarId)
-    .maybeSingle<{ leapRules: LeapRule[]; seasons: Season[]; months: CalendarMonth[] }>()
+    .maybeSingle<StoredCalendarMonths>()
 
   if (error) throw unknownError()
   // Not visible: writes would be refused anyway, which answers 500
@@ -129,49 +177,61 @@ export async function storedCalendarMonths(client: SupabaseClient, calendarId: n
   const months = data.months.toSorted(
     (a, b) => a.position - b.position || (a.id ?? 0) - (b.id ?? 0)
   )
-  return { months, leapRules: data.leapRules, seasons: data.seasons }
+  return { ...data, months }
 }
 
 /** What else a months update may replace (see `saveCalendarMonths`) */
 export interface CalendarMonthsChanges {
   leapRules?: LeapRule[]
   seasons?: Season[]
+  eras?: Era[]
   today?: RPGDate | null
 }
 
 /**
  * Replaces a calendar's months with `months` (ordered by position, else as listed): months with
  * an id are kept, others added, missing ones deleted, and event dates follow their month when
- * months move (see `update_calendar_months`). Leap rules, seasons and `today`, when given, are
- * in the new month order. Without them:
+ * months move (see `update_calendar_months`). Leap rules, seasons, eras and `today`, when given,
+ * are in the new month order. Without them:
  * - the calendar's leap rules follow their months, and go with a deleted month;
  * - its seasons follow their first month, else start with their next month left (see
  *   `moveSeasons`);
+ * - its eras' dates follow their months, and a month one of them is in cannot be deleted;
  * - today follows its month.
  *
- * Throws a validation error when the months, rules and seasons do not fit together, or when a
- * deleted month still has events, or today (without a new today).
+ * Throws a validation error when the months, rules, seasons and eras do not fit together, when
+ * today falls on a day an era removes, or when a deleted month still has events, an era date, or
+ * today (without a new today). Once saved, the calendar's events are marked orphaned, or no
+ * longer, as their dates still exist or not (see `refreshOrphanedEvents`).
  */
 export async function saveCalendarMonths(
   client: SupabaseClient,
   calendarId: number,
   months: MonthInput[],
-  { leapRules, seasons, today }: CalendarMonthsChanges = {}
+  { leapRules, seasons, eras, today }: CalendarMonthsChanges = {}
 ) {
   const sortedMonths = inCalendarOrder(months)
-  let rules = leapRules
-  let newSeasons = seasons && sortSeasons(seasons)
+  const stored = await storedCalendarMonths(client, calendarId)
+  const newIndexById = new Map(sortedMonths.map((month, index) => [month.id, index]))
+  const newIndexOf = (oldIndex: number) => newIndexById.get(stored.months[oldIndex]?.id)
 
-  if (!rules || !newSeasons) {
-    const stored = await storedCalendarMonths(client, calendarId)
-    const newIndexById = new Map(sortedMonths.map((month, index) => [month.id, index]))
-    const newIndexOf = (oldIndex: number) => newIndexById.get(stored.months[oldIndex]?.id)
+  const rules = leapRules ?? moveLeapRules(stored.leapRules, newIndexOf)
+  const newSeasons = sortSeasons(
+    seasons ?? moveSeasons(stored.seasons, newIndexOf, stored.months.length)
+  )
+  const movedEras = eras ?? moveEras(stored.eras ?? [], newIndexOf)
+  if (!movedEras) throw monthHasEraError()
+  const newEras = sortEras(movedEras)
 
-    rules ??= moveLeapRules(stored.leapRules, newIndexOf)
-    newSeasons ??= moveSeasons(stored.seasons, newIndexOf, stored.months.length)
-  }
+  // Today as it will be: the new one, else the stored one in the new month order
+  const storedTodayMonth = newIndexOf(Number(stored.today?.month))
+  const newToday =
+    today ??
+    (stored.today && storedTodayMonth !== undefined
+      ? { ...stored.today, month: storedTodayMonth }
+      : null)
 
-  const issues = calendarMonthsIssues(sortedMonths, rules, newSeasons)
+  const issues = calendarMonthsIssues(sortedMonths, rules, newSeasons, newEras, newToday)
   if (issues.length) throw validationError(issues)
 
   const { error } = await client.rpc("update_calendar_months", {
@@ -179,7 +239,8 @@ export async function saveCalendarMonths(
     new_months: sortedMonths.map((month) => ({ id: month.id ?? null, ...toMonthRow(month) })),
     new_leap_rules: rules,
     new_today: today ?? null,
-    new_seasons: newSeasons
+    new_seasons: newSeasons,
+    new_eras: newEras
   })
 
   if (error?.message === "month_has_events") {
@@ -191,6 +252,7 @@ export async function saveCalendarMonths(
       }
     ])
   }
+  if (error?.message === "month_has_era") throw monthHasEraError()
   if (error?.message === "month_has_today") {
     throw validationError([
       {
@@ -210,4 +272,16 @@ export async function saveCalendarMonths(
     ])
   }
   if (error) throw unknownError()
+
+  await refreshOrphanedEvents(client, calendarId)
+}
+
+function monthHasEraError() {
+  return validationError([
+    {
+      path: ["months"],
+      code: "month_has_era",
+      message: "Un mois supprimé contient le début ou la fin d'une ère."
+    }
+  ])
 }

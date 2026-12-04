@@ -8,6 +8,7 @@ const {
   incrementViewYear,
   getVisibleMonths,
   isLeapYear,
+  isShortYear,
   getYearDays
 } = useCalendar()
 const { hasWeeks, weekLength } = storeToRefs(useCalendar())
@@ -15,22 +16,11 @@ const { hasWeeks, weekLength } = storeToRefs(useCalendar())
 /** The months that have days this year (blocks of leap-only extra days are missing the others) */
 const months = computed(() => getVisibleMonths(currentDate.currentYear))
 const isLeap = computed(() => isLeapYear(currentDate.currentYear))
+/** Cut short by an era ending it early: said instead of a leap year, the length being the news */
+const isShort = computed(() => isShortYear(currentDate.currentYear))
 
 /** Day columns of each month: one per weekday with weeks, else 7 */
 const columns = computed(() => (hasWeeks.value ? weekLength.value : 7))
-
-function handleWheel(e: WheelEvent) {
-  // When the months do not fit on screen, the wheel scrolls through them instead
-  const scroller = e.currentTarget as HTMLElement
-  if (scroller.scrollHeight > scroller.clientHeight) return
-
-  const isMovingUp = e.deltaY < 0
-  if (isMovingUp) {
-    moveCalendarLeft()
-  } else {
-    moveCalendarRight()
-  }
-}
 
 // trailing: false keeps the VueUse ≤13 behaviour: one move per 100 ms window
 const moveCalendarLeft = useThrottleFn(
@@ -51,7 +41,7 @@ const moveCalendarRight = useThrottleFn(
 </script>
 
 <template>
-  <div class="h-full min-h-0 overflow-y-auto" @wheel="handleWheel">
+  <div class="h-full min-h-0 overflow-y-auto">
     <!-- As many months per row as fit, each at least --cell wide per day column. CSS only, so
          the server render matches every screen -->
     <div
@@ -59,7 +49,14 @@ const moveCalendarRight = useThrottleFn(
       :style="{ '--columns': columns }"
     >
       <p
-        v-if="isLeap"
+        v-if="isShort"
+        class="col-span-full -mb-4 md:-mb-6 px-1 text-xs md:text-sm text-muted-foreground"
+        data-testid="short-year"
+      >
+        {{ $t("entity.calendar.years.shortYear", { days: getYearDays(currentDate.currentYear) }) }}
+      </p>
+      <p
+        v-else-if="isLeap"
         class="col-span-full -mb-4 md:-mb-6 px-1 text-xs md:text-sm text-muted-foreground"
         data-testid="leap-year"
       >

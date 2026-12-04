@@ -818,6 +818,215 @@ describe("API", async () => {
       })
     })
 
+    describe("eras", () => {
+      const issueCodes = (res: { body: { data?: { errors?: unknown } } }) =>
+        (errors(res) as { path: unknown[]; code: string }[] | undefined)?.map((issue) => [
+          issue.path.join("."),
+          issue.code
+        ])
+      const storedEras = async (calendarId: number) =>
+        (await admin.from("calendars").select("eras").eq("id", calendarId).single()).data!.eras
+      // Year 5 ends on 12 Primo: the rest of Primo, the Feast and Secundo never happen that year
+      const moons = {
+        name: "Âge des Lunes",
+        acronym: "AL",
+        start: { day: 1, month: 0, year: 0 },
+        end: { day: 12, month: 0, year: 5 },
+        resetYears: true,
+        endsYear: true
+      }
+      const ashes = {
+        name: "Âge des Cendres",
+        acronym: "AC",
+        start: { day: 1, month: 0, year: 6 },
+        resetYears: false,
+        endsYear: false
+      }
+      const createWith = async (body: object = {}) => {
+        const world = await createWorld(gm)
+        const res = await call(gm, "POST", "/api/calendars/create", {
+          ...leapBody(world.id),
+          ...body
+        })
+        return { world, res, id: res.body?.data?.id as number }
+      }
+      const monthsOf = async (id: number) =>
+        (await storedMonths(id)).map(
+          (month: { id: number; name: string; kind: string; in_week: boolean }) => ({
+            id: month.id,
+            name: month.name,
+            days: month.name === "Primo" ? 30 : month.name === "Feast" ? 0 : 28,
+            kind: month.kind,
+            inWeek: month.in_week
+          })
+        )
+      const orphaned = async (ids: number[]) =>
+        Object.fromEntries(
+          (
+            (await admin.from("calendar_events").select("id, orphaned").in("id", ids)).data ?? []
+          ).map((event: { id: number; orphaned: boolean }) => [event.id, event.orphaned])
+        )
+
+      it("saves eras in start order on creation, and sends them back in queries", async () => {
+        const { world, res, id } = await createWith({ eras: [ashes, moons] })
+        expect(res.status).toBe(200)
+
+        expect(await storedEras(id)).toEqual([moons, ashes])
+        const calendar = await call(gm, "GET", `/api/calendars/query?id=${id}&full=true`)
+        expect(calendar.body.data.eras).toEqual([moons, ashes])
+        const listed = await call(gm, "GET", `/api/worlds/query?id=${world.id}&full=true`)
+        expect(listed.body.data.calendars[0].eras).toEqual([moons, ashes])
+      })
+
+      it("checks era dates against the months, with the leap rules", async () => {
+        // Secundo has 29 days in leap years: year 4 is one, not year 5
+        const leap = await createWith({
+          eras: [{ ...ashes, start: { day: 29, month: 2, year: 4 } }]
+        })
+        expect(leap.res.status).toBe(200)
+
+        // Without leap rules, Secundo never has a 29th: only the API can tell
+        const noLeaps = await createWith({
+          leapRules: undefined,
+          eras: [{ ...ashes, start: { day: 29, month: 2, year: 4 } }]
+        })
+        expect(noLeaps.res.status).toBe(401)
+        expect(issueCodes(noLeaps.res)).toEqual([["eras.0.start", "day_out_of_month"]])
+
+        // Overlapping eras are refused by the request schema
+        const overlap = await createWith({ eras: [moons, { ...ashes, start: moons.end }] })
+        expect(overlap.res.status).toBe(401)
+      })
+
+      it("refuses today on a day an era removes, sent or stored", async () => {
+        const removedToday = await createWith({
+          today: { day: 20, month: 0, year: 5 },
+          eras: [moons]
+        })
+        expect(removedToday.res.status).toBe(401)
+
+        const { world, id } = await createWith()
+        const update = await call(gm, "PATCH", `/api/calendars/${id}`, {
+          ...leapBody(world.id),
+          today: undefined,
+          months: await monthsOf(id),
+          eras: [{ ...moons, end: { day: 5, month: 0, year: 5 } }]
+        })
+        expect(update.status).toBe(401)
+        expect(issueCodes(update)).toEqual([["today", "today_removed"]])
+        expect(await storedEras(id)).toEqual([])
+      })
+
+      it("marks events on removed days orphaned, and no longer once the era is gone", async () => {
+        const { world, id } = await createWith()
+        const kept = await createEvent(id, "Kept", { day: 3, month: 0, year: 5 })
+        const removed = await createEvent(id, "Removed", { day: 20, month: 0, year: 5 })
+        const endRemoved = await createEvent(
+          id,
+          "End removed",
+          { day: 10, month: 0, year: 5 },
+          {
+            end_date: { day: 2, month: 2, year: 5 }
+          }
+        )
+        // Its last date is removed, not its occurrences: the series ends there
+        const repeated = await createEvent(
+          id,
+          "Repeated",
+          { day: 1, month: 0, year: 0 },
+          {
+            repeat: { unit: "year", every: 1, until: { day: 20, month: 0, year: 5 } }
+          }
+        )
+        const ids = [kept.id, removed.id, endRemoved.id, repeated.id]
+        const update = async (eras: object[]) =>
+          call(gm, "PATCH", `/api/calendars/${id}`, {
+            ...leapBody(world.id),
+            months: await monthsOf(id),
+            eras
+          })
+
+        expect((await update([moons])).status).toBe(200)
+        expect(await orphaned(ids)).toEqual({
+          [kept.id]: false,
+          [removed.id]: true,
+          [endRemoved.id]: true,
+          [repeated.id]: false
+        })
+        const calendar = await call(gm, "GET", `/api/calendars/query?id=${id}&full=true`)
+        expect(
+          calendar.body.data.events.find((event: { id: number }) => event.id === removed.id)
+        ).toMatchObject({ orphaned: true })
+
+        expect((await update([])).status).toBe(200)
+        expect(Object.values(await orphaned(ids))).toEqual([false, false, false, false])
+      })
+
+      it("marks events on a leap day orphaned when its rule goes", async () => {
+        const { world, id } = await createWith()
+        const leapDay = await createEvent(id, "Leap day", { day: 29, month: 2, year: 4 })
+
+        const res = await call(gm, "PATCH", `/api/calendars/${id}`, {
+          ...leapBody(world.id),
+          months: await monthsOf(id),
+          leapRules: []
+        })
+        expect(res.status).toBe(200)
+        expect(await orphaned([leapDay.id])).toEqual({ [leapDay.id]: true })
+      })
+
+      it("refuses new events on removed days, and saving an orphaned event clears its flag", async () => {
+        const { id } = await createWith({ eras: [moons] })
+        const createAt = (startDate: object) =>
+          call(gm, "POST", "/api/calendars/events/create", {
+            event: { title: "Dated", startDate },
+            calendarId: id
+          })
+
+        const refused = await createAt({ day: 20, month: 0, year: 5 })
+        expect(refused.status).toBe(401)
+        expect(errors(refused)).toEqual([
+          { path: ["event", "startDate"], code: "after_year_end", message: expect.any(String) }
+        ])
+        expect((await createAt({ day: 12, month: 0, year: 5 })).status).toBe(200)
+
+        const stray = await createEvent(
+          id,
+          "Stray",
+          { day: 20, month: 0, year: 5 },
+          { orphaned: true }
+        )
+        const moved = await call(gm, "PATCH", `/api/calendars/events/${stray.id}`, {
+          event: { title: "Stray", startDate: { day: 1, month: 0, year: 6 } },
+          calendarId: id
+        })
+        expect(moved.status).toBe(200)
+        expect(moved.body).toMatchObject({ orphaned: false })
+        expect(await orphaned([stray.id])).toEqual({ [stray.id]: false })
+      })
+
+      it("moves era dates with their months, and refuses deleting a month holding one", async () => {
+        const { id } = await createWith({
+          eras: [{ ...ashes, start: { day: 3, month: 2, year: 0 } }]
+        })
+        const months = await storedMonths(id)
+        const secundo = months.find((month: { name: string }) => month.name === "Secundo")!
+
+        await call(gm, "POST", "/api/calendars/months/create", {
+          name: "Tertio",
+          days: 31,
+          position: 0,
+          calendar_id: id
+        })
+        expect(await storedEras(id)).toEqual([{ ...ashes, start: { day: 3, month: 3, year: 0 } }])
+
+        const res = await call(gm, "DELETE", `/api/calendars/months/${secundo.id}`)
+        expect(res.status).toBe(401)
+        expect(issueCodes(res)).toEqual([["months", "month_has_era"]])
+        expect(await storedMonths(id)).toHaveLength(4)
+      })
+    })
+
     it("does not let another user change the months", async () => {
       const { id } = await create()
       const [primo] = await storedMonths(id)

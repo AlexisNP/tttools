@@ -3,22 +3,19 @@ import { areValidWeekdays, type Calendar } from "@@/models/CalendarConfig"
 import type { CalendarEvent } from "@@/models/CalendarEvent"
 import type { CalendarMonth } from "@@/models/CalendarMonth"
 import type { RPGDate } from "@@/models/Date"
+import { isRemovedDay } from "@@/models/Era"
 import {
   PhCalendarDots,
   PhCalendarPlus,
   PhCircleNotch,
+  PhHourglassMedium,
   PhLeaf,
   PhListNumbers,
   PhWarning,
   PhWrench
 } from "@phosphor-icons/vue"
 import type { World } from "@@/models/World"
-import {
-  calendarFrame,
-  eventDateIssues,
-  fitDateToYear,
-  sortMonths
-} from "#shared/utils/calendarDate"
+import { calendarFrame, eventDateIssues, fitDateToYear, sortMonths } from "#shared/utils/calendar"
 import {
   areValidFormLeapRules,
   areValidFormMonths,
@@ -27,6 +24,13 @@ import {
   type FormLeapRule
 } from "~/utils/leapRuleForm"
 import { areValidFormSeasons, toFormSeasons, toSeasons, type FormSeason } from "~/utils/seasonForm"
+import {
+  areValidFormEras,
+  removedEraMonths,
+  toEras,
+  toFormEras,
+  type FormEra
+} from "~/utils/eraForm"
 
 const props = defineProps<{
   calendar: Calendar | null
@@ -36,12 +40,13 @@ const props = defineProps<{
 const { t } = useI18n()
 
 /**
- * Weeks are only edited (and sent) when the calendar was loaded with them; leap rules and
- * seasons too
+ * Weeks are only edited (and sent) when the calendar was loaded with them; leap rules,
+ * seasons and eras too
  */
 const hasWeeksData = props.calendar?.weekdays !== undefined
 const hasLeapData = props.calendar?.leapRules !== undefined
 const hasSeasonsData = props.calendar?.seasons !== undefined
+const hasErasData = props.calendar?.eras !== undefined
 
 /** The months as stored, in calendar order: what event dates point to */
 const storedMonths = sortMonths(props.calendar?.months ?? [])
@@ -68,21 +73,32 @@ const seasons = ref<FormSeason[]>(
 )
 useSeasonsFollowMonths(seasons, () => calendarSkeleton.value.months)
 
+/** Eras point to their dates' month objects while edited (see FormEra) */
+const eras = ref<FormEra[]>(toFormEras(props.calendar?.eras ?? [], calendarSkeleton.value.months))
+/** The eras as stored: months by index, in the order they start */
+const storedEras = computed(() => toEras(eras.value, calendarSkeleton.value.months))
+/** Whether the eras can be saved, against the edited months and leap rules */
+const validEras = computed(() =>
+  areValidFormEras(eras.value, calendarSkeleton.value.months, storedLeapRules.value)
+)
+
 /** Months in calendar order, which is what dates use */
 const sortedMonths = computed(() => calendarSkeleton.value.months)
 
 /** Extra days can only be outside the week when the calendar has weeks */
 const hasWeeks = computed(() => (calendarSkeleton.value.weekdays?.length ?? 0) > 0)
 
-type FormTabs = "global" | "months" | "seasons" | "leapDays" | "weeks"
+type FormTabs = "global" | "months" | "seasons" | "eras" | "leapDays" | "weeks"
 const activeTab = ref<FormTabs>("global")
-const tabCount = 2 + Number(hasSeasonsData) + Number(hasLeapData) + Number(hasWeeksData)
-/** Up to 5 tabs fit in a row from md; 2 per row on phones */
+const tabCount =
+  2 + Number(hasSeasonsData) + Number(hasErasData) + Number(hasLeapData) + Number(hasWeeksData)
+/** Up to 5 tabs fit in a row from md, 6 in two rows; 2 per row on phones */
 const tabColumns =
   {
     3: "grid-cols-3",
     4: "grid-cols-2 md:grid-cols-4",
-    5: "grid-cols-2 md:grid-cols-5"
+    5: "grid-cols-2 md:grid-cols-5",
+    6: "grid-cols-2 md:grid-cols-3"
   }[tabCount] ?? "grid-cols-2"
 
 const newCalendarName = shallowRef<HTMLInputElement>()
@@ -91,8 +107,9 @@ useFocus(newCalendarName, { initialValue: true })
 /**
  * === Events and the new months ===
  *
- * Changing the months or the leap rules can leave events on days that no longer exist: they
- * are kept, but listed so the GM knows to move them. A month with events cannot be removed.
+ * Changing the months, the leap rules or the eras can leave events on days that no longer
+ * exist: they are kept (and marked as orphaned), but listed so the GM knows to move them. A
+ * month with events cannot be removed.
  */
 const events = shallowRef<CalendarEvent[]>([])
 onMounted(async () => {
@@ -129,11 +146,17 @@ const removedMonthsWithEvents = computed(() => {
 const strandedEvents = computed(() => {
   if (!events.value.length || !areValidFormMonths(calendarSkeleton.value.months)) return []
   if (!areValidFormLeapRules(leapRules.value, calendarSkeleton.value.months)) return []
+  if (!validEras.value) return []
 
-  const before = calendarFrame(storedMonths, props.calendar?.leapRules ?? [])
+  const before = calendarFrame(
+    storedMonths,
+    props.calendar?.leapRules ?? [],
+    props.calendar?.eras ?? []
+  )
   const after = calendarFrame(
     calendarSkeleton.value.months.map((month, position) => ({ ...month, position })),
-    storedLeapRules.value
+    storedLeapRules.value,
+    storedEras.value
   )
   return events.value.filter((event) => {
     const start = movedDate(event.startDate, calendarSkeleton.value.months)
@@ -173,6 +196,16 @@ const removedTodayMonth = computed(() =>
     : null
 )
 
+/** Today on a day the edited eras remove, by ending their year early: it cannot be saved */
+const isTodayRemoved = computed(
+  () => !!movedToday.value && isRemovedDay(movedToday.value, storedEras.value)
+)
+
+/** Removed months that hold an era's start or end */
+const removedMonthsWithEras = computed(() =>
+  removedEraMonths(eras.value, calendarSkeleton.value.months)
+)
+
 /** Events listed in the warning, the others counted */
 const STRANDED_LISTED = 5
 
@@ -182,15 +215,18 @@ const STRANDED_LISTED = 5
 
 /**
  * Whether the skeleton has valid month data: a regular month at least, each month of a length
- * that suits its kind, leap rules and seasons that fit them, and no removed month with events
+ * that suits its kind, leap rules, seasons and eras that fit them, no removed month with events
+ * or eras, and today on a day that exists
  */
 const validSkeletonMonths = computed(
   () =>
     areValidFormMonths(calendarSkeleton.value.months) &&
     areValidFormLeapRules(leapRules.value, calendarSkeleton.value.months) &&
     areValidFormSeasons(seasons.value, calendarSkeleton.value.months, storedLeapRules.value) &&
+    validEras.value &&
     !removedMonthsWithEvents.value.length &&
-    !removedTodayMonth.value
+    !removedTodayMonth.value &&
+    !isTodayRemoved.value
 )
 
 /** Whether the skeleton has a valid name */
@@ -212,8 +248,8 @@ async function handleSubmit() {
   isUpdatingCalendar.value = true
   hasSaveError.value = false
 
-  // Without weeks (or leap rules, or seasons) in the body, the API keeps the calendar's. Today,
-  // the leap rules and the seasons use the new month order
+  // Without weeks (or leap rules, seasons, eras) in the body, the API keeps the calendar's.
+  // Today, the leap rules, the seasons and the eras use the new month order
   const { weekdays, weekStart, ...rest } = calendarSkeleton.value
   const fetchBody = {
     ...rest,
@@ -221,6 +257,7 @@ async function handleSubmit() {
     // Undefined is left out of the body
     leapRules: hasLeapData ? storedLeapRules.value : undefined,
     seasons: hasSeasonsData ? toSeasons(seasons.value, calendarSkeleton.value.months) : undefined,
+    eras: hasErasData ? storedEras.value : undefined,
     ...(hasWeeksData && { weekdays, weekStart }),
     worldId: props.world?.id
   }
@@ -284,6 +321,13 @@ function handleFormCancel() {
               {{ $t("entity.calendar.actionDialog.tabs.seasons.title") }}
             </div>
           </UiTabsTrigger>
+          <UiTabsTrigger v-if="hasErasData" value="eras" class="font-bold">
+            <div class="flex items-center gap-1">
+              <PhHourglassMedium size="18" weight="fill" />
+
+              {{ $t("entity.calendar.actionDialog.tabs.eras.title") }}
+            </div>
+          </UiTabsTrigger>
           <UiTabsTrigger v-if="hasLeapData" value="leapDays" class="font-bold">
             <div class="flex items-center gap-1">
               <PhCalendarPlus size="18" weight="fill" />
@@ -341,6 +385,14 @@ function handleFormCancel() {
             :leap-rules="storedLeapRules"
           />
         </UiTabsContent>
+        <UiTabsContent v-if="hasErasData" value="eras">
+          <CalendarInputEras
+            v-model="eras"
+            :months="calendarSkeleton.months"
+            :leap-rules="storedLeapRules"
+            :today="calendarSkeleton.today"
+          />
+        </UiTabsContent>
         <UiTabsContent v-if="hasLeapData" value="leapDays">
           <CalendarInputLeapRules
             v-model="leapRules"
@@ -355,6 +407,7 @@ function handleFormCancel() {
             :today="calendarSkeleton.today"
             :months="sortedMonths"
             :leap-rules="storedLeapRules"
+            :eras="storedEras"
           />
         </UiTabsContent>
       </UiTabs>
@@ -376,6 +429,23 @@ function handleFormCancel() {
         >
           <PhWarning size="18" class="shrink-0" />
           {{ t("entity.calendar.updateDialog.monthHasToday", { month: removedTodayMonth }) }}
+        </p>
+        <p
+          v-for="name in removedMonthsWithEras"
+          :key="`removed-era-${name}`"
+          class="flex items-start gap-2 text-sm text-destructive"
+          data-testid="month-has-era"
+        >
+          <PhWarning size="18" class="shrink-0" />
+          {{ t("entity.calendar.eras.removedMonth", { month: name }) }}
+        </p>
+        <p
+          v-if="isTodayRemoved"
+          class="flex items-start gap-2 text-sm text-destructive"
+          data-testid="today-removed"
+        >
+          <PhWarning size="18" class="shrink-0" />
+          {{ t("entity.calendar.eras.todayRemoved") }}
         </p>
         <div
           v-if="strandedEvents.length"

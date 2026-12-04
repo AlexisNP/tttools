@@ -15,6 +15,7 @@ create table public.calendars (
   week_start        int not null default 0,
   leap_rules        jsonb not null default '[]',
   seasons           jsonb not null default '[]',
+  eras              jsonb not null default '[]',
   created_at        timestamptz default now(),
   updated_at        timestamptz,
   world_id          bigint references public.worlds on delete cascade not null
@@ -28,6 +29,8 @@ comment on column public.calendars.leap_rules is
   'Days some years add to months (or remove from them): up to 12 rules { month, days, every, offset }, month being an index in calendar order. Empty: every year is the same.';
 comment on column public.calendars.seasons is
   'Seasons: up to 12 { name, month, day?, color? }, month being the index (in calendar order) of the month the season starts in, day the day of that month it starts on (from 1; none: 1), one season per start day, color one of app_colors (none: no colour). A season lasts until the next one starts, past the end of the year if need be. Empty: no seasons.';
+comment on column public.calendars.eras is
+  'Eras: up to 50 { name, acronym, start, end?, resetYears, endsYear }, start and end being dates { day, month, year } (month: an index in calendar order, year: the plain year), end included and missing for an era still going on (the last one only). resetYears: the era counts its years from 1. endsYear: the days after its end, that year, never happen. Eras never overlap and have distinct acronyms. Dates keep plain years: eras only change how years are shown. Empty: plain years only.';
 create trigger handle_updated_at before update on public.calendars
   for each row execute procedure moddatetime (updated_at);
 
@@ -152,6 +155,107 @@ $$;
 alter table public.calendars
   add constraint calendars_seasons_check
   check (public.is_valid_seasons(seasons));
+
+-- Shape of a date in an era: an object { day, month, year } of whole numbers, day from 1 and
+-- month from 0 (whether the calendar has that day is checked by the API).
+-- CASE keeps the casts behind the type checks: a malformed date fails the check instead of erroring.
+create function public.is_valid_era_date(d jsonb)
+returns boolean
+language sql
+immutable
+set search_path = ''
+as $$
+  select case
+    when jsonb_typeof(d) is distinct from 'object' then false
+    when exists (
+      select 1 from jsonb_object_keys(d) as key where key not in ('day', 'month', 'year')
+    ) then false
+    when jsonb_typeof(d -> 'day') is distinct from 'number'
+      or jsonb_typeof(d -> 'month') is distinct from 'number'
+      or jsonb_typeof(d -> 'year') is distinct from 'number' then false
+    when (d ->> 'day')::numeric % 1 <> 0
+      or (d ->> 'month')::numeric % 1 <> 0
+      or (d ->> 'year')::numeric % 1 <> 0 then false
+    when (d ->> 'day')::numeric < 1 or (d ->> 'month')::numeric < 0 then false
+    else true
+  end
+$$;
+
+-- Shape of a calendar's eras: at most 50 objects { name, acronym, start, end?, resetYears,
+-- endsYear }, a non-blank name of at most 64 characters, a non-blank acronym of at most 8 (no two
+-- the same, ignoring case and spaces around), valid dates, booleans, and an end when the era ends
+-- its year early. Dates compare as [year, month, day]: an era ends on or after its start, no two
+-- eras overlap (an era without an end overlaps any later one), and none starts on a day an era
+-- ending its year early removes. Whether the calendar has those days is checked by the API, as
+-- for seasons.
+-- CASE keeps each test behind the type checks before it: malformed eras fail the check instead of erroring.
+create function public.is_valid_eras(eras jsonb)
+returns boolean
+language sql
+immutable
+set search_path = ''
+as $$
+  select case
+    when jsonb_typeof(eras) <> 'array' then false
+    when jsonb_array_length(eras) > 50 then false
+    when exists (
+      select 1 from jsonb_array_elements(eras) as era
+      where case
+        when jsonb_typeof(era) <> 'object' then true
+        when exists (
+          select 1 from jsonb_object_keys(era) as key
+          where key not in ('name', 'acronym', 'start', 'end', 'resetYears', 'endsYear')
+        ) then true
+        when jsonb_typeof(era -> 'name') is distinct from 'string'
+          or jsonb_typeof(era -> 'acronym') is distinct from 'string' then true
+        when (era ->> 'name') !~ '\S' or char_length(era ->> 'name') > 64 then true
+        when (era ->> 'acronym') !~ '\S' or char_length(era ->> 'acronym') > 8 then true
+        when not public.is_valid_era_date(era -> 'start') then true
+        when era ? 'end' and not public.is_valid_era_date(era -> 'end') then true
+        when jsonb_typeof(era -> 'resetYears') is distinct from 'boolean'
+          or jsonb_typeof(era -> 'endsYear') is distinct from 'boolean' then true
+        when (era ->> 'endsYear')::boolean and not era ? 'end' then true
+        else false
+      end
+    ) then false
+    when (
+      select count(distinct lower(btrim(era ->> 'acronym'))) from jsonb_array_elements(eras) as era
+    ) <> jsonb_array_length(eras) then false
+    when exists (
+      with spans as (
+        select
+          e.ord,
+          array[
+            (e.era -> 'start' ->> 'year')::numeric,
+            (e.era -> 'start' ->> 'month')::numeric,
+            (e.era -> 'start' ->> 'day')::numeric
+          ] as first_day,
+          case when e.era ? 'end' then array[
+            (e.era -> 'end' ->> 'year')::numeric,
+            (e.era -> 'end' ->> 'month')::numeric,
+            (e.era -> 'end' ->> 'day')::numeric
+          ] end as last_day,
+          (e.era ->> 'endsYear')::boolean as ends_year
+        from jsonb_array_elements(eras) with ordinality as e(era, ord)
+      )
+      -- Ends before it starts
+      select 1 from spans a where a.last_day < a.first_day
+      union all
+      -- Starts during an earlier era (or on the same day as another)
+      select 1 from spans a join spans b on a.ord <> b.ord
+      where a.first_day <= b.first_day and (a.last_day is null or b.first_day <= a.last_day)
+      union all
+      -- Starts after an era ending its year early, that year
+      select 1 from spans a join spans b on a.ord <> b.ord
+      where a.ends_year and b.first_day[1] = a.last_day[1] and b.first_day > a.last_day
+    ) then false
+    else true
+  end
+$$;
+
+alter table public.calendars
+  add constraint calendars_eras_check
+  check (public.is_valid_eras(eras));
 
 -- Calendar Months
 create table public.calendar_months (

@@ -5,7 +5,8 @@ import { WEEK_MAX_DAYS, WEEK_MIN_DAYS } from "@@/models/CalendarConfig"
 import type { CalendarMonth } from "@@/models/CalendarMonth"
 import type { RPGDate } from "@@/models/Date"
 import type { LeapRule } from "@@/models/LeapRule"
-import { calendarFrame, weekdayOf, weekStartFromToday } from "#shared/utils/calendarDate"
+import type { Era } from "@@/models/Era"
+import { calendarFrame, weekdayOf, weekStartFromToday } from "#shared/utils/calendar"
 
 /**
  * A calendar's weeks: its weekday names, in order, and which weekday today is. The GM picks
@@ -22,9 +23,11 @@ const props = defineProps<{
   /** The calendar's months, in calendar order (a date's month is its index here) */
   months: CalendarMonth[]
   leapRules?: LeapRule[]
+  /** The form's eras, months by index: years they end early have fewer weekdays */
+  eras?: Era[]
 }>()
 
-const frame = computed(() => calendarFrame(props.months, props.leapRules))
+const frame = computed(() => calendarFrame(props.months, props.leapRules, props.eras))
 
 const { t } = useI18n()
 
@@ -136,7 +139,7 @@ useSortable(list, weekdays, { animation: 150, handle: ".handle" })
       </UiButton>
     </div>
 
-    <div class="border border-border p-2 md:p-4 rounded-sm max-h-72 overflow-y-auto">
+    <div class="border border-border p-2 md:p-4 rounded-sm">
       <ol
         ref="list"
         class="grid gap-y-2"

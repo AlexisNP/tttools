@@ -15,6 +15,15 @@ import {
 } from "./LeapRule"
 import { SEASON_MAX, seasonIssues, seasonSchema, type Season, type SeasonIssue } from "./Season"
 import { dateSchema, type RPGDate } from "./Date"
+import {
+  ERA_MAX,
+  eraCalendar,
+  eraIssues,
+  eraSchema,
+  isRemovedDay,
+  type Era,
+  type EraIssue
+} from "./Era"
 import type { World } from "./World"
 import type { ContentState } from "./Entity"
 import type { RPGColor } from "./Color"
@@ -34,6 +43,8 @@ export interface CalendarConfig {
   leapRules?: LeapRule[]
   /** Seasons, each from its first month to the next one's; empty or missing: no seasons */
   seasons?: Season[]
+  /** Eras, in any order; empty or missing: plain years only */
+  eras?: Era[]
 }
 
 /** Bounds of a week's length, when a calendar has weeks */
@@ -77,6 +88,17 @@ const SEASON_ISSUE_MESSAGES: Record<SeasonIssue["code"], string> = {
   same_day: "Two seasons start on the same day"
 }
 
+const ERA_ISSUE_MESSAGES: Record<EraIssue["code"], string> = {
+  unknown_month: "An era date is in a month the calendar does not have",
+  day_out_of_month: "An era date is on a day its month does not have that year",
+  end_before_start: "An era ends before it starts",
+  overlap: "Two eras overlap",
+  missing_end: "Only the last era can go on without an end",
+  ends_year_without_end: "An era ending its year early needs an end",
+  in_removed_days: "An era starts on a day removed by an era ending its year early",
+  same_acronym: "Two eras have the same acronym"
+}
+
 /**
  * Weekdays and the start weekday are sent together or not at all (an update without them
  * keeps the calendar's weeks). No weekdays means no weeks, and the start weekday is then 0.
@@ -84,6 +106,8 @@ const SEASON_ISSUE_MESSAGES: Record<SeasonIssue["code"], string> = {
  * A calendar has at least one regular month (besides any blocks of extra days). Leap rules
  * point to months by their index in calendar order; an update without them keeps the rules.
  * Seasons too: one per start day, on a day its month has (in leap years at least), and an
+ * update without them keeps them.
+ * Eras: their dates exist, they do not overlap, and today is not a day one of them removes; an
  * update without them keeps them.
  */
 export const postCalendarSchema = z
@@ -96,6 +120,7 @@ export const postCalendarSchema = z
     weekStart: z.number().int().min(0).optional(),
     leapRules: z.array(leapRuleSchema).max(LEAP_MAX_RULES).optional(),
     seasons: z.array(seasonSchema).max(SEASON_MAX).optional(),
+    eras: z.array(eraSchema).max(ERA_MAX).optional(),
     worldId: z.number().int(),
     state: z.string().optional().nullable().default("draft")
   })
@@ -153,6 +178,33 @@ export const postCalendarSchema = z
         code: "custom",
         message: SEASON_ISSUE_MESSAGES[issue.code],
         path: ["seasons", issue.season, issue.code === "unknown_month" ? "month" : "day"]
+      })
+    }
+  })
+  .superRefine((calendar, context) => {
+    // Only eras of the right shape, to report one problem at a time
+    if (!calendar.eras?.length) return
+    if (!calendar.eras.every((era) => eraSchema.safeParse(era).success)) return
+
+    // An update without leap rules keeps the stored ones, which only the API knows: days are
+    // then checked there (`calendarMonthsIssues`)
+    const months = inCalendarOrder(calendar.months)
+    const calendarOfEras = calendar.leapRules
+      ? eraCalendar(months, calendar.leapRules)
+      : { monthCount: months.length, monthDays: () => Infinity }
+
+    for (const issue of eraIssues(calendar.eras, calendarOfEras)) {
+      context.addIssue({
+        code: "custom",
+        message: ERA_ISSUE_MESSAGES[issue.code],
+        path: ["eras", issue.era, issue.field]
+      })
+    }
+    if (calendar.today && isRemovedDay(calendar.today, calendar.eras)) {
+      context.addIssue({
+        code: "custom",
+        message: "Today is on a day removed by an era ending its year early",
+        path: ["today"]
       })
     }
   })

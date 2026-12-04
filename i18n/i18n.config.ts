@@ -306,6 +306,11 @@ export default defineI18nConfig(() => ({
               repeatUntil_month_out_of_year:
                 "The repeat's last month does not exist in this calendar.",
               repeatUntil_day_out_of_month: "The repeat's last day does not exist in that month.",
+              startDate_after_year_end:
+                "The start day does not exist: an era ends that year early.",
+              endDate_after_year_end: "The end day does not exist: an era ends that year early.",
+              repeatUntil_after_year_end:
+                "The repeat's last day does not exist: an era ends that year early.",
               repeatUntil_before_start: "The repeat ends before the event starts.",
               repeat_longer_than_interval:
                 "The event lasts longer than the time between two repeats.",
@@ -346,6 +351,9 @@ export default defineI18nConfig(() => ({
               },
               weeks: {
                 title: "Weeks"
+              },
+              eras: {
+                title: "Eras"
               }
             }
           },
@@ -359,7 +367,7 @@ export default defineI18nConfig(() => ({
             strandedMore: "and {count} more",
             monthHasEvents: "{month} still has events: move or delete them before removing it.",
             monthHasToday: "Today is in {month}: change today before removing it.",
-            saveError: "The calendar could not be saved. Check its months and leap days."
+            saveError: "The calendar could not be saved. Check its months, leap days and eras."
           },
           deleteDialog: {
             title: "Are you sure you want to delete this calendar ?",
@@ -395,7 +403,8 @@ export default defineI18nConfig(() => ({
             displayMode: "Yearly",
             nextSingular: "Next year",
             prevSingular: "Last year",
-            leapYear: "Leap year · {days} days"
+            leapYear: "Leap year · {days} days",
+            shortYear: "Year cut short by an era · {days} days"
           },
           months: {
             nameSingular: "Month",
@@ -483,6 +492,60 @@ export default defineI18nConfig(() => ({
             current: "Season: {season}",
             then: "then {season} from day {day}",
             starts: "{season} starts"
+          },
+          eras: {
+            current: "Era: {eras}",
+            none: "no era",
+            label: "Era",
+            plainYears: "No era (plain years)",
+            yearIs: "That is year {year}",
+            starts: "{era} starts",
+            ends: "{era} ends",
+            endsYear: "{era} ends, and the year with it",
+            description:
+              'An era is a stretch of the calendar\'s history. Its years are shown with its acronym ("210 AL"), counted on from the era before, or from 1. Dates here use plain years, without eras.',
+            add: "Add an era",
+            deleteOne: "Remove this era",
+            name: "Era name",
+            namePlaceholder: "Era name",
+            newLabel: "New era:",
+            toggle: "Show or hide the options of {era}",
+            unnamed: "Unnamed era",
+            acronym: "Acronym",
+            startsOn: "Starts on",
+            endsOn: "Ends on",
+            startOf: "Start of {era}",
+            endOf: "End of {era}",
+            dateMonth: "Month",
+            noDaysThatYear: "No days in this month in {year}.",
+            noEnd: "Still going on",
+            addEnd: "Set an end",
+            removeEnd: "Remove the end",
+            resetYears: "Counts its years from 1",
+            endsYearLabel: "Ends its year early",
+            endsYearHint: "The days after its end, that year, never happen.",
+            empty: "No eras.",
+            full: "No more eras: at most {max}.",
+            invalidFields:
+              "Each era needs a name of 64 characters at most, an acronym of 8 at most, and whole days and years.",
+            removedMonth:
+              "An era starts or ends in {month}: change the era before removing the month.",
+            issues: {
+              day_out_of_month:
+                "{era}: one of its dates is a day its month does not have that year.",
+              end_before_start: "{era} ends before it starts.",
+              overlap: "{era} starts before the era before it ends.",
+              missing_end: "{era} needs an end: another era starts after it.",
+              ends_year_without_end: "{era} needs an end to end its year early.",
+              in_removed_days:
+                "{era} starts on a day removed by the era before, which ends its year early.",
+              same_acronym: "{era} has the same acronym as another era."
+            },
+            previewTitle: "Years of each era",
+            previewEra: "{acronym}: {start} → {end}, years {from} to {to}.",
+            previewOpen: "{acronym}: from {start}, years {from} onward.",
+            previewEndsYear: "The rest of year {year} never happens.",
+            todayRemoved: "Today falls on a day an era removes by ending its year early."
           }
         },
         character: {
@@ -826,6 +889,12 @@ export default defineI18nConfig(() => ({
                 "Le mois de fin de la répétition n'existe pas dans ce calendrier.",
               repeatUntil_day_out_of_month:
                 "Le jour de fin de la répétition n'existe pas dans ce mois.",
+              startDate_after_year_end:
+                "Le jour de début n'existe pas : une ère termine cette année plus tôt.",
+              endDate_after_year_end:
+                "Le jour de fin n'existe pas : une ère termine cette année plus tôt.",
+              repeatUntil_after_year_end:
+                "Le jour de fin de la répétition n'existe pas : une ère termine cette année plus tôt.",
               repeatUntil_before_start: "La répétition se termine avant le début de l'évènement.",
               repeat_longer_than_interval:
                 "L'évènement dure plus longtemps que l'intervalle entre deux répétitions.",
@@ -870,6 +939,9 @@ export default defineI18nConfig(() => ({
               },
               weeks: {
                 title: "Semaines"
+              },
+              eras: {
+                title: "Ères"
               }
             }
           },
@@ -885,7 +957,7 @@ export default defineI18nConfig(() => ({
               "{month} contient encore des évènements : déplacez-les ou supprimez-les avant de le retirer.",
             monthHasToday: "La date du jour est en {month} : changez-la avant de le retirer.",
             saveError:
-              "Le calendrier n'a pas pu être enregistré. Vérifiez ses mois et ses jours bissextiles."
+              "Le calendrier n'a pas pu être enregistré. Vérifiez ses mois, ses jours bissextiles et ses ères."
           },
           deleteDialog: {
             title: "Êtes-vous sûr de supprimer ce calendrier ?",
@@ -921,7 +993,8 @@ export default defineI18nConfig(() => ({
             displayMode: "Annuel",
             nextSingular: "Année suivante",
             prevSingular: "Année précédente",
-            leapYear: "Année bissextile · {days} jours"
+            leapYear: "Année bissextile · {days} jours",
+            shortYear: "Année écourtée par une ère · {days} jours"
           },
           months: {
             nameSingular: "Mois",
@@ -1011,6 +1084,61 @@ export default defineI18nConfig(() => ({
             current: "Saison : {season}",
             then: "puis {season} à partir du {day}",
             starts: "{season} commence"
+          },
+          eras: {
+            current: "Ère : {eras}",
+            none: "aucune ère",
+            label: "Ère",
+            plainYears: "Sans ère (années brutes)",
+            yearIs: "Soit l'an {year}",
+            starts: "{era} commence",
+            ends: "{era} se termine",
+            endsYear: "{era} se termine, et l'année avec elle",
+            description:
+              "Une ère est une période de l'histoire du calendrier. Ses années s'affichent avec son acronyme (« 210 AL »), en suivant le compte de l'ère précédente, ou à partir de 1. Les dates se saisissent ici en années brutes, sans ère.",
+            add: "Ajouter une ère",
+            deleteOne: "Supprimer cette ère",
+            name: "Nom de l'ère",
+            namePlaceholder: "Nom de l'ère",
+            newLabel: "Nouvelle ère :",
+            toggle: "Afficher ou masquer les options de {era}",
+            unnamed: "Ère sans nom",
+            acronym: "Acronyme",
+            startsOn: "Commence le",
+            endsOn: "Se termine le",
+            startOf: "Début de {era}",
+            endOf: "Fin de {era}",
+            dateMonth: "Mois",
+            noDaysThatYear: "Aucun jour dans ce mois en {year}.",
+            noEnd: "Toujours en cours",
+            addEnd: "Fixer une fin",
+            removeEnd: "Retirer la fin",
+            resetYears: "Réinitialise le compte des années",
+            endsYearLabel: "Termine l'année prématurément",
+            endsYearHint: "Les jours qui suivent sa fin, cette année-là, n'ont jamais lieu.",
+            empty: "Aucune ère.",
+            full: "Plus d'ère possible : {max} au plus.",
+            invalidFields:
+              "Chaque ère a besoin d'un nom de 64 caractères au plus, d'un acronyme de 8 au plus, et de jours et d'années entiers.",
+            removedMonth:
+              "Une ère commence ou se termine en {month} : modifiez l'ère avant de retirer le mois.",
+            issues: {
+              day_out_of_month:
+                "{era} : une de ses dates tombe un jour que son mois n'a pas cette année-là.",
+              end_before_start: "{era} se termine avant de commencer.",
+              overlap: "{era} commence avant la fin de l'ère précédente.",
+              missing_end: "{era} a besoin d'une fin : une autre ère commence après elle.",
+              ends_year_without_end:
+                "{era} a besoin d'une fin pour terminer son année prématurément.",
+              in_removed_days:
+                "{era} commence un jour retiré par l'ère précédente, qui termine son année prématurément.",
+              same_acronym: "{era} a le même acronyme qu'une autre ère."
+            },
+            previewTitle: "Années de chaque ère",
+            previewEra: "{acronym} : {start} → {end}, années {from} à {to}.",
+            previewOpen: "{acronym} : à partir du {start}, années {from} et suivantes.",
+            previewEndsYear: "La fin de l'année {year} n'a jamais lieu.",
+            todayRemoved: "La date du jour tombe un jour qu'une ère retire en terminant son année."
           }
         },
         character: {

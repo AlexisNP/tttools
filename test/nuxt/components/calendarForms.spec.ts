@@ -18,6 +18,7 @@ import {
   type FormLeapRule
 } from "~/utils/leapRuleForm"
 import type { FormSeason } from "~/utils/seasonForm"
+import type { FormEra } from "~/utils/eraForm"
 import { calendar } from "../fixtures"
 
 afterEach(() => {
@@ -393,6 +394,90 @@ describe("calendar update form", () => {
     expect(await submit()).not.toHaveProperty("seasons")
   })
 
+  describe("eras", () => {
+    // The Moons from 1 Primo 3 to 20 Secundo 5; the New Age from 1 Primo 6. Today is 10 Secundo
+    // 5, an event is on 3 Tertio 5
+    const moons = {
+      name: "Âge des Lunes",
+      acronym: "AL",
+      start: { day: 1, month: 0, year: 3 },
+      end: { day: 20, month: 1, year: 5 },
+      resetYears: true,
+      endsYear: false
+    }
+    const newAge = {
+      name: "Nouvel Âge",
+      acronym: "AN",
+      start: { day: 1, month: 0, year: 6 },
+      resetYears: true,
+      endsYear: false
+    }
+    const eraCalendar = () => leapCalendar({ eras: [newAge, moons] })
+    const form = (wrapper: Awaited<ReturnType<typeof mountForm>>["wrapper"]) =>
+      (wrapper.vm.$ as unknown as { setupState: { eras: FormEra[] } }).setupState
+
+    it("edits them in a tab after the seasons", async () => {
+      const { wrapper, openTab } = await mountForm(eraCalendar())
+      const tabs = wrapper.findAll('[role="tab"]').map((tab) => tab.text())
+      expect(tabs.indexOf("Eras")).toBe(tabs.indexOf("Seasons") + 1)
+
+      // In the order they start
+      await openTab("Eras")
+      expect(
+        wrapper
+          .findAll<HTMLInputElement>('[data-testid="era-name"]')
+          .map((input) => input.element.value)
+      ).toEqual(["Âge des Lunes", "Nouvel Âge"])
+      expect(wrapper.find('[data-testid="eras-preview"]').text()).toContain(
+        "AL: 1 Primo 3 → 20 Secundo 5, years 1 to 3."
+      )
+    })
+
+    it("sends them, and refuses to remove a month holding an era's date", async () => {
+      const { wrapper, submit, saveButton, openTab } = await mountForm(eraCalendar())
+
+      form(wrapper).eras[1]!.name = "Âge Nouveau"
+      await flushPromises()
+      expect((await submit())!.eras).toEqual([moons, { ...newAge, name: "Âge Nouveau" }])
+
+      await openTab("Months")
+      buttonNamed("Remove Primo from this calendar").click()
+      await flushPromises()
+      expect(wrapper.find('[data-testid="month-has-era"]').text()).toContain("Primo")
+      expect(saveButton().disabled).toBe(true)
+    })
+
+    it("warns about events on days an era ending its year early removes", async () => {
+      const { wrapper, saveButton } = await mountForm(eraCalendar())
+      expect(wrapper.find('[data-testid="stranded-events"]').exists()).toBe(false)
+
+      form(wrapper).eras[0]!.endsYear = true
+      await flushPromises()
+      const warning = wrapper.find('[data-testid="stranded-events"]').text()
+      expect(warning).toContain("In Tertio")
+      expect(warning).not.toContain("Leap feast")
+      expect(saveButton().disabled).toBe(false)
+    })
+
+    it("refuses today on a day an era removes", async () => {
+      const { wrapper, saveButton } = await mountForm(eraCalendar())
+
+      const [moonsForm] = form(wrapper).eras
+      moonsForm!.end!.day = 5
+      moonsForm!.endsYear = true
+      await flushPromises()
+      expect(wrapper.find('[data-testid="today-removed"]').exists()).toBe(true)
+      expect(saveButton().disabled).toBe(true)
+    })
+
+    it("leaves them out when the calendar was loaded without them", async () => {
+      const { wrapper, submit } = await mountForm()
+
+      expect(wrapper.findAll('[role="tab"]').map((tab) => tab.text())).not.toContain("Eras")
+      expect(await submit()).not.toHaveProperty("eras")
+    })
+  })
+
   it("refuses to remove today's month", async () => {
     const { wrapper, saveButton, openTab } = await mountForm()
 
@@ -422,6 +507,7 @@ describe("calendar creation form", () => {
       calendarSkeleton: Calendar
       leapRules: FormLeapRule[]
       seasons: FormSeason[]
+      eras: FormEra[]
     }
 
     form.calendarSkeleton.name = "Leap calendar"
@@ -435,6 +521,13 @@ describe("calendar creation form", () => {
       { name: "Hiver ", month: form.calendarSkeleton.months[1]! },
       { name: "Été", month: form.calendarSkeleton.months[0]! }
     )
+    form.eras.push({
+      name: "Âge des Lunes ",
+      acronym: "AL",
+      start: { day: 1, month: form.calendarSkeleton.months[0]!, year: 0 },
+      resetYears: true,
+      endsYear: false
+    })
     await flushPromises()
 
     await wrapper.find("form").trigger("submit")
@@ -451,7 +544,53 @@ describe("calendar creation form", () => {
         { name: "Été", month: 0 },
         { name: "Hiver", month: 1 }
       ],
+      eras: [
+        {
+          name: "Âge des Lunes",
+          acronym: "AL",
+          start: { day: 1, month: 0, year: 0 },
+          resetYears: true,
+          endsYear: false
+        }
+      ],
       worldId: 7
     })
+  })
+
+  it("refuses today on a day an era removes", async () => {
+    const wrapper = await mountSuspended(CalendarFormCreate, {
+      props: { worldId: 7 },
+      attachTo: document.body
+    })
+    const form = (wrapper.vm.$ as unknown as { setupState: unknown }).setupState as {
+      calendarSkeleton: Calendar
+      eras: FormEra[]
+    }
+    const saveButton = () => wrapper.find<HTMLButtonElement>('button[type="submit"]').element
+
+    form.calendarSkeleton.name = "Calendrier"
+    form.calendarSkeleton.months.push({
+      name: "Primo",
+      days: 30,
+      position: 0,
+      kind: "month",
+      inWeek: true
+    })
+    await flushPromises()
+    form.calendarSkeleton.today = { day: 20, month: 0, year: 0 }
+    form.eras.push({
+      name: "Âge des Lunes",
+      acronym: "AL",
+      start: { day: 1, month: form.calendarSkeleton.months[0]!, year: 0 },
+      end: { day: 25, month: form.calendarSkeleton.months[0]!, year: 0 },
+      resetYears: false,
+      endsYear: true
+    })
+    await flushPromises()
+    expect(saveButton().disabled).toBe(false)
+
+    form.eras[0]!.end!.day = 10
+    await flushPromises()
+    expect(saveButton().disabled).toBe(true)
   })
 })

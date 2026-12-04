@@ -3,6 +3,7 @@ import type { Calendar } from "@@/models/CalendarConfig"
 import { postCalendarSchema } from "@@/models/CalendarConfig"
 import { inCalendarOrder } from "@@/models/CalendarMonth"
 import { sortSeasons } from "@@/models/Season"
+import { sortEras } from "@@/models/Era"
 
 export default defineEventHandler(async (event) => {
   const client = await serverSupabaseClient(event)
@@ -19,12 +20,14 @@ export default defineEventHandler(async (event) => {
     })
   }
 
-  // Start days against the months' lengths: the schema only knows them when leap rules are sent,
-  // and a calendar created without any has none
+  // Season start days and era dates against the months' lengths: the schema only knows them when
+  // leap rules are sent, and a calendar created without any has none
   const issues = calendarMonthsIssues(
     inCalendarOrder(bodyData.months),
     bodyData.leapRules ?? [],
-    bodyData.seasons ?? []
+    bodyData.seasons ?? [],
+    bodyData.eras ?? [],
+    bodyData.today
   )
   if (issues.length) throw validationError(issues)
 
@@ -49,7 +52,9 @@ export default defineEventHandler(async (event) => {
         // Rules point to months by index: the months below are inserted in that order
         leap_rules: bodyData.leapRules ?? [],
         // Seasons too, stored in the order they start
-        seasons: sortSeasons(bodyData.seasons ?? [])
+        seasons: sortSeasons(bodyData.seasons ?? []),
+        // Eras too, stored in the order they start
+        eras: sortEras(bodyData.eras ?? [])
       } as never)
       .select("id")
       .single()
@@ -69,7 +74,7 @@ export default defineEventHandler(async (event) => {
     })
   }
 
-  // Months in calendar order (as the leap rules and seasons count them), numbered from 0
+  // Months in calendar order (as the leap rules, seasons and eras count them), numbered from 0
   const months = inCalendarOrder(bodyData.months).map((month, position) => ({
     ...toMonthRow(month),
     position,

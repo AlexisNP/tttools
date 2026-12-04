@@ -385,6 +385,111 @@ describe("postCalendarSchema seasons", () => {
   })
 })
 
+describe("postCalendarSchema eras", () => {
+  const calendar = {
+    name: "Calendrier solaire",
+    worldId: 1,
+    months: [
+      { name: "Jalen", days: 30, position: 0 },
+      { name: "Fév", days: 28, position: 1 }
+    ]
+  }
+  const leapRules = [{ month: 1, days: 1, every: 4, offset: 0 }]
+  const kings = {
+    name: "Âge des Rois",
+    acronym: "AR",
+    start: { day: 1, month: 0, year: 3000 },
+    end: { day: 12, month: 0, year: 3209 },
+    resetYears: true,
+    endsYear: true
+  }
+  const ruin = { name: "Ère de la Ruine", acronym: "ER", start: { day: 1, month: 0, year: 3210 } }
+  const paths = (body: unknown) => issuePaths(postCalendarSchema.safeParse(body))
+
+  it("leaves the eras out when they are not sent", () => {
+    expect(postCalendarSchema.parse(calendar).eras).toBeUndefined()
+  })
+
+  it("accepts no eras, and eras following each other, the last without an end", () => {
+    expect(paths({ ...calendar, eras: [] })).toEqual([])
+    expect(paths({ ...calendar, leapRules, eras: [ruin, kings] })).toEqual([])
+  })
+
+  it("trims names and acronyms, and neither resets nor ends years by default", () => {
+    const parsed = postCalendarSchema.parse({
+      ...calendar,
+      eras: [{ ...ruin, name: " Ruine ", acronym: " ER " }]
+    })
+    expect(parsed.eras).toEqual([
+      { name: "Ruine", acronym: "ER", start: ruin.start, resetYears: false, endsYear: false }
+    ])
+  })
+
+  it("rejects malformed eras", () => {
+    expect(paths({ ...calendar, eras: [{ ...ruin, name: " " }] })).toEqual(["eras.0.name"])
+    expect(paths({ ...calendar, eras: [{ ...ruin, acronym: "" }] })).toEqual(["eras.0.acronym"])
+    expect(paths({ ...calendar, eras: [{ ...ruin, acronym: "ABCDEFGHI" }] })).toEqual([
+      "eras.0.acronym"
+    ])
+    expect(
+      paths({ ...calendar, eras: [{ ...ruin, start: { day: 0, month: 0, year: 1 } }] })
+    ).toEqual(["eras.0.start.day"])
+    expect(
+      paths({ ...calendar, eras: [{ ...ruin, start: { day: 1, month: -1, year: 1 } }] })
+    ).toEqual(["eras.0.start.month"])
+    expect(paths({ ...calendar, eras: [{ ...ruin, resetYears: "yes" }] })).toEqual([
+      "eras.0.resetYears"
+    ])
+    const many = Array.from({ length: 51 }, (_, year) => ({
+      ...ruin,
+      acronym: `E${year}`,
+      start: { day: 1, month: 0, year },
+      end: { day: 1, month: 0, year }
+    }))
+    expect(paths({ ...calendar, eras: many })).toEqual(["eras"])
+  })
+
+  it("checks eras against the calendar", () => {
+    expect(
+      paths({ ...calendar, eras: [{ ...ruin, start: { day: 1, month: 2, year: 1 } }] })
+    ).toEqual(["eras.0.start"])
+    expect(paths({ ...calendar, eras: [kings, { ...ruin, start: kings.end }] })).toEqual([
+      "eras.1.start"
+    ])
+    expect(paths({ ...calendar, eras: [{ ...kings, end: undefined }, ruin] })).toEqual([
+      "eras.0.endsYear",
+      "eras.0.end"
+    ])
+    expect(paths({ ...calendar, eras: [kings, { ...ruin, acronym: "ar" }] })).toEqual([
+      "eras.1.acronym"
+    ])
+  })
+
+  it("checks days with the leap rules sent, and leaves them to the API otherwise", () => {
+    const leapDay = { ...ruin, start: { day: 29, month: 1, year: 3212 } }
+    expect(paths({ ...calendar, leapRules, eras: [leapDay] })).toEqual([])
+    expect(
+      paths({
+        ...calendar,
+        leapRules,
+        eras: [{ ...leapDay, start: { ...leapDay.start, year: 3213 } }]
+      })
+    ).toEqual(["eras.0.start"])
+    expect(
+      paths({ ...calendar, eras: [{ ...leapDay, start: { ...leapDay.start, year: 3213 } }] })
+    ).toEqual([])
+  })
+
+  it("refuses today on a day an era removes", () => {
+    expect(paths({ ...calendar, today: { day: 13, month: 0, year: 3209 }, eras: [kings] })).toEqual(
+      ["today"]
+    )
+    expect(paths({ ...calendar, today: { day: 12, month: 0, year: 3209 }, eras: [kings] })).toEqual(
+      []
+    )
+  })
+})
+
 describe("areValidWeekdays", () => {
   it("accepts no weeks, or 2 to 14 distinct non-blank names", () => {
     expect(areValidWeekdays([])).toBe(true)

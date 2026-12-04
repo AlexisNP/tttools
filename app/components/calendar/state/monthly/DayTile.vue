@@ -1,7 +1,7 @@
 <script lang="ts" setup>
 import type { RPGDate } from "@@/models/Date"
 import type { Season } from "@@/models/Season"
-import { PhLeaf } from "@phosphor-icons/vue"
+import { PhFlag, PhFlagCheckered, PhLeaf } from "@phosphor-icons/vue"
 import { breakpointsTailwind } from "@vueuse/core"
 import { storeToRefs } from "pinia"
 import { computed, ref } from "vue"
@@ -9,6 +9,7 @@ import { computed, ref } from "vue"
 import { useToast } from "@/components/ui/toast"
 import type { APIError } from "@@/models/Errors"
 import { ToastLifetime } from "@/components/ui/toast/use-toast"
+import type { EraMark } from "@/stores/CalendarStore"
 
 /**
  * One day cell of the month grid: day number, selection, click-to-create and drop target.
@@ -18,6 +19,8 @@ const props = defineProps<{
   date: RPGDate
   /** The season starting on this day, if one does */
   seasonStart?: Season
+  /** Eras starting or ending on this day (an era's end first) */
+  eraMarks?: EraMark[]
 }>()
 
 const emit = defineEmits<{
@@ -41,6 +44,16 @@ const { selectedDate, isReadOnly, eventSkeleton, sortedMonths } = storeToRefs(us
 /** A day past the month's usual length: it only exists in the years a leap rule adds it */
 const isLeapDay = computed(
   () => props.date.day > (sortedMonths.value[props.date.month]?.days ?? Infinity)
+)
+
+/** "Âge des Lunes (AL) ends, and the year with it, Nouvel Âge (AN) starts" */
+const eraLabel = computed(() =>
+  (props.eraMarks ?? [])
+    .map(({ span: { era }, kind }) => {
+      const key = kind === "start" ? "starts" : era.endsYear ? "endsYear" : "ends"
+      return t(`entity.calendar.eras.${key}`, { era: `${era.name} (${era.acronym})` })
+    })
+    .join(", ")
 )
 
 const breakpoints = useBreakpoints(breakpointsTailwind)
@@ -126,6 +139,31 @@ async function handleTileDrop() {
         <span class="sr-only">
           ({{ $t("entity.calendar.seasons.starts", { season: seasonStart.name }) }})
         </span>
+      </span>
+      <!-- Eras in the other corner: a flag where one starts, a checkered flag where one ends -->
+      <span
+        v-if="eraMarks?.length"
+        class="absolute top-0 right-0 flex text-accent-strong"
+        :title="eraLabel"
+        data-testid="era-mark"
+      >
+        <template v-for="mark in eraMarks" :key="`${mark.kind}-${mark.span.index}`">
+          <PhFlag
+            v-if="mark.kind === 'start'"
+            size="14"
+            weight="fill"
+            aria-hidden="true"
+            data-testid="era-start"
+          />
+          <PhFlagCheckered
+            v-else
+            size="14"
+            weight="fill"
+            aria-hidden="true"
+            data-testid="era-end"
+          />
+        </template>
+        <span class="sr-only">({{ eraLabel }})</span>
       </span>
     </button>
 

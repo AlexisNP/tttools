@@ -4,7 +4,8 @@ import type { RPGDate } from "@@/models/Date"
 
 import { PhXCircle } from "@phosphor-icons/vue"
 import { isRegularMonth } from "@@/models/CalendarMonth"
-import { fitDateToYear } from "#shared/utils/calendarDate"
+import { compareEraDates, eraOf, plainYear } from "@@/models/Era"
+import { fitDateToYear } from "#shared/utils/calendar"
 import { cn } from "~/lib/utils"
 import { clickable, focusRing, ghostHover, solidHover } from "~/lib/interactive"
 
@@ -18,9 +19,16 @@ const props = defineProps<{
   required?: boolean
 }>()
 
-const { getFormattedDateTitle, getMonthName, defaultDate, getVisibleMonths, getMonthDays } =
-  useCalendar()
-const { sortedMonths, frame } = storeToRefs(useCalendar())
+const {
+  getFormattedDateTitle,
+  getMonthName,
+  defaultDate,
+  getVisibleMonths,
+  getMonthDays,
+  getEraYear,
+  formatEraYear
+} = useCalendar()
+const { sortedMonths, frame, hasEras, spans } = storeToRefs(useCalendar())
 
 const popoverOpened = ref<boolean>(false)
 
@@ -71,6 +79,84 @@ watch(
     if (fitted.day !== Number(model.value.day)) model.value.day = fitted.day
   }
 )
+
+/** The era choice for plain years, outside every era */
+const NO_ERA = "none"
+
+/**
+ * The era whose count the year field uses: its rank in `spans`, or `NO_ERA`. It follows the
+ * date when the date is replaced or the popover opens; picking another keeps the year's number.
+ */
+const eraChoice = ref<string>(NO_ERA)
+const chosenSpan = computed(() =>
+  eraChoice.value === NO_ERA ? undefined : spans.value[Number(eraChoice.value)]
+)
+
+/** The date's year in the chosen era's count */
+const shownYear = (): number =>
+  model.value ? Number(model.value.year) - (chosenSpan.value?.offset ?? 0) : 0
+
+/**
+ * The year field's text, kept as typed (empty, or a lone minus sign, while typing): the date's
+ * year follows it whenever it reads as a whole number
+ */
+const yearText = ref<string>("")
+
+function syncWithDate() {
+  const span = model.value ? eraOf(model.value, spans.value) : undefined
+  eraChoice.value = span ? String(spans.value.indexOf(span)) : NO_ERA
+  yearText.value = model.value ? String(shownYear()) : ""
+}
+syncWithDate()
+watch(() => model.value, syncWithDate)
+watch(popoverOpened, (opened) => {
+  if (opened) syncWithDate()
+})
+
+// The year may change elsewhere (the date fitted, or the parent's): show it, unless the text
+// typed already says so
+watch(
+  () => model.value?.year,
+  () => {
+    if (model.value && Number(yearText.value) !== shownYear()) {
+      yearText.value = String(shownYear())
+    }
+  }
+)
+
+function handleYearInput(value: string | number) {
+  yearText.value = String(value)
+  const year = Number(value)
+  if (!model.value || String(value).trim() === "" || !Number.isInteger(year)) return
+  model.value.year = plainYear(year, chosenSpan.value)
+}
+
+/**
+ * Reads the year's number in another era's count (or in plain years). The date then moves into
+ * that era if it fell outside: to its first day if before it, its last day if after.
+ */
+function handleEraChange(value: AcceptableValue) {
+  const year = shownYear()
+  eraChoice.value = String(value)
+  if (!model.value) return
+
+  const span = chosenSpan.value
+  let date: RPGDate = { ...model.value, year: plainYear(year, span) }
+  if (span && compareEraDates(date, span.era.start) < 0) date = { ...span.era.start }
+  if (span?.era.end && compareEraDates(date, span.era.end) > 0) date = { ...span.era.end }
+
+  model.value.year = date.year
+  model.value.month = date.month
+  model.value.day = date.day
+  yearText.value = String(shownYear())
+}
+
+/** The date's year in its own era, when the chosen era's count does not hold the date */
+const actualYear = computed<string | null>(() => {
+  if (!model.value || !hasEras.value) return null
+  const actual = getEraYear(model.value)
+  return actual.span === chosenSpan.value ? null : formatEraYear(actual)
+})
 
 function setModelDay(day: number) {
   if (model.value) {
@@ -158,7 +244,46 @@ function handleValueReset() {
           </UiSelectContent>
         </UiSelect>
 
-        <UiInput v-model="model.year" type="number" />
+        <UiInput
+          :model-value="yearText"
+          type="number"
+          data-testid="date-year"
+          @update:model-value="handleYearInput"
+        />
+
+        <template v-if="hasEras">
+          <UiSelect :model-value="eraChoice" @update:model-value="handleEraChange">
+            <UiSelectTrigger
+              class="col-span-2"
+              :aria-label="$t('entity.calendar.eras.label')"
+              data-testid="date-era"
+            >
+              <UiSelectValue />
+            </UiSelectTrigger>
+            <UiSelectContent>
+              <UiSelectGroup class="max-h-[50vh]">
+                <UiSelectItem :value="NO_ERA">
+                  {{ $t("entity.calendar.eras.plainYears") }}
+                </UiSelectItem>
+                <UiSelectItem
+                  v-for="(span, rank) in spans"
+                  :key="`popover-era-${id}-${span.index}`"
+                  :value="rank.toString()"
+                >
+                  {{ span.era.name }} ({{ span.era.acronym }})
+                </UiSelectItem>
+              </UiSelectGroup>
+            </UiSelectContent>
+          </UiSelect>
+
+          <p
+            v-if="actualYear"
+            class="col-span-2 text-xs text-muted-foreground"
+            data-testid="date-era-year"
+          >
+            {{ $t("entity.calendar.eras.yearIs", { year: actualYear }) }}
+          </p>
+        </template>
 
         <hr class="col-span-2" />
 

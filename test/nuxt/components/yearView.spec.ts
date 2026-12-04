@@ -171,4 +171,45 @@ describe("year view", () => {
       expect(fair!.initials).toHaveLength(7)
     })
   })
+
+  describe("eras", () => {
+    // The Moons end on 12 Secundo 5, and the year with them: Tertio 5 never happens
+    const shortened = calendar({
+      eras: [
+        {
+          name: "Âge des Lunes",
+          acronym: "AL",
+          start: { day: 1, month: 0, year: 3 },
+          end: { day: 12, month: 1, year: 5 },
+          resetYears: true,
+          endsYear: true
+        }
+      ]
+    })
+    const view = async (year: number) => {
+      const store = useCalendar()
+      store.setActiveCalendar(shortened)
+      store.setViewType("year")
+      store.jumpToDate({ day: 1, month: 0, year })
+      return (await mountSuspended(CalendarStateYearlyLayout)).element as HTMLElement
+    }
+
+    it("ends the year with the era, and says so", async () => {
+      const root = await view(5)
+
+      expect(blocks(root).map((block) => block.name)).toEqual(["Primo", "Secundo"])
+      const secundo = [...root.querySelectorAll('[data-testid="year-month"]')][1]!
+      expect(secundo.querySelectorAll("button")).toHaveLength(12)
+      expect(root.querySelector('[data-testid="short-year"]')!.textContent).toContain(
+        "Year cut short by an era · 42 days"
+      )
+    })
+
+    it("leaves the other years whole", async () => {
+      const root = await view(4)
+
+      expect(blocks(root).map((block) => block.name)).toEqual(["Primo", "Secundo", "Tertio"])
+      expect(root.querySelector('[data-testid="short-year"]')).toBeNull()
+    })
+  })
 })

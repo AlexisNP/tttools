@@ -3,7 +3,7 @@ import { mountSuspended } from "@nuxt/test-utils/runtime"
 import { flushPromises } from "@vue/test-utils"
 import { CalendarInputWeeks } from "#components"
 import type { RPGDate } from "@@/models/Date"
-import { calendarFrame, weekdayOf } from "#shared/utils/calendarDate"
+import { calendarFrame, weekdayOf } from "#shared/utils/calendar"
 
 // The months as the calendar forms hold them, in calendar order: 30 + 28 + 31 = 89 days
 const months = [

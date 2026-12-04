@@ -4,7 +4,8 @@ import { createPinia, setActivePinia } from "pinia"
 import { readBody } from "h3"
 import type { Calendar } from "@@/models/CalendarConfig"
 import { seriesOf, type CalendarEvent } from "@@/models/CalendarEvent"
-import { calendar, claims, GM_ID, OTHER_USER_ID } from "../fixtures"
+import type { Era } from "@@/models/Era"
+import { calendar, claims, events, GM_ID, OTHER_USER_ID } from "../fixtures"
 
 const { user } = await vi.hoisted(async () => {
   const { ref } = await import("vue")
@@ -373,6 +374,184 @@ describe("seasons", () => {
       expect(store.currentSeason?.name).toBe("Été")
       expect(starts(store.currentSeasonStarts)).toEqual([["Hiver", 15]])
     })
+  })
+})
+
+describe("eras", () => {
+  // Primo, Secundo, Tertio; today is 10 Secundo 5. The Moons count their years from year 3, and
+  // end on 12 Secundo 5 with the year: Tertio 5 never happens. The New Age starts year 6 as 1 AN.
+  const moons: Era = {
+    name: "Âge des Lunes",
+    acronym: "AL",
+    start: { day: 1, month: 0, year: 3 },
+    end: { day: 12, month: 1, year: 5 },
+    resetYears: true,
+    endsYear: true
+  }
+  const newAge: Era = {
+    name: "Nouvel Âge",
+    acronym: "AN",
+    start: { day: 1, month: 0, year: 6 },
+    resetYears: true,
+    endsYear: false
+  }
+  const withEras = (eras: Era[] = [newAge, moons], overrides: Partial<Calendar> = {}) =>
+    setup(calendar({ eras, ...overrides }))
+
+  it("has no eras when the calendar has none, and shows plain years", () => {
+    const store = setup()
+
+    expect(store.eras).toEqual([])
+    expect(store.hasEras).toBe(false)
+    expect(store.formatYear({ day: 1, month: 0, year: 5 })).toBe("5")
+    expect(store.getEraMarks(1, 5)).toEqual([])
+  })
+
+  it("loads the eras in the order they start, with their year counts", () => {
+    const store = withEras()
+
+    expect(store.eras).toEqual([moons, newAge])
+    expect(store.hasEras).toBe(true)
+    expect(store.spans.map(({ era, offset }) => [era.acronym, offset])).toEqual([
+      ["AL", 2],
+      ["AN", 5]
+    ])
+  })
+
+  it("shows years in their era's count, and plain years outside every era", () => {
+    const store = withEras()
+
+    expect(store.getFormattedDateTitle({ day: 3, month: 0, year: 4 }, true)).toBe("3 Primo 2 AL")
+    expect(store.getFormattedDateTitle({ day: 3, month: 0, year: 4 })).toBe("Primo 2 AL")
+    expect(store.getFormattedDateTitle({ day: 3, month: 0, year: 2 }, true)).toBe("3 Primo 2")
+    expect(store.getFormattedDateTitle({ day: 1, month: 0, year: 6 }, true)).toBe("1 Primo 1 AN")
+    expect(store.getEraYear({ day: 12, month: 1, year: 5 })).toMatchObject({ year: 3 })
+  })
+
+  it("removes the days after an era ending its year early", () => {
+    const store = withEras()
+
+    expect(store.getMonthDays(1, 5)).toBe(12)
+    expect(store.getMonthDays(2, 5)).toBe(0)
+    expect(store.getYearDays(5)).toBe(42)
+    expect(store.getVisibleMonths(5).map(({ index, days }) => [index, days])).toEqual([
+      [0, 30],
+      [1, 12]
+    ])
+    expect(store.isLeapYear(5)).toBe(false)
+  })
+
+  it("goes from the era's last month straight to the next year, and back", () => {
+    const store = withEras()
+
+    store.incrementViewMonth()
+    expect(store.currentRPGDate).toMatchObject({ month: 0, year: 6 })
+    store.decrementViewMonth()
+    expect(store.currentRPGDate).toMatchObject({ month: 1, year: 5 })
+  })
+
+  it("leaves a month the era removes for the last one left, from a link or a year change", () => {
+    window.history.replaceState({}, "", "/?day=3&month=2&year=5")
+    const store = withEras()
+    expect(store.currentRPGDate).toMatchObject({ month: 1, year: 5 })
+
+    store.setViewMonth(2)
+    expect(store.currentRPGDate.month).toBe(1)
+
+    store.incrementViewYear()
+    store.setViewMonth(2)
+    store.decrementViewYear()
+    expect(store.currentRPGDate).toMatchObject({ month: 1, year: 5 })
+  })
+
+  it("titles views with every year count they show", async () => {
+    // Without a cut, the New Age starts the day after the Moons end, mid-month
+    const store = withEras([
+      { ...moons, endsYear: false },
+      { ...newAge, start: { day: 13, month: 1, year: 5 } }
+    ])
+    const titles = () =>
+      (["month", "year", "decade", "century"] as const).map((view) => {
+        store.setViewType(view)
+        return store.currentDate.currentDateTitle
+      })
+
+    expect(titles()).toEqual([
+      "Secundo 3 AL · 1 AN",
+      "Year 3 AL · 1 AN",
+      "Years 3 AL – 11 AN",
+      "Years 3 AL – 101 AN"
+    ])
+    store.setViewType("month")
+    store.decrementViewMonth()
+    expect(store.currentDate.currentDateTitle).toBe("Primo 3 AL")
+  })
+
+  it("titles a period after an era ending without a next one with the plain year", () => {
+    const store = withEras([{ ...moons, endsYear: false }])
+
+    expect(store.currentDate.currentDateTitle).toBe("Secundo 3 AL · 5")
+    expect(
+      store.getEraYears({ day: 1, month: 0, year: 5 }, { day: 31, month: 2, year: 5 })
+    ).toEqual([
+      expect.objectContaining({ year: 3, from: { day: 1, month: 0, year: 5 } }),
+      { year: 5, span: undefined, from: { day: 13, month: 1, year: 5 } }
+    ])
+  })
+
+  it("marks the days eras start and end on", () => {
+    const store = withEras()
+    const marks = (month: number, year: number) =>
+      store.getEraMarks(month, year).map(({ span, day, kind }) => [span.era.acronym, day, kind])
+
+    expect(marks(1, 5)).toEqual([["AL", 12, "end"]])
+    expect(marks(0, 6)).toEqual([["AN", 1, "start"]])
+    expect(marks(0, 3)).toEqual([["AL", 1, "start"]])
+    expect(marks(0, 4)).toEqual([])
+    expect(store.currentEraMarks.map(({ day, kind }) => [day, kind])).toEqual([[12, "end"]])
+  })
+
+  it("puts an era's end before the next one's start on the same day", () => {
+    const store = withEras([
+      { ...moons, end: { day: 12, month: 1, year: 5 }, endsYear: false },
+      { ...newAge, start: { day: 13, month: 1, year: 5 }, end: { day: 13, month: 1, year: 5 } },
+      { ...newAge, acronym: "AC", start: { day: 14, month: 1, year: 5 } }
+    ])
+
+    expect(
+      store.getEraMarks(1, 5).map(({ span, day, kind }) => [span.era.acronym, day, kind])
+    ).toEqual([
+      ["AL", 12, "end"],
+      ["AN", 13, "end"],
+      ["AN", 13, "start"],
+      ["AC", 14, "start"]
+    ])
+  })
+
+  it("leaves orphaned events out, as their dates would land on other days", async () => {
+    const removed: CalendarEvent = {
+      id: 10,
+      title: "Lost",
+      startDate: { day: 20, month: 1, year: 5 }
+    }
+    const endRemoved: CalendarEvent = {
+      id: 11,
+      title: "Cut short",
+      startDate: { day: 11, month: 1, year: 5 },
+      endDate: { day: 2, month: 2, year: 5 }
+    }
+    const store = withEras(undefined, { events: [...events(), removed, endRemoved] })
+    await nextTick()
+
+    expect(store.orphanedEvents.map((e) => e.title)).toEqual(["Lost", "Cut short"])
+    expect(store.allEvents.map((e) => e.title)).not.toContain("Lost")
+    expect(store.allEvents.map((e) => e.title)).not.toContain("Cut short")
+    expect(store.currentEvents.map((e) => e.title)).toEqual(["Long war", "Harvest"])
+
+    // Without the cut, their dates exist again
+    store.eras = []
+    expect(store.orphanedEvents).toEqual([])
+    expect(store.allEvents).toHaveLength(7)
   })
 })
 
