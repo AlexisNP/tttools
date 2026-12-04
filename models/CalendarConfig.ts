@@ -27,7 +27,13 @@ import {
 import type { World } from "./World"
 import type { ContentState } from "./Entity"
 import type { RPGColor } from "./Color"
-import type { Category } from "./Category"
+import {
+  CATEGORY_MAX,
+  calendarCategorySchema,
+  categoryIssues,
+  type Category,
+  type CategoryIssue
+} from "./Category"
 
 export interface CalendarConfig {
   months: CalendarMonth[]
@@ -99,6 +105,11 @@ const ERA_ISSUE_MESSAGES: Record<EraIssue["code"], string> = {
   same_acronym: "Two eras have the same acronym"
 }
 
+const CATEGORY_ISSUE_MESSAGES: Record<CategoryIssue["code"], string> = {
+  same_name: "Two categories have the same name",
+  same_id: "A category is sent twice"
+}
+
 /**
  * Weekdays and the start weekday are sent together or not at all (an update without them
  * keeps the calendar's weeks). No weekdays means no weeks, and the start weekday is then 0.
@@ -109,6 +120,7 @@ const ERA_ISSUE_MESSAGES: Record<EraIssue["code"], string> = {
  * update without them keeps them.
  * Eras: their dates exist, they do not overlap, and today is not a day one of them removes; an
  * update without them keeps them.
+ * Categories: distinct names (ignoring case) and ids; an update without them keeps them.
  */
 export const postCalendarSchema = z
   .object({
@@ -121,6 +133,7 @@ export const postCalendarSchema = z
     leapRules: z.array(leapRuleSchema).max(LEAP_MAX_RULES).optional(),
     seasons: z.array(seasonSchema).max(SEASON_MAX).optional(),
     eras: z.array(eraSchema).max(ERA_MAX).optional(),
+    categories: z.array(calendarCategorySchema).max(CATEGORY_MAX).optional(),
     worldId: z.number().int(),
     state: z.string().optional().nullable().default("draft")
   })
@@ -205,6 +218,15 @@ export const postCalendarSchema = z
         code: "custom",
         message: "Today is on a day removed by an era ending its year early",
         path: ["today"]
+      })
+    }
+  })
+  .superRefine((calendar, context) => {
+    for (const issue of categoryIssues(calendar.categories ?? [])) {
+      context.addIssue({
+        code: "custom",
+        message: CATEGORY_ISSUE_MESSAGES[issue.code],
+        path: ["categories", issue.category, issue.field]
       })
     }
   })
