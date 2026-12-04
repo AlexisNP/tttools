@@ -2,7 +2,8 @@
 import type { CalendarMonth } from "@@/models/CalendarMonth"
 import type { RPGDate } from "@@/models/Date"
 import type { LeapRule } from "@@/models/LeapRule"
-import { calendarFrame, fitDateToYear, monthDays } from "#shared/utils/calendar"
+import { eraSpans, eraYear, isRemovedDay, type Era } from "@@/models/Era"
+import { calendarFrame, fitDateToYear, frameEraCalendar, monthDays } from "#shared/utils/calendar"
 
 import { PhCalendarBlank } from "@phosphor-icons/vue"
 
@@ -11,15 +12,33 @@ const model = defineModel<RPGDate>({ required: true })
 const props = defineProps<{
   availableMonths: CalendarMonth[]
   leapRules?: LeapRule[]
+  /** The form's eras, months by index: today's year is also shown in its era's count */
+  eras?: Era[]
 }>()
 
-/** The months in their list order, which is their final order, and the leap rules */
+const { t } = useI18n()
+
+/**
+ * The months in their list order, which is their final order, the leap rules and the eras
+ * (the days they remove are not offered)
+ */
 const frame = computed(() =>
   calendarFrame(
     props.availableMonths.map((month, position) => ({ ...month, position })),
-    props.leapRules
+    props.leapRules,
+    props.eras
   )
 )
+
+/** Today's year in its era's count ("210 AL"), when it falls in an era */
+const todayEraYear = computed(() => {
+  if (!props.eras?.length) return null
+  const { year, span } = eraYear(model.value, eraSpans(props.eras, frameEraCalendar(frame.value)))
+  return span ? `${year} ${span.era.acronym}` : null
+})
+
+/** Today on a day an era removes, ending its year early: it cannot be saved */
+const isRemoved = computed(() => isRemovedDay(model.value, props.eras ?? []))
 
 /** The months that have days in today's year (blocks of leap-only extra days may not) */
 const monthOptions = computed(() =>
@@ -58,58 +77,67 @@ const todayMonthName = computed(() => props.availableMonths[model.value.month]?.
 </script>
 
 <template>
-  <div class="flex gap-2 items-stretch">
-    <UiInput
-      id="new-month-current-day"
-      v-model="model.day"
-      type="number"
-      name="newMonthCurrentDay"
-      :placeholder="$t('entity.calendar.months.daysNameSingular')"
-      min="1"
-      :max="todayMonthDays || undefined"
-      step="1"
-      class="invalid:border-red-600"
-    />
+  <div class="grid gap-2">
+    <div class="flex gap-2 items-stretch">
+      <UiInput
+        id="new-month-current-day"
+        v-model="model.day"
+        type="number"
+        name="newMonthCurrentDay"
+        :placeholder="$t('entity.calendar.months.daysNameSingular')"
+        min="1"
+        :max="todayMonthDays || undefined"
+        step="1"
+        class="invalid:border-red-600"
+      />
 
-    <UiDropdownMenu>
-      <UiDropdownMenuTrigger as-child :disabled="props.availableMonths.length < 1">
-        <UiButton size="sm" variant="secondary">
-          <PhCalendarBlank size="18" weight="fill" />
+      <UiDropdownMenu>
+        <UiDropdownMenuTrigger as-child :disabled="props.availableMonths.length < 1">
+          <UiButton size="sm" variant="secondary">
+            <PhCalendarBlank size="18" weight="fill" />
 
-          <template v-if="props.availableMonths.length < 1">
-            {{ $t("entity.calendar.months.noneAvailable") }}
-          </template>
-          <template v-else-if="todayMonthName">
-            {{ todayMonthName }}
-          </template>
-          <template v-else>
-            {{ $t("entity.calendar.months.chooseOne") }}
-          </template>
-        </UiButton>
-      </UiDropdownMenuTrigger>
-      <UiDropdownMenuContent :side="'bottom'" :collision-padding="30">
-        <UiDropdownMenuLabel>
-          {{ $t("entity.calendar.months.available") }}
-        </UiDropdownMenuLabel>
-        <UiDropdownMenuSeparator />
-        <UiDropdownMenuItem
-          v-for="{ month: m, index } in monthOptions"
-          :key="`${index}-${m.name}`"
-          @click="setTodayMonth(index)"
-        >
-          {{ m.name }}
-        </UiDropdownMenuItem>
-      </UiDropdownMenuContent>
-    </UiDropdownMenu>
+            <template v-if="props.availableMonths.length < 1">
+              {{ $t("entity.calendar.months.noneAvailable") }}
+            </template>
+            <template v-else-if="todayMonthName">
+              {{ todayMonthName }}
+            </template>
+            <template v-else>
+              {{ $t("entity.calendar.months.chooseOne") }}
+            </template>
+          </UiButton>
+        </UiDropdownMenuTrigger>
+        <UiDropdownMenuContent :side="'bottom'" :collision-padding="30">
+          <UiDropdownMenuLabel>
+            {{ $t("entity.calendar.months.available") }}
+          </UiDropdownMenuLabel>
+          <UiDropdownMenuSeparator />
+          <UiDropdownMenuItem
+            v-for="{ month: m, index } in monthOptions"
+            :key="`${index}-${m.name}`"
+            @click="setTodayMonth(index)"
+          >
+            {{ m.name }}
+          </UiDropdownMenuItem>
+        </UiDropdownMenuContent>
+      </UiDropdownMenu>
 
-    <UiInput
-      id="new-month-current-day"
-      v-model="model.year"
-      type="number"
-      name="newMonthCurrentYear"
-      :placeholder="$t('entity.calendar.years.nameSingular')"
-      step="1"
-      class="invalid:border-red-600"
-    />
+      <UiInput
+        id="new-month-current-day"
+        v-model="model.year"
+        type="number"
+        name="newMonthCurrentYear"
+        :placeholder="$t('entity.calendar.years.nameSingular')"
+        step="1"
+        class="invalid:border-red-600"
+      />
+    </div>
+
+    <p v-if="todayEraYear" class="text-sm text-muted-foreground" data-testid="today-era-year">
+      {{ t("entity.calendar.eras.yearIs", { year: todayEraYear }) }}
+    </p>
+    <p v-if="isRemoved" class="text-sm text-destructive" data-testid="today-removed">
+      {{ t("entity.calendar.eras.todayRemoved") }}
+    </p>
   </div>
 </template>

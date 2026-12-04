@@ -105,4 +105,59 @@ describe("TodaySelect", () => {
       expect(wrapper.find('input[name="newMonthCurrentDay"]').attributes("max")).toBe("28")
     })
   })
+
+  describe("with eras", () => {
+    // The Moons from 1 Primo 3 to 12 Secundo 5, ending their year; the New Age from 1 Primo 6
+    const eras = [
+      {
+        name: "Âge des Lunes",
+        acronym: "AL",
+        start: { day: 1, month: 0, year: 3 },
+        end: { day: 12, month: 1, year: 5 },
+        resetYears: true,
+        endsYear: true
+      },
+      {
+        name: "Nouvel Âge",
+        acronym: "AN",
+        start: { day: 1, month: 0, year: 6 },
+        resetYears: true,
+        endsYear: false
+      }
+    ]
+
+    it("shows today's year in its era", async () => {
+      const today = reactive<RPGDate>({ day: 10, month: 1, year: 5 })
+      const { wrapper } = await mountSelect(today, { eras })
+      const hint = () => wrapper.find('[data-testid="today-era-year"]')
+
+      expect(hint().text()).toBe("That is year 3 AL")
+      today.year = 2
+      await flushPromises()
+      expect(hint().exists()).toBe(false)
+    })
+
+    it("leaves out the months an era removes, and moves today out of its removed days", async () => {
+      expect(await (await mountSelect({ day: 1, month: 0, year: 5 }, { eras })).open()).toEqual([
+        "Primo",
+        "Secundo"
+      ])
+      document.body.innerHTML = ""
+
+      const today = reactive<RPGDate>({ day: 20, month: 1, year: 4 })
+      const { wrapper } = await mountSelect(today, { eras })
+      today.year = 5
+      await flushPromises()
+      expect(today).toEqual({ day: 12, month: 1, year: 5 })
+      expect(wrapper.find('[data-testid="today-removed"]').exists()).toBe(false)
+    })
+
+    it("flags today on a removed day, when the eras change", async () => {
+      const { wrapper } = await mountSelect({ day: 20, month: 1, year: 5 }, { eras })
+
+      expect(wrapper.find('[data-testid="today-removed"]').text()).toBe(
+        "Today falls on a day an era removes by ending its year early."
+      )
+    })
+  })
 })
