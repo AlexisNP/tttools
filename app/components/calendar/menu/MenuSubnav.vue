@@ -9,7 +9,7 @@ import {
 } from "@phosphor-icons/vue"
 
 const { currentDate } = useCalendar()
-const { currentSeason, currentSeasonStarts } = storeToRefs(useCalendar())
+const { currentSeason, currentSeasonStarts, currentEraYears } = storeToRefs(useCalendar())
 
 const { t } = useI18n()
 
@@ -53,6 +53,21 @@ const seasonLabel = computed(() =>
     )
     .join(", ")
 )
+/**
+ * The eras the viewed period shows, by name, as the title only shows their acronyms: "Era: Âge
+ * des Lunes (AL) → Nouvel Âge (AN)". None when the period is outside every era.
+ */
+const eraLabel = computed(() => {
+  const years = currentEraYears.value
+  if (!years.some(({ span }) => span)) return null
+  const eras = years
+    .map(({ span }) =>
+      span ? `${span.era.name} (${span.era.acronym})` : t("entity.calendar.eras.none")
+    )
+    .join(" → ")
+  return t("entity.calendar.eras.current", { eras })
+})
+
 /** The colour of the season the month starts in, on the phone's square */
 const seasonColor = computed(() => seasons.value[0]?.season.color ?? null)
 
@@ -270,7 +285,10 @@ function toFutureFar(): void {
       <div
         class="grid items-center w-fit px-3 md:px-4 py-2 bg-background border-border border-x border-t rounded-t-sm text-sm max-md:text-xs transition-colors"
       >
-        <span data-testid="subnav-date">{{ currentDate.currentDateTitle }}</span>
+        <span data-testid="subnav-date" :title="eraLabel ?? undefined">
+          {{ currentDate.currentDateTitle }}
+        </span>
+        <span v-if="eraLabel" class="sr-only" data-testid="subnav-eras">{{ eraLabel }}</span>
         <!-- Phones have no room for the season's own box: it goes under the date -->
         <span v-if="season" class="mt-0.5 md:hidden" data-testid="current-season-inline">
           <!-- Its own span: .bgc sets a display that would beat md:hidden -->

@@ -7,6 +7,7 @@ import { isMonthInWeek, isRegularMonth } from "@@/models/CalendarMonth"
 import { rpgDateToDays, rpgSpanInDays } from "#shared/utils/calendar"
 import { layoutMonth, monthRows, type MonthLayoutItem } from "~/utils/monthLayout"
 import type { MonthEventItem } from "./EventRow.vue"
+import type { EraMark } from "@/stores/CalendarStore"
 
 const {
   currentDate,
@@ -27,13 +28,22 @@ const {
   weekdays,
   weekLength,
   hasWeeks,
-  currentSeasonStarts
+  currentSeasonStarts,
+  currentEraMarks
 } = storeToRefs(useCalendar())
 
 /** The season starting on each day of the viewed month, by day */
 const seasonStartsByDay = computed(
   () => new Map(currentSeasonStarts.value.map(({ season, day }) => [day, season]))
 )
+
+/** Eras starting or ending on each day of the viewed month, by day */
+const eraMarksByDay = computed(() => {
+  const byDay = new Map<number, EraMark[]>()
+  for (const mark of currentEraMarks.value)
+    byDay.set(mark.day, [...(byDay.get(mark.day) ?? []), mark])
+  return byDay
+})
 
 /**
  * Days per row. With weeks, one row is one week on every screen, so a day keeps its weekday's
@@ -228,6 +238,7 @@ function handleClosing() {
                 year: currentDate.currentYear
               }"
               :season-start="seasonStartsByDay.get(day)"
+              :era-marks="eraMarksByDay.get(day)"
               @on-open-create-dialog="handleDialogOpen"
               @drag-enter="(date) => (dragOverDay = date.day)"
             />
@@ -271,7 +282,7 @@ function handleClosing() {
 </template>
 
 <style lang="scss" scoped>
-// Same borders as the day tiles
+/* Same borders as the day tiles */
 .blank-tile {
   border-right-width: 1px;
   border-bottom-width: 1px;

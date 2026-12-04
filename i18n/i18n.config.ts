@@ -400,7 +400,8 @@ export default defineI18nConfig(() => ({
             displayMode: "Yearly",
             nextSingular: "Next year",
             prevSingular: "Last year",
-            leapYear: "Leap year · {days} days"
+            leapYear: "Leap year · {days} days",
+            shortYear: "Year cut short by an era · {days} days"
           },
           months: {
             nameSingular: "Month",
@@ -488,6 +489,13 @@ export default defineI18nConfig(() => ({
             current: "Season: {season}",
             then: "then {season} from day {day}",
             starts: "{season} starts"
+          },
+          eras: {
+            current: "Era: {eras}",
+            none: "no era",
+            starts: "{era} starts",
+            ends: "{era} ends",
+            endsYear: "{era} ends, and the year with it"
           }
         },
         character: {
@@ -932,7 +940,8 @@ export default defineI18nConfig(() => ({
             displayMode: "Annuel",
             nextSingular: "Année suivante",
             prevSingular: "Année précédente",
-            leapYear: "Année bissextile · {days} jours"
+            leapYear: "Année bissextile · {days} jours",
+            shortYear: "Année écourtée par une ère · {days} jours"
           },
           months: {
             nameSingular: "Mois",
@@ -1022,6 +1031,13 @@ export default defineI18nConfig(() => ({
             current: "Saison : {season}",
             then: "puis {season} à partir du {day}",
             starts: "{season} commence"
+          },
+          eras: {
+            current: "Ère : {eras}",
+            none: "aucune ère",
+            starts: "{era} commence",
+            ends: "{era} se termine",
+            endsYear: "{era} se termine, et l'année avec elle"
           }
         },
         character: {

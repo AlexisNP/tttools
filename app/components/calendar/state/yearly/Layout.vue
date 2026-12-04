@@ -8,6 +8,7 @@ const {
   incrementViewYear,
   getVisibleMonths,
   isLeapYear,
+  isShortYear,
   getYearDays
 } = useCalendar()
 const { hasWeeks, weekLength } = storeToRefs(useCalendar())
@@ -15,6 +16,8 @@ const { hasWeeks, weekLength } = storeToRefs(useCalendar())
 /** The months that have days this year (blocks of leap-only extra days are missing the others) */
 const months = computed(() => getVisibleMonths(currentDate.currentYear))
 const isLeap = computed(() => isLeapYear(currentDate.currentYear))
+/** Cut short by an era ending it early: said instead of a leap year, the length being the news */
+const isShort = computed(() => isShortYear(currentDate.currentYear))
 
 /** Day columns of each month: one per weekday with weeks, else 7 */
 const columns = computed(() => (hasWeeks.value ? weekLength.value : 7))
@@ -59,7 +62,14 @@ const moveCalendarRight = useThrottleFn(
       :style="{ '--columns': columns }"
     >
       <p
-        v-if="isLeap"
+        v-if="isShort"
+        class="col-span-full -mb-4 md:-mb-6 px-1 text-xs md:text-sm text-muted-foreground"
+        data-testid="short-year"
+      >
+        {{ $t("entity.calendar.years.shortYear", { days: getYearDays(currentDate.currentYear) }) }}
+      </p>
+      <p
+        v-else-if="isLeap"
         class="col-span-full -mb-4 md:-mb-6 px-1 text-xs md:text-sm text-muted-foreground"
         data-testid="leap-year"
       >

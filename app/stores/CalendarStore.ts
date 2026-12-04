@@ -349,6 +349,11 @@ export const useCalendar = defineStore("calendar", () => {
   const currentSeasonStarts = computed<SeasonStartDay[]>(() =>
     getSeasonStarts(currentMonth.value, currentYear.value)
   )
+  /** Whether an era ends `year` early, removing the days after its end */
+  function isShortYear(year: number): boolean {
+    return frame.value.cuts.has(Number(year))
+  }
+
   /** Eras starting or ending during the viewed month (see `getEraMarks`) */
   const currentEraMarks = computed<EraMark[]>(() =>
     getEraMarks(currentMonth.value, currentYear.value)
@@ -761,6 +766,9 @@ export const useCalendar = defineStore("calendar", () => {
   // it reads them all.
   const currentEvents = computed<CalendarEventOccurrence[]>(() => computeCurrentEvents())
 
+  /** The year counts the current view shows, in order (see `getEraYears`) */
+  const currentEraYears = computed<EraYearFrom[]>(() => getEraYears(...viewBounds.value))
+
   // Days (as day numbers, see rpgDateToDays) of the current view with at least one event
   // happening, for views marking days rather than drawing events (one lookup per day instead of
   // a pass over every occurrence). Only worked out when a view reads it.
@@ -1095,6 +1103,7 @@ export const useCalendar = defineStore("calendar", () => {
     getEraYears,
     formatEraYears,
     getEraMarks,
+    isShortYear,
     frame,
     sortedMonths,
     monthsPerYear,
@@ -1117,6 +1126,7 @@ export const useCalendar = defineStore("calendar", () => {
     currentSeason,
     currentSeasonStarts,
     currentEraMarks,
+    currentEraYears,
     defaultDate: defaultDate,
     selectedDate: selectedDate,
     selectDate,

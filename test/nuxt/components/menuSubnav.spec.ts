@@ -114,4 +114,57 @@ describe("calendar subnav", () => {
     expect(withSeasons.find('[data-testid="current-season"]').exists()).toBe(false)
     expect(withSeasons.find('[data-testid="current-season-inline"]').exists()).toBe(false)
   })
+
+  describe("eras", () => {
+    // Today is 10 Secundo 5; the Moons end on 12 Secundo 5, and the New Age starts the next day
+    const eras = [
+      {
+        name: "Âge des Lunes",
+        acronym: "AL",
+        start: { day: 1, month: 0, year: 3 },
+        end: { day: 12, month: 1, year: 5 },
+        resetYears: true,
+        endsYear: false
+      },
+      {
+        name: "Nouvel Âge",
+        acronym: "AN",
+        start: { day: 13, month: 1, year: 5 },
+        resetYears: true,
+        endsYear: false
+      }
+    ]
+    const date = (wrapper: Awaited<ReturnType<typeof mountSubnav>>["wrapper"]) =>
+      wrapper.find('[data-testid="subnav-date"]')
+
+    it("shows the years in their eras, and names the eras for the acronyms", async () => {
+      const { store, wrapper } = await mountSubnav(calendar({ eras }))
+
+      expect(date(wrapper).text()).toBe("Secundo 3 AL · 1 AN")
+      const label = "Era: Âge des Lunes (AL) → Nouvel Âge (AN)"
+      expect(date(wrapper).attributes("title")).toBe(label)
+      expect(wrapper.find('[data-testid="subnav-eras"]').text()).toBe(label)
+
+      store.decrementViewMonth()
+      await flushPromises()
+      expect(date(wrapper).text()).toBe("Primo 3 AL")
+      expect(date(wrapper).attributes("title")).toBe("Era: Âge des Lunes (AL)")
+    })
+
+    it("says when part of the period is outside every era", async () => {
+      const { wrapper } = await mountSubnav(calendar({ eras: [eras[0]!] }))
+
+      expect(date(wrapper).text()).toBe("Secundo 3 AL · 5")
+      expect(date(wrapper).attributes("title")).toBe("Era: Âge des Lunes (AL) → no era")
+    })
+
+    it("names no era outside every era, or without eras", async () => {
+      const { store, wrapper } = await mountSubnav(calendar({ eras }))
+      store.jumpToDate({ day: 1, month: 0, year: 1 })
+      await flushPromises()
+      expect(date(wrapper).text()).toBe("Primo 1")
+      expect(date(wrapper).attributes("title")).toBeUndefined()
+      expect(wrapper.find('[data-testid="subnav-eras"]').exists()).toBe(false)
+    })
+  })
 })
