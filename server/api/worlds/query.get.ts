@@ -33,7 +33,6 @@ export default defineEventHandler(async (event) => {
       leapRules:leap_rules,
       seasons,
       eras,
-      categories:calendar_event_categories (${CATEGORY_FIELDS}),
       createdAt:created_at,
       updatedAt:updated_at,
       eventNb:calendar_events(count)

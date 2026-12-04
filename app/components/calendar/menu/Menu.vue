@@ -23,9 +23,9 @@ const { isReadOnly, defaultDate } = storeToRefs(useCalendar())
         <li>
           <CalendarSearchCTA />
         </li>
-        <!-- Below md, the categories are reached from the options menu -->
+        <!-- Below md, the calendar is edited from the options menu -->
         <li v-if="!isReadOnly" class="max-md:hidden">
-          <CalendarCategoriesCTA />
+          <CalendarEditCTA />
         </li>
         <li>
           <CalendarOptionsCTA />

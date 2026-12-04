@@ -15,7 +15,19 @@ function onChangedName(newName: string) {
   calendarSkeletonName.value = newName
 }
 
-const emit = defineEmits(["on-close"])
+// The calendar's name in the title on each opening (closing clears it)
+watch(
+  () => props.modalState,
+  (open) => {
+    if (open) calendarSkeletonName.value = props.calendar?.name ?? ""
+  }
+)
+
+const emit = defineEmits<{
+  "on-close": []
+  /** The calendar was saved (the dialog then closes) */
+  "on-saved": []
+}>()
 
 function handleClose() {
   emit("on-close")
@@ -57,6 +69,7 @@ function handleClose() {
         :world="world"
         :calendar="calendar"
         @on-changed-name="onChangedName"
+        @on-saved="emit('on-saved')"
         @on-close="handleClose"
       />
     </UiAlertDialogContent>

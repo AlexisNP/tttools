@@ -42,7 +42,7 @@ onMounted(() => {
 
       <CalendarSearch />
       <CalendarEventDetailsPopover />
-      <LazyCalendarDialogCategories v-if="!isReadOnly" />
+      <LazyCalendarDialogEditActiveCalendar v-if="!isReadOnly" />
       <LazyCalendarDialogUpdateEvent v-if="!isReadOnly" />
       <LazyCalendarDialogDeleteEvent v-if="!isReadOnly" />
     </div>

@@ -317,6 +317,7 @@ async function handleSubmit() {
     return
   }
 
+  emit("on-saved")
   emit("on-close")
   isUpdatingCalendar.value = false
 }
@@ -326,6 +327,7 @@ async function handleSubmit() {
  */
 const emit = defineEmits<{
   "on-changed-name": [calendarName: string]
+  "on-saved": []
   "on-close": []
 }>()
 

@@ -7,13 +7,14 @@ import {
   PhCheckCircle,
   PhDotsThreeVertical,
   PhGear,
-  PhTag
+  PhPencilSimple
 } from "@phosphor-icons/vue"
 
 const breakpoints = useBreakpoints(breakpointsTailwind)
 
-const { currentConfig, viewTypeOptions, getViewTypeTitle, setViewType, toggleCategoriesModal } =
+const { currentConfig, viewTypeOptions, getViewTypeTitle, setViewType, toggleEditCalendar } =
   useCalendar()
+const { isReadOnly } = storeToRefs(useCalendar())
 const viewTypeTitle = computed(() => getViewTypeTitle(currentConfig.viewType))
 </script>
 
@@ -45,13 +46,14 @@ const viewTypeTitle = computed(() => getViewTypeTitle(currentConfig.viewType))
       </UiDropdownMenuLabel>
 
       <UiDropdownMenuItem
-        v-if="!breakpoints.md.value"
+        v-if="!breakpoints.md.value && !isReadOnly"
         class="flex gap-[1ch] justify-end items-center"
-        @click="toggleCategoriesModal(true)"
+        data-testid="options-edit-calendar"
+        @click="toggleEditCalendar(true)"
       >
-        {{ $t("entity.calendar.seeCategories") }}
+        {{ $t("entity.calendar.editCalendar") }}
 
-        <PhTag size="18" />
+        <PhPencilSimple size="18" />
       </UiDropdownMenuItem>
 
       <UiDropdownMenuSub>

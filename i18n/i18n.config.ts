@@ -217,6 +217,7 @@ export default defineI18nConfig(() => ({
           hasXEvent: "{count} available event",
           hasXEvents: "{count} available events",
           seeCategories: "Categories",
+          editCalendar: "Edit the calendar",
           seeOptions: "Calendar options",
           date: {
             unknown: "Unknown date",
@@ -828,6 +829,7 @@ export default defineI18nConfig(() => ({
           hasXEvent: "{count} évènement disponible",
           hasXEvents: "{count} évènements disponibles",
           seeCategories: "Catégories",
+          editCalendar: "Modifier le calendrier",
           seeOptions: "Options du calendrier",
           date: {
             unknown: "Date inconnue",
