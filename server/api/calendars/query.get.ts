@@ -52,11 +52,7 @@ export default defineEventHandler(async (event) => {
     createdAt:created_at,
     updatedAt:updated_at,
     events:calendar_events (${EVENT_FIELDS}),
-    categories:calendar_event_categories (
-      id,
-      name,
-      color
-    ),
+    categories:calendar_event_categories (${CATEGORY_FIELDS}),
     eventNb:calendar_events(count),
     world:worlds (
       id,

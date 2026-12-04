@@ -46,15 +46,18 @@ export default defineEventHandler(async (event) => {
     throw error
   }
 
-  // Months (and leap rules, seasons, eras and today) first: a refused change leaves the calendar
-  // as it was. Today, like the leap rules, seasons and eras, uses the new month order. Events
-  // whose dates are gone (or back) are marked orphaned (or no longer)
+  // Months (and leap rules, seasons, eras and today) first, then categories: a refused change
+  // leaves the rest of the calendar as it was. Today, like the leap rules, seasons and eras, uses
+  // the new month order. Events whose dates are gone (or back) are marked orphaned (or no longer)
   await saveCalendarMonths(client, params.id, bodyData.months, {
     leapRules: bodyData.leapRules,
     seasons: bodyData.seasons,
     eras: bodyData.eras,
     today: bodyData.today
   })
+
+  // No categories in the body keeps the calendar's ([] deletes them)
+  if (bodyData.categories) await saveCalendarCategories(client, params.id, bodyData.categories)
 
   try {
     const { data, error } = await client
@@ -84,6 +87,7 @@ export default defineEventHandler(async (event) => {
         seasons,
         eras,
         months:calendar_months (${MONTH_FIELDS}),
+        categories:calendar_event_categories (${CATEGORY_FIELDS}),
         createdAt:created_at,
         updatedAt:updated_at
       `
