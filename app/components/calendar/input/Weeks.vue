@@ -136,7 +136,7 @@ useSortable(list, weekdays, { animation: 150, handle: ".handle" })
       </UiButton>
     </div>
 
-    <div class="border border-border p-2 md:p-4 rounded-sm max-h-72 overflow-y-auto">
+    <div class="border border-border p-2 md:p-4 rounded-sm">
       <ol
         ref="list"
         class="grid gap-y-2"
