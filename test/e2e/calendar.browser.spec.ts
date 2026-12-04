@@ -61,19 +61,20 @@ describe("calendar in a browser, as a visitor (seed calendar)", async () => {
       const viewed = subnav(page).viewed
       const next = subnav(page).next
       const previous = subnav(page).previous
-      await expect.poll(() => viewed.textContent()).toBe("Farene 3209")
+      await expect.poll(() => viewed.textContent()).toBe("Farene 3209 AL")
 
       await next.click()
-      await expect.poll(() => viewed.textContent()).toBe("Dalvene 3209")
-      // The seed's year ends with a block of extra days
+      await expect.poll(() => viewed.textContent()).toBe("Dalvene 3209 AL")
+      // The seed's year ends with a block of extra days. Years show in the seed's era, the
+      // Moons, which carries on the plain count
       await next.click()
-      await expect.poll(() => viewed.textContent()).toBe("Nuit des Lunes 3209")
+      await expect.poll(() => viewed.textContent()).toBe("Nuit des Lunes 3209 AL")
       await next.click()
-      await expect.poll(() => viewed.textContent()).toBe("Jalen 3210")
+      await expect.poll(() => viewed.textContent()).toBe("Jalen 3210 AL")
       await previous.click()
       await previous.click()
       await previous.click()
-      await expect.poll(() => viewed.textContent()).toBe("Farene 3209")
+      await expect.poll(() => viewed.textContent()).toBe("Farene 3209 AL")
     })
 
     it("opens the search with Ctrl + .", async () => {

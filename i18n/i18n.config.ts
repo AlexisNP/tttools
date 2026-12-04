@@ -367,7 +367,7 @@ export default defineI18nConfig(() => ({
             strandedMore: "and {count} more",
             monthHasEvents: "{month} still has events: move or delete them before removing it.",
             monthHasToday: "Today is in {month}: change today before removing it.",
-            saveError: "The calendar could not be saved. Check its months and leap days."
+            saveError: "The calendar could not be saved. Check its months, leap days and eras."
           },
           deleteDialog: {
             title: "Are you sure you want to delete this calendar ?",
@@ -957,7 +957,7 @@ export default defineI18nConfig(() => ({
               "{month} contient encore des évènements : déplacez-les ou supprimez-les avant de le retirer.",
             monthHasToday: "La date du jour est en {month} : changez-la avant de le retirer.",
             saveError:
-              "Le calendrier n'a pas pu être enregistré. Vérifiez ses mois et ses jours bissextiles."
+              "Le calendrier n'a pas pu être enregistré. Vérifiez ses mois, ses jours bissextiles et ses ères."
           },
           deleteDialog: {
             title: "Êtes-vous sûr de supprimer ce calendrier ?",

@@ -64,8 +64,9 @@ describe("calendar server render and hydration, as a visitor (seed calendar)", a
 
     expect(markup).toContain("Farene 3209")
     expect(markup).toMatch(/<h1[^>]*>[\s\S]*?\d+ Farene 3209/)
-    // The seed calendar has weeks: today, 23 Farene 3209, is a Dimanche
-    expect(markup).toMatch(/<h1[^>]*>[\s\S]*?Dimanche 23 Farene 3209/)
+    // The seed calendar has weeks: today, 23 Farene 3209, is a Dimanche. And eras: its year
+    // shows in the Moons' count
+    expect(markup).toMatch(/<h1[^>]*>[\s\S]*?Dimanche 23 Farene 3209 AL/)
     // Day numbers, previously client-only
     expect(markup).toMatch(/rounded-full[^>]*>\s*1\s*<\/span>/)
   })
