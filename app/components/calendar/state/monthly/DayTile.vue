@@ -1,7 +1,7 @@
 <script lang="ts" setup>
 import type { RPGDate } from "@@/models/Date"
 import type { Season } from "@@/models/Season"
-import { PhFlag, PhFlagCheckered, PhLeaf } from "@phosphor-icons/vue"
+import { PhLeaf } from "@phosphor-icons/vue"
 import { breakpointsTailwind } from "@vueuse/core"
 import { storeToRefs } from "pinia"
 import { computed, ref } from "vue"
@@ -9,7 +9,7 @@ import { computed, ref } from "vue"
 import { useToast } from "@/components/ui/toast"
 import type { APIError } from "@@/models/Errors"
 import { ToastLifetime } from "@/components/ui/toast/use-toast"
-import type { EraMark, MoonOnDay } from "@/stores/CalendarStore"
+import type { MoonOnDay } from "@/stores/CalendarStore"
 
 /**
  * One day cell of the month grid: day number, selection, click-to-create and drop target.
@@ -19,8 +19,6 @@ const props = defineProps<{
   date: RPGDate
   /** The season starting on this day, if one does */
   seasonStart?: Season
-  /** Eras starting or ending on this day (an era's end first) */
-  eraMarks?: EraMark[]
   /** The calendar's moons and their phase on this day, in the order they are shown */
   moons?: MoonOnDay[]
 }>()
@@ -46,16 +44,6 @@ const { selectedDate, isReadOnly, eventSkeleton, sortedMonths } = storeToRefs(us
 /** A day past the month's usual length: it only exists in the years a leap rule adds it */
 const isLeapDay = computed(
   () => props.date.day > (sortedMonths.value[props.date.month]?.days ?? Infinity)
-)
-
-/** "Âge des Lunes (AL) ends, and the year with it, Nouvel Âge (AN) starts" */
-const eraLabel = computed(() =>
-  (props.eraMarks ?? [])
-    .map(({ span: { era }, kind }) => {
-      const key = kind === "start" ? "starts" : era.endsYear ? "endsYear" : "ends"
-      return t(`entity.calendar.eras.${key}`, { era: `${era.name} (${era.acronym})` })
-    })
-    .join(", ")
 )
 
 /** "Semetos: full moon", "Nox (private): new moon" */

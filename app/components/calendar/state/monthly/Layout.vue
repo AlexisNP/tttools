@@ -7,7 +7,7 @@ import { isMonthInWeek, isRegularMonth } from "@@/models/CalendarMonth"
 import { rpgDateToDays, rpgSpanInDays } from "#shared/utils/calendar"
 import { layoutMonth, monthRows, type MonthLayoutItem } from "~/utils/monthLayout"
 import type { MonthEventItem } from "./EventRow.vue"
-import type { EraMark, MoonOnDay } from "@/stores/CalendarStore"
+import type { MoonOnDay } from "@/stores/CalendarStore"
 
 const {
   currentDate,
@@ -30,7 +30,6 @@ const {
   weekLength,
   hasWeeks,
   currentSeasonStarts,
-  currentEraMarks,
   moons,
   hasMoons
 } = storeToRefs(useCalendar())
@@ -39,14 +38,6 @@ const {
 const seasonStartsByDay = computed(
   () => new Map(currentSeasonStarts.value.map(({ season, day }) => [day, season]))
 )
-
-/** Eras starting or ending on each day of the viewed month, by day */
-const eraMarksByDay = computed(() => {
-  const byDay = new Map<number, EraMark[]>()
-  for (const mark of currentEraMarks.value)
-    byDay.set(mark.day, [...(byDay.get(mark.day) ?? []), mark])
-  return byDay
-})
 
 /** The phase of each moon on each day of the viewed month, by day */
 const moonPhasesByDay = computed(() => {
@@ -252,7 +243,6 @@ function handleClosing() {
                 year: currentDate.currentYear
               }"
               :season-start="seasonStartsByDay.get(day)"
-              :era-marks="eraMarksByDay.get(day)"
               :moons="moonPhasesByDay.get(day)"
               @on-open-create-dialog="handleDialogOpen"
               @drag-enter="(date) => (dragOverDay = date.day)"
