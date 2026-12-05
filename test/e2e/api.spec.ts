@@ -1617,6 +1617,10 @@ describe("API", async () => {
       })
 
       expect(res.status).toBe(401)
+      expect(errors(res)).toEqual([
+        ["moons.1.cycle", "custom"],
+        ["moons.1.name", "custom"]
+      ])
       const calendars = await admin.from("calendars").select("id").eq("world_id", world.id)
       expect(calendars.data).toEqual([])
     })

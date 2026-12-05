@@ -11,13 +11,12 @@ export default defineEventHandler(async (event) => {
     postCalendarSchema.safeParse(body)
   )
 
+  // Each schema issue, as the update route lists them, so the form can say what is wrong
   if (schemaError) {
-    throw createError({
-      cause: "Utilisateur",
-      fatal: false,
-      message: "Le schéma de la requête n'est pas complet ou mal renseigné.",
-      status: 401
-    })
+    throw validationError(
+      schemaError.issues.map(({ path, code, message }) => ({ path, code, message })),
+      "Le schéma de la requête n'est pas complet ou mal renseigné."
+    )
   }
 
   // Season start days and era dates against the months' lengths: the schema only knows them when
