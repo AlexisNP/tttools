@@ -1511,6 +1511,225 @@ describe("API", async () => {
     })
   })
 
+  describe("moons with their calendar", () => {
+    const errors = (res: { body: { data?: { errors?: unknown } } }) =>
+      (res.body.data?.errors as { path: unknown[]; code: string }[] | undefined)?.map((issue) => [
+        issue.path.join("."),
+        issue.code
+      ])
+    const storedMoons = async (calendarId: number) =>
+      (
+        await admin
+          .from("calendar_moons")
+          .select("name, cycle, shift, rounding, color, shadow_color, hidden")
+          .eq("calendar_id", calendarId)
+          .order("id")
+      ).data!
+    const moonNames = async (calendarId: number) =>
+      (await storedMoons(calendarId)).map((moon) => moon.name)
+    /** A PATCH body keeping the calendar's months (created by `createCalendar`) */
+    const patchBody = async (calendarId: number, worldId: number, moons?: object[]) => {
+      const months = (
+        await admin
+          .from("calendar_months")
+          .select("id, name, days")
+          .eq("calendar_id", calendarId)
+          .order("position")
+      ).data!
+      return { name: "Calendar", worldId, today, state: "published", months, moons }
+    }
+    /** A published calendar with two moons, Semetos then the hidden Nox */
+    const setUp = async () => {
+      const world = await createWorld(gm)
+      const calendar = await createCalendar(world.id)
+      const { error } = await admin.from("calendar_moons").insert([
+        { name: "Semetos", cycle: 10, hidden: false, calendar_id: calendar.id },
+        { name: "Nox", cycle: 45, hidden: true, calendar_id: calendar.id }
+      ])
+      if (error) throw error
+      return { world, calendar }
+    }
+
+    it("saves moons on creation, and sends them back in queries", async () => {
+      const world = await createWorld(gm)
+
+      const res = await call(gm, "POST", "/api/calendars/create", {
+        name: "Calendar",
+        worldId: world.id,
+        today: { day: 1, month: 0, year: 1 },
+        months: [{ name: "Primo", days: 30 }],
+        moons: [
+          { name: " Semetos ", cycle: 10, rounding: "floor", color: "#FEFCE8" },
+          { name: "Ilia", cycle: 29.53, shift: -7, shadowColor: "#3b2f7a", hidden: true }
+        ]
+      })
+
+      expect(res.status).toBe(200)
+      const id = res.body.data.id as number
+      expect(await storedMoons(id)).toEqual([
+        {
+          name: "Semetos",
+          cycle: 10,
+          shift: 0,
+          rounding: "floor",
+          color: "#fefce8",
+          shadow_color: "#334155",
+          hidden: false
+        },
+        {
+          name: "Ilia",
+          cycle: 29.53,
+          shift: -7,
+          rounding: "round",
+          color: "#fefce8",
+          shadow_color: "#3b2f7a",
+          hidden: true
+        }
+      ])
+      const calendar = await call(gm, "GET", `/api/calendars/query?id=${id}&full=true`)
+      expect(calendar.body.data.moons).toEqual([
+        expect.objectContaining({ name: "Semetos" }),
+        {
+          id: expect.any(Number),
+          name: "Ilia",
+          cycle: 29.53,
+          shift: -7,
+          rounding: "round",
+          color: "#fefce8",
+          shadowColor: "#3b2f7a",
+          hidden: true
+        }
+      ])
+    })
+
+    it("refuses bad moons on creation, creating nothing", async () => {
+      const world = await createWorld(gm)
+
+      const res = await call(gm, "POST", "/api/calendars/create", {
+        name: "Duplicates",
+        worldId: world.id,
+        today: { day: 1, month: 0, year: 1 },
+        months: [{ name: "Primo", days: 30 }],
+        moons: [
+          { name: "Ilia", cycle: 10 },
+          { name: "ilia", cycle: 29.531 }
+        ]
+      })
+
+      expect(res.status).toBe(401)
+      const calendars = await admin.from("calendars").select("id").eq("world_id", world.id)
+      expect(calendars.data).toEqual([])
+    })
+
+    it("replaces the moons, in the order sent", async () => {
+      const { world, calendar } = await setUp()
+
+      const res = await call(
+        gm,
+        "PATCH",
+        `/api/calendars/${calendar.id}`,
+        await patchBody(calendar.id, world.id, [
+          { name: "Nox", cycle: 45, hidden: true },
+          { name: "Ilia", cycle: 29.53, rounding: "ceil" },
+          { name: "Semetos", cycle: 12 }
+        ])
+      )
+
+      expect(res.status).toBe(200)
+      expect(await moonNames(calendar.id)).toEqual(["Nox", "Ilia", "Semetos"])
+      expect(res.body.moons.map((moon: { name: string }) => moon.name)).toEqual([
+        "Nox",
+        "Ilia",
+        "Semetos"
+      ])
+      expect(res.body.moons[1]).toMatchObject({ cycle: 29.53, rounding: "ceil", hidden: false })
+    })
+
+    it("keeps the moons when none are sent, and deletes them all when [] is", async () => {
+      const { world, calendar } = await setUp()
+
+      const kept = await call(
+        gm,
+        "PATCH",
+        `/api/calendars/${calendar.id}`,
+        await patchBody(calendar.id, world.id)
+      )
+      expect(kept.status).toBe(200)
+      expect(await moonNames(calendar.id)).toEqual(["Semetos", "Nox"])
+
+      const emptied = await call(
+        gm,
+        "PATCH",
+        `/api/calendars/${calendar.id}`,
+        await patchBody(calendar.id, world.id, [])
+      )
+      expect(emptied.status).toBe(200)
+      expect(await moonNames(calendar.id)).toEqual([])
+    })
+
+    it("refuses names used twice, cycles in thousandths and more than 8 moons", async () => {
+      const { world, calendar } = await setUp()
+
+      const twice = await call(
+        gm,
+        "PATCH",
+        `/api/calendars/${calendar.id}`,
+        await patchBody(calendar.id, world.id, [
+          { name: "Ilia", cycle: 10 },
+          { name: " ILIA", cycle: 12 }
+        ])
+      )
+      expect(twice.status).toBe(401)
+      expect(errors(twice)).toEqual([["moons.1.name", "custom"]])
+
+      const thousandths = await call(
+        gm,
+        "PATCH",
+        `/api/calendars/${calendar.id}`,
+        await patchBody(calendar.id, world.id, [{ name: "Ilia", cycle: 29.531 }])
+      )
+      expect(thousandths.status).toBe(401)
+      expect(errors(thousandths)).toEqual([["moons.0.cycle", "custom"]])
+
+      const moons = Array.from({ length: 9 }, (_, i) => ({ name: `Lune ${i}`, cycle: 10 }))
+      const tooMany = await call(
+        gm,
+        "PATCH",
+        `/api/calendars/${calendar.id}`,
+        await patchBody(calendar.id, world.id, moons)
+      )
+      expect(tooMany.status).toBe(401)
+      expect(errors(tooMany)).toEqual([["moons", "too_big"]])
+      expect(await moonNames(calendar.id)).toEqual(["Semetos", "Nox"])
+    })
+
+    it("does not let other users change the moons", async () => {
+      const { world, calendar } = await setUp()
+
+      const res = await call(
+        other,
+        "PATCH",
+        `/api/calendars/${calendar.id}`,
+        await patchBody(calendar.id, world.id, [])
+      )
+
+      expect(res.status).not.toBe(200)
+      expect(await moonNames(calendar.id)).toEqual(["Semetos", "Nox"])
+    })
+
+    it("hides hidden moons from visitors, not from the GM, in a steady order", async () => {
+      const { calendar } = await setUp()
+      // An updated row moves to the end of the table: the query still orders by id
+      await admin.from("calendar_moons").update({ cycle: 11 }).eq("name", "Semetos")
+      const path = `/api/calendars/query?id=${calendar.id}&full=true`
+      const names = (data: { moons: { name: string }[] }) => data.moons.map((moon) => moon.name)
+
+      expect(names((await call(null, "GET", path)).body.data)).toEqual(["Semetos"])
+      expect(names((await call(other, "GET", path)).body.data)).toEqual(["Semetos"])
+      expect(names((await call(gm, "GET", path)).body.data)).toEqual(["Semetos", "Nox"])
+    })
+  })
+
   describe("characters", () => {
     it("are public in published worlds, visible only to the GM in drafts", async () => {
       const [published, draft] = await Promise.all([

@@ -110,6 +110,16 @@ export default defineEventHandler(async (event) => {
     }
   }
 
+  // Then the moons, if any
+  if (calendarId && bodyData.moons?.length) {
+    try {
+      await saveCalendarMoons(client, calendarId, bodyData.moons)
+    } catch (error) {
+      await client.from("calendars").delete().eq("id", calendarId).single()
+      throw error
+    }
+  }
+
   if (calendarId) {
     try {
       return client.from("calendars").select("*").eq("id", calendarId).limit(1).single<Calendar>()
