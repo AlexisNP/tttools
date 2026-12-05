@@ -150,14 +150,14 @@ async function handleTileDrop() {
          many moons (up to 12) they shrink to fit, closer together -->
     <div
       v-if="moons?.length"
-      class="absolute top-8 inset-x-1 md:top-2 md:left-9 md:right-2 z-10 flex h-2 md:h-3.5 md:mt-0.5 items-center justify-center md:justify-end gap-px opacity-60"
+      class="absolute top-8 inset-x-1 md:top-2 md:left-9 md:right-2 z-10 flex h-2 md:h-3.5 md:mt-0.5 items-center justify-center md:justify-end gap-px opacity-60 pointer-events-none"
       :class="{ 'md:gap-1': moons.length <= 6 }"
       data-testid="moons"
     >
       <span
         v-for="(item, index) in moons"
         :key="`moon-${index}`"
-        class="flex min-w-0 max-w-2 md:max-w-3.5 basis-2 md:basis-3.5"
+        class="flex min-w-0 max-w-2 md:max-w-3.5 basis-2 md:basis-3.5 pointer-events-auto"
         :title="moonLabel(item)"
       >
         <CalendarMoon
