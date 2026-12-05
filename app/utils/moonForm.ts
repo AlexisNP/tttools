@@ -1,5 +1,7 @@
 import type { RPGDate } from "@@/models/Date"
 import {
+  MOON_DEFAULT_COLOR,
+  MOON_DEFAULT_SHADOW_COLOR,
   MOON_MAX,
   moonIssues,
   moonSchema,
@@ -41,7 +43,7 @@ export const NEW_MOON_CYCLE = 30
  * no moon has yet, so moons tell apart at a glance
  */
 export const MOON_COLORS: [color: string, shadowColor: string][] = [
-  ["#fefce8", "#334155"],
+  [MOON_DEFAULT_COLOR, MOON_DEFAULT_SHADOW_COLOR],
   ["#ddd6fe", "#3b2f7a"],
   ["#fecaca", "#7f1d1d"],
   ["#bae6fd", "#0c4a6e"],

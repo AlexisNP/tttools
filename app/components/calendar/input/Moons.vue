@@ -10,6 +10,7 @@ import {
   MOON_CYCLE_MIN,
   MOON_MAX,
   MOON_NAME_MAX,
+  MOON_SHIFT_MAX,
   moonRoundings
 } from "@@/models/Moon"
 import { calendarFrame, isCalendarDate } from "#shared/utils/calendar"
@@ -251,6 +252,8 @@ function formatDate(date: RPGDate): string {
               v-model="moon.shift"
               type="number"
               step="1"
+              :min="-MOON_SHIFT_MAX"
+              :max="MOON_SHIFT_MAX"
               class="h-9 w-28"
               :aria-describedby="`${keyOf(moon)}-shift-hint`"
               data-testid="moon-shift"
@@ -267,7 +270,7 @@ function formatDate(date: RPGDate): string {
           <UiSelect v-model="moon.rounding">
             <UiSelectTrigger
               :id="`${keyOf(moon)}-rounding`"
-              class="h-9"
+              class="h-auto min-h-9 py-1.5 text-left"
               :aria-describedby="`${keyOf(moon)}-rounding-hint`"
               data-testid="moon-rounding"
             >
