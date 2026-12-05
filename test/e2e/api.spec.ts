@@ -1671,7 +1671,7 @@ describe("API", async () => {
       expect(await moonNames(calendar.id)).toEqual([])
     })
 
-    it("refuses names used twice, cycles in thousandths and more than 8 moons", async () => {
+    it("refuses names used twice, cycles in thousandths and more than 12 moons", async () => {
       const { world, calendar } = await setUp()
 
       const twice = await call(
@@ -1695,7 +1695,7 @@ describe("API", async () => {
       expect(thousandths.status).toBe(401)
       expect(errors(thousandths)).toEqual([["moons.0.cycle", "custom"]])
 
-      const moons = Array.from({ length: 9 }, (_, i) => ({ name: `Lune ${i}`, cycle: 10 }))
+      const moons = Array.from({ length: 13 }, (_, i) => ({ name: `Lune ${i}`, cycle: 10 }))
       const tooMany = await call(
         gm,
         "PATCH",

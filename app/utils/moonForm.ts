@@ -40,7 +40,7 @@ export const NEW_MOON_CYCLE = 30
 
 /**
  * Colours of new moons, lit part and shadow: each new moon takes the first pair whose lit colour
- * no moon has yet, so moons tell apart at a glance
+ * no moon has yet, so moons tell apart at a glance. One pair per moon a calendar may have.
  */
 export const MOON_COLORS: [color: string, shadowColor: string][] = [
   [MOON_DEFAULT_COLOR, MOON_DEFAULT_SHADOW_COLOR],
@@ -50,7 +50,11 @@ export const MOON_COLORS: [color: string, shadowColor: string][] = [
   ["#d9f99d", "#365314"],
   ["#fed7aa", "#7c2d12"],
   ["#f5d0fe", "#701a75"],
-  ["#99f6e4", "#134e4a"]
+  ["#99f6e4", "#134e4a"],
+  ["#fde68a", "#78350f"],
+  ["#fbcfe8", "#831843"],
+  ["#c7d2fe", "#312e81"],
+  ["#e7e5e4", "#44403c"]
 ]
 
 /** A typed number: "" (an emptied field) is no number, unlike Number("") */

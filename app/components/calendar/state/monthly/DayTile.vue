@@ -157,10 +157,12 @@ async function handleTileDrop() {
       </span>
     </button>
 
-    <!-- Moons under the day number, in one line: on narrow days they shrink to fit -->
+    <!-- Moons beside the day number, in one line, never over it: on narrow days, or with many
+         moons (up to 12), they shrink to fit, closer together -->
     <div
       v-if="moons?.length"
-      class="absolute top-2 right-2 z-10 flex h-2 md:h-3.5 mt-px md:mt-0.5 items-center justify-center gap-px md:gap-1 opacity-60"
+      class="absolute top-2 left-8 md:left-9 right-2 z-10 flex h-2 md:h-3.5 mt-px md:mt-0.5 items-center justify-end gap-px opacity-60"
+      :class="{ 'md:gap-1': moons.length <= 6 }"
       data-testid="moons"
     >
       <span

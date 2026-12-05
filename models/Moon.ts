@@ -48,7 +48,7 @@ export const moonRoundings = ["floor", "round", "ceil"] as const
 
 export type MoonRounding = (typeof moonRoundings)[number]
 
-export const MOON_MAX = 8
+export const MOON_MAX = 12
 export const MOON_NAME_MAX = 64
 export const MOON_CYCLE_MIN = 1
 export const MOON_CYCLE_MAX = 100_000

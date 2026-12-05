@@ -583,11 +583,11 @@ describe("postCalendarSchema moons", () => {
     ).toEqual(["moons.1.name"])
   })
 
-  it("refuses more than 8 moons", () => {
-    const moons = Array.from({ length: 9 }, (_, i) => ({ name: `Lune ${i}`, cycle: 10 + i }))
+  it("refuses more than 12 moons", () => {
+    const moons = Array.from({ length: 13 }, (_, i) => ({ name: `Lune ${i}`, cycle: 10 + i }))
 
     expect(paths({ ...calendar, moons })).toEqual(["moons"])
-    expect(paths({ ...calendar, moons: moons.slice(0, 8) })).toEqual([])
+    expect(paths({ ...calendar, moons: moons.slice(0, 12) })).toEqual([])
   })
 })
 
