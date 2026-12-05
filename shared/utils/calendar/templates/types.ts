@@ -51,5 +51,10 @@ export interface CalendarTemplate {
   setting: Localized
   /** More words the chooser's search matches, besides the name and setting */
   keywords: string[]
+  /**
+   * What the chooser says of the calendar, when its months, weeks and moons (counted from a
+   * calendar it builds) would not say it: the random template's change every time
+   */
+  summary?: Localized
   build(context: TemplateContext): TemplateCalendar
 }

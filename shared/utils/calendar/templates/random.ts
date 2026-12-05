@@ -131,6 +131,10 @@ export const randomTemplate: CalendarTemplate = {
   name: { en: "Random calendar", fr: "Calendrier aléatoire" },
   setting: { en: "Invented on the spot", fr: "Inventé sur le moment" },
   keywords: ["random", "aléatoire", "surprise", "generate", "générer", "invent", "inventer"],
+  summary: {
+    en: "Months, weeks, seasons and moons invented each time",
+    fr: "Mois, semaines, saisons et lunes inventés à chaque fois"
+  },
   build({ locale, random }) {
     const { int, pick, sample, word, weekday } = inventedLanguage(random)
     const limits = RANDOM_LIMITS
