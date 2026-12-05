@@ -1,5 +1,6 @@
 import { afterAll, beforeAll, describe, expect, inject, it } from "vitest"
 import { createPage, setup, url } from "@nuxt/test-utils/e2e"
+import { openBlankCalendarForm } from "./helpers/calendarForm"
 import { admin, createUser, createWorld, deleteUser, type TestUser } from "./helpers/supabase"
 import { subnav } from "./helpers/subnav"
 
@@ -30,12 +31,7 @@ describe("creating a calendar in a browser", async () => {
       ])
     await page.goto(url(`/my/worlds/${worldId}`), { waitUntil: "hydration" })
 
-    // the card is covered by a transparent button that takes the click
-    await page
-      .locator("li", { has: page.getByText(/Add (a|your first) calendar/) })
-      .locator("button")
-      .first()
-      .click()
+    await openBlankCalendarForm(page)
     const dialog = page.getByRole("alertdialog")
     await dialog.locator("#new-calendar-name").fill("Calendrier des marées")
 
@@ -89,12 +85,7 @@ describe("creating a calendar in a browser", async () => {
         ...gm.cookies.map((c) => ({ ...c, url: url("/") }))
       ])
     await page.goto(url(`/my/worlds/${worldId}`), { waitUntil: "hydration" })
-    const open = () =>
-      page
-        .locator("li", { has: page.getByText(/Add (a|your first) calendar/) })
-        .locator("button")
-        .first()
-        .click()
+    const open = () => openBlankCalendarForm(page)
     const dialog = page.getByRole("alertdialog")
 
     await open()

@@ -1,5 +1,6 @@
 import { afterAll, beforeAll, describe, expect, inject, it } from "vitest"
 import { createPage, setup, url } from "@nuxt/test-utils/e2e"
+import { openBlankCalendarForm } from "./helpers/calendarForm"
 import {
   admin,
   createCalendar,
@@ -211,11 +212,7 @@ describe("eras", async () => {
     it("creates a calendar with an era, its acronym from its name", async () => {
       const name = `Calendrier ${uid()}`
       const page = await openPage(`/my/worlds/${worldId}`, { asGm: true })
-      await page
-        .locator("li", { has: page.getByText(/Add (a|your first) calendar/) })
-        .locator("button")
-        .first()
-        .click()
+      await openBlankCalendarForm(page)
       const dialog = page.getByRole("alertdialog")
       await dialog.locator("#new-calendar-name").fill(name)
 

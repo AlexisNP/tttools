@@ -1,5 +1,6 @@
 import { afterAll, beforeAll, describe, expect, inject, it } from "vitest"
 import { createPage, setup, url } from "@nuxt/test-utils/e2e"
+import { openBlankCalendarForm } from "./helpers/calendarForm"
 import { admin, createUser, createWorld, deleteUser, uid, type TestUser } from "./helpers/supabase"
 import { subnav } from "./helpers/subnav"
 
@@ -117,11 +118,7 @@ describe("seasons", async () => {
     it("creates a calendar with seasons picked from its months", async () => {
       const name = `Calendrier ${uid()}`
       const page = await openWorldPage()
-      await page
-        .locator("li", { has: page.getByText(/Add (a|your first) calendar/) })
-        .locator("button")
-        .first()
-        .click()
+      await openBlankCalendarForm(page)
       const dialog = page.getByRole("alertdialog")
       await dialog.locator("#new-calendar-name").fill(name)
 
