@@ -8,6 +8,7 @@ import {
   PhHourglassMedium,
   PhLeaf,
   PhListNumbers,
+  PhMoon,
   PhTag,
   PhWrench
 } from "@phosphor-icons/vue"
@@ -21,6 +22,7 @@ import { areValidFormSeasons, toSeasons, type FormSeason } from "~/utils/seasonF
 import { areValidFormEras, toEras, type FormEra } from "~/utils/eraForm"
 import { isRemovedDay } from "@@/models/Era"
 import { areValidFormCategories, toCategories, type FormCategory } from "~/utils/categoryForm"
+import { areValidFormMoons, toMoons, type FormMoon } from "~/utils/moonForm"
 
 const props = defineProps<{
   worldId: number
@@ -56,11 +58,14 @@ const storedEras = computed(() => toEras(eras.value, calendarSkeleton.value.mont
 /** The new calendar's event categories */
 const categories = ref<FormCategory[]>([])
 
+/** The new calendar's moons, in the order they are shown */
+const moons = ref<FormMoon[]>([])
+
 /** Extra days can only be outside the week when the calendar has weeks */
 const hasWeeks = computed(() => (calendarSkeleton.value.weekdays?.length ?? 0) > 0)
 
 type FormTabs =
-  "global" | "months" | "seasons" | "eras" | "leapDays" | "today" | "weeks" | "categories"
+  "global" | "months" | "seasons" | "eras" | "leapDays" | "today" | "weeks" | "moons" | "categories"
 const activeTab = ref<FormTabs>("global")
 
 const newCalendarName = shallowRef<HTMLInputElement>()
@@ -106,13 +111,17 @@ const validSkeletonWeeks = computed(() => areValidWeekdays(calendarSkeleton.valu
 /** Whether the categories are valid: distinct names, 50 at most */
 const validSkeletonCategories = computed(() => areValidFormCategories(categories.value))
 
+/** Whether the moons are valid: their own fields, distinct names, 8 at most */
+const validSkeletonMoons = computed(() => areValidFormMoons(moons.value))
+
 /** Whether all the data checks above are a-ok */
 const validSkeleton = computed(
   () =>
     validSkeletonGeneral.value &&
     validSkeletonMonths.value &&
     validSkeletonWeeks.value &&
-    validSkeletonCategories.value
+    validSkeletonCategories.value &&
+    validSkeletonMoons.value
 )
 
 /** Send the data to the store for validation */
@@ -131,6 +140,7 @@ async function handleSubmit() {
         seasons: toSeasons(seasons.value, calendarSkeleton.value.months),
         eras: storedEras.value,
         categories: toCategories(categories.value),
+        moons: toMoons(moons.value),
         worldId: props.worldId
       }
     })
@@ -168,8 +178,8 @@ function handleFormCancel() {
   <template v-if="calendarSkeleton">
     <form class="h-full grid grid-rows-[1fr_auto]" @submit.prevent="handleSubmit">
       <UiTabs v-model:model-value="activeTab">
-        <!-- 2 per row on phones, 4 from md: eight labels do not fit in one row -->
-        <UiTabsList class="grid w-full h-auto grid-cols-2 md:grid-cols-4 gap-1 mb-4">
+        <!-- 2 per row on phones, 3 from md: nine labels do not fit in one row -->
+        <UiTabsList class="grid w-full h-auto grid-cols-2 md:grid-cols-3 gap-1 mb-4">
           <UiTabsTrigger value="global" class="font-bold">
             <div class="flex items-center gap-1">
               <PhWrench size="18" weight="fill" />
@@ -217,6 +227,13 @@ function handleFormCancel() {
               <PhListNumbers size="18" weight="fill" />
 
               {{ $t("entity.calendar.actionDialog.tabs.weeks.title") }}
+            </div>
+          </UiTabsTrigger>
+          <UiTabsTrigger value="moons" class="font-bold">
+            <div class="flex items-center gap-1">
+              <PhMoon size="18" weight="fill" />
+
+              {{ $t("entity.calendar.actionDialog.tabs.moons.title") }}
             </div>
           </UiTabsTrigger>
           <UiTabsTrigger value="categories" class="font-bold">
@@ -301,6 +318,16 @@ function handleFormCancel() {
             :months="calendarSkeleton.months"
             :leap-rules="storedLeapRules"
             :eras="storedEras"
+          />
+        </UiTabsContent>
+        <UiTabsContent value="moons">
+          <!-- The months' list order is their final order, as in the "Today" tab -->
+          <CalendarInputMoons
+            v-model="moons"
+            :months="calendarSkeleton.months"
+            :leap-rules="storedLeapRules"
+            :eras="storedEras"
+            :today="calendarSkeleton.today"
           />
         </UiTabsContent>
         <UiTabsContent value="categories">

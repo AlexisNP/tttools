@@ -108,7 +108,9 @@ const hasInvalidFields = computed(() => !moons.value.every(isValidFormMoon))
 
 /** The calendar as the form has it, for the previews; none while today is not one of its days */
 const frame = computed(() => {
-  const frame = calendarFrame(props.months, props.leapRules ?? [], props.eras ?? [])
+  // Positions follow the list: moved months keep their old one until saved
+  const months = props.months.map((month, position) => ({ ...month, position }))
+  const frame = calendarFrame(months, props.leapRules ?? [], props.eras ?? [])
   return isCalendarDate(props.today, frame) ? frame : undefined
 })
 

@@ -360,6 +360,9 @@ export default defineI18nConfig(() => ({
               },
               categories: {
                 title: "Categories"
+              },
+              moons: {
+                title: "Moons"
               }
             }
           },
@@ -377,7 +380,7 @@ export default defineI18nConfig(() => ({
               "Deleted categories are taken off their events, which will have no category:",
             categoryEventCount: "{category}: {count} event | {category}: {count} events",
             saveError:
-              "The calendar could not be saved. Check its months, leap days, eras and categories."
+              "The calendar could not be saved. Check its months, leap days, eras, categories and moons."
           },
           deleteDialog: {
             title: "Are you sure you want to delete this calendar ?",
@@ -1011,6 +1014,9 @@ export default defineI18nConfig(() => ({
               },
               categories: {
                 title: "Catégories"
+              },
+              moons: {
+                title: "Lunes"
               }
             }
           },
@@ -1029,7 +1035,7 @@ export default defineI18nConfig(() => ({
               "Les catégories supprimées sont retirées de leurs évènements, qui n'auront plus de catégorie :",
             categoryEventCount: "{category} : {count} évènement | {category} : {count} évènements",
             saveError:
-              "Le calendrier n'a pas pu être enregistré. Vérifiez ses mois, ses jours bissextiles, ses ères et ses catégories."
+              "Le calendrier n'a pas pu être enregistré. Vérifiez ses mois, ses jours bissextiles, ses ères, ses catégories et ses lunes."
           },
           deleteDialog: {
             title: "Êtes-vous sûr de supprimer ce calendrier ?",

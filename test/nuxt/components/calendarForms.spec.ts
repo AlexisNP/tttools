@@ -21,6 +21,8 @@ import {
 import type { FormSeason } from "~/utils/seasonForm"
 import type { FormEra } from "~/utils/eraForm"
 import type { FormCategory } from "~/utils/categoryForm"
+import type { FormMoon } from "~/utils/moonForm"
+import type { Moon } from "@@/models/Moon"
 import { calendar } from "../fixtures"
 
 afterEach(() => {
@@ -559,6 +561,107 @@ describe("calendar update form", () => {
     })
   })
 
+  describe("moons", () => {
+    const semetos: Moon = {
+      id: 5,
+      name: "Semetos",
+      cycle: 10,
+      shift: 0,
+      rounding: "floor",
+      color: "#fefce8",
+      shadowColor: "#5b5e3c",
+      hidden: false
+    }
+    const nox: Moon = { ...semetos, id: 6, name: "Nox", cycle: 29.53, shift: -3, hidden: true }
+    const withMoons = () => leapCalendar({ moons: [semetos, nox] })
+    const form = (wrapper: Awaited<ReturnType<typeof mountForm>>["wrapper"]) =>
+      (
+        wrapper.vm.$ as unknown as {
+          setupState: { moons: FormMoon[]; calendarSkeleton: Calendar }
+        }
+      ).setupState
+
+    it("edits them in a tab before the categories, in their order", async () => {
+      const { wrapper, openTab } = await mountForm(withMoons())
+      const tabs = wrapper.findAll('[role="tab"]').map((tab) => tab.text())
+      expect(tabs.slice(-2)).toEqual(["Moons", "Categories"])
+
+      await openTab("Moons")
+      expect(
+        wrapper
+          .findAll<HTMLInputElement>('[data-testid="moon-name"]')
+          .map((input) => input.element.value)
+      ).toEqual(["Semetos", "Nox"])
+    })
+
+    it("previews them from today, in the new month order", async () => {
+      const { wrapper, openTab } = await mountForm(withMoons())
+      // Secundo first: today, 10 Secundo 5, is now in month 0
+      const months = form(wrapper).calendarSkeleton.months
+      months.unshift(months.splice(1, 1)[0]!)
+      await flushPromises()
+
+      await openTab("Moons")
+      await wrapper.findAll('[data-testid="moon-toggle"]')[0]!.trigger("click")
+      await flushPromises()
+      expect(wrapper.find('[data-testid="moon-preview-phase"]').text()).toContain("10 Secundo 5")
+    })
+
+    it("sends them without ids, in the form's order, names trimmed", async () => {
+      const { wrapper, submit } = await mountForm(withMoons())
+
+      const moons = form(wrapper).moons
+      moons.reverse()
+      moons[0]!.name = " Nox la sombre "
+      moons[1]!.cycle = 12.5
+      await flushPromises()
+      const body = await submit()
+
+      expect(body!.moons).toEqual([
+        {
+          name: "Nox la sombre",
+          cycle: 29.53,
+          shift: -3,
+          rounding: "floor",
+          color: "#fefce8",
+          shadowColor: "#5b5e3c",
+          hidden: true
+        },
+        {
+          name: "Semetos",
+          cycle: 12.5,
+          shift: 0,
+          rounding: "floor",
+          color: "#fefce8",
+          shadowColor: "#5b5e3c",
+          hidden: false
+        }
+      ])
+    })
+
+    it("refuses a moon without a cycle, or two with the same name", async () => {
+      const { wrapper, saveButton } = await mountForm(withMoons())
+      const moons = form(wrapper).moons
+      expect(saveButton().disabled).toBe(false)
+
+      moons[0]!.cycle = ""
+      await flushPromises()
+      expect(saveButton().disabled).toBe(true)
+
+      moons[0]!.cycle = 10
+      moons[1]!.name = "SEMETOS"
+      await flushPromises()
+      expect(saveButton().disabled).toBe(true)
+    })
+
+    it("leaves them out when the calendar was loaded without them", async () => {
+      const { wrapper, submit } = await mountForm()
+
+      expect(wrapper.findAll('[role="tab"]').map((tab) => tab.text())).not.toContain("Moons")
+      expect(await submit()).not.toHaveProperty("moons")
+    })
+  })
+
   it("refuses to remove today's month", async () => {
     const { wrapper, saveButton, openTab } = await mountForm()
 
@@ -590,6 +693,7 @@ describe("calendar creation form", () => {
       seasons: FormSeason[]
       eras: FormEra[]
       categories: FormCategory[]
+      moons: FormMoon[]
     }
 
     form.calendarSkeleton.name = "Leap calendar"
@@ -611,6 +715,15 @@ describe("calendar creation form", () => {
       endsYear: false
     })
     form.categories.push({ name: "Fête ", color: "lime", hidden: true })
+    form.moons.push({
+      name: " Semetos",
+      cycle: 10,
+      shift: 2,
+      rounding: "ceil",
+      color: "#fefce8",
+      shadowColor: "#5b5e3c",
+      hidden: true
+    })
     await flushPromises()
 
     await wrapper.find("form").trigger("submit")
@@ -637,6 +750,17 @@ describe("calendar creation form", () => {
         }
       ],
       categories: [{ name: "Fête", color: "lime", hidden: true }],
+      moons: [
+        {
+          name: "Semetos",
+          cycle: 10,
+          shift: 2,
+          rounding: "ceil",
+          color: "#fefce8",
+          shadowColor: "#5b5e3c",
+          hidden: true
+        }
+      ],
       worldId: 7
     })
   })
