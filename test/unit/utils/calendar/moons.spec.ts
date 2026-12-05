@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest"
 import type { Era } from "@@/models/Era"
 import type { Moon } from "@@/models/Moon"
-import { calendarFrame, moonPhaseAt, moonPhaseOn } from "#shared/utils/calendar"
+import { calendarFrame, moonPhaseAt, moonPhaseOn, moonPhaseStarts } from "#shared/utils/calendar"
 import { date, frame, months } from "./fixtures"
 
 type MoonCycle = Pick<Moon, "cycle" | "shift" | "rounding">
@@ -87,5 +87,26 @@ describe("moonPhaseOn", () => {
 
     expect(moonPhaseOn(moon(10), date(12, 1, 0), cut).age).toBe(1)
     expect(moonPhaseOn(moon(10), date(1, 0, 1), cut).age).toBe(2)
+  })
+})
+
+describe("moonPhaseStarts", () => {
+  it("lists the days the moon enters a phase, after the first day", () => {
+    // Places in eighths of a 10-day cycle, floored: 0, 0, 1, 2, 3, 4, 4, 5, 6, 7, then 0 again
+    expect(moonPhaseStarts(moon(10), 0, 10).map(({ days, phase }) => [days, phase.index])).toEqual([
+      [2, 1],
+      [3, 2],
+      [4, 3],
+      [5, 4],
+      [7, 5],
+      [8, 6],
+      [9, 7],
+      [10, 0]
+    ])
+  })
+
+  it("lists nothing over a single phase", () => {
+    expect(moonPhaseStarts(moon(10), 5, 6)).toEqual([])
+    expect(moonPhaseStarts(moon(10), 5, 5)).toEqual([])
   })
 })

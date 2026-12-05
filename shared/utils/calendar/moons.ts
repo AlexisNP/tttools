@@ -57,3 +57,29 @@ export function moonPhaseOn(
 ): MoonPhase {
   return moonPhaseAt(moon, rpgDateToDays(date, frame))
 }
+
+/** A day on which a moon enters a phase */
+export interface MoonPhaseStart {
+  /** The day's number (see `rpgDateToDays`) */
+  days: number
+  phase: MoonPhase
+}
+
+/**
+ * The days after `from`, up to `to` included, on which the moon enters a phase (its phase the
+ * day before was another one). Short cycles skip phases: a 4-day cycle shows 4 of the 8.
+ */
+export function moonPhaseStarts(
+  moon: Pick<Moon, "cycle" | "shift" | "rounding">,
+  from: number,
+  to: number
+): MoonPhaseStart[] {
+  const starts: MoonPhaseStart[] = []
+  let previous = moonPhaseAt(moon, from).index
+  for (let days = from + 1; days <= to; days++) {
+    const phase = moonPhaseAt(moon, days)
+    if (phase.index !== previous) starts.push({ days, phase })
+    previous = phase.index
+  }
+  return starts
+}
