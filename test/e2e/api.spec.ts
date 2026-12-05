@@ -12,6 +12,7 @@ import {
   today,
   type TestUser
 } from "./helpers/supabase"
+import { calendarTemplates } from "#shared/utils/calendar/templates"
 
 /**
  * API contract, as it stands:
@@ -1732,6 +1733,44 @@ describe("API", async () => {
       expect(names((await call(other, "GET", path)).body.data)).toEqual(["Semetos"])
       expect(names((await call(gm, "GET", path)).body.data)).toEqual(["Semetos", "Nox"])
     })
+  })
+
+  describe("calendar templates", () => {
+    it.each(calendarTemplates.map((template) => ({ id: template.id, template })))(
+      "creates the $id template as it is",
+      async ({ template }) => {
+        const world = await createWorld(gm)
+        const calendar = template.build({ locale: "fr", now: new Date(), random: Math.random })
+
+        const res = await call(gm, "POST", "/api/calendars/create", {
+          ...calendar,
+          worldId: world.id
+        })
+        expect(res.status).toBe(200)
+
+        const stored = await call(
+          gm,
+          "GET",
+          `/api/calendars/query?id=${res.body.data.id}&full=true`
+        )
+        expect(stored.body.data).toMatchObject({
+          name: calendar.name,
+          today: calendar.today,
+          weekdays: calendar.weekdays,
+          leapRules: calendar.leapRules,
+          eras: calendar.eras,
+          state: "draft"
+        })
+        expect(stored.body.data.months).toHaveLength(calendar.months.length)
+        expect(stored.body.data.seasons).toHaveLength(calendar.seasons.length)
+        expect(
+          stored.body.data.moons.map((moon: { name: string; cycle: number }) => [
+            moon.name,
+            moon.cycle
+          ])
+        ).toEqual(calendar.moons.map((moon) => [moon.name, moon.cycle]))
+      }
+    )
   })
 
   describe("characters", () => {
