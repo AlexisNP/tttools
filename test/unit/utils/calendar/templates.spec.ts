@@ -26,6 +26,11 @@ import {
 import { harptos } from "#shared/utils/calendar/templates/harptos"
 import { republican } from "#shared/utils/calendar/templates/republican"
 import { galifar } from "#shared/utils/calendar/templates/galifar"
+import {
+  RANDOM_LIMITS,
+  randomTemplate,
+  seededRandom
+} from "#shared/utils/calendar/templates/random"
 import { calendarMonthsIssues } from "@@/server/utils/calendarMonths"
 
 /** Noon where the tests run: local days are the ones templates read */
@@ -38,7 +43,7 @@ const at = (year: number, month: number, day: number) => {
 const context = (overrides: Partial<TemplateContext> = {}): TemplateContext => ({
   locale: "en",
   now: at(2026, 11, 5),
-  random: () => 0.5,
+  random: seededRandom(1),
   ...overrides
 })
 
@@ -75,7 +80,8 @@ describe("calendar templates", () => {
     expect(calendar.months.map((month) => month.position)).toEqual(
       calendar.months.map((_, index) => index)
     )
-    expect(calendar.name).toBe(template.name[locale])
+      // The random calendar gets an invented name of its own
+      if (template !== randomTemplate) expect(calendar.name).toBe(template.name[locale])
   })
 
   it("have distinct ids", () => {
@@ -278,5 +284,108 @@ describe("Galifar template", () => {
     const { months, moons } = galifar.build(context())
     expect(moons.map((moon) => moon.name)).toEqual(months.map((month) => month.name))
     expect(new Set(moons.map((moon) => moon.cycle)).size).toBe(12)
+  })
+})
+
+describe("random template", () => {
+  const build = (seed: number, locale: TemplateLocale = "en") =>
+    randomTemplate.build(context({ locale, random: seededRandom(seed) }))
+  const within = (value: number, [min, max]: readonly [number, number]) =>
+    value >= min && value <= max
+  const seeds = Array.from({ length: 300 }, (_, seed) => seed)
+
+  it("draws the same numbers from the same seed, in [0, 1)", () => {
+    const a = seededRandom(42)
+    const b = seededRandom(42)
+    const draws = Array.from({ length: 1000 }, () => a())
+    expect(draws).toEqual(Array.from({ length: 1000 }, () => b()))
+    expect(draws.every((draw) => draw >= 0 && draw < 1)).toBe(true)
+    expect(seededRandom(43)()).not.toBe(seededRandom(42)())
+  })
+
+  it("invents the same calendar from the same seed, another from another", () => {
+    expect(build(7)).toEqual(build(7))
+    expect(build(7)).not.toEqual(build(8))
+  })
+
+  it("always builds a calendar the API takes, within bounds", () => {
+    for (const seed of seeds) {
+      const calendar = build(seed, seed % 2 ? "fr" : "en")
+      const label = `seed ${seed}`
+
+      const parsed = postCalendarSchema.safeParse({ ...calendar, worldId: 1 })
+      expect(parsed.error?.issues ?? [], label).toEqual([])
+      expect(
+        calendarMonthsIssues(
+          calendar.months,
+          calendar.leapRules,
+          calendar.seasons,
+          calendar.eras,
+          calendar.today
+        ),
+        label
+      ).toEqual([])
+      expect(isCalendarDate(calendar.today, frameOf(calendar)), label).toBe(true)
+
+      const regular = calendar.months.filter((month) => !month.kind)
+      const festivals = calendar.months.filter((month) => month.kind === "extra")
+      expect(within(regular.length, RANDOM_LIMITS.months), label).toBe(true)
+      expect(within(festivals.length, RANDOM_LIMITS.festivals), label).toBe(true)
+      const lengths = regular.map((month) => month.days)
+      expect(Math.max(...lengths) - Math.min(...lengths), label).toBeLessThanOrEqual(
+        2 * RANDOM_LIMITS.monthDaysSpread
+      )
+      expect(
+        festivals.every((month) => within(month.days, RANDOM_LIMITS.festivalDays)),
+        label
+      ).toBe(true)
+      expect(
+        calendar.weekdays.length === 0 || within(calendar.weekdays.length, RANDOM_LIMITS.weekdays),
+        label
+      ).toBe(true)
+      expect(areValidWeekdays(calendar.weekdays), label).toBe(true)
+      expect(calendar.seasons, label).toHaveLength(4)
+      expect(within(calendar.moons.length, RANDOM_LIMITS.moons), label).toBe(true)
+      expect(within(calendar.today.year, RANDOM_LIMITS.year), label).toBe(true)
+
+      // One name per thing: months, weekdays and moons never share one
+      const names = [
+        ...calendar.months.map((month) => month.name),
+        ...calendar.weekdays,
+        ...calendar.moons.map((moon) => moon.name)
+      ].map((name) => name.toLowerCase())
+      expect(new Set(names).size, label).toBe(names.length)
+    }
+  })
+
+  it("varies from one calendar to the next", () => {
+    const calendars = seeds.map((seed) => build(seed))
+    const share = (test: (calendar: TemplateCalendar) => boolean) =>
+      calendars.filter(test).length / calendars.length
+
+    // Most have weeks, about half a leap day, some festivals, some several moons
+    expect(share((calendar) => calendar.weekdays.length > 0)).toBeGreaterThan(0.6)
+    expect(share((calendar) => calendar.weekdays.length > 0)).toBeLessThan(0.95)
+    expect(share((calendar) => calendar.leapRules.length > 0)).toBeGreaterThan(0.3)
+    expect(share((calendar) => calendar.leapRules.length > 0)).toBeLessThan(0.7)
+    expect(share((calendar) => calendar.months.some((month) => month.kind))).toBeGreaterThan(0.3)
+    expect(share((calendar) => calendar.moons.length > 1)).toBeGreaterThan(0.3)
+  })
+
+  it("names it in the user's language, and its era too", () => {
+    const en = build(3)
+    const fr = build(3, "fr")
+    expect(en.name).toMatch(/^Calendar of [A-Z]\w+$/)
+    expect(fr.name).toMatch(/^Calendrier (de |d')[A-Z]\w+$/)
+    expect(en.eras[0]!.name).toMatch(/^Age of /)
+    expect(fr.eras[0]!.name).toMatch(/^Âge (de |d')/)
+    expect(fr.seasons.map((season) => season.name)).toEqual([
+      "Printemps",
+      "Été",
+      "Automne",
+      "Hiver"
+    ])
+    // Only words of the user's language differ
+    expect(fr.months).toEqual(en.months)
   })
 })

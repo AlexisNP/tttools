@@ -59,6 +59,26 @@ export const MOON_SHIFT_MAX = MOON_CYCLE_MAX
 export const MOON_DEFAULT_COLOR = "#fefce8"
 export const MOON_DEFAULT_SHADOW_COLOR = "#334155"
 
+/**
+ * Colours of new moons, lit part and shadow, one pair per moon a calendar may have: the forms
+ * give each new moon the first pair no moon has yet (see `newFormMoon`), the random calendar
+ * template draws from them, so moons tell apart at a glance
+ */
+export const MOON_COLORS: [color: string, shadowColor: string][] = [
+  [MOON_DEFAULT_COLOR, MOON_DEFAULT_SHADOW_COLOR],
+  ["#ddd6fe", "#3b2f7a"],
+  ["#fecaca", "#7f1d1d"],
+  ["#bae6fd", "#0c4a6e"],
+  ["#d9f99d", "#365314"],
+  ["#fed7aa", "#7c2d12"],
+  ["#f5d0fe", "#701a75"],
+  ["#99f6e4", "#134e4a"],
+  ["#fde68a", "#78350f"],
+  ["#fbcfe8", "#831843"],
+  ["#c7d2fe", "#312e81"],
+  ["#e7e5e4", "#44403c"]
+]
+
 /** A colour as "#rrggbb", stored in lower case */
 export const hexColorSchema = z
   .string()

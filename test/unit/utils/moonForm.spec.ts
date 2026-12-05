@@ -1,7 +1,6 @@
 import { describe, expect, it } from "vitest"
-import { MOON_MAX, type Moon } from "@@/models/Moon"
+import { MOON_COLORS, MOON_MAX, type Moon } from "@@/models/Moon"
 import {
-  MOON_COLORS,
   NEW_MOON_CYCLE,
   areValidFormMoons,
   formMoonIssues,

@@ -1,7 +1,6 @@
 import type { RPGDate } from "@@/models/Date"
 import {
-  MOON_DEFAULT_COLOR,
-  MOON_DEFAULT_SHADOW_COLOR,
+  MOON_COLORS,
   MOON_MAX,
   moonIssues,
   moonSchema,
@@ -37,25 +36,6 @@ export type MoonBody = Omit<Moon, "id">
 
 /** Cycle of a new moon, in days: about a month */
 export const NEW_MOON_CYCLE = 30
-
-/**
- * Colours of new moons, lit part and shadow: each new moon takes the first pair whose lit colour
- * no moon has yet, so moons tell apart at a glance. One pair per moon a calendar may have.
- */
-export const MOON_COLORS: [color: string, shadowColor: string][] = [
-  [MOON_DEFAULT_COLOR, MOON_DEFAULT_SHADOW_COLOR],
-  ["#ddd6fe", "#3b2f7a"],
-  ["#fecaca", "#7f1d1d"],
-  ["#bae6fd", "#0c4a6e"],
-  ["#d9f99d", "#365314"],
-  ["#fed7aa", "#7c2d12"],
-  ["#f5d0fe", "#701a75"],
-  ["#99f6e4", "#134e4a"],
-  ["#fde68a", "#78350f"],
-  ["#fbcfe8", "#831843"],
-  ["#c7d2fe", "#312e81"],
-  ["#e7e5e4", "#44403c"]
-]
 
 /** A typed number: "" (an emptied field) is no number, unlike Number("") */
 function typedNumber(value: number | string): number {

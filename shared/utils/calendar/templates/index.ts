@@ -4,12 +4,13 @@
  *
  * - types.ts: what a template is and builds
  * - helpers.ts: months, seasons and moons in a few words, Gregorian day numbers
- * - one file per template
+ * - one file per template; random.ts invents a calendar each time
  */
 import { exandria } from "./exandria"
 import { galifar } from "./galifar"
 import { gregorian } from "./gregorian"
 import { harptos } from "./harptos"
+import { randomTemplate } from "./random"
 import { republican } from "./republican"
 import type { CalendarTemplate } from "./types"
 
@@ -21,5 +22,6 @@ export const calendarTemplates: CalendarTemplate[] = [
   exandria,
   harptos,
   republican,
-  galifar
+  galifar,
+  randomTemplate
 ]

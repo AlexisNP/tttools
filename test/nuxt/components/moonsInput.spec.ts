@@ -2,8 +2,8 @@ import { afterEach, describe, expect, it } from "vitest"
 import { mountSuspended } from "@nuxt/test-utils/runtime"
 import { flushPromises } from "@vue/test-utils"
 import { CalendarInputMoons } from "#components"
-import { MOON_MAX } from "@@/models/Moon"
-import { MOON_COLORS, NEW_MOON_CYCLE, type FormMoon } from "~/utils/moonForm"
+import { MOON_COLORS, MOON_MAX } from "@@/models/Moon"
+import { NEW_MOON_CYCLE, type FormMoon } from "~/utils/moonForm"
 
 const mounted: { unmount(): void }[] = []
 

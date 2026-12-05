@@ -1,7 +1,7 @@
 import type { CalendarMonth } from "@@/models/CalendarMonth"
 import type { RPGColor } from "@@/models/Color"
 import { MOON_DEFAULT_COLOR, MOON_DEFAULT_SHADOW_COLOR, type Moon } from "@@/models/Moon"
-import type { Season } from "@@/models/Season"
+import type { Season, SeasonStart } from "@@/models/Season"
 import type { TemplateLocale } from "./types"
 
 /**
@@ -25,11 +25,8 @@ const SEASON_NAMES: Record<TemplateLocale, [string, string, string, string]> = {
 }
 const SEASON_COLORS: [RPGColor, RPGColor, RPGColor, RPGColor] = ["green", "yellow", "orange", "sky"]
 
-/** Spring, summer, autumn and winter, starting on the given days (month index and day) */
-export function fourSeasons(
-  locale: TemplateLocale,
-  starts: [Omit<Season, "name">, Omit<Season, "name">, Omit<Season, "name">, Omit<Season, "name">]
-): Season[] {
+/** Spring, summer, autumn and winter, starting on the four days given, in that order */
+export function fourSeasons(locale: TemplateLocale, starts: SeasonStart[]): Season[] {
   return starts.map((start, index) => ({
     name: SEASON_NAMES[locale][index]!,
     month: start.month,
