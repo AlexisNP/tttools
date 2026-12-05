@@ -42,7 +42,7 @@ function handleClosing() {
 
   <UiDialog v-model:open="isDialogOpen">
     <UiDialogContent
-      class="max-md:translate-0 max-md:inset-0 max-md:w-full max-md:block"
+      class="max-md:translate-0 max-md:inset-0 max-md:w-full max-md:block max-md:max-h-full max-md:rounded-none"
       :trap-focus="true"
       @escape-key-down="handleClosing"
       @pointer-down-outside="handleClosing"
