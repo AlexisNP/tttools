@@ -129,7 +129,7 @@ function eraName(word: string, locale: TemplateLocale): { name: string; acronym:
 export const randomTemplate: CalendarTemplate = {
   id: "random",
   name: { en: "Random calendar", fr: "Calendrier aléatoire" },
-  setting: { en: "Invented on the spot", fr: "Inventé sur le moment" },
+  setting: { en: "Somewhat chaotic", fr: "Légèrement chaotique" },
   keywords: ["random", "aléatoire", "surprise", "generate", "générer", "invent", "inventer"],
   summary: {
     en: "Months, weeks, seasons and moons invented each time",

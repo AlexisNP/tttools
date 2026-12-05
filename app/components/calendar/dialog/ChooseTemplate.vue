@@ -101,7 +101,7 @@ function holdWhileCreating(event: Event) {
   <UiDialog :open="modalState" @update:open="(open) => !open && handleClose()">
     <!-- Held near the top rather than centred: it would jump as the search narrows the list -->
     <UiDialogContent
-      class="max-w-3xl content-start top-[5dvh] md:top-[10dvh] translate-y-0"
+      class="max-w-5xl content-start top-[5dvh] md:top-[10dvh] translate-y-0"
       @escape-key-down="holdWhileCreating"
       @pointer-down-outside="holdWhileCreating"
       @interact-outside="holdWhileCreating"
@@ -138,8 +138,7 @@ function holdWhileCreating(event: Event) {
         class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2"
         :aria-busy="!!creatingTemplate"
       >
-        <!-- Always there, whatever the search: a blank calendar is never far -->
-        <li>
+        <li class="sm:col-span-2 lg:col-span-3">
           <button
             type="button"
             :class="cn(tileClass, 'border-dashed')"
@@ -155,6 +154,10 @@ function holdWhileCreating(event: Event) {
               {{ $t("entity.calendar.templatesDialog.blankDescription") }}
             </span>
           </button>
+        </li>
+
+        <li class="sm:col-span-2 lg:col-span-3">
+          <hr class="my-2.5">
         </li>
 
         <li v-for="template in shownTemplates" :key="template.id">
