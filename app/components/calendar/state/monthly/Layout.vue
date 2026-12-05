@@ -7,7 +7,7 @@ import { isMonthInWeek, isRegularMonth } from "@@/models/CalendarMonth"
 import { rpgDateToDays, rpgSpanInDays } from "#shared/utils/calendar"
 import { layoutMonth, monthRows, type MonthLayoutItem } from "~/utils/monthLayout"
 import type { MonthEventItem } from "./EventRow.vue"
-import type { EraMark } from "@/stores/CalendarStore"
+import type { EraMark, MoonOnDay } from "@/stores/CalendarStore"
 
 const {
   currentDate,
@@ -15,7 +15,8 @@ const {
   incrementViewMonth,
   resetSkeleton,
   isDateDuringEvent,
-  getWeekday
+  getWeekday,
+  getMoonPhases
 } = useCalendar()
 const {
   currentMonthData,
@@ -29,7 +30,9 @@ const {
   weekLength,
   hasWeeks,
   currentSeasonStarts,
-  currentEraMarks
+  currentEraMarks,
+  moons,
+  hasMoons
 } = storeToRefs(useCalendar())
 
 /** The season starting on each day of the viewed month, by day */
@@ -42,6 +45,17 @@ const eraMarksByDay = computed(() => {
   const byDay = new Map<number, EraMark[]>()
   for (const mark of currentEraMarks.value)
     byDay.set(mark.day, [...(byDay.get(mark.day) ?? []), mark])
+  return byDay
+})
+
+/** The phase of each moon on each day of the viewed month, by day */
+const moonPhasesByDay = computed(() => {
+  const byDay = new Map<number, MoonOnDay[]>()
+  if (!moons.value.length) return byDay
+
+  const { currentMonth: month, currentYear: year } = currentDate
+  for (let day = 1; day <= currentMonthDays.value; day++)
+    byDay.set(day, getMoonPhases({ day, month, year }))
   return byDay
 })
 
@@ -239,14 +253,17 @@ function handleClosing() {
               }"
               :season-start="seasonStartsByDay.get(day)"
               :era-marks="eraMarksByDay.get(day)"
+              :moons="moonPhasesByDay.get(day)"
               @on-open-create-dialog="handleDialogOpen"
               @drag-enter="(date) => (dragOverDay = date.day)"
             />
           </template>
         </div>
 
+        <!-- Events start below the day number, and below the moons when there are some -->
         <CalendarStateMonthlyEventRow
-          class="absolute inset-x-0 top-8 md:top-10 bottom-1 md:bottom-2 z-10"
+          class="absolute inset-x-0 bottom-1 md:bottom-2 z-10"
+          :class="hasMoons ? 'top-11 md:top-14' : 'top-8 md:top-10'"
           :days
           :columns
           :month="currentDate.currentMonth"

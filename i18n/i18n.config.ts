@@ -556,6 +556,20 @@ export default defineI18nConfig(() => ({
             previewOpen: "{acronym}: from {start}, years {from} onward.",
             previewEndsYear: "The rest of year {year} never happens.",
             todayRemoved: "Today falls on a day an era removes by ending its year early."
+          },
+          moons: {
+            phaseOf: "{moon}: {phase}",
+            privatePhaseOf: "{moon} (private): {phase}",
+            phases: {
+              new: "new moon",
+              waxingCrescent: "waxing crescent",
+              firstQuarter: "first quarter",
+              waxingGibbous: "waxing gibbous",
+              full: "full moon",
+              waningGibbous: "waning gibbous",
+              lastQuarter: "last quarter",
+              waningCrescent: "waning crescent"
+            }
           }
         },
         character: {
@@ -1158,6 +1172,20 @@ export default defineI18nConfig(() => ({
             previewOpen: "{acronym} : à partir du {start}, années {from} et suivantes.",
             previewEndsYear: "La fin de l'année {year} n'a jamais lieu.",
             todayRemoved: "La date du jour tombe un jour qu'une ère retire en terminant son année."
+          },
+          moons: {
+            phaseOf: "{moon} : {phase}",
+            privatePhaseOf: "{moon} (privée) : {phase}",
+            phases: {
+              new: "nouvelle lune",
+              waxingCrescent: "premier croissant",
+              firstQuarter: "premier quartier",
+              waxingGibbous: "gibbeuse croissante",
+              full: "pleine lune",
+              waningGibbous: "gibbeuse décroissante",
+              lastQuarter: "dernier quartier",
+              waningCrescent: "dernier croissant"
+            }
           }
         },
         character: {

@@ -18,6 +18,7 @@ import {
   type EraYear
 } from "@@/models/Era"
 import { seasonOf, sortSeasons, type Season } from "@@/models/Season"
+import type { Moon } from "@@/models/Moon"
 import {
   calendarFrame,
   type CalendarFrame,
@@ -34,6 +35,8 @@ import {
   isSameRPGDate,
   monthBounds,
   monthDays,
+  moonPhaseOn,
+  type MoonPhase,
   rpgDateToDays,
   rpgDaysBetween,
   rpgSpanInDays,
@@ -52,6 +55,12 @@ type CalendarViewType = "month" | "year" | "decade" | "century"
 export interface SeasonStartDay {
   season: Season
   day: number
+}
+
+/** A moon and its phase on a given day */
+export interface MoonOnDay {
+  moon: Moon
+  phase: MoonPhase
 }
 
 /** An era's first or last day, on a day of a month in a given year */
@@ -116,6 +125,11 @@ export const useCalendar = defineStore("calendar", () => {
   const seasons = ref<Season[]>([])
   /** Eras, in the order they start; empty: plain years only */
   const eras = ref<Era[]>([])
+  /**
+   * Moons, in the order they are shown; empty: no moons. Hidden ones only reach the GM: the
+   * database keeps them from everyone else.
+   */
+  const moons = ref<Moon[]>([])
 
   function setActiveCalendar(calendarData: Calendar) {
     if (!calendarData.id) return
@@ -147,6 +161,8 @@ export const useCalendar = defineStore("calendar", () => {
     seasons.value = sortSeasons(calendarData.seasons ?? [])
     // Missing in older data: no eras
     eras.value = sortEras(calendarData.eras ?? [])
+    // Missing when the calendar was loaded without them: no moons
+    moons.value = calendarData.moons ?? []
     // Missing in older data: no weeks
     weekdays.value = calendarData.weekdays ?? []
     weekStart.value = calendarData.weekStart ?? 0
@@ -265,6 +281,13 @@ export const useCalendar = defineStore("calendar", () => {
           : [])
       ])
       .sort((a, b) => a.day - b.day || (a.kind === "end" ? -1 : 1))
+  }
+
+  const hasMoons = computed<boolean>(() => moons.value.length > 0)
+
+  /** Each moon and its phase on `date`, in the order moons are shown */
+  function getMoonPhases(date: RPGDate): MoonOnDay[] {
+    return moons.value.map((moon) => ({ moon, phase: moonPhaseOn(moon, date, frame.value) }))
   }
 
   const hasSeasons = computed<boolean>(() => seasons.value.length > 0)
@@ -1104,6 +1127,9 @@ export const useCalendar = defineStore("calendar", () => {
     formatEraYears,
     getEraMarks,
     isShortYear,
+    moons,
+    hasMoons,
+    getMoonPhases,
     frame,
     sortedMonths,
     monthsPerYear,

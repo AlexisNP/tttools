@@ -9,7 +9,7 @@ import { computed, ref } from "vue"
 import { useToast } from "@/components/ui/toast"
 import type { APIError } from "@@/models/Errors"
 import { ToastLifetime } from "@/components/ui/toast/use-toast"
-import type { EraMark } from "@/stores/CalendarStore"
+import type { EraMark, MoonOnDay } from "@/stores/CalendarStore"
 
 /**
  * One day cell of the month grid: day number, selection, click-to-create and drop target.
@@ -21,6 +21,8 @@ const props = defineProps<{
   seasonStart?: Season
   /** Eras starting or ending on this day (an era's end first) */
   eraMarks?: EraMark[]
+  /** The calendar's moons and their phase on this day, in the order they are shown */
+  moons?: MoonOnDay[]
 }>()
 
 const emit = defineEmits<{
@@ -55,6 +57,17 @@ const eraLabel = computed(() =>
     })
     .join(", ")
 )
+
+/** "Semetos: full moon", "Nox (private): new moon" */
+function moonLabel({ moon, phase }: MoonOnDay): string {
+  const key = moon.hidden ? "privatePhaseOf" : "phaseOf"
+  return t(`entity.calendar.moons.${key}`, {
+    moon: moon.name,
+    phase: t(`entity.calendar.moons.phases.${phase.name}`)
+  })
+}
+
+const moonsLabel = computed(() => (props.moons ?? []).map(moonLabel).join(", "))
 
 const breakpoints = useBreakpoints(breakpointsTailwind)
 
@@ -166,6 +179,29 @@ async function handleTileDrop() {
         <span class="sr-only">({{ eraLabel }})</span>
       </span>
     </button>
+
+    <!-- Moons under the day number, in one line: on narrow days they shrink to fit -->
+    <div
+      v-if="moons?.length"
+      class="relative z-10 flex h-2 md:h-3.5 mt-px md:mt-0.5 items-center justify-center gap-px md:gap-1"
+      data-testid="moons"
+    >
+      <span
+        v-for="(item, index) in moons"
+        :key="`moon-${index}`"
+        class="flex min-w-0 max-w-2 md:max-w-3.5 basis-2 md:basis-3.5"
+        :title="moonLabel(item)"
+      >
+        <CalendarMoon
+          class="w-full h-auto"
+          :phase="item.phase.index"
+          :color="item.moon.color"
+          :shadow-color="item.moon.shadowColor"
+          :hidden="item.moon.hidden"
+        />
+      </span>
+      <span class="sr-only">{{ moonsLabel }}</span>
+    </div>
 
     <!-- Client-only: which overlay to use depends on the viewport width. They're invisible
          click targets, so nothing visible is missing from the server render -->

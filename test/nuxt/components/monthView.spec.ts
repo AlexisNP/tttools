@@ -271,3 +271,57 @@ describe("month view with eras", () => {
     expect(eraMarks(root)).toEqual([])
   })
 })
+
+describe("month view with moons", () => {
+  // Day 1 of Secundo 5 is day 475 since 1 Primo 0: Semetos (10 days) is 5 days in, Nox (8 days,
+  // hidden) 3 days
+  const semetos = {
+    id: 1,
+    name: "Semetos",
+    cycle: 10,
+    shift: 0,
+    rounding: "floor" as const,
+    color: "#fefce8",
+    shadowColor: "#5b5e3c",
+    hidden: false
+  }
+  const nox = { ...semetos, id: 2, name: "Nox", cycle: 8, rounding: "round" as const, hidden: true }
+  /** Day number, then each moon's tooltip and phase, for each day */
+  const moonDays = (root: HTMLElement) =>
+    [...root.querySelectorAll<HTMLElement>('[data-testid="moons"]')].map((row) => [
+      row.closest(".tile")!.querySelector("button span")!.textContent!.trim(),
+      ...[...row.querySelectorAll<HTMLElement>("[title]")].map(
+        (moon) =>
+          `${moon.title} (${moon.querySelector('[data-testid="moon"]')!.getAttribute("data-phase")})`
+      )
+    ])
+  const eventLayer = (root: HTMLElement) =>
+    root.querySelector('[data-testid="month-row"]')!.nextElementSibling as HTMLElement
+
+  it("draws every moon in its phase on every day, private ones dashed", async () => {
+    const { root } = await mount(calendar({ moons: [semetos, nox] }))
+
+    const days = moonDays(root)
+    expect(days).toHaveLength(28)
+    expect(days[0]).toEqual(["1", "Semetos: full moon (4)", "Nox (private): waxing gibbous (3)"])
+    expect(days[5]).toEqual(["6", "Semetos: new moon (0)", "Nox (private): new moon (0)"])
+    expect(root.querySelector('[data-testid="moons"] .sr-only')!.textContent).toBe(
+      "Semetos: full moon, Nox (private): waxing gibbous"
+    )
+
+    const [shown, hidden] = root.querySelectorAll<SVGElement>('[data-testid="moon"]')
+    expect(shown!.querySelector("circle[stroke-dasharray]")).toBeNull()
+    expect(hidden!.querySelector("circle[stroke-dasharray]")).not.toBeNull()
+    expect(shown!.querySelector("circle")!.getAttribute("fill")).toBe("#5b5e3c")
+    expect(shown!.querySelector('[data-testid="moon-lit"]')!.getAttribute("fill")).toBe("#fefce8")
+  })
+
+  it("leaves the moons room above the events", async () => {
+    const { root } = await mount(calendar({ moons: [semetos] }))
+    expect(eventLayer(root).classList).toContain("top-11")
+
+    const { root: moonless } = await mount(calendar())
+    expect(eventLayer(moonless).classList).toContain("top-8")
+    expect(moonDays(moonless)).toEqual([])
+  })
+})
