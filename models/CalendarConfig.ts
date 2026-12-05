@@ -34,6 +34,7 @@ import {
   type Category,
   type CategoryIssue
 } from "./Category"
+import { MOON_MAX, moonIssues, moonSchema, type Moon, type MoonIssue } from "./Moon"
 
 export interface CalendarConfig {
   months: CalendarMonth[]
@@ -77,6 +78,8 @@ export interface Calendar extends CalendarConfig {
   name: string
   events: CalendarEvent[]
   categories: Category[]
+  /** Moons, in the order they are shown; missing when the calendar was loaded without them */
+  moons?: Moon[]
   eventNb?: Array<{ count: number }>
   state: ContentState
   color?: RPGColor
@@ -110,6 +113,10 @@ const CATEGORY_ISSUE_MESSAGES: Record<CategoryIssue["code"], string> = {
   same_id: "A category is sent twice"
 }
 
+const MOON_ISSUE_MESSAGES: Record<MoonIssue["code"], string> = {
+  same_name: "Two moons have the same name"
+}
+
 /**
  * Weekdays and the start weekday are sent together or not at all (an update without them
  * keeps the calendar's weeks). No weekdays means no weeks, and the start weekday is then 0.
@@ -121,6 +128,7 @@ const CATEGORY_ISSUE_MESSAGES: Record<CategoryIssue["code"], string> = {
  * Eras: their dates exist, they do not overlap, and today is not a day one of them removes; an
  * update without them keeps them.
  * Categories: distinct names (ignoring case) and ids; an update without them keeps them.
+ * Moons: distinct names (ignoring case); an update without them keeps them.
  */
 export const postCalendarSchema = z
   .object({
@@ -134,6 +142,7 @@ export const postCalendarSchema = z
     seasons: z.array(seasonSchema).max(SEASON_MAX).optional(),
     eras: z.array(eraSchema).max(ERA_MAX).optional(),
     categories: z.array(calendarCategorySchema).max(CATEGORY_MAX).optional(),
+    moons: z.array(moonSchema).max(MOON_MAX).optional(),
     worldId: z.number().int(),
     state: z.string().optional().nullable().default("draft")
   })
@@ -227,6 +236,15 @@ export const postCalendarSchema = z
         code: "custom",
         message: CATEGORY_ISSUE_MESSAGES[issue.code],
         path: ["categories", issue.category, issue.field]
+      })
+    }
+  })
+  .superRefine((calendar, context) => {
+    for (const issue of moonIssues(calendar.moons ?? [])) {
+      context.addIssue({
+        code: "custom",
+        message: MOON_ISSUE_MESSAGES[issue.code],
+        path: ["moons", issue.moon, issue.field]
       })
     }
   })

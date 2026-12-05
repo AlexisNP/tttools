@@ -536,6 +536,61 @@ describe("postCalendarSchema categories", () => {
   })
 })
 
+describe("postCalendarSchema moons", () => {
+  const calendar = {
+    name: "Calendrier solaire",
+    worldId: 1,
+    months: [{ name: "Jalen", days: 30 }]
+  }
+  const paths = (body: unknown) => issuePaths(postCalendarSchema.safeParse(body))
+
+  it("leaves the moons out when they are not sent", () => {
+    expect(postCalendarSchema.parse(calendar).moons).toBeUndefined()
+  })
+
+  it("accepts moons, in the order sent", () => {
+    expect(
+      postCalendarSchema
+        .parse({
+          ...calendar,
+          moons: [
+            { name: "Semetos", cycle: 10, rounding: "floor", hidden: true },
+            { name: " Ilia", cycle: 29.53, shift: 4 }
+          ]
+        })
+        .moons?.map(({ name, cycle, shift, rounding, hidden }) => [
+          name,
+          cycle,
+          shift,
+          rounding,
+          hidden
+        ])
+    ).toEqual([
+      ["Semetos", 10, 0, "floor", true],
+      ["Ilia", 29.53, 4, "round", false]
+    ])
+  })
+
+  it("refuses two moons with the same name", () => {
+    expect(
+      paths({
+        ...calendar,
+        moons: [
+          { name: "Ilia", cycle: 10 },
+          { name: "ilia ", cycle: 12 }
+        ]
+      })
+    ).toEqual(["moons.1.name"])
+  })
+
+  it("refuses more than 8 moons", () => {
+    const moons = Array.from({ length: 9 }, (_, i) => ({ name: `Lune ${i}`, cycle: 10 + i }))
+
+    expect(paths({ ...calendar, moons })).toEqual(["moons"])
+    expect(paths({ ...calendar, moons: moons.slice(0, 8) })).toEqual([])
+  })
+})
+
 describe("areValidWeekdays", () => {
   it("accepts no weeks, or 2 to 14 distinct non-blank names", () => {
     expect(areValidWeekdays([])).toBe(true)
