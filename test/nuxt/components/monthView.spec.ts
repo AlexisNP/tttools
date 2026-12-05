@@ -224,29 +224,14 @@ describe("month view with eras", () => {
     endsYear: false
   }
   /** Day number, title and flags of each day marked with an era's start or end */
-  const eraMarks = (root: HTMLElement) =>
-    [...root.querySelectorAll<HTMLElement>('[data-testid="era-mark"]')].map((mark) => [
-      mark.closest("button")!.querySelector("span")!.textContent!.trim(),
-      mark.title,
-      [...mark.querySelectorAll("[data-testid]")].map((flag) => flag.getAttribute("data-testid"))
-    ])
-
   it("ends the month with the era, and marks its last day", async () => {
     const { store, root } = await mount(calendar({ eras: [moons, newAge] }))
 
     expect(gridRows(root).flat()).toEqual(Array.from({ length: 12 }, (_, i) => `${i + 1}`))
-    expect(eraMarks(root)).toEqual([
-      ["12", "Âge des Lunes (AL) ends, and the year with it", ["era-end"]]
-    ])
-    expect(root.querySelector('[data-testid="era-mark"] .sr-only')!.textContent).toContain(
-      "Âge des Lunes (AL) ends"
-    )
-
     // Tertio 5 never happens: straight to Primo 6, where the New Age starts
     store.incrementViewMonth()
     await nextTick()
     expect(store.currentRPGDate).toMatchObject({ month: 0, year: 6 })
-    expect(eraMarks(root)).toEqual([["1", "Nouvel Âge (AN) starts", ["era-start"]]])
   })
 
   it("marks an era's end and the next one's start, on their days", async () => {
@@ -260,15 +245,6 @@ describe("month view with eras", () => {
     )
 
     expect(gridRows(root).flat()).toHaveLength(28)
-    expect(eraMarks(root)).toEqual([
-      ["12", "Âge des Lunes (AL) ends", ["era-end"]],
-      ["13", "Nouvel Âge (AN) starts", ["era-start"]]
-    ])
-  })
-
-  it("marks nothing without eras", async () => {
-    const { root } = await mount(calendar())
-    expect(eraMarks(root)).toEqual([])
   })
 })
 

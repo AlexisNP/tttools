@@ -260,10 +260,9 @@ function handleClosing() {
           </template>
         </div>
 
-        <!-- Events start below the day number, and below the moons when there are some -->
+        <!-- Events start below the day number -->
         <CalendarStateMonthlyEventRow
-          class="absolute inset-x-0 bottom-1 md:bottom-2 z-10"
-          :class="hasMoons ? 'top-11 md:top-14' : 'top-8 md:top-10'"
+          class="absolute inset-x-0 bottom-1 md:bottom-2 z-10 top-8 md:top-10"
           :days
           :columns
           :month="currentDate.currentMonth"
