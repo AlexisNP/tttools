@@ -1,6 +1,11 @@
 import { describe, expect, it } from "vitest"
 import { areValidWeekdays, postCalendarSchema } from "@@/models/CalendarConfig"
-import { isCalendarEvent, postEventBodySchema } from "@@/models/CalendarEvent"
+import {
+  CALENDAR_EVENTS_MAX,
+  calendarEventInputIssues,
+  isCalendarEvent,
+  postEventBodySchema
+} from "@@/models/CalendarEvent"
 import { calendarMonthSchema } from "@@/models/CalendarMonth"
 import { isCharacter } from "@@/models/Characters"
 import { rpgColorSchema } from "@@/models/Color"
@@ -603,6 +608,102 @@ describe("areValidWeekdays", () => {
     expect(areValidWeekdays(Array.from({ length: 15 }, (_, i) => `Jour ${i}`))).toBe(false)
     expect(areValidWeekdays(["Lun", " "])).toBe(false)
     expect(areValidWeekdays(["Lun", "Lun "])).toBe(false)
+  })
+})
+
+describe("postCalendarSchema events", () => {
+  const calendar = {
+    name: "Calendrier solaire",
+    worldId: 1,
+    months: [{ name: "Jalen", days: 30 }],
+    categories: [
+      { name: "Fêtes", color: "amber" },
+      { name: "Notes", hidden: true }
+    ]
+  }
+  const event = { title: "Fête des moissons", startDate: { day: 12, month: 0, year: 3 } }
+  const paths = (body: unknown) => issuePaths(postCalendarSchema.safeParse(body))
+
+  it("leaves the events out when they are not sent", () => {
+    expect(postCalendarSchema.parse(calendar).events).toBeUndefined()
+  })
+
+  it("accepts events in the categories sent, or in none, public by default", () => {
+    const events = postCalendarSchema.parse({
+      ...calendar,
+      events: [
+        {
+          ...event,
+          title: " Fête des moissons ",
+          description: "<p>Du pain pour tous.</p>",
+          location: "Halsdorf",
+          endDate: { day: 14, month: 0, year: 3 },
+          repeat: { unit: "year", every: 1 },
+          category: 0
+        },
+        { ...event, title: "Séance 1", hidden: true, category: 1 },
+        { ...event, title: "Sans catégorie", category: null }
+      ]
+    }).events
+
+    expect(events).toMatchObject([
+      { title: "Fête des moissons", hidden: false, category: 0, repeat: { unit: "year" } },
+      { title: "Séance 1", hidden: true, category: 1 },
+      { title: "Sans catégorie", hidden: false, category: null }
+    ])
+  })
+
+  it("refuses a category the calendar is not sent with", () => {
+    expect(paths({ ...calendar, events: [event, { ...event, category: 2 }] })).toEqual([
+      "events.1.category"
+    ])
+    expect(
+      paths({ ...calendar, categories: undefined, events: [{ ...event, category: 0 }] })
+    ).toEqual(["events.0.category"])
+  })
+
+  it("rejects malformed events", () => {
+    expect(
+      paths({
+        ...calendar,
+        events: [
+          { ...event, title: "  " },
+          {
+            ...event,
+            title: "x".repeat(121),
+            description: "x".repeat(1201),
+            location: "x".repeat(161)
+          },
+          { ...event, startDate: { day: 0, month: 0, year: 3 } },
+          { ...event, repeat: { unit: "week", every: 1 } },
+          { ...event, category: -1 }
+        ]
+      })
+    ).toEqual([
+      "events.0.title",
+      "events.1.title",
+      "events.1.description",
+      "events.1.location",
+      "events.2.startDate.day",
+      "events.3.repeat.unit",
+      "events.4.category"
+    ])
+  })
+
+  it("refuses more than 100 events", () => {
+    const events = Array.from({ length: CALENDAR_EVENTS_MAX + 1 }, () => event)
+
+    expect(paths({ ...calendar, events })).toEqual(["events"])
+    expect(paths({ ...calendar, events: events.slice(1) })).toEqual([])
+  })
+})
+
+describe("calendarEventInputIssues", () => {
+  it("points to each event in a category past the ones sent", () => {
+    expect(calendarEventInputIssues([{ category: 0 }, {}, { category: 3 }], 2)).toEqual([
+      { code: "unknown_category", event: 2, field: "category" }
+    ])
+    expect(calendarEventInputIssues([{ category: 0 }], 0)).toHaveLength(1)
   })
 })
 

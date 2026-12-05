@@ -1,5 +1,10 @@
 import { z } from "zod"
-import type { CalendarEvent } from "./CalendarEvent"
+import {
+  CALENDAR_EVENTS_MAX,
+  calendarEventInputIssues,
+  calendarEventInputSchema,
+  type CalendarEvent
+} from "./CalendarEvent"
 import {
   calendarMonthSchema,
   inCalendarOrder,
@@ -129,6 +134,8 @@ const MOON_ISSUE_MESSAGES: Record<MoonIssue["code"], string> = {
  * update without them keeps them.
  * Categories: distinct names (ignoring case) and ids; an update without them keeps them.
  * Moons: distinct names (ignoring case); an update without them keeps them.
+ * Events: only a new calendar's are read (a template's sample events), each in one of the
+ * categories sent, if any; their dates are checked by the API.
  */
 export const postCalendarSchema = z
   .object({
@@ -143,6 +150,7 @@ export const postCalendarSchema = z
     eras: z.array(eraSchema).max(ERA_MAX).optional(),
     categories: z.array(calendarCategorySchema).max(CATEGORY_MAX).optional(),
     moons: z.array(moonSchema).max(MOON_MAX).optional(),
+    events: z.array(calendarEventInputSchema).max(CALENDAR_EVENTS_MAX).optional(),
     worldId: z.number().int(),
     state: z.string().optional().nullable().default("draft")
   })
@@ -245,6 +253,18 @@ export const postCalendarSchema = z
         code: "custom",
         message: MOON_ISSUE_MESSAGES[issue.code],
         path: ["moons", issue.moon, issue.field]
+      })
+    }
+  })
+  .superRefine((calendar, context) => {
+    for (const issue of calendarEventInputIssues(
+      calendar.events ?? [],
+      calendar.categories?.length ?? 0
+    )) {
+      context.addIssue({
+        code: "custom",
+        message: "An event is in a category the calendar is not sent with",
+        path: ["events", issue.event, issue.field]
       })
     }
   })
