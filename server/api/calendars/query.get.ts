@@ -53,6 +53,7 @@ export default defineEventHandler(async (event) => {
     updatedAt:updated_at,
     events:calendar_events (${EVENT_FIELDS}),
     categories:calendar_event_categories (${CATEGORY_FIELDS}),
+    moons:calendar_moons (${MOON_FIELDS}),
     eventNb:calendar_events(count),
     world:worlds (
       id,
@@ -64,7 +65,8 @@ export default defineEventHandler(async (event) => {
   let output
 
   if (query.full) {
-    output = client.from("calendars").select(fullFields)
+    // Moons in the order they were sent (see MOON_FIELDS)
+    output = client.from("calendars").select(fullFields).order("id", { referencedTable: "moons" })
   } else {
     output = client.from("calendars").select(partialFields)
   }

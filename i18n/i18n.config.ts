@@ -360,6 +360,9 @@ export default defineI18nConfig(() => ({
               },
               categories: {
                 title: "Categories"
+              },
+              moons: {
+                title: "Moons"
               }
             }
           },
@@ -377,7 +380,7 @@ export default defineI18nConfig(() => ({
               "Deleted categories are taken off their events, which will have no category:",
             categoryEventCount: "{category}: {count} event | {category}: {count} events",
             saveError:
-              "The calendar could not be saved. Check its months, leap days, eras and categories."
+              "The calendar could not be saved. Check its months, leap days, eras, categories and moons."
           },
           deleteDialog: {
             title: "Are you sure you want to delete this calendar ?",
@@ -556,6 +559,59 @@ export default defineI18nConfig(() => ({
             previewOpen: "{acronym}: from {start}, years {from} onward.",
             previewEndsYear: "The rest of year {year} never happens.",
             todayRemoved: "Today falls on a day an era removes by ending its year early."
+          },
+          moons: {
+            phaseOf: "{moon}: {phase}",
+            privatePhaseOf: "{moon} (private): {phase}",
+            description:
+              "Each moon goes through its phases, from new moon to full moon and back, over its cycle. The month view shows them on every day.",
+            add: "Add a moon",
+            deleteOne: "Remove {moon}",
+            name: "Moon name",
+            namePlaceholder: "Moon name",
+            newLabel: "Moon to add:",
+            toggle: "Show or hide the options of {moon}",
+            unnamed: "Unnamed moon",
+            isHidden: "Hidden from viewers",
+            cycle: "Cycle",
+            daysUnit: "days",
+            shift: "Shift",
+            shiftHint:
+              "How many days into its cycle the moon is on day 1 of the first month of year 0. With 0, it is a new moon.",
+            rounding: "Phase shown",
+            roundingHint:
+              "A moon's place in its cycle goes from 0 (new moon) to 8 (the next new moon), through 4 (full moon), and is rounded to the phase shown.",
+            roundings: {
+              floor: "Round down (3.7 becomes 3)",
+              round: "Round to the nearest (3.5 becomes 4)",
+              ceil: "Round up (3.2 becomes 4)"
+            },
+            color: "Moon colour",
+            colorOf: "Colour of {moon}",
+            shadowColor: "Shadow colour",
+            shadowColorOf: "Shadow colour of {moon}",
+            hiddenLabel: "Hide the moon from viewers",
+            hiddenHint: "Only game masters see it.",
+            empty: "No moons.",
+            full: "No more moons: at most {max}.",
+            invalidFields:
+              "Each moon needs a name of {max} characters at most, a cycle of 1 to {cycleMax} days with 2 decimals at most, and a whole shift.",
+            issues: {
+              same_name: "{moon} has the same name as another moon."
+            },
+            previewTitle: "From today on",
+            nextFull: "Next full moon: {date}",
+            noFull: "With this cycle, the full moon is never shown.",
+            phases: {
+              new: "new moon",
+              waxingCrescent: "waxing crescent",
+              firstQuarter: "first quarter",
+              waxingGibbous: "waxing gibbous",
+              full: "full moon",
+              waningGibbous: "waning gibbous",
+              lastQuarter: "last quarter",
+              waningCrescent: "waning crescent"
+            }
           }
         },
         character: {
@@ -958,6 +1014,9 @@ export default defineI18nConfig(() => ({
               },
               categories: {
                 title: "Catégories"
+              },
+              moons: {
+                title: "Lunes"
               }
             }
           },
@@ -976,7 +1035,7 @@ export default defineI18nConfig(() => ({
               "Les catégories supprimées sont retirées de leurs évènements, qui n'auront plus de catégorie :",
             categoryEventCount: "{category} : {count} évènement | {category} : {count} évènements",
             saveError:
-              "Le calendrier n'a pas pu être enregistré. Vérifiez ses mois, ses jours bissextiles, ses ères et ses catégories."
+              "Le calendrier n'a pas pu être enregistré. Vérifiez ses mois, ses jours bissextiles, ses ères, ses catégories et ses lunes."
           },
           deleteDialog: {
             title: "Êtes-vous sûr de supprimer ce calendrier ?",
@@ -1158,6 +1217,59 @@ export default defineI18nConfig(() => ({
             previewOpen: "{acronym} : à partir du {start}, années {from} et suivantes.",
             previewEndsYear: "La fin de l'année {year} n'a jamais lieu.",
             todayRemoved: "La date du jour tombe un jour qu'une ère retire en terminant son année."
+          },
+          moons: {
+            phaseOf: "{moon} : {phase}",
+            privatePhaseOf: "{moon} (privée) : {phase}",
+            description:
+              "Chaque lune passe par ses phases, de la nouvelle lune à la pleine lune et retour, au fil de son cycle. La vue mensuelle les affiche chaque jour.",
+            add: "Ajouter une lune",
+            deleteOne: "Supprimer {moon}",
+            name: "Nom de la lune",
+            namePlaceholder: "Nom de la lune",
+            newLabel: "Lune à ajouter :",
+            toggle: "Afficher ou masquer les options de {moon}",
+            unnamed: "Lune sans nom",
+            isHidden: "Privée",
+            cycle: "Cycle",
+            daysUnit: "jours",
+            shift: "Décalage",
+            shiftHint:
+              "Combien de jours de son cycle la lune a parcourus le 1er jour du premier mois de l'an 0. Avec 0, c'est une nouvelle lune.",
+            rounding: "Phase affichée",
+            roundingHint:
+              "La position d'une lune dans son cycle va de 0 (nouvelle lune) à 8 (la nouvelle lune suivante), en passant par 4 (pleine lune), et s'arrondit à la phase affichée.",
+            roundings: {
+              floor: "Arrondi inférieur (3,7 donne 3)",
+              round: "Arrondi au plus proche (3,5 donne 4)",
+              ceil: "Arrondi supérieur (3,2 donne 4)"
+            },
+            color: "Couleur de la lune",
+            colorOf: "Couleur de {moon}",
+            shadowColor: "Couleur de l'ombre",
+            shadowColorOf: "Couleur de l'ombre de {moon}",
+            hiddenLabel: "Rendre la lune privée",
+            hiddenHint: "Seuls les maîtres du jeu la voient.",
+            empty: "Aucune lune.",
+            full: "Plus de lune possible : {max} au plus.",
+            invalidFields:
+              "Chaque lune a besoin d'un nom de {max} caractères au plus, d'un cycle de 1 à {cycleMax} jours avec 2 décimales au plus, et d'un décalage entier.",
+            issues: {
+              same_name: "{moon} porte le même nom qu'une autre lune."
+            },
+            previewTitle: "À partir d'aujourd'hui",
+            nextFull: "Prochaine pleine lune : {date}",
+            noFull: "Avec ce cycle, la pleine lune n'est jamais affichée.",
+            phases: {
+              new: "nouvelle lune",
+              waxingCrescent: "premier croissant",
+              firstQuarter: "premier quartier",
+              waxingGibbous: "gibbeuse croissante",
+              full: "pleine lune",
+              waningGibbous: "gibbeuse décroissante",
+              lastQuarter: "dernier quartier",
+              waningCrescent: "dernier croissant"
+            }
           }
         },
         character: {

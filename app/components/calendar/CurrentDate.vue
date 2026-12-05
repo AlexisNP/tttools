@@ -30,8 +30,9 @@ const isToday = computed(() => getDifferenceInDays(defaultDate, selectedDate.val
     >
       {{ mainDateTitle }}
     </h1>
-    <h2 v-if="!isToday" class="text-sm max-md:leading-tight md:text-xl italic opacity-75">
+    <!-- Date difference is turned off so it doesn't cause overflow and layout shifts -->
+    <!-- <h2 v-if="!isToday" class="text-sm max-md:leading-tight md:text-xl italic opacity-75">
       <span class="max-md:hidden">–</span> {{ dateDifference }}
-    </h2>
+    </h2> -->
   </div>
 </template>

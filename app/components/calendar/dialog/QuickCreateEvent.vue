@@ -29,7 +29,7 @@ function handleClosing() {
 <template>
   <UiButton
     variant="gradient"
-    :class="cn(['max-md:fixed max-md:bottom-8 max-md:right-8 max-md:z-50 max-md:size-14 max-md:p-0 max-md:rounded-xl max-md:from-primary max-md:via-primary/70 max-md:to-primary max-md:hover:from-primary/70 max-md:hover:via-primary/70 max-md:hover:to-primary/70'])"
+    :class="cn(['max-md:fixed max-md:bottom-8 max-md:right-8 max-md:z-50 max-md:size-14 max-md:p-0 max-md:rounded-xl max-md:from-primary max-md:via-primary max-md:to-primary max-md:hover:from-primary/70 max-md:hover:via-primary/70 max-md:hover:to-primary/70'])"
     :aria-label="$t('entity.calendar.event.newEvent')"
     @click="toggleDialog"
   >

@@ -5,6 +5,7 @@ import { readBody } from "h3"
 import type { Calendar } from "@@/models/CalendarConfig"
 import { seriesOf, type CalendarEvent } from "@@/models/CalendarEvent"
 import type { Era } from "@@/models/Era"
+import type { Moon } from "@@/models/Moon"
 import { calendar, claims, events, GM_ID, OTHER_USER_ID } from "../fixtures"
 
 const { user } = await vi.hoisted(async () => {
@@ -552,6 +553,53 @@ describe("eras", () => {
     store.eras = []
     expect(store.orphanedEvents).toEqual([])
     expect(store.allEvents).toHaveLength(7)
+  })
+})
+
+describe("moons", () => {
+  // Today is 10 Secundo 5: day 5 × 89 + 30 + 9 = 484 since 1 Primo 0
+  const semetos: Moon = {
+    id: 1,
+    name: "Semetos",
+    cycle: 10,
+    shift: 0,
+    rounding: "floor",
+    color: "#fefce8",
+    shadowColor: "#5b5e3c",
+    hidden: false
+  }
+  const nox: Moon = { ...semetos, id: 2, name: "Nox", cycle: 8, rounding: "round", hidden: true }
+
+  it("has no moons when the calendar was loaded without them", () => {
+    const store = setup()
+
+    expect(store.moons).toEqual([])
+    expect(store.hasMoons).toBe(false)
+    expect(store.getMoonPhases(store.defaultDate)).toEqual([])
+  })
+
+  it("gives each moon's phase on a day, in the order the moons are shown", () => {
+    const store = setup(calendar({ moons: [semetos, nox] }))
+
+    expect(store.hasMoons).toBe(true)
+    // Semetos: 484 % 10 = 4 days, 3.2 eighths, floored. Nox: 484 % 8 = 4 days, a full moon
+    expect(
+      store.getMoonPhases(store.defaultDate).map(({ moon, phase }) => [moon.name, phase])
+    ).toEqual([
+      ["Semetos", { index: 3, name: "waxingGibbous", age: 4 }],
+      ["Nox", { index: 4, name: "full", age: 4 }]
+    ])
+    // 1 Secundo 5 is day 475
+    expect(
+      store.getMoonPhases({ day: 1, month: 1, year: 5 }).map(({ phase }) => phase.name)
+    ).toEqual(["full", "waxingGibbous"])
+  })
+
+  it("loads the moons again with the calendar", () => {
+    const store = setup(calendar({ moons: [semetos, nox] }))
+    store.setActiveCalendar(calendar({ moons: [nox] }))
+
+    expect(store.moons.map((moon) => moon.name)).toEqual(["Nox"])
   })
 })
 

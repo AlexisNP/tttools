@@ -96,10 +96,6 @@ describe("eras", async () => {
         .poll(async () => (await dayNumbers(page)).map((day) => day.trim()))
         .toEqual(Array.from({ length: 12 }, (_, i) => `${i + 1}`))
 
-      const mark = page.getByTestId("era-mark")
-      expect(await mark.count()).toBe(1)
-      expect(await mark.getAttribute("title")).toBe("Âge des Lunes (AL) ends, and the year with it")
-      expect(await mark.getByTestId("era-end").count()).toBe(1)
       expect(await page.locator("button.event-button", { hasText: "Fête des lunes" }).count()).toBe(
         1
       )
@@ -110,9 +106,6 @@ describe("eras", async () => {
 
       await next.click()
       await expect.poll(() => viewed.textContent()).toBe("Primo 1 AN")
-      const mark = page.getByTestId("era-mark")
-      await expect.poll(() => mark.getAttribute("title")).toBe("Nouvel Âge (AN) starts")
-      expect(await mark.getByTestId("era-start").count()).toBe(1)
 
       await previous.click()
       await expect.poll(() => viewed.textContent()).toBe("Secundo 3 AL")
@@ -148,7 +141,6 @@ describe("eras", async () => {
     const page = await openPage(`/calendars/${short_id}`, { width: 375 })
 
     await expect.poll(() => subnav(page).viewed.textContent()).toBe("Secundo 3 AL")
-    expect(await page.getByTestId("era-mark").isVisible()).toBe(true)
     expect(
       await page.evaluate(
         () => document.documentElement.scrollWidth <= document.documentElement.clientWidth

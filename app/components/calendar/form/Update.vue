@@ -12,6 +12,7 @@ import {
   PhHourglassMedium,
   PhLeaf,
   PhListNumbers,
+  PhMoon,
   PhTag,
   PhWarning,
   PhWrench
@@ -40,6 +41,7 @@ import {
   toFormCategories,
   type FormCategory
 } from "~/utils/categoryForm"
+import { areValidFormMoons, toFormMoons, toMoons, type FormMoon } from "~/utils/moonForm"
 
 const props = defineProps<{
   calendar: Calendar | null
@@ -50,13 +52,14 @@ const { t } = useI18n()
 
 /**
  * Weeks are only edited (and sent) when the calendar was loaded with them; leap rules,
- * seasons, eras and categories too
+ * seasons, eras, categories and moons too
  */
 const hasWeeksData = props.calendar?.weekdays !== undefined
 const hasLeapData = props.calendar?.leapRules !== undefined
 const hasSeasonsData = props.calendar?.seasons !== undefined
 const hasErasData = props.calendar?.eras !== undefined
 const hasCategoriesData = props.calendar?.categories !== undefined
+const hasMoonsData = props.calendar?.moons !== undefined
 
 /** The months as stored, in calendar order: what event dates point to */
 const storedMonths = sortMonths(props.calendar?.months ?? [])
@@ -95,13 +98,17 @@ const validEras = computed(() =>
 /** Categories keep their id: the API keeps (and updates) those that have one */
 const categories = ref<FormCategory[]>(toFormCategories(props.calendar?.categories ?? []))
 
+/** Moons, in the order they are shown: the API replaces them all with the ones sent */
+const moons = ref<FormMoon[]>(toFormMoons(props.calendar?.moons ?? []))
+
 /** Months in calendar order, which is what dates use */
 const sortedMonths = computed(() => calendarSkeleton.value.months)
 
 /** Extra days can only be outside the week when the calendar has weeks */
 const hasWeeks = computed(() => (calendarSkeleton.value.weekdays?.length ?? 0) > 0)
 
-type FormTabs = "global" | "months" | "seasons" | "eras" | "leapDays" | "weeks" | "categories"
+type FormTabs =
+  "global" | "months" | "seasons" | "eras" | "leapDays" | "weeks" | "moons" | "categories"
 const activeTab = ref<FormTabs>("global")
 const tabCount =
   2 +
@@ -109,15 +116,17 @@ const tabCount =
   Number(hasErasData) +
   Number(hasLeapData) +
   Number(hasWeeksData) +
-  Number(hasCategoriesData)
-/** Up to 5 tabs fit in a row from md, 6 or 7 in two rows; 2 per row on phones */
+  Number(hasCategoriesData) +
+  Number(hasMoonsData)
+/** Up to 5 tabs fit in a row from md, 6 to 8 in two rows; 2 per row on phones */
 const tabColumns =
   {
     3: "grid-cols-3",
     4: "grid-cols-2 md:grid-cols-4",
     5: "grid-cols-2 md:grid-cols-5",
     6: "grid-cols-2 md:grid-cols-3",
-    7: "grid-cols-2 md:grid-cols-4"
+    7: "grid-cols-2 md:grid-cols-4",
+    8: "grid-cols-2 md:grid-cols-4"
   }[tabCount] ?? "grid-cols-2"
 
 const newCalendarName = shallowRef<HTMLInputElement>()
@@ -271,13 +280,17 @@ const validSkeletonCategories = computed(
   () => !hasCategoriesData || areValidFormCategories(categories.value)
 )
 
+/** Whether the moons are valid: their own fields, distinct names, 8 at most */
+const validSkeletonMoons = computed(() => !hasMoonsData || areValidFormMoons(moons.value))
+
 /** Whether all the data checks above are a-ok */
 const validSkeleton = computed(
   () =>
     validSkeletonGeneral.value &&
     validSkeletonMonths.value &&
     validSkeletonWeeks.value &&
-    validSkeletonCategories.value
+    validSkeletonCategories.value &&
+    validSkeletonMoons.value
 )
 
 /** Send the data to the store for validation */
@@ -288,8 +301,8 @@ async function handleSubmit() {
   isUpdatingCalendar.value = true
   hasSaveError.value = false
 
-  // Without weeks (or leap rules, seasons, eras, categories) in the body, the API keeps the
-  // calendar's.
+  // Without weeks (or leap rules, seasons, eras, categories, moons) in the body, the API keeps
+  // the calendar's.
   // Today, the leap rules, the seasons and the eras use the new month order
   const { weekdays, weekStart, ...rest } = calendarSkeleton.value
   const fetchBody = {
@@ -300,6 +313,7 @@ async function handleSubmit() {
     seasons: hasSeasonsData ? toSeasons(seasons.value, calendarSkeleton.value.months) : undefined,
     eras: hasErasData ? storedEras.value : undefined,
     categories: hasCategoriesData ? toCategories(categories.value) : undefined,
+    moons: hasMoonsData ? toMoons(moons.value) : undefined,
     // The API does not take events: no need to send them back
     events: undefined,
     ...(hasWeeksData && { weekdays, weekStart }),
@@ -388,6 +402,13 @@ function handleFormCancel() {
               {{ $t("entity.calendar.actionDialog.tabs.weeks.title") }}
             </div>
           </UiTabsTrigger>
+          <UiTabsTrigger v-if="hasMoonsData" value="moons" class="font-bold">
+            <div class="flex items-center gap-1">
+              <PhMoon size="18" weight="fill" />
+
+              {{ $t("entity.calendar.actionDialog.tabs.moons.title") }}
+            </div>
+          </UiTabsTrigger>
           <UiTabsTrigger v-if="hasCategoriesData" value="categories" class="font-bold">
             <div class="flex items-center gap-1">
               <PhTag size="18" weight="fill" />
@@ -461,6 +482,16 @@ function handleFormCancel() {
             :months="sortedMonths"
             :leap-rules="storedLeapRules"
             :eras="storedEras"
+          />
+        </UiTabsContent>
+        <UiTabsContent v-if="hasMoonsData" value="moons">
+          <!-- Today in the new month order, so the preview starts on the right day -->
+          <CalendarInputMoons
+            v-model="moons"
+            :months="sortedMonths"
+            :leap-rules="storedLeapRules"
+            :eras="storedEras"
+            :today="movedToday ?? calendarSkeleton.today"
           />
         </UiTabsContent>
         <UiTabsContent v-if="hasCategoriesData" value="categories">
