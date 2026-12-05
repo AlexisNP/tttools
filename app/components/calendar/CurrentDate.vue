@@ -2,8 +2,6 @@
 import { storeToRefs } from "pinia"
 import { computed } from "vue"
 
-import { PhMapPin } from "@phosphor-icons/vue"
-
 const { defaultDate, getFormattedDateTitle, getRelativeString, getDifferenceInDays, getEraYear } =
   useCalendar()
 const { selectedDate } = storeToRefs(useCalendar())

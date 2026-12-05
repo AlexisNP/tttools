@@ -22,7 +22,7 @@ const props = defineProps<{
   disableHeadings?: boolean
 }>()
 
-const model = defineModel<any>()
+const model = defineModel<Content>()
 
 const editor = useEditor({
   content: model.value as Content,
