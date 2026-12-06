@@ -384,6 +384,45 @@ export default defineI18nConfig(() => ({
             creating: "Creating the calendar…",
             createError: "The calendar could not be created. Please try again."
           },
+          import: {
+            reading: "Reading the file…",
+            checking: "Checking the calendar…",
+            creating:
+              "Creating the calendar… | Creating the calendar and its event… | Creating the calendar and its {count} events…",
+            done: "Calendar imported",
+            opening: "“{name}” is ready. Opening it…",
+            failed: "The calendar could not be imported",
+            problems: {
+              not_calendar_file: "This file is not a calendar exported from this app.",
+              too_large: "This file is too large to be a calendar.",
+              newer_version:
+                "This file comes from a newer version of the app. Reload the page, then try again.",
+              invalid_calendar: "The calendar in this file has a problem: {where}.",
+              more: "And {count} other problem. | And {count} other problems.",
+              unknown: "Something went wrong. Please try again."
+            },
+            sections: {
+              calendar: "the calendar",
+              name: "its name",
+              today: "its current date",
+              weeks: "its weeks",
+              months: "month {number}",
+              monthsList: "its months",
+              leapRules: "leap rule {number}",
+              leapRulesList: "its leap rules",
+              seasons: "season {number}",
+              seasonsList: "its seasons",
+              eras: "era {number}",
+              erasList: "its eras",
+              categories: "category {number}",
+              categoriesList: "its categories",
+              moons: "moon {number}",
+              moonsList: "its moons",
+              events: "event {number}",
+              eventTitled: "event {number} “{title}”",
+              eventsList: "its events"
+            }
+          },
           updateDialog: {
             title: "Edit the calendar",
             stranded:
@@ -1052,6 +1091,46 @@ export default defineI18nConfig(() => ({
             empty: "Aucun modèle ne correspond à « {query} ».",
             creating: "Création du calendrier…",
             createError: "Le calendrier n'a pas pu être créé. Veuillez réessayer."
+          },
+          import: {
+            reading: "Lecture du fichier…",
+            checking: "Vérification du calendrier…",
+            creating:
+              "Création du calendrier… | Création du calendrier et de son évènement… | Création du calendrier et de ses {count} évènements…",
+            done: "Calendrier importé",
+            opening: "« {name} » est prêt. Ouverture…",
+            failed: "Le calendrier n'a pas pu être importé",
+            problems: {
+              not_calendar_file:
+                "Ce fichier n'est pas un calendrier exporté depuis cette application.",
+              too_large: "Ce fichier est trop volumineux pour être un calendrier.",
+              newer_version:
+                "Ce fichier vient d'une version plus récente de l'application. Rechargez la page, puis réessayez.",
+              invalid_calendar: "Le calendrier de ce fichier pose problème : {where}.",
+              more: "Et {count} autre problème. | Et {count} autres problèmes.",
+              unknown: "Une erreur est survenue. Veuillez réessayer."
+            },
+            sections: {
+              calendar: "le calendrier",
+              name: "son nom",
+              today: "sa date du jour",
+              weeks: "ses semaines",
+              months: "le mois {number}",
+              monthsList: "ses mois",
+              leapRules: "la règle bissextile {number}",
+              leapRulesList: "ses règles bissextiles",
+              seasons: "la saison {number}",
+              seasonsList: "ses saisons",
+              eras: "l'ère {number}",
+              erasList: "ses ères",
+              categories: "la catégorie {number}",
+              categoriesList: "ses catégories",
+              moons: "la lune {number}",
+              moonsList: "ses lunes",
+              events: "l'évènement {number}",
+              eventTitled: "l'évènement {number} « {title} »",
+              eventsList: "ses évènements"
+            }
           },
           updateDialog: {
             title: "Modifier le calendrier",
