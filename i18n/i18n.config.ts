@@ -371,7 +371,8 @@ export default defineI18nConfig(() => ({
           },
           templatesDialog: {
             title: "New calendar",
-            description: "Start from a blank calendar, or from a template you can edit afterwards.",
+            description:
+              "Start from a blank calendar, or from a template with a few sample events, all yours to edit afterwards.",
             search: "Search a template",
             blank: "Blank calendar",
             blankDescription: "Set up everything yourself !",
@@ -1039,7 +1040,8 @@ export default defineI18nConfig(() => ({
           },
           templatesDialog: {
             title: "Nouveau calendrier",
-            description: "Partez d'un calendrier vierge, ou d'un modèle à modifier ensuite.",
+            description:
+              "Partez d'un calendrier vierge, ou d'un modèle avec quelques évènements d'exemple, à modifier ensuite.",
             search: "Rechercher un modèle",
             blank: "Calendrier vierge",
             blankDescription: "Configurez votre calendrier de A à Z !",

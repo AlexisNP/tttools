@@ -7,8 +7,8 @@ type Page = Awaited<ReturnType<typeof createPage>>
 
 /**
  * Calendar templates, in a browser: "Add a calendar" opens the template chooser, whose search
- * narrows the templates down; a template's calendar is created at once and opened, a blank
- * calendar goes on in the creation form.
+ * narrows the templates down; a template's calendar is created at once, with sample events, and
+ * opened; a blank calendar goes on in the creation form.
  */
 describe("calendar templates", async () => {
   await setup({ host: inject("e2eHost"), browser: true })
@@ -22,7 +22,7 @@ describe("calendar templates", async () => {
   })
   afterAll(() => deleteUser(gm))
 
-  async function openChooser({ width = 1440, lang = "en" } = {}) {
+  async function openChooser({ width = 1440, lang = "en", world = worldId } = {}) {
     const page = await createPage(undefined, { viewport: { width, height: 900 } })
     page.setDefaultTimeout(15_000)
     await page
@@ -31,7 +31,7 @@ describe("calendar templates", async () => {
         { name: "tttools_lang", value: lang, url: url("/") },
         ...gm.cookies.map((c) => ({ ...c, url: url("/") }))
       ])
-    await page.goto(url(`/my/worlds/${worldId}`), { waitUntil: "hydration" })
+    await page.goto(url(`/my/worlds/${world}`), { waitUntil: "hydration" })
     // The card is covered by a transparent button that takes the click
     await page
       .locator("li", {
@@ -77,6 +77,40 @@ describe("calendar templates", async () => {
       .single()
     expect(stored).toEqual({ name: "Galifar calendar", state: "draft", world_id: worldId })
     await page.close()
+  })
+
+  it("fills the calendar with sample events, the GM's notes for the GM only", async () => {
+    const published = await createWorld(gm, "published")
+    const page = await openChooser({ world: published.id })
+    await page.getByTestId("template-search").fill("eberron")
+    const id = await choose(page, "galifar")
+
+    // Today, 1 Zarantyr 998 YK: the first session, private, and a holiday later in the month
+    const tile = (title: string) => page.locator("button.event-button", { hasText: title })
+    await expect.poll(() => tile("Session 1").count()).toBe(1)
+    expect(await tile("Rebirth Eve").count()).toBe(1)
+    const { count } = await admin
+      .from("calendar_events")
+      .select("id", { count: "exact", head: true })
+      .eq("calendar_id", id)
+    expect(count).toBe(14)
+    await page.close()
+
+    // Once the GM publishes the calendar, visitors see the holidays, not the GM's notes
+    const { data: calendar } = await admin
+      .from("calendars")
+      .update({ state: "published" })
+      .eq("id", id)
+      .select("short_id")
+      .single()
+    const visitor = await createPage(undefined, { viewport: { width: 1440, height: 900 } })
+    await visitor.context().addCookies([{ name: "tttools_lang", value: "en", url: url("/") }])
+    await visitor.goto(url(`/calendars/${calendar!.short_id}`), { waitUntil: "hydration" })
+    const visitorTile = (title: string) =>
+      visitor.locator("button.event-button", { hasText: title })
+    await expect.poll(() => visitorTile("Rebirth Eve").count()).toBe(1)
+    expect(await visitorTile("Session 1").count()).toBe(0)
+    await visitor.close()
   })
 
   it("writes the calendar in the user's language, starting today", async () => {
