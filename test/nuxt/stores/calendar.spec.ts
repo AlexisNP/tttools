@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest"
+import { nextTick } from "vue"
 import { mockNuxtImport, registerEndpoint } from "@nuxt/test-utils/runtime"
 import { createPinia, setActivePinia } from "pinia"
 import { readBody } from "h3"
@@ -600,6 +601,133 @@ describe("moons", () => {
     store.setActiveCalendar(calendar({ moons: [nox] }))
 
     expect(store.moons.map((moon) => moon.name)).toEqual(["Nox"])
+  })
+})
+
+describe("display options", () => {
+  const moon = (id: number, name: string, hidden = false): Moon => ({
+    id,
+    name,
+    cycle: 10,
+    shift: 0,
+    rounding: "round",
+    color: "#fefce8",
+    shadowColor: "#334155",
+    hidden
+  })
+  const withMoons = (overrides: Partial<Calendar> = {}) =>
+    calendar({ moons: [moon(1, "Semetos"), moon(2, "Nox", true)], ...overrides })
+  const moonNames = (store: ReturnType<typeof setup>) =>
+    store.getMoonPhases(store.defaultDate).map(({ moon }) => moon.name)
+  /** The calendars whose moons are hidden, as the browser keeps them */
+  const storedHiddenMoons = async () => {
+    await nextTick()
+    const value = document.cookie.match(/(?:^|; )tttools_hidden_moons=([^;]*)/)?.[1]
+    return value ? JSON.parse(decodeURIComponent(value)) : null
+  }
+  /** Writes the cookie as an earlier visit would have, before the store reads it */
+  const storeHiddenMoons = (value: string) => {
+    document.cookie = `tttools_hidden_moons=${encodeURIComponent(value)}; path=/`
+  }
+
+  beforeEach(() => {
+    document.cookie = "tttools_hidden_moons=; path=/; max-age=0"
+  })
+
+  describe("hidden moons", () => {
+    it("hides the moons of the calendar shown, and shows them again", () => {
+      const store = setup(withMoons())
+
+      store.setHideMoons(true)
+      expect(store.hideMoons).toBe(true)
+      expect(store.hasMoons).toBe(false)
+      expect(moonNames(store)).toEqual([])
+      // The calendar's moons themselves stay
+      expect(store.moons).toHaveLength(2)
+
+      store.setHideMoons(false)
+      expect(store.hasMoons).toBe(true)
+      expect(moonNames(store)).toEqual(["Semetos", "Nox"])
+    })
+
+    it("remembers each calendar on its own, in a cookie the server reads too", async () => {
+      const store = setup(withMoons())
+      store.setHideMoons(true)
+      store.setActiveCalendar(withMoons({ id: 43 }))
+      expect(store.hideMoons).toBe(false)
+      expect(await storedHiddenMoons()).toEqual([42])
+
+      // A later visit
+      setActivePinia(createPinia())
+      expect(setup(withMoons()).hideMoons).toBe(true)
+    })
+
+    it("keeps the hundred calendars hidden last", async () => {
+      storeHiddenMoons(JSON.stringify(Array.from({ length: 100 }, (_, index) => index + 1)))
+      const store = setup(withMoons({ id: 500 }))
+
+      store.setHideMoons(true)
+
+      const stored = await storedHiddenMoons()
+      expect(stored).toHaveLength(100)
+      expect([stored[0], stored.at(-1)]).toEqual([2, 500])
+    })
+
+    it("ignores a broken cookie", async () => {
+      storeHiddenMoons('"broken"')
+      const store = setup(withMoons())
+      expect(store.hideMoons).toBe(false)
+
+      store.setHideMoons(true)
+      expect(await storedHiddenMoons()).toEqual([42])
+    })
+  })
+
+  describe("guest preview", () => {
+    it("leaves out private events, private categories and private moons", () => {
+      user.value = claims(GM_ID)
+      const store = setup(
+        withMoons({
+          categories: [...calendar().categories, { id: 9, name: "Notes", hidden: true }],
+          events: [
+            ...events(),
+            {
+              id: 9,
+              title: "In a private category",
+              startDate: { day: 10, month: 1, year: 5 },
+              category: { id: 9, name: "Notes", hidden: true }
+            }
+          ]
+        })
+      )
+      expect(store.allEvents).toHaveLength(6)
+
+      store.setGuestPreview(true)
+
+      // Ancient times is hidden itself
+      expect(store.allEvents.map(({ title }) => title)).not.toContain("Ancient times")
+      expect(store.allEvents.map(({ title }) => title)).not.toContain("In a private category")
+      expect(store.allEvents).toHaveLength(4)
+      expect(store.shownCategories.map(({ name }) => name)).not.toContain("Notes")
+      expect(store.categories).toHaveLength(4)
+      expect(moonNames(store)).toEqual(["Semetos"])
+
+      store.setGuestPreview(false)
+      expect(store.allEvents).toHaveLength(6)
+      expect(store.shownCategories).toHaveLength(4)
+      expect(moonNames(store)).toEqual(["Semetos", "Nox"])
+    })
+
+    it("lasts while the calendar is shown, reloads included", () => {
+      const store = setup(withMoons())
+      store.setGuestPreview(true)
+
+      store.setActiveCalendar(withMoons({ name: "Renamed" }))
+      expect(store.isGuestPreview).toBe(true)
+
+      store.setActiveCalendar(withMoons({ id: 43 }))
+      expect(store.isGuestPreview).toBe(false)
+    })
   })
 })
 

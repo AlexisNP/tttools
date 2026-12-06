@@ -210,7 +210,17 @@ export default defineI18nConfig(() => ({
               "Download the calendar with its events, categories, moons, eras and seasons, to import it into another world.",
             withoutPrivate: "Without private content",
             withoutPrivateHint:
-              "Leaves out hidden events, hidden categories with their events, and hidden moons: a copy to share with your players."
+              "Leaves out hidden events, hidden categories with their events, and hidden moons: a copy to share with your players.",
+            hideMoons: "Hide the moons",
+            hideMoonsHint:
+              "Moon phases are no longer drawn on the days. Remembered for this calendar on this browser.",
+            guestPreview: "Preview as a guest",
+            guestPreviewHint:
+              "See the calendar as visitors do: without hidden events, hidden categories and hidden moons. Until you leave the calendar."
+          },
+          guestPreview: {
+            notice: "Guest preview: hidden events, categories and moons are left out.",
+            stop: "Stop the preview"
           },
           date: {
             unknown: "Unknown date",
@@ -928,7 +938,17 @@ export default defineI18nConfig(() => ({
               "Téléchargez le calendrier avec ses évènements, catégories, lunes, ères et saisons, pour l'importer dans un autre monde.",
             withoutPrivate: "Sans le contenu privé",
             withoutPrivateHint:
-              "Laisse de côté les évènements privés, les catégories privées avec leurs évènements, et les lunes privées : une copie à partager avec vos joueurs."
+              "Laisse de côté les évènements privés, les catégories privées avec leurs évènements, et les lunes privées : une copie à partager avec vos joueurs.",
+            hideMoons: "Masquer les lunes",
+            hideMoonsHint:
+              "Les phases des lunes ne sont plus affichées sur les jours. Mémorisé pour ce calendrier sur ce navigateur.",
+            guestPreview: "Aperçu invité",
+            guestPreviewHint:
+              "Voyez le calendrier comme vos visiteurs : sans les évènements, catégories et lunes privés. Jusqu'à ce que vous quittiez le calendrier."
+          },
+          guestPreview: {
+            notice: "Aperçu invité : les évènements, catégories et lunes privés sont masqués.",
+            stop: "Arrêter l'aperçu"
           },
           date: {
             unknown: "Date inconnue",

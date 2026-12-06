@@ -3,6 +3,7 @@ import { mockNuxtImport, mountSuspended, registerEndpoint } from "@nuxt/test-uti
 import { flushPromises } from "@vue/test-utils"
 import { CalendarOptionsCTA } from "#components"
 import { useToast } from "~/components/ui/toast"
+import type { Moon } from "@@/models/Moon"
 import { calendar, claims, GM_ID, OTHER_USER_ID } from "../fixtures"
 import { setWindowWidth, spyDownloads, type Download } from "../helpers"
 
@@ -12,14 +13,26 @@ const { user } = await vi.hoisted(async () => {
 })
 mockNuxtImport("useSupabaseUser", () => () => user)
 
+const moon = (name: string, hidden = false): Moon => ({
+  name,
+  cycle: 10,
+  shift: 0,
+  rounding: "round",
+  color: "#fefce8",
+  shadowColor: "#334155",
+  hidden
+})
+
 let mounted: Awaited<ReturnType<typeof mountSuspended>> | undefined
 let downloads: Download[] = []
 
-/** The calendar page's gear, its calendar loaded by `viewer` (the GM by default) */
-async function mountGear(viewer = GM_ID) {
+/** The calendar page's gear, its calendar (with two moons) loaded by `viewer` (the GM by default) */
+async function mountGear(viewer = GM_ID, moons = [moon("Semetos"), moon("Nox", true)]) {
   user.value = claims(viewer)
   const store = useCalendar()
-  store.setActiveCalendar(calendar())
+  store.setActiveCalendar(calendar({ moons }))
+  store.setHideMoons(false)
+  store.setGuestPreview(false)
   store.setViewType("month")
   store.toggleEditCalendar(false)
   mounted = await mountSuspended(CalendarOptionsCTA, { attachTo: document.body })
@@ -33,6 +46,18 @@ const byTestId = <T extends HTMLElement = HTMLElement>(id: string) =>
 async function openOptions() {
   byTestId("calendar-options")!.click()
   await vi.waitFor(() => expect(dialog()).not.toBeNull())
+  await flushPromises()
+}
+
+/** Opens a tab of the options: only the open one is rendered */
+async function openTab(tab: "display" | "export") {
+  byTestId(`options-tab-${tab}`)!.dispatchEvent(new MouseEvent("mousedown", { button: 0 }))
+  await flushPromises()
+}
+
+/** Turns a switch of the options on or off */
+async function toggle(testId: string) {
+  byTestId(testId)!.click()
   await flushPromises()
 }
 
@@ -97,19 +122,70 @@ describe("calendar options", () => {
     await vi.waitFor(() => expect(dialog()).toBeNull())
   })
 
-  it("show visitors the display options only", async () => {
+  it("show visitors the display options only, without tabs or the guest preview", async () => {
     setWindowWidth(375)
     await mountGear(OTHER_USER_ID)
     await openOptions()
 
     expect(byTestId("options-display")).not.toBeNull()
+    expect(dialog()!.querySelector('[role="tab"]')).toBeNull()
+    expect(byTestId("options-hide-moons")).not.toBeNull()
+    expect(byTestId("options-guest-preview")).toBeNull()
     expect(byTestId("options-export")).toBeNull()
     expect(byTestId("options-edit-calendar")).toBeNull()
+  })
+
+  it("show the GM a display tab, open first, and an export tab", async () => {
+    await mountGear()
+    await openOptions()
+
+    expect(
+      [...dialog()!.querySelectorAll('[role="tab"]')].map((tab) => tab.textContent!.trim())
+    ).toEqual(["Display", "Export"])
+    expect(byTestId("options-view-month")).not.toBeNull()
+    expect(byTestId("options-export-json")).toBeNull()
+
+    await openTab("export")
+    expect(byTestId("options-export-json")).not.toBeNull()
+    expect(byTestId("options-view-month")).toBeNull()
+  })
+
+  it("hide the moons of the calendar, and show them again", async () => {
+    await mountGear()
+    await openOptions()
+
+    await toggle("options-hide-moons")
+    expect(useCalendar().hideMoons).toBe(true)
+    expect(useCalendar().hasMoons).toBe(false)
+    expect(byTestId("options-hide-moons")!.getAttribute("data-state")).toBe("checked")
+
+    await toggle("options-hide-moons")
+    expect(useCalendar().hasMoons).toBe(true)
+  })
+
+  it("offer to hide moons only to a calendar that has some", async () => {
+    await mountGear(GM_ID, [])
+    await openOptions()
+
+    expect(byTestId("options-hide-moons")).toBeNull()
+  })
+
+  it("let the GM preview the calendar as a guest", async () => {
+    await mountGear()
+    await openOptions()
+
+    await toggle("options-guest-preview")
+
+    const store = useCalendar()
+    expect(store.isGuestPreview).toBe(true)
+    expect(store.allEvents.map(({ title }) => title)).not.toContain("Ancient times")
+    expect(store.getMoonPhases(store.defaultDate).map(({ moon }) => moon.name)).toEqual(["Semetos"])
   })
 
   it("export the calendar as it is stored, private content included", async () => {
     await mountGear()
     await openOptions()
+    await openTab("export")
 
     expect(byTestId("options-export-json")!.textContent!.trim()).toBe("Export (.json)")
     expect(byTestId("options-export-zip")!.textContent!.trim()).toBe("Export (.zip)")
@@ -126,6 +202,7 @@ describe("calendar options", () => {
   it("export a copy for the players, without private content", async () => {
     await mountGear()
     await openOptions()
+    await openTab("export")
 
     byTestId("options-export-without-private")!.click()
     await flushPromises()
@@ -147,6 +224,7 @@ describe("calendar options", () => {
     registerEndpoint("/api/calendars/query", () => ({ data: null }))
     await mountGear()
     await openOptions()
+    await openTab("export")
 
     byTestId("options-export-json")!.click()
 

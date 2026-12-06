@@ -1,7 +1,9 @@
 <script lang="ts" setup>
+import { PhEye } from "@phosphor-icons/vue"
 import { useCalendar } from "@/stores/CalendarStore"
 
-const { isReadOnly, defaultDate } = storeToRefs(useCalendar())
+const { setGuestPreview } = useCalendar()
+const { isReadOnly, defaultDate, isGuestPreview } = storeToRefs(useCalendar())
 </script>
 
 <template>
@@ -31,6 +33,25 @@ const { isReadOnly, defaultDate } = storeToRefs(useCalendar())
           <CalendarOptionsCTA />
         </li>
       </menu>
+    </div>
+
+    <!-- The GM sees the calendar as visitors do: said here, with the way back -->
+    <div
+      v-if="isGuestPreview && !isReadOnly"
+      class="mx-5 md:mx-8 flex items-center gap-2 rounded-md border border-dashed px-3 py-1.5"
+      data-testid="guest-preview"
+    >
+      <PhEye size="18" weight="fill" class="shrink-0" aria-hidden="true" />
+      <p class="grow text-sm">{{ $t("entity.calendar.guestPreview.notice") }}</p>
+      <UiButton
+        size="sm"
+        variant="secondary"
+        class="shrink-0"
+        data-testid="guest-preview-stop"
+        @click="setGuestPreview(false)"
+      >
+        {{ $t("entity.calendar.guestPreview.stop") }}
+      </UiButton>
     </div>
 
     <div class="mx-5 md:mx-8">
