@@ -35,7 +35,7 @@ const EVENTS: SampleEvent<keyof typeof CATEGORIES>[] = [
     title: "New Dawn",
     description: {
       en: "The first day of the year, holy to Avandra, the Changebringer. Emon greets it with a midnight feast and a play about the year gone by.",
-      fr: "Le premier jour de l'année, jour saint d'Avandra. Emon l'accueille par un festin à minuit et une pièce sur l'année écoulée."
+      fr: "Le premier jour de l'année, jour saint d'Avandra. Emon l'accueille par un festin à minuit et une pièce de théâtre sur l'année écoulée."
     },
     ...holiday(1, 0),
     category: "holyDays"
@@ -44,7 +44,7 @@ const EVENTS: SampleEvent<keyof typeof CATEGORIES>[] = [
     title: "Day of Challenging",
     description: {
       en: "Kord's holy day: crowds fill the Stormlord's temples to cheer on the champions of the Godsbrawl.",
-      fr: "Jour saint de Kord : la foule envahit ses temples pour encourager les champions du Godsbrawl."
+      fr: "Jour saint de Kord : la foule remplit ses temples pour encourager les champions du Godsbrawl."
     },
     ...holiday(7, 1),
     category: "holyDays"
@@ -62,7 +62,7 @@ const EVENTS: SampleEvent<keyof typeof CATEGORIES>[] = [
     title: "Wild's Grandeur",
     description: {
       en: "Melora's holy day, at the height of spring: people journey to a place of great natural beauty, or plant trees.",
-      fr: "Jour saint de Melora, au cœur du printemps : on part admirer un lieu d'une grande beauté naturelle, ou l'on plante des arbres."
+      fr: "Jour saint de Melora, au cœur du printemps : on part admirer la nature, ou bien on plante des arbres."
     },
     ...holiday(20, 2),
     category: "holyDays"
@@ -89,7 +89,7 @@ const EVENTS: SampleEvent<keyof typeof CATEGORIES>[] = [
     title: "Elvendawn",
     description: {
       en: "Also called Midsummer. Corellon's holy day marks the elves' first coming from the Feywild: in Syngorn, small doors open onto it.",
-      fr: "Aussi appelé Midsummer. Le jour saint de Corellon rappelle la première venue des elfes depuis la Féerie : à Syngorn, de petites portes s'ouvrent sur elle."
+      fr: "Aussi appelé Midsummer. Le jour saint de Corellon rappelle la première venue des elfes depuis le Feywild : à Syngorn, de petites portes s'ouvrent sur elle."
     },
     ...holiday(20, 5),
     category: "holyDays"
@@ -98,7 +98,7 @@ const EVENTS: SampleEvent<keyof typeof CATEGORIES>[] = [
     title: "Highsummer",
     description: {
       en: "Pelor's holy day, at the height of summer. Emon gives gifts and feasts for a whole week.",
-      fr: "Jour saint de Pelor, au cœur de l'été. Emon offre des cadeaux et festoie toute une semaine."
+      fr: "Jour saint de Pelor, au cœur de l'été. La cité d'Emon festoie toute une semaine et les gens s'échangent des cadeaux."
     },
     ...holiday(15, 6),
     // Emon's week of celebrations
@@ -127,7 +127,7 @@ const EVENTS: SampleEvent<keyof typeof CATEGORIES>[] = [
     title: "Night of Ascension",
     description: {
       en: "The Raven Queen's holy day, for her rise to godhood: her followers honour the dead with cheer rather than grief.",
-      fr: "Jour saint de la Reine-Corbeau, pour son ascension divine : ses fidèles honorent les morts dans la joie plutôt que dans le deuil."
+      fr: "Jour saint de la Raven Queen après son ascension divine : ses fidèles honorent les morts dans la joie, non dans la peine."
     },
     ...holiday(13, 9),
     category: "holyDays"
@@ -136,7 +136,7 @@ const EVENTS: SampleEvent<keyof typeof CATEGORIES>[] = [
     title: "Barren Eve",
     description: {
       en: "Winter begins on the longest night of the year. In Wildemount, candles burn for those lost to war.",
-      fr: "L'hiver commence par la nuit la plus longue de l'année. En Wildemount, on allume des bougies pour les victimes des guerres."
+      fr: "L'hiver commence par la nuit la plus longue de l'année. À Wildemount, on allume des bougies pour les victimes de la guerre."
     },
     ...holiday(2, 10),
     category: "seasons"
@@ -145,7 +145,7 @@ const EVENTS: SampleEvent<keyof typeof CATEGORIES>[] = [
     title: "Embertide",
     description: {
       en: "Bahamut's holy day: a solemn day for those who fell defending others.",
-      fr: "Jour saint de Bahamut : un jour solennel en mémoire de ceux qui sont tombés en défendant les autres."
+      fr: "Jour saint de Bahamut : un jour solennel en mémoire de ceux qui sont tombés en protégeant les autres."
     },
     ...holiday(5, 10),
     category: "holyDays"
@@ -154,7 +154,7 @@ const EVENTS: SampleEvent<keyof typeof CATEGORIES>[] = [
     title: "Day of Heart and Hearth",
     description: {
       en: "Kept in parts of Wildemount: out in the snow first, then indoors with family.",
-      fr: "Fêté dans certaines régions de Wildemount : dehors dans la neige d'abord, puis au chaud en famille."
+      fr: "Fêté dans certaines régions de Wildemount : dehors dans la neige, puis au chaud en famille."
     },
     ...holiday(16, 10),
     category: "festivals"
@@ -163,7 +163,7 @@ const EVENTS: SampleEvent<keyof typeof CATEGORIES>[] = [
     title: "Winter's Crest",
     description: {
       en: "Tal'Dorei celebrates its freedom from Errevon the Rimelord with music everywhere, gifts and decorated trees. The barrier between planes is at its thinnest.",
-      fr: "Le Tal'Dorei fête sa libération du joug d'Errevon avec de la musique partout, des cadeaux et des arbres décorés. La frontière entre les plans est alors au plus mince."
+      fr: "Tal'Dorei fête sa libération du joug d'Errevon avec de la musique, des cadeaux et des arbres décorés. La frontière entre les plans est alors au plus mince."
     },
     ...holiday(20, 10),
     category: "festivals"
@@ -180,7 +180,7 @@ export const exandria: CalendarTemplate = {
   id: "exandria",
   name: { en: "Calendar of Exandria", fr: "Calendrier d'Exandrie" },
   setting: { en: "Critical Role", fr: "Critical Role" },
-  keywords: ["exandria", "exandrie", "tal'dorei", "wildemount", "dungeons & dragons", "d&d"],
+  keywords: ["exandria", "tal'dorei", "wildemount", "dungeons & dragons", "d&d"],
   build({ locale, random }) {
     const today = { day: 1, month: 0, year: 836 }
     const ruidusCycle =
