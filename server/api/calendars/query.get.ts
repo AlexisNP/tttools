@@ -71,17 +71,24 @@ export default defineEventHandler(async (event) => {
     output = client.from("calendars").select(partialFields)
   }
 
-  if (query.shortId) {
-    return output.eq("short_id", query.shortId).limit(1).single<Calendar>()
-  }
-
-  if (query.id) {
-    return output.eq("id", query.id).limit(1).single<Calendar>()
+  // Read in full, a calendar comes with all its events, even past PostgREST's row limit
+  if (query.shortId || query.id) {
+    const result = await (
+      query.shortId ? output.eq("short_id", query.shortId) : output.eq("id", query.id!)
+    )
+      .limit(1)
+      .single<Calendar>()
+    if (query.full && result.data) result.data = await withAllEvents(client, result.data)
+    return result
   }
 
   if (query.worldId) {
     output = output.eq("world_id", query.worldId)
   }
 
-  return output.overrideTypes<Calendar[]>()
+  const result = await output.overrideTypes<Calendar[], { merge: false }>()
+  if (query.full && result.data) {
+    result.data = await Promise.all(result.data.map((calendar) => withAllEvents(client, calendar)))
+  }
+  return result
 })

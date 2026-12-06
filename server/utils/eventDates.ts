@@ -4,7 +4,12 @@ import type { CalendarMonth } from "@@/models/CalendarMonth"
 import type { Era } from "@@/models/Era"
 import type { LeapRule } from "@@/models/LeapRule"
 import type { RPGDate } from "@@/models/Date"
-import { calendarFrame, eventDateIssues, type CalendarFrame } from "#shared/utils/calendar"
+import {
+  calendarFrame,
+  eventDateIssues,
+  isOrphanedEvent,
+  type CalendarFrame
+} from "#shared/utils/calendar"
 
 const messages = {
   month_out_of_year: "Ce mois n'existe pas dans ce calendrier.",
@@ -58,17 +63,41 @@ export async function assertValidEventDates(
   })
 }
 
+/** An event as sent with a new calendar, as far as its dates go */
+interface DatedEventInput {
+  startDate: RPGDate
+  endDate?: RPGDate | null
+  repeat?: EventRepeat | null
+  orphaned: boolean
+}
+
 /**
- * Checks the events sent with a new calendar (a template's sample events) against the months,
- * leap rules and eras sent with it, before anything is stored: unlike `assertValidEventDates`,
- * there is no calendar to read yet. Issues point to the event by its index (`events.2.endDate`).
+ * The events sent with a new calendar, each orphaned only when it says so (an imported file's
+ * orphaned events) and its dates are indeed missing from the calendar sent. One whose dates
+ * exist again is a plain event; one with missing dates that does not say so is refused by
+ * `assertValidCalendarEventDates`.
  */
-export function assertValidCalendarEventDates(
-  frame: CalendarFrame,
-  events: { startDate: RPGDate; endDate?: RPGDate | null; repeat?: EventRepeat | null }[]
-) {
+export function withOrphans<T extends DatedEventInput>(frame: CalendarFrame, events: T[]): T[] {
+  return events.map((event) => ({
+    ...event,
+    orphaned:
+      event.orphaned &&
+      isOrphanedEvent({ startDate: event.startDate, endDate: event.endDate ?? undefined }, frame)
+  }))
+}
+
+/**
+ * Checks the events sent with a new calendar (a template's sample events, an imported file's)
+ * against the months, leap rules and eras sent with it, before anything is stored: unlike
+ * `assertValidEventDates`, there is no calendar to read yet. Orphaned events are left out (see
+ * `withOrphans`). Issues point to the event by its index (`events.2.endDate`).
+ */
+export function assertValidCalendarEventDates(frame: CalendarFrame, events: DatedEventInput[]) {
   const issues = events.flatMap((event, index) =>
-    eventDateIssues(event.startDate, event.endDate, frame, event.repeat).map((issue) => ({
+    (event.orphaned
+      ? []
+      : eventDateIssues(event.startDate, event.endDate, frame, event.repeat)
+    ).map((issue) => ({
       path: ["events", index, issue.field],
       code: issue.code,
       message: messages[issue.code]

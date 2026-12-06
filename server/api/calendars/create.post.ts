@@ -31,23 +31,24 @@ export default defineEventHandler(async (event) => {
   )
   if (issues.length) throw validationError(issues)
 
-  // The sample events' dates against the months, leap rules and eras sent, before storing anything
+  // The events' dates against the months, leap rules and eras sent, before storing anything. An
+  // imported calendar's orphaned events stay orphaned while their dates are still missing.
+  let events: typeof bodyData.events = []
   if (bodyData.events?.length) {
-    assertValidCalendarEventDates(
-      calendarFrame(
-        // Numbered as they are stored below: the frame sorts months by position
-        inCalendarOrder(bodyData.months).map(({ name, days, kind, inWeek }, position) => ({
-          name,
-          days,
-          kind,
-          inWeek,
-          position
-        })),
-        bodyData.leapRules ?? [],
-        bodyData.eras ?? []
-      ),
-      bodyData.events
+    const frame = calendarFrame(
+      // Numbered as they are stored below: the frame sorts months by position
+      inCalendarOrder(bodyData.months).map(({ name, days, kind, inWeek }, position) => ({
+        name,
+        days,
+        kind,
+        inWeek,
+        position
+      })),
+      bodyData.leapRules ?? [],
+      bodyData.eras ?? []
     )
+    events = withOrphans(frame, bodyData.events)
+    assertValidCalendarEventDates(frame, events)
   }
 
   // Store calendarId for rollback / links
@@ -140,9 +141,9 @@ export default defineEventHandler(async (event) => {
   }
 
   // Then the events, last: they point to the categories
-  if (calendarId && bodyData.events?.length) {
+  if (calendarId && events.length) {
     try {
-      await saveCalendarEvents(client, calendarId, bodyData.events, bodyData.categories ?? [])
+      await saveCalendarEvents(client, calendarId, events, bodyData.categories ?? [])
     } catch (error) {
       await client.from("calendars").delete().eq("id", calendarId).single()
       throw error

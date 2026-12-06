@@ -5,9 +5,14 @@ import type { z } from "zod"
 /** An event as sent with a new calendar: its category is an index in the calendar's categories */
 type NewCalendarEvent = z.output<typeof calendarEventInputSchema>
 
+/** Events inserted per request, to keep each one small whatever the number of events */
+const EVENT_BATCH_SIZE = 500
+
 /**
- * Adds the events sent with a new calendar (a template's sample events), once its categories are
- * saved. The request schema has checked each category index, and the route their dates.
+ * Adds the events sent with a new calendar (a template's sample events, an imported file's), once
+ * its categories are saved. The request schema has checked each category index, and the route
+ * their dates (and which are orphaned, see `withOrphans`). On an error, the events already added
+ * stay: the route deletes the calendar, and its events with it.
  *
  * The categories function returns no ids: they are read back by name, which is unique in a
  * calendar (ignoring case, trimmed by the schema).
@@ -46,10 +51,15 @@ export async function saveCalendarEvents(
       hidden: event.hidden,
       repeat: event.repeat ?? null,
       category: categoryId ?? null,
+      wiki: event.wiki ?? null,
+      orphaned: event.orphaned,
       calendar_id: calendarId
     }
   })
 
-  const { error } = await client.from("calendar_events").insert(rows as never)
-  if (error) throw unknownError()
+  for (let start = 0; start < rows.length; start += EVENT_BATCH_SIZE) {
+    const batch = rows.slice(start, start + EVENT_BATCH_SIZE)
+    const { error } = await client.from("calendar_events").insert(batch as never)
+    if (error) throw unknownError()
+  }
 }

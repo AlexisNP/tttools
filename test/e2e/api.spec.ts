@@ -13,6 +13,7 @@ import {
   type TestUser
 } from "./helpers/supabase"
 import { calendarTemplates } from "#shared/utils/calendar/templates"
+import { CALENDAR_EVENTS_MAX, EVENT_DESCRIPTION_MAX } from "@@/models/CalendarEvent"
 
 /**
  * API contract, as it stands:
@@ -1914,6 +1915,95 @@ describe("API", async () => {
       expect(res.status).toBe(401)
       expect(errors(res)).toEqual([["events.0.category", "custom"]])
       expect(await calendarsOf(world.id)).toEqual([])
+    })
+
+    it("keeps an imported calendar's wiki links and orphaned events", async () => {
+      const world = await createWorld(gm)
+
+      const res = await call(
+        gm,
+        "POST",
+        "/api/calendars/create",
+        body(world.id, [
+          {
+            title: "With a wiki",
+            startDate: { day: 1, month: 0, year: 1 },
+            wiki: "https://leim.example/wiki/page"
+          },
+          { title: "Still orphaned", startDate: { day: 25, month: 1, year: 1 }, orphaned: true },
+          {
+            title: "Found again",
+            startDate: { day: 2, month: 1, year: 1 },
+            endDate: { day: 20, month: 1, year: 1 },
+            orphaned: true
+          }
+        ])
+      )
+
+      expect(res.status).toBe(200)
+      const { data: events } = await admin
+        .from("calendar_events")
+        .select("title, wiki, orphaned")
+        .eq("calendar_id", res.body.data.id)
+        .order("title")
+      expect(events).toEqual([
+        { title: "Found again", wiki: null, orphaned: false },
+        { title: "Still orphaned", wiki: null, orphaned: true },
+        { title: "With a wiki", wiki: "https://leim.example/wiki/page", orphaned: false }
+      ])
+    })
+
+    it("still checks an orphaned event's dates once they exist again", async () => {
+      const world = await createWorld(gm)
+
+      const res = await call(
+        gm,
+        "POST",
+        "/api/calendars/create",
+        body(world.id, [
+          {
+            title: "Ends before it starts",
+            startDate: { day: 5, month: 0, year: 1 },
+            endDate: { day: 4, month: 0, year: 1 },
+            orphaned: true
+          }
+        ])
+      )
+
+      expect(res.status).toBe(401)
+      expect(errors(res)).toEqual([["events.0.endDate", "before_start"]])
+      expect(await calendarsOf(world.id)).toEqual([])
+    })
+
+    it("stores as many events as a calendar may have, and gives them all back", async () => {
+      const world = await createWorld(gm)
+      const events = Array.from({ length: CALENDAR_EVENTS_MAX }, (_, index) => ({
+        title: `Event ${index}`,
+        description: `<p>${"x".repeat(EVENT_DESCRIPTION_MAX - 7)}</p>`,
+        startDate: { day: (index % 30) + 1, month: 0, year: index },
+        category: index % 2
+      }))
+
+      const res = await call(gm, "POST", "/api/calendars/create", body(world.id, events))
+
+      expect(res.status).toBe(200)
+      const id = res.body.data.id as number
+      const { count } = await admin
+        .from("calendar_events")
+        .select("id", { count: "exact", head: true })
+        .eq("calendar_id", id)
+      expect(count).toBe(CALENDAR_EVENTS_MAX)
+
+      // The calendar as an export reads it: in full, every event included
+      const full = await call(gm, "GET", `/api/calendars/query?id=${id}&full=true`)
+      expect(full.status).toBe(200)
+      expect(full.body.data.events).toHaveLength(CALENDAR_EVENTS_MAX)
+      expect(new Set(full.body.data.events.map(({ id }: { id: number }) => id)).size).toBe(
+        CALENDAR_EVENTS_MAX
+      )
+      // And in the world's list of calendars, read in full too
+      const list = await call(gm, "GET", `/api/calendars/query?worldId=${world.id}&full=true`)
+      expect(list.body.data[0].events).toHaveLength(CALENDAR_EVENTS_MAX)
     })
   })
 
