@@ -93,7 +93,7 @@ async function exportAs(format: CalendarExportFormat) {
 
 <template>
   <UiDialog :open="modalState" @update:open="(open) => !open && emit('on-close')">
-    <UiDialogContent class="max-w-lg content-start" @close-auto-focus="(e) => e.preventDefault()">
+    <UiDialogContent class="max-w-4xl content-start" @close-auto-focus="(e) => e.preventDefault()">
       <UiDialogHeader class="pr-6">
         <UiDialogTitle class="text-2xl">
           {{ $t("entity.calendar.seeOptions") }}
