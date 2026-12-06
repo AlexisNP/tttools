@@ -154,21 +154,29 @@ async function handleTileDrop() {
       :class="{ 'md:gap-1': moons.length <= 6 }"
       data-testid="moons"
     >
-      <span
-        v-for="(item, index) in moons"
-        :key="`moon-${index}`"
-        class="flex min-w-0 max-w-2 md:max-w-3.5 basis-2 md:basis-3.5 pointer-events-auto"
-        :title="moonLabel(item)"
-      >
-        <CalendarMoon
-          class="w-full h-auto"
-          :phase="item.phase.index"
-          :color="item.moon.color"
-          :shadow-color="item.moon.shadowColor"
-          :hidden="item.moon.hidden"
-        />
-      </span>
-      <span class="sr-only">{{ moonsLabel }}</span>
+      <UiTooltipProvider v-for="(item, index) in moons" :key="`moon-${index}`" :delay-duration="0">
+        <UiTooltip>
+          <UiTooltipTrigger as-child>
+            <span
+              class="flex min-w-0 max-w-2 md:max-w-3.5 basis-2 md:basis-3.5 pointer-events-auto"
+            >
+              <CalendarMoon
+                class="w-full h-auto"
+                :phase="item.phase.index"
+                :color="item.moon.color"
+                :shadow-color="item.moon.shadowColor"
+                :hidden="item.moon.hidden"
+              />
+            </span>
+            <span class="sr-only">{{ moonsLabel }}</span>
+          </UiTooltipTrigger>
+          <UiTooltipContent>
+            <p>
+              {{ moonLabel(item) }}
+            </p>
+          </UiTooltipContent>
+        </UiTooltip>
+      </UiTooltipProvider>
     </div>
 
     <!-- Client-only: which overlay to use depends on the viewport width. They're invisible
