@@ -11,8 +11,10 @@ import {
   rpgDaysBetween,
   rpgSpanInDays,
   rpgSpansOverlap,
-  weekStartFromToday,
   weekdayOf,
+  weekDaysToDate,
+  weekDaysToRPGDate,
+  weekStartFromToday,
   yearBounds
 } from "#shared/utils/calendar"
 import { date, frame, months } from "./fixtures"
@@ -237,5 +239,14 @@ describe("weekStartFromToday", () => {
 
   it("is the chosen weekday when today is the first day of year 0", () => {
     expect(weekStartFromToday(date(1, 0, 0), 4, frame, 7)).toBe(4)
+  })
+})
+
+describe("weekDaysToRPGDate", () => {
+  it("is daysToRPGDate when every day is in the week", () => {
+    for (let n = -300; n < 300; n += 7) {
+      expect(weekDaysToRPGDate(n, frame)).toEqual(daysToRPGDate(n, frame))
+      expect(weekDaysToDate(weekDaysToRPGDate(n, frame), frame)).toBe(n)
+    }
   })
 })

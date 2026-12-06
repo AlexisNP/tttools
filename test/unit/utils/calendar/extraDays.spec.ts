@@ -11,9 +11,12 @@ import {
   nextOccurrence,
   repeatSteps,
   rpgDateToDays,
+  shiftDate,
   shortestRepeatGap,
-  weekStartFromToday,
   weekdayOf,
+  weekDaysToDate,
+  weekDaysToRPGDate,
+  weekStartFromToday,
   wholeMonthsBetween,
   yearBounds
 } from "#shared/utils/calendar"
@@ -228,5 +231,71 @@ describe("extra days in repeats", () => {
     expect(rpgDateToDays(steps.dateOf(from - 1)!, extra)).toBeLessThan(
       rpgDateToDays(date(1, 1, 2), extra)
     )
+  })
+
+  describe("relative math", () => {
+    it("counts extra days among days", () => {
+      expect(shiftDate(date(30, 0, 2), { amount: 1, unit: "days" }, extra)).toEqual(date(1, 1, 2))
+      expect(shiftDate(date(30, 0, 2), { amount: 2, unit: "days" }, extra)).toEqual(date(1, 2, 2))
+      // No Mid-winter in year 0
+      expect(shiftDate(date(30, 0, 0), { amount: 1, unit: "days" }, extra)).toEqual(date(1, 2, 0))
+    })
+
+    it("counts weeks over days in the week only, keeping the weekday", () => {
+      // 29 and 30 Primo, then 1 to 5 Secundo: the Mid-winter day is passed over
+      expect(shiftDate(date(28, 0, 2), { amount: 1, unit: "weeks" }, extra, 7)).toEqual(
+        date(5, 2, 2)
+      )
+      expect(shiftDate(date(5, 2, 2), { amount: -1, unit: "weeks" }, extra, 7)).toEqual(
+        date(28, 0, 2)
+      )
+      // The Feast days are in the week: they count
+      expect(shiftDate(date(25, 2, 0), { amount: 1, unit: "weeks" }, extra, 7)).toEqual(
+        date(2, 4, 0)
+      )
+      for (const from of [date(28, 0, 2), date(1, 3, 1), date(31, 4, -3)]) {
+        for (const amount of [-300, -1, 1, 4, 52, 300]) {
+          const to = shiftDate(from, { amount, unit: "weeks" }, extra, 7)
+          expect(weekdayOf(to, extra, 7, 3)).toBe(weekdayOf(from, extra, 7, 3))
+        }
+      }
+    })
+
+    it("counts weeks from the next day in the week when outside it", () => {
+      expect(shiftDate(date(1, 1, 2), { amount: 1, unit: "weeks" }, extra, 7)).toEqual(
+        date(8, 2, 2)
+      )
+    })
+
+    it("passes over extra days between months, and lands extra days on a month's last day", () => {
+      expect(shiftDate(date(15, 0, 2), { amount: 1, unit: "months" }, extra)).toEqual(
+        date(15, 2, 2)
+      )
+      // The Feast counts as the end of Secundo
+      expect(shiftDate(date(1, 3, 0), { amount: 1, unit: "months" }, extra)).toEqual(date(31, 4, 0))
+      expect(shiftDate(date(1, 3, 0), { amount: -1, unit: "months" }, extra)).toEqual(
+        date(30, 0, 0)
+      )
+      // The Mid-winter day counts as the end of Primo
+      expect(shiftDate(date(1, 1, 2), { amount: 1, unit: "months" }, extra)).toEqual(date(28, 2, 2))
+      for (const amount of [1, 2, 3, 7]) {
+        const to = shiftDate(date(2, 3, 0), { amount, unit: "months" }, extra)
+        expect(wholeMonthsBetween(date(2, 3, 0), to, extra)).toBe(amount)
+      }
+    })
+
+    it("moves extra days to the next month with days in years without them", () => {
+      expect(shiftDate(date(1, 1, 2), { amount: 1, unit: "years" }, extra)).toEqual(date(1, 2, 3))
+      expect(shiftDate(date(1, 1, 2), { amount: 4, unit: "years" }, extra)).toEqual(date(1, 1, 6))
+      expect(shiftDate(date(2, 3, 0), { amount: 3, unit: "years" }, extra)).toEqual(date(2, 3, 3))
+    })
+  })
+
+  it("finds days in the week from their count, passing over days outside it", () => {
+    for (let n = -400; n < 400; n++) {
+      const found = weekDaysToRPGDate(n, extra)
+      expect(weekdayOf(found, extra, 7, 0)).not.toBeNull()
+      expect(weekDaysToDate(found, extra)).toBe(n)
+    }
   })
 })

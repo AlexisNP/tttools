@@ -10,7 +10,7 @@ import {
 import { calendarMonthSchema } from "@@/models/CalendarMonth"
 import { isCharacter } from "@@/models/Characters"
 import { rpgColorSchema } from "@@/models/Color"
-import { dateSchema } from "@@/models/Date"
+import { DATE_SHIFT_MAX, dateSchema, dateShiftSchema } from "@@/models/Date"
 import { postWorldSchema } from "@@/models/World"
 
 const issuePaths = (result: { success: boolean; error?: { issues: { path: PropertyKey[] }[] } }) =>
@@ -29,6 +29,25 @@ describe("dateSchema", () => {
     expect(dateSchema.safeParse({ day: 0, month: 0, year: 1 }).success).toBe(false)
     expect(dateSchema.safeParse({ day: 1.5, month: 0, year: 1 }).success).toBe(false)
     expect(dateSchema.safeParse({ day: 1, month: 0 }).success).toBe(false)
+  })
+})
+
+describe("dateShiftSchema", () => {
+  it("accepts a whole amount, either way, up to the limit", () => {
+    expect(dateShiftSchema.parse({ amount: -3, unit: "weeks" })).toEqual({
+      amount: -3,
+      unit: "weeks"
+    })
+    expect(dateShiftSchema.safeParse({ amount: DATE_SHIFT_MAX, unit: "years" }).success).toBe(true)
+    expect(dateShiftSchema.safeParse({ amount: -DATE_SHIFT_MAX, unit: "days" }).success).toBe(true)
+  })
+
+  it("refuses fractions, amounts past the limit and unknown units", () => {
+    expect(issuePaths(dateShiftSchema.safeParse({ amount: 1.5, unit: "days" }))).toEqual(["amount"])
+    expect(
+      issuePaths(dateShiftSchema.safeParse({ amount: DATE_SHIFT_MAX + 1, unit: "days" }))
+    ).toEqual(["amount"])
+    expect(issuePaths(dateShiftSchema.safeParse({ amount: 1, unit: "hours" }))).toEqual(["unit"])
   })
 })
 

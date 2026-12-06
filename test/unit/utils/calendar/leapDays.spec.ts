@@ -15,6 +15,7 @@ import {
   repeatSteps,
   rpgDateToDays,
   seriesLength,
+  shiftDate,
   shortestRepeatGap,
   weekdayOf,
   wholeMonthsBetween,
@@ -221,5 +222,18 @@ describe("leap days in repeats", () => {
     ])
     // Asking again, from earlier on, numbers them the same
     expect(previousOccurrence(leapDays, date(1, 0, 9970), oddRules)?.index).toBe(2)
+  })
+
+  it("moves to a leap day's month's last day in years without it", () => {
+    const shift = (from: RPGDate, amount: number, unit: "days" | "months" | "years") =>
+      shiftDate(from, { amount, unit }, leap)
+
+    expect(shift(date(28, 1, 4), 1, "days")).toEqual(date(29, 1, 4))
+    expect(shift(date(28, 1, 5), 1, "days")).toEqual(date(1, 2, 5))
+    expect(shift(date(29, 1, 4), 1, "years")).toEqual(date(28, 1, 5))
+    expect(shift(date(29, 1, 4), 4, "years")).toEqual(date(29, 1, 8))
+    expect(shift(date(29, 1, 96), 4, "years")).toEqual(date(28, 1, 100))
+    expect(shift(date(29, 1, 4), 3, "months")).toEqual(date(28, 1, 5))
+    expect(shift(date(29, 1, 4), 12, "months")).toEqual(date(29, 1, 8))
   })
 })

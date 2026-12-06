@@ -15,7 +15,8 @@
  *
  * - frame.ts: a calendar's frame (built once), month and year lengths
  * - days.ts: dates as day numbers, spans, comparisons, weekdays
- * - distances.ts: relative dates and durations ("in 3 days", "1 month")
+ * - distances.ts: relative dates and durations ("in 3 days", "1 month"), dates moved by an
+ *   amount of days, weeks, months or years
  * - repeatSteps.ts: the dates monthly and yearly repeats step through
  * - occurrences.ts: occurrences of repeated events in a period
  * - dateIssues.ts: checks of an event's dates against its calendar
