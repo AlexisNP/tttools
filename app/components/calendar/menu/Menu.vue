@@ -4,7 +4,7 @@ import { useCalendar } from "@/stores/CalendarStore"
 
 const { setGuestPreview } = useCalendar()
 const { openSidebar } = useUiStore()
-const { isReadOnly, defaultDate, isGuestPreview } = storeToRefs(useCalendar())
+const { isReadOnly, isGuestPreview } = storeToRefs(useCalendar())
 </script>
 
 <template>
@@ -23,13 +23,11 @@ const { isReadOnly, defaultDate, isGuestPreview } = storeToRefs(useCalendar())
             <PhCalendarDots size="20" />
           </UiButton>
         </li>
-        <li>
-          <LazyCalendarDialogQuickCreateEvent v-if="!isReadOnly" />
+        <li v-if="!isReadOnly">
+          <LazyCalendarDialogQuickCreateEvent />
         </li>
-        <li class="max-md:hidden">
-          <LazyCalendarMenuToday v-if="defaultDate" />
-        </li>
-        <li class="md:ml-4">
+        <!-- Lined up with the sub-navigation, or set apart from the new event button -->
+        <li :class="{ 'md:ml-2': !isReadOnly }">
           <CalendarCurrentDate />
         </li>
       </menu>

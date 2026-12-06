@@ -46,14 +46,7 @@ const isLeapDay = computed(
   () => props.date.day > (sortedMonths.value[props.date.month]?.days ?? Infinity)
 )
 
-/** "Semetos: full moon", "Nox (private): new moon" */
-function moonLabel({ moon, phase }: MoonOnDay): string {
-  const key = moon.hidden ? "privatePhaseOf" : "phaseOf"
-  return t(`entity.calendar.moons.${key}`, {
-    moon: moon.name,
-    phase: t(`entity.calendar.moons.phases.${phase.name}`)
-  })
-}
+const moonLabel = useMoonLabel()
 
 const moonsLabel = computed(() => (props.moons ?? []).map(moonLabel).join(", "))
 

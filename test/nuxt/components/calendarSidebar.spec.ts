@@ -1,8 +1,10 @@
-import { afterEach, describe, expect, it, vi } from "vitest"
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { mockNuxtImport, mountSuspended } from "@nuxt/test-utils/runtime"
 import { flushPromises } from "@vue/test-utils"
 import { CalendarMenu, CalendarSidebarPanel, Sidebar } from "#components"
 import { useToast } from "~/components/ui/toast"
+import type { Era } from "@@/models/Era"
+import type { Moon } from "@@/models/Moon"
 import { calendar, claims, GM_ID } from "../fixtures"
 import { setWindowWidth } from "../helpers"
 
@@ -23,6 +25,16 @@ async function mountPanel(route = "/calendars/abc123", data = calendar({ shortId
 
 const byTestId = <T extends HTMLElement = HTMLElement>(id: string) =>
   document.body.querySelector<T>(`[data-testid="${id}"]`)
+const allByTestId = (id: string) =>
+  [...document.body.querySelectorAll<HTMLElement>(`[data-testid="${id}"]`)].map((element) =>
+    element.textContent!.trim()
+  )
+
+/** Opens a tab of the panel: only the open one is rendered */
+async function openTab(tab: "current" | "date" | "math") {
+  byTestId(`calendar-sidebar-tab-${tab}`)!.dispatchEvent(new MouseEvent("mousedown", { button: 0 }))
+  await flushPromises()
+}
 
 /** Puts a clipboard in the page, whose writes `write` handles */
 function mockClipboard(write: Clipboard["writeText"]) {
@@ -30,6 +42,12 @@ function mockClipboard(write: Clipboard["writeText"]) {
   vi.stubGlobal("navigator", { ...navigator, clipboard: { writeText } })
   return writeText
 }
+
+beforeEach(() => {
+  // The same calendar set again keeps its dates: each test opens it anew, from a clean URL
+  useCalendar().activeCalendar = null
+  window.history.replaceState({}, "", "/")
+})
 
 afterEach(() => {
   mounted?.unmount()
@@ -112,6 +130,89 @@ describe("calendar sidebar panel", () => {
 
     await mountPanel()
     expect(byTestId("calendar-sidebar-draft-hint")).toBeNull()
+  })
+})
+
+describe("current date tab", () => {
+  const moon = (name: string, hidden = false): Moon => ({
+    name,
+    cycle: 8,
+    shift: 0,
+    rounding: "round",
+    color: "#fefce8",
+    shadowColor: "#334155",
+    hidden
+  })
+  const moons: Era = {
+    name: "Âge des Lunes",
+    acronym: "AL",
+    start: { day: 1, month: 0, year: 3 },
+    resetYears: true,
+    endsYear: false
+  }
+
+  it("sums up today: its title, era, season and moons", async () => {
+    await mountPanel(
+      "/calendars/abc123",
+      calendar({
+        shortId: "abc123",
+        weekdays: ["Lun", "Mar", "Mer"],
+        eras: [moons],
+        seasons: [
+          { name: "Printemps", month: 1, color: "lime" },
+          { name: "Hiver", month: 2 }
+        ],
+        moons: [moon("Semetos"), moon("Nox", true)]
+      })
+    )
+    useCalendar().setHideMoons(false)
+    await openTab("current")
+
+    // Today, 10 Secundo 5, is year 3 of the Moons
+    expect(byTestId("date-summary-title")!.textContent).toMatch(/^\S+ 10 Secundo 3 AL$/)
+    expect(byTestId("date-summary-era")!.textContent!.trim()).toBe("Era: Âge des Lunes (AL)")
+    expect(byTestId("date-summary-season")!.textContent!.trim()).toBe("Season: Printemps")
+    expect(allByTestId("date-summary-moon")).toHaveLength(2)
+    expect(allByTestId("date-summary-moon")[1]).toMatch(/^Nox \(private\): /)
+  })
+
+  it("leaves out what the calendar does not have", async () => {
+    await mountPanel()
+    await openTab("current")
+
+    expect(byTestId("date-summary-title")!.textContent).toBe("10 Secundo 5")
+    expect(byTestId("date-summary-era")).toBeNull()
+    expect(byTestId("date-summary-season")).toBeNull()
+    expect(byTestId("date-summary-moon")).toBeNull()
+  })
+
+  it("jumps back to today: viewed, selected and in the sidebar", async () => {
+    await mountPanel()
+    await openTab("current")
+    const jump = () => byTestId<HTMLButtonElement>("calendar-sidebar-jump-current")!
+    expect(jump().textContent!.trim()).toBe("Jump to current date")
+    expect(jump().disabled).toBe(true)
+
+    const store = useCalendar()
+    store.jumpToDate({ day: 3, month: 0, year: 9 })
+    await flushPromises()
+    expect(jump().disabled).toBe(false)
+
+    jump().click()
+    await flushPromises()
+    expect(store.currentRPGDate).toEqual({ day: 10, month: 1, year: 5 })
+    expect(store.selectedDate).toEqual({ day: 10, month: 1, year: 5 })
+    expect(store.sidebarDate).toEqual({ day: 10, month: 1, year: 5 })
+    expect(jump().disabled).toBe(true)
+  })
+
+  it("can be used when only the sidebar's date is elsewhere", async () => {
+    await mountPanel()
+    await openTab("current")
+    useCalendar().setSidebarDate({ day: 1, month: 0, year: 1 })
+    await flushPromises()
+
+    expect(byTestId<HTMLButtonElement>("calendar-sidebar-jump-current")!.disabled).toBe(false)
   })
 })
 

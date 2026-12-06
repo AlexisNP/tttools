@@ -106,8 +106,11 @@ async function copyUrl() {
         </UiTabsTrigger>
       </UiTabsList>
 
-      <!-- Filled in by the next steps: today, navigation, then relative math -->
-      <UiTabsContent v-for="tab in tabs" :key="tab" :value="tab" class="mt-4" />
+      <UiTabsContent value="current" class="mt-4">
+        <CalendarSidebarCurrentTab />
+      </UiTabsContent>
+      <UiTabsContent value="date" class="mt-4" />
+      <UiTabsContent value="math" class="mt-4" />
     </UiTabs>
   </section>
 </template>

@@ -233,6 +233,7 @@ export default defineI18nConfig(() => ({
             copied: "Link to {date} copied",
             copyError: "The link could not be copied",
             draftHint: "Until the calendar is published, only you can open this link.",
+            jumpToCurrent: "Jump to current date",
             tabs: {
               current: "Current date",
               date: "Date",
@@ -978,6 +979,7 @@ export default defineI18nConfig(() => ({
             copied: "Lien vers le {date} copié",
             copyError: "Le lien n'a pas pu être copié",
             draftHint: "Tant que le calendrier n'est pas publié, vous seul pouvez ouvrir ce lien.",
+            jumpToCurrent: "Aller à la date du jour",
             tabs: {
               current: "Date du jour",
               date: "Date",
