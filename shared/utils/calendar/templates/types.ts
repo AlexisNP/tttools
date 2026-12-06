@@ -1,3 +1,4 @@
+import type { CalendarEventInput } from "@@/models/CalendarEvent"
 import type { CalendarMonth } from "@@/models/CalendarMonth"
 import type { RPGColor } from "@@/models/Color"
 import type { RPGDate } from "@@/models/Date"
@@ -21,6 +22,16 @@ export interface TemplateContext {
   random: () => number
 }
 
+/** A category of a template's calendar */
+export interface TemplateCategory {
+  name: string
+  color: RPGColor
+  hidden: boolean
+}
+
+/** A sample event of a template's calendar: its category is an index in the calendar's */
+export type TemplateEvent = CalendarEventInput
+
 /**
  * A calendar as a template builds it: the body `/api/calendars/create` takes, without the world.
  * Months are in calendar order, numbered by their position; leap rules, seasons and eras point
@@ -37,9 +48,10 @@ export interface TemplateCalendar {
   leapRules: LeapRule[]
   seasons: Season[]
   eras: Era[]
-  /** None yet: sample events and their categories will come with the templates later */
-  categories: []
+  categories: TemplateCategory[]
   moons: Omit<Moon, "id">[]
+  /** Sample events, to show the GM what a calendar holds (see `sampleContent`) */
+  events: TemplateEvent[]
 }
 
 export interface CalendarTemplate {

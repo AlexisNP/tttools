@@ -2,7 +2,15 @@ import type { CalendarMonth } from "@@/models/CalendarMonth"
 import { rpgColors } from "@@/models/Color"
 import type { LeapRule } from "@@/models/LeapRule"
 import { MOON_COLORS } from "@@/models/Moon"
-import { fourSeasons, templateMoon } from "./helpers"
+import type { RPGDate } from "@@/models/Date"
+import {
+  fourSeasons,
+  sampleContent,
+  templateMoon,
+  YEARLY,
+  type SampleCategory,
+  type SampleEvent
+} from "./helpers"
 import type { CalendarTemplate, TemplateLocale } from "./types"
 
 /**
@@ -107,24 +115,40 @@ function inventedLanguage(random: () => number) {
   }
 }
 
+/** "de Vathorn", "d'Ithel": French elides "de" before a vowel or a mute h */
+function deWord(word: string): string {
+  return /^[aeiouyh]/i.test(word) ? `d'${word}` : `de ${word}`
+}
+
 /** "Calendar of Vathorn", "Calendrier d'Ithel" */
 function calendarName(word: string, locale: TemplateLocale): string {
-  if (locale === "en") return `Calendar of ${word}`
-  return /^[aeiouyh]/i.test(word) ? `Calendrier d'${word}` : `Calendrier de ${word}`
+  return locale === "en" ? `Calendar of ${word}` : `Calendrier ${deWord(word)}`
 }
 
 /** "Age of Vathorn" (AV), "Âge d'Ithel" (ÂI) */
 function eraName(word: string, locale: TemplateLocale): { name: string; acronym: string } {
   if (locale === "en") return { name: `Age of ${word}`, acronym: `A${word.charAt(0)}` }
-  const name = /^[aeiouyh]/i.test(word) ? `Âge d'${word}` : `Âge de ${word}`
-  return { name, acronym: `Â${word.charAt(0)}` }
+  return { name: `Âge ${deWord(word)}`, acronym: `Â${word.charAt(0)}` }
+}
+
+const CATEGORIES = {
+  festivals: { name: { en: "Festivals", fr: "Fêtes" }, color: "lime" },
+  history: { name: { en: "History", fr: "Histoire" }, color: "amber" }
+} satisfies Record<string, SampleCategory>
+
+/** The seasons `fourSeasons` names, as the first day of one is written: "of spring", "du printemps" */
+const OF_SEASON: Record<TemplateLocale, string[]> = {
+  en: ["of spring", "of summer", "of autumn", "of winter"],
+  fr: ["du printemps", "de l'été", "de l'automne", "de l'hiver"]
 }
 
 /**
  * A calendar invented on the spot, in bounds that keep it readable (`RANDOM_LIMITS`): months of
  * similar lengths, maybe a festival or two between them, maybe a leap day, a week most of the
  * time, four seasons a quarter of the year apart, one to three moons, and an era. Its names come
- * from one invented language, its season names from the user's.
+ * from one invented language, its season names from the user's. So do its sample events: a New
+ * Year, festivals on the festival days, the seasons' first days and a moon, and a few days of
+ * history between the era's start and today.
  */
 export const randomTemplate: CalendarTemplate = {
   id: "random",
@@ -203,26 +227,140 @@ export const randomTemplate: CalendarTemplate = {
     }
 
     const colors = rpgColors.filter((color) => color !== "black" && color !== "white")
+    // Drawn in this order since the first version: a seed still invents the same calendar
+    const name = calendarName(word(), locale)
+    const color = pick(colors)
+    const weekdays = hasWeeks
+      ? Array.from({ length: int(...limits.weekdays) }, () => weekday())
+      : []
+    const era = eraName(word(), locale)
+
+    /** A day of a regular month in `year`, at least `room` days before the month ends */
+    const someDay = (year: number, room = 0): RPGDate => {
+      const month = pick(regularIndices)
+      return { day: int(1, months[month]!.days - room), month, year }
+    }
+    const later = (date: RPGDate, days: number): RPGDate => ({ ...date, day: date.day + days })
+    // Days of history, in order, before today
+    const yearBetween = (from: number, to: number) =>
+      int(Math.round(today.year * from), Math.round(today.year * to) - 1)
+    const warStart = someDay(yearBetween(0.2, 0.5), 9)
+    const war = word()
+    const king = word()
+    const moonName = moons[0]!.name
+
+    const events: SampleEvent<keyof typeof CATEGORIES>[] = [
+      {
+        title: { en: "New Year's Day", fr: "Jour de l'an" },
+        description: {
+          en: "The first day of the year: people wish each other luck.",
+          fr: "Le premier jour de l'année : on se souhaite bonne chance."
+        },
+        startDate: { day: 1, month: 0, year: 1 },
+        repeat: YEARLY,
+        category: "festivals"
+      },
+      // The festival days, all of them
+      ...months.flatMap((month, index) =>
+        month.kind === "extra"
+          ? [
+              {
+                title: month.name,
+                description: {
+                  en: "Days outside the months, given over to celebration.",
+                  fr: "Des jours hors des mois, consacrés aux réjouissances."
+                },
+                startDate: { day: 1, month: index, year: 1 },
+                endDate: month.days > 1 ? { day: month.days, month: index, year: 1 } : undefined,
+                repeat: YEARLY,
+                category: "festivals" as const
+              }
+            ]
+          : []
+      ),
+      // A feast on the first day of each season
+      ...seasonStarts.map(({ month, day }, season) => {
+        const feast = word()
+        return {
+          title: { en: `Feast of ${feast}`, fr: `Fête ${deWord(feast)}` },
+          description: {
+            en: `The first day ${OF_SEASON.en[season]}, welcomed with a feast.`,
+            fr: `Le premier jour ${OF_SEASON.fr[season]}, accueilli par un festin.`
+          },
+          startDate: { day, month, year: 1 },
+          repeat: YEARLY,
+          category: "festivals" as const
+        }
+      }),
+      {
+        title: { en: `Night of ${moonName}`, fr: `Nuit ${deWord(moonName)}` },
+        description: {
+          en: `A night of songs and lanterns, in honour of the moon ${moonName}.`,
+          fr: `Une nuit de chants et de lanternes, en l'honneur de la lune ${moonName}.`
+        },
+        startDate: someDay(1),
+        repeat: YEARLY,
+        category: "festivals"
+      },
+      {
+        title: { en: `The ${era.name} begins`, fr: `Début de l'${era.name}` },
+        description: {
+          en: "Year 1: years are counted from this day.",
+          fr: "An 1 : les années se comptent depuis ce jour."
+        },
+        startDate: { day: 1, month: 0, year: 1 },
+        category: "history"
+      },
+      {
+        title: { en: `War of ${war}`, fr: `Guerre ${deWord(war)}` },
+        description: {
+          en: "A short and bloody war, still remembered in songs.",
+          fr: "Une guerre brève et sanglante, dont les chansons se souviennent encore."
+        },
+        location: word(),
+        startDate: warStart,
+        endDate: later(warStart, int(2, 8)),
+        category: "history"
+      },
+      {
+        title: { en: `Coronation of ${king}`, fr: `Sacre ${deWord(king)}` },
+        description: {
+          en: `${king}'s reign begins, and lasts a generation.`,
+          fr: `Le règne ${deWord(king)} commence, pour une génération.`
+        },
+        startDate: someDay(yearBetween(0.5, 0.8)),
+        category: "history"
+      },
+      {
+        title: { en: "Great comet", fr: "Grande comète" },
+        description: {
+          en: "A comet crosses the sky for nights on end. Some saw it as an omen.",
+          fr: "Une comète traverse le ciel des nuits durant. Certains y ont vu un présage."
+        },
+        startDate: someDay(yearBetween(0.8, 1)),
+        category: "history"
+      }
+    ]
 
     return {
-      name: calendarName(word(), locale),
-      color: pick(colors),
+      name,
+      color,
       state: "draft",
       today,
       months,
-      weekdays: hasWeeks ? Array.from({ length: int(...limits.weekdays) }, () => weekday()) : [],
+      weekdays,
       weekStart: 0,
       leapRules,
       seasons: fourSeasons(locale, seasonStarts),
       eras: [
         {
-          ...eraName(word(), locale),
+          ...era,
           start: { day: 1, month: 0, year: 1 },
           resetYears: false,
           endsYear: false
         }
       ],
-      categories: [],
+      ...sampleContent(locale, today, CATEGORIES, events),
       moons
     }
   }

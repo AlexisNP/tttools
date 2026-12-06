@@ -4,7 +4,7 @@ import type { CalendarMonth } from "@@/models/CalendarMonth"
 import type { Era } from "@@/models/Era"
 import type { LeapRule } from "@@/models/LeapRule"
 import type { RPGDate } from "@@/models/Date"
-import { calendarFrame, eventDateIssues } from "#shared/utils/calendar"
+import { calendarFrame, eventDateIssues, type CalendarFrame } from "#shared/utils/calendar"
 
 const messages = {
   month_out_of_year: "Ce mois n'existe pas dans ce calendrier.",
@@ -56,4 +56,25 @@ export async function assertValidEventDates(
       }))
     }
   })
+}
+
+/**
+ * Checks the events sent with a new calendar (a template's sample events) against the months,
+ * leap rules and eras sent with it, before anything is stored: unlike `assertValidEventDates`,
+ * there is no calendar to read yet. Issues point to the event by its index (`events.2.endDate`).
+ */
+export function assertValidCalendarEventDates(
+  frame: CalendarFrame,
+  events: { startDate: RPGDate; endDate?: RPGDate | null; repeat?: EventRepeat | null }[]
+) {
+  const issues = events.flatMap((event, index) =>
+    eventDateIssues(event.startDate, event.endDate, frame, event.repeat).map((issue) => ({
+      path: ["events", index, issue.field],
+      code: issue.code,
+      message: messages[issue.code]
+    }))
+  )
+  if (issues.length) {
+    throw validationError(issues, "Les dates d'un évènement ne correspondent pas au calendrier.")
+  }
 }

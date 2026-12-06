@@ -3,7 +3,8 @@
  * Not exported from `#shared/utils/calendar`, so that only the template chooser loads them.
  *
  * - types.ts: what a template is and builds
- * - helpers.ts: months, seasons and moons in a few words, Gregorian day numbers
+ * - helpers.ts: months, seasons and moons in a few words, Gregorian day numbers, and sample
+ *   categories and events (with the GM's private notes every template gets)
  * - one file per template; random.ts invents a calendar each time
  */
 import { exandria } from "./exandria"
