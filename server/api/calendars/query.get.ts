@@ -65,8 +65,14 @@ export default defineEventHandler(async (event) => {
   let output
 
   if (query.full) {
-    // Moons in the order they were sent (see MOON_FIELDS)
-    output = client.from("calendars").select(fullFields).order("id", { referencedTable: "moons" })
+    // Moons in the order they were sent (see MOON_FIELDS), events in the order they were created
+    // (as `withAllEvents` pages them): the database keeps no order, an updated row moves to the
+    // end, and a file saved twice from an unchanged calendar would differ
+    output = client
+      .from("calendars")
+      .select(fullFields)
+      .order("id", { referencedTable: "moons" })
+      .order("id", { referencedTable: "events" })
   } else {
     output = client.from("calendars").select(partialFields)
   }

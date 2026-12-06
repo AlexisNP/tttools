@@ -2005,6 +2005,23 @@ describe("API", async () => {
       const list = await call(gm, "GET", `/api/calendars/query?worldId=${world.id}&full=true`)
       expect(list.body.data[0].events).toHaveLength(CALENDAR_EVENTS_MAX)
     })
+
+    it("gives a calendar's events back in the order they were created, even once edited", async () => {
+      const world = await createWorld(gm)
+      const calendar = await createCalendar(world.id)
+      const first = await createEvent(calendar.id, "First")
+      await createEvent(calendar.id, "Second")
+      await createEvent(calendar.id, "Third")
+      // An updated row moves to the end of the table
+      await admin.from("calendar_events").update({ location: "Moved" }).eq("id", first.id)
+
+      const titles = (body: { events: { title: string }[] }) =>
+        body.events.map(({ title }) => title)
+      const full = await call(gm, "GET", `/api/calendars/query?id=${calendar.id}&full=true`)
+      expect(titles(full.body.data)).toEqual(["First", "Second", "Third"])
+      const list = await call(gm, "GET", `/api/calendars/query?worldId=${world.id}&full=true`)
+      expect(titles(list.body.data[0])).toEqual(["First", "Second", "Third"])
+    })
   })
 
   describe("characters", () => {

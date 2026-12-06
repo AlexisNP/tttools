@@ -17,26 +17,34 @@ export class CalendarFileError extends Error {
   }
 }
 
-/** Whether a file is a zip archive, by its name or its type */
-export function isZipFile(file: Pick<File, "name" | "type">): boolean {
-  return /\.zip$/i.test(file.name) || /zip/.test(file.type)
+/** The bytes every zip archive holding a file starts with: "PK", then 3 and 4 */
+const ZIP_SIGNATURE = [0x50, 0x4b, 0x03, 0x04]
+
+/**
+ * Whether bytes are a zip archive, by how they start: not by the file's name or type, which a
+ * renamed file, or one dropped from some file managers, does not carry
+ */
+export function isZip(bytes: Uint8Array): boolean {
+  return ZIP_SIGNATURE.every((byte, index) => bytes[index] === byte)
 }
 
 /**
- * The JSON a file holds: the file itself, or the one JSON file of a zip (as exports make them).
+ * The JSON a file holds: the file itself, or the one JSON file of a zip (as exports make them),
+ * whatever the file's name.
  * Refuses a file too large to be a calendar, a zip that would unpack to one, and anything that
  * is not JSON. The zip library loads here, the first time a zip is imported.
  */
 export async function readCalendarFile(file: File): Promise<unknown> {
   if (file.size > CALENDAR_IMPORT_FILE_MAX) throw new CalendarFileError("too_large")
 
+  const bytes = new Uint8Array(await file.arrayBuffer())
   let text: string
-  if (isZipFile(file)) {
+  if (isZip(bytes)) {
     const { strFromU8, unzipSync } = await import("fflate")
     let entries: Record<string, Uint8Array>
     let tooLarge = false
     try {
-      entries = unzipSync(new Uint8Array(await file.arrayBuffer()), {
+      entries = unzipSync(bytes, {
         // Only JSON files, and none past the limit, which a small zip can unpack to
         filter: ({ name, originalSize }) => {
           if (!/\.json$/i.test(name)) return false
@@ -53,7 +61,8 @@ export async function readCalendarFile(file: File): Promise<unknown> {
     if (json.length !== 1) throw new CalendarFileError("not_calendar_file")
     text = strFromU8(json[0]!)
   } else {
-    text = await file.text()
+    // Like `file.text()`: UTF-8, a byte order mark left out
+    text = new TextDecoder().decode(bytes)
   }
 
   try {

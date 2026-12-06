@@ -3,7 +3,7 @@ import { strToU8, zipSync } from "fflate"
 import {
   CALENDAR_IMPORT_FILE_MAX,
   calendarImportProblem,
-  isZipFile,
+  isZip,
   readCalendarFile
 } from "~/utils/calendarImport"
 
@@ -19,11 +19,12 @@ const refusal = (file: File) =>
     (error) => error.problem
   )
 
-describe("isZipFile", () => {
-  it("tells a zip by its name or its type", () => {
-    expect(isZipFile({ name: "leim.ZIP", type: "" })).toBe(true)
-    expect(isZipFile({ name: "leim", type: "application/x-zip-compressed" })).toBe(true)
-    expect(isZipFile({ name: "leim.json", type: "application/json" })).toBe(false)
+describe("isZip", () => {
+  it("tells a zip by its first bytes", () => {
+    expect(isZip(zipSync({ "leim.json": strToU8("{}") }))).toBe(true)
+    expect(isZip(strToU8("PK broken"))).toBe(false)
+    expect(isZip(strToU8("{}"))).toBe(false)
+    expect(isZip(new Uint8Array())).toBe(false)
   })
 })
 
@@ -38,6 +39,14 @@ describe("readCalendarFile", () => {
       "readme.txt": strToU8("Hello")
     })
     expect(await readCalendarFile(file)).toEqual(json)
+  })
+
+  it("reads a file by what it holds, not by its name or type", async () => {
+    const zip = zipSync({ "leim.json": strToU8(JSON.stringify(json)) }) as Uint8Array<ArrayBuffer>
+    expect(await readCalendarFile(new File([zip], "4f1c2e0a"))).toEqual(json)
+    expect(await readCalendarFile(jsonFile(JSON.stringify(json), "leim.zip"))).toEqual(json)
+    // Some editors save JSON with a byte order mark
+    expect(await readCalendarFile(jsonFile(`\uFEFF${JSON.stringify(json)}`))).toEqual(json)
   })
 
   it("refuses what is not JSON, and zips without exactly one JSON file", async () => {
