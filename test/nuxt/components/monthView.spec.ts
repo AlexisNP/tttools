@@ -4,7 +4,15 @@ import { nextTick } from "vue"
 import { CalendarStateMonthlyLayout } from "#components"
 import { calendar } from "../fixtures"
 
+/**
+ * The views mounted by the test. Unmounted before the page is emptied: a view left mounted
+ * re-renders with the next test's calendar, and its tooltips' portals would no longer find their
+ * anchors in the page.
+ */
+const mounted: { unmount: () => void }[] = []
+
 afterEach(() => {
+  mounted.splice(0).forEach((wrapper) => wrapper.unmount())
   document.body.innerHTML = ""
 })
 
@@ -17,6 +25,7 @@ async function mount(data = calendar(weeks)) {
   store.setViewType("month")
   store.jumpToDefaultDate()
   const wrapper = await mountSuspended(CalendarStateMonthlyLayout)
+  mounted.push(wrapper)
   return { store, root: wrapper.element as HTMLElement }
 }
 
@@ -266,9 +275,9 @@ describe("month view with moons", () => {
   const moonDays = (root: HTMLElement) =>
     [...root.querySelectorAll<HTMLElement>('[data-testid="moons"]')].map((row) => [
       row.closest(".tile")!.querySelector("button span")!.textContent!.trim(),
-      ...[...row.querySelectorAll<HTMLElement>("[title]")].map(
+      ...[...row.querySelectorAll<HTMLElement>('[data-testid="moon-phase"]')].map(
         (moon) =>
-          `${moon.title} (${moon.querySelector('[data-testid="moon"]')!.getAttribute("data-phase")})`
+          `${moon.dataset.label} (${moon.querySelector('[data-testid="moon"]')!.getAttribute("data-phase")})`
       )
     ])
   const eventLayer = (root: HTMLElement) =>
@@ -281,9 +290,11 @@ describe("month view with moons", () => {
     expect(days).toHaveLength(28)
     expect(days[0]).toEqual(["1", "Semetos: full moon (4)", "Nox (private): waxing gibbous (3)"])
     expect(days[5]).toEqual(["6", "Semetos: new moon (0)", "Nox (private): new moon (0)"])
-    expect(root.querySelector('[data-testid="moons"] .sr-only')!.textContent).toBe(
+    // Once per day for screen readers, not once per moon
+    const firstDay = root.querySelector('[data-testid="moons"]')!
+    expect([...firstDay.querySelectorAll(".sr-only")].map((label) => label.textContent)).toEqual([
       "Semetos: full moon, Nox (private): waxing gibbous"
-    )
+    ])
 
     const [shown, hidden] = root.querySelectorAll<SVGElement>('[data-testid="moon"]')
     expect(shown!.querySelector("circle[stroke-dasharray]")).toBeNull()

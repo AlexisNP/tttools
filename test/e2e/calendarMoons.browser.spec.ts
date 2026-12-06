@@ -81,11 +81,11 @@ describe("moons", async () => {
   const moonsOf = (page: Page, day: number) =>
     tile(page, day)
       .getByTestId("moons")
-      .locator("[title]")
+      .getByTestId("moon-phase")
       .evaluateAll((moons) =>
         moons.map(
           (moon) =>
-            `${moon.getAttribute("title")} (${moon.querySelector('[data-testid="moon"]')!.getAttribute("data-phase")})`
+            `${moon.getAttribute("data-label")} (${moon.querySelector('[data-testid="moon"]')!.getAttribute("data-phase")})`
         )
       )
   const storedMoons = async (calendarId: number) =>
