@@ -40,6 +40,7 @@ import {
   rpgDaysBetween,
   rpgSpanInDays,
   shiftDate as shiftDateIn,
+  stepMonth,
   weekdayOf,
   yearBounds,
   eventOccurrences,
@@ -593,22 +594,11 @@ export const useCalendar = defineStore("calendar", () => {
    * blocks of extra days only there in leap years are passed over in the others.
    */
   function stepViewMonth(step: 1 | -1): void {
-    let month = Number(params.month)
-    let year = Number(params.year)
-
-    // Every month may be empty in broken data: give up after going round twice
-    for (let tries = 0; tries < 2 * monthsPerYear.value; tries++) {
-      month += step
-      if (month >= monthsPerYear.value) {
-        month = 0
-        year++
-      } else if (month < 0) {
-        month = monthsPerYear.value - 1
-        year--
-      }
-      if (getMonthDays(month, year) > 0) break
-    }
-
+    const { month, year } = stepMonth(
+      { day: 1, month: Number(params.month), year: Number(params.year) },
+      step,
+      frame.value
+    )
     setView({ month, year })
   }
 

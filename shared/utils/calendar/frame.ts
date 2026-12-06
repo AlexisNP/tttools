@@ -194,6 +194,37 @@ export function fitDateToYear(date: RPGDate, frame: CalendarFrame): RPGDate {
   return { day, month, year }
 }
 
+/**
+ * The date in the month `step` months after `date`'s (1 or -1), across years, as the calendar's
+ * month arrows move: blocks of extra days are stepped through like months, and months with no
+ * days that year (extra days only leap years have, months an era removes) are passed over. The
+ * date keeps its day, or gets the month's last day when the month is shorter.
+ */
+export function stepMonth(date: RPGDate, step: 1 | -1, frame: CalendarFrame): RPGDate {
+  const count = frame.months.length
+  let month = Number(date.month)
+  let year = Number(date.year)
+
+  // Every month may be empty in broken data: give up after going round twice
+  for (let tries = 0; tries < 2 * count; tries++) {
+    month += step
+    if (month >= count) {
+      month = 0
+      year++
+    } else if (month < 0) {
+      month = count - 1
+      year--
+    }
+    if (monthDays(month, year, frame) > 0) break
+  }
+
+  return {
+    day: Math.max(1, Math.min(Number(date.day), monthDays(month, year, frame))),
+    month,
+    year
+  }
+}
+
 /** Index of the month after `month`, wrapping to the first month after the last one */
 export function nextMonthIndex(month: number, monthsPerYear: number): number {
   return month + 1 >= monthsPerYear ? 0 : month + 1

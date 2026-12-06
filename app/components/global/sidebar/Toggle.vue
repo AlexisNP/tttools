@@ -5,7 +5,7 @@ const { toggleSidebar } = useUiStore()
 </script>
 
 <template>
-  <UiButton size="icon" variant="outline" class="size-7 border-border" @click="toggleSidebar">
+  <UiButton size="icon" variant="outline" class="size-7 border-border" @click="toggleSidebar()">
     <PhList size="14" weight="light" />
   </UiButton>
 </template>

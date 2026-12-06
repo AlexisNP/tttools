@@ -13,6 +13,7 @@ import {
   rpgDateToDays,
   shiftDate,
   shortestRepeatGap,
+  stepMonth,
   weekdayOf,
   weekDaysToDate,
   weekDaysToRPGDate,
@@ -289,6 +290,13 @@ describe("extra days in repeats", () => {
       expect(shiftDate(date(1, 1, 2), { amount: 4, unit: "years" }, extra)).toEqual(date(1, 1, 6))
       expect(shiftDate(date(2, 3, 0), { amount: 3, unit: "years" }, extra)).toEqual(date(2, 3, 3))
     })
+  })
+
+  it("steps through extra days like months, passing over those missing that year", () => {
+    expect(stepMonth(date(15, 0, 2), 1, extra)).toEqual(date(1, 1, 2))
+    expect(stepMonth(date(15, 0, 3), 1, extra)).toEqual(date(15, 2, 3))
+    expect(stepMonth(date(15, 2, 3), 1, extra)).toEqual(date(2, 3, 3))
+    expect(stepMonth(date(15, 2, 3), -1, extra)).toEqual(date(15, 0, 3))
   })
 
   it("finds days in the week from their count, passing over days outside it", () => {

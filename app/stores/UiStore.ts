@@ -3,6 +3,9 @@ import type { SidebarMenuItem } from "~/components/global/sidebar/SidebarProps"
 
 const breakpoints = useBreakpoints(breakpointsTailwind)
 
+/** A width the sidebar is shown from, rather than opened as a sheet */
+export type SidebarBreakpoint = "md" | "lg"
+
 export const useUiStore = defineStore("ui", () => {
   const currentMenu = ref<SidebarMenuItem[]>([])
   const isSidebarOpened = ref<boolean>(false)
@@ -15,25 +18,29 @@ export const useUiStore = defineStore("ui", () => {
     currentMenu.value = []
   }
 
-  function openSidebar() {
-    if (breakpoints.isGreater("md")) return
+  /**
+   * The sidebar opens as a sheet below `below`, the width it is shown from: md for its menu,
+   * lg on a calendar's page for the calendar's date tools (see `Sidebar`)
+   */
+  function openSidebar(below: SidebarBreakpoint = "md") {
+    if (breakpoints.isGreater(below)) return
 
     isSidebarOpened.value = true
   }
 
+  /** Closes the sheet, whatever the width (a page change closes it, see the sidebar middleware) */
   function closeSidebar() {
-    if (breakpoints.isGreater("md")) return
-
     isSidebarOpened.value = false
   }
 
-  function toggleSidebar() {
-    if (breakpoints.isGreater("md")) return
+  function toggleSidebar(below: SidebarBreakpoint = "md") {
+    if (breakpoints.isGreater(below)) return
 
     isSidebarOpened.value = !isSidebarOpened.value
   }
 
-  watch(breakpoints.md, () => {
+  // Past either width, the sheet may have nothing left to show
+  watch([breakpoints.md, breakpoints.lg], () => {
     isSidebarOpened.value = false
   })
 

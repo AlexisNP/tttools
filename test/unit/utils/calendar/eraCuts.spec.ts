@@ -20,6 +20,7 @@ import {
   seriesLength,
   shiftDate,
   shortestRepeatGap,
+  stepMonth,
   weekdayOf,
   wholeMonthsBetween,
   yearBounds
@@ -223,6 +224,12 @@ describe("eras ending their year early, in repeats", () => {
       // 11 and 12 Secundo, then 1 to 5 Primo
       expect(shift(date(10, 1, 5), 1, "weeks")).toEqual(date(5, 0, 6))
       expect(weekdayOf(date(5, 0, 6), cut, 7, 0)).toBe(weekdayOf(date(10, 1, 5), cut, 7, 0))
+    })
+
+    it("steps over the months an era removes", () => {
+      expect(stepMonth(date(20, 0, 5), 1, cut)).toEqual(date(12, 1, 5))
+      expect(stepMonth(date(12, 1, 5), 1, cut)).toEqual(date(12, 0, 6))
+      expect(stepMonth(date(20, 0, 6), -1, cut)).toEqual(date(12, 1, 5))
     })
 
     it("lands months and years in removed days on the era's last day", () => {

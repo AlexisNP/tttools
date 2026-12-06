@@ -216,21 +216,225 @@ describe("current date tab", () => {
   })
 })
 
+describe("date tab", () => {
+  const moonsEra: Era = {
+    name: "Âge des Lunes",
+    acronym: "AL",
+    start: { day: 1, month: 0, year: 3 },
+    end: { day: 12, month: 1, year: 5 },
+    resetYears: true,
+    endsYear: true
+  }
+  const newAge: Era = {
+    name: "Nouvel Âge",
+    acronym: "AN",
+    start: { day: 1, month: 0, year: 6 },
+    resetYears: true,
+    endsYear: false
+  }
+
+  const field = (name: string) => byTestId(`sidebar-date-${name}`)!
+  const text = (name: string) => field(name).textContent!.trim().replace(/\s+/g, " ")
+  const yearInput = () => field("year") as HTMLInputElement
+  const click = async (name: string) => {
+    field(name).click()
+    await flushPromises()
+  }
+  const typeYear = async (year: string) => {
+    yearInput().value = year
+    yearInput().dispatchEvent(new Event("input"))
+    await flushPromises()
+  }
+  /** Opens a select of the tab, and picks the option whose text includes `label` */
+  const pick = async (name: string, label: string) => {
+    field(name).dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true }))
+    await flushPromises()
+    const options = [...document.body.querySelectorAll<HTMLElement>('[role="option"]')]
+    const option = options.find((option) => option.textContent!.includes(label))!
+    option.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true }))
+    await flushPromises()
+  }
+
+  it("opens on the sidebar's date, today first, with its summary", async () => {
+    await mountPanel()
+
+    expect(yearInput().value).toBe("5")
+    expect(text("month")).toBe("Secundo")
+    expect(text("day")).toBe("Day 10")
+    expect(byTestId("date-summary-title")!.textContent).toBe("10 Secundo 5")
+    expect(text("distance")).toBe("Today")
+    expect(byTestId("sidebar-date-era")).toBeNull()
+  })
+
+  it("steps a day, a month or a year at a time, across months and years", async () => {
+    await mountPanel()
+    const store = useCalendar()
+
+    store.setSidebarDate({ day: 28, month: 1, year: 5 })
+    await click("day-next")
+    expect(store.sidebarDate).toEqual({ day: 1, month: 2, year: 5 })
+    await click("day-prev")
+    await click("day-prev")
+    expect(store.sidebarDate).toEqual({ day: 27, month: 1, year: 5 })
+
+    store.setSidebarDate({ day: 30, month: 0, year: 5 })
+    await click("month-next")
+    expect(store.sidebarDate).toEqual({ day: 28, month: 1, year: 5 })
+    await click("month-prev")
+    await click("month-prev")
+    expect(store.sidebarDate).toEqual({ day: 28, month: 2, year: 4 })
+
+    await click("year-next")
+    expect(store.sidebarDate).toEqual({ day: 28, month: 2, year: 5 })
+    expect(yearInput().value).toBe("5")
+    expect(text("month")).toBe("Tertio")
+    expect(text("day")).toBe("Day 28")
+  })
+
+  it("picks a year, a month and a day, moving nothing else", async () => {
+    await mountPanel()
+    const store = useCalendar()
+
+    await typeYear("9")
+    await pick("month", "Primo")
+    await pick("day", "Day 30")
+    expect(store.sidebarDate).toEqual({ day: 30, month: 0, year: 9 })
+    expect(store.selectedDate).toEqual({ day: 10, month: 1, year: 5 })
+    expect(store.currentRPGDate).toEqual({ day: 10, month: 1, year: 5 })
+
+    // Secundo is shorter: its last day
+    await pick("month", "Secundo")
+    expect(store.sidebarDate).toEqual({ day: 28, month: 1, year: 9 })
+  })
+
+  it("keeps the year field as typed until it reads as a year", async () => {
+    await mountPanel()
+
+    // Emptied, as when the field is cleared to type another year
+    await typeYear("")
+    expect(yearInput().value).toBe("")
+    expect(useCalendar().sidebarDate.year).toBe(5)
+    await typeYear("-12")
+    expect(useCalendar().sidebarDate.year).toBe(-12)
+  })
+
+  it("says how far the date is from the current date, in days too past a month", async () => {
+    await mountPanel()
+    const store = useCalendar()
+
+    store.setSidebarDate({ day: 11, month: 1, year: 5 })
+    await flushPromises()
+    expect(text("distance")).toBe("Tomorrow")
+
+    store.setSidebarDate({ day: 10, month: 1, year: 2005 })
+    await flushPromises()
+    // 2000 years of 89 days
+    expect(text("distance")).toBe("In 2000 year(s) · 178,000 days")
+
+    store.setSidebarDate({ day: 10, month: 0, year: 5 })
+    await flushPromises()
+    expect(text("distance")).toBe("1 month(s) ago · 30 days")
+  })
+
+  it("follows the selected day", async () => {
+    await mountPanel()
+
+    useCalendar().selectDate({ day: 3, month: 2, year: 7 })
+    await flushPromises()
+    expect(yearInput().value).toBe("7")
+    expect(text("day")).toBe("Day 3")
+  })
+
+  it("jumps to the date: viewed and selected", async () => {
+    await mountPanel()
+    const store = useCalendar()
+    const jump = () => byTestId<HTMLButtonElement>("calendar-sidebar-jump-date")!
+    expect(jump().textContent!.trim()).toBe("Jump to date")
+    expect(jump().disabled).toBe(true)
+
+    store.setSidebarDate({ day: 3, month: 2, year: 7 })
+    await flushPromises()
+    expect(jump().disabled).toBe(false)
+
+    jump().click()
+    await flushPromises()
+    expect(store.currentRPGDate).toEqual({ day: 3, month: 2, year: 7 })
+    expect(store.selectedDate).toEqual({ day: 3, month: 2, year: 7 })
+    expect(jump().disabled).toBe(true)
+  })
+
+  describe("with eras", () => {
+    const mountWithEras = () =>
+      mountPanel("/calendars/abc123", calendar({ shortId: "abc123", eras: [moonsEra, newAge] }))
+
+    it("shows the year in the date's era, and follows the date into the next", async () => {
+      await mountWithEras()
+
+      // Today, 10 Secundo 5, is year 3 of the Moons
+      expect(text("era")).toBe("Âge des Lunes (AL)")
+      expect(yearInput().value).toBe("3")
+
+      // The Moons end their year on 12 Secundo 5: the next day is 1 Primo 6, year 1 AN
+      useCalendar().setSidebarDate({ day: 12, month: 1, year: 5 })
+      await click("day-next")
+      expect(useCalendar().sidebarDate).toEqual({ day: 1, month: 0, year: 6 })
+      expect(text("era")).toBe("Nouvel Âge (AN)")
+      expect(yearInput().value).toBe("1")
+    })
+
+    it("reads the year typed in the chosen era's count, even past its end", async () => {
+      await mountWithEras()
+
+      await typeYear("2")
+      expect(useCalendar().sidebarDate.year).toBe(4)
+      expect(byTestId("sidebar-date-era-year")).toBeNull()
+
+      // Year 10 of the Moons is plain year 12, in the New Age: the field keeps the Moons' count
+      await typeYear("10")
+      expect(useCalendar().sidebarDate.year).toBe(12)
+      expect(text("era")).toBe("Âge des Lunes (AL)")
+      expect(text("era-year")).toBe("That is year 7 AN")
+    })
+
+    it("moves the date into the era picked, keeping the year's number", async () => {
+      await mountWithEras()
+
+      await pick("era", "Nouvel Âge")
+      // Year 3 of the New Age is plain year 8
+      expect(useCalendar().sidebarDate).toEqual({ day: 10, month: 1, year: 8 })
+      expect(yearInput().value).toBe("3")
+
+      await pick("era", "No era")
+      expect(useCalendar().sidebarDate.year).toBe(3)
+    })
+  })
+})
+
 describe("sidebar on a calendar's page", () => {
-  it("is wider and holds the date tools", async () => {
+  it("is wider and holds the date tools from lg", async () => {
+    setWindowWidth(1280)
     useCalendar().setActiveCalendar(calendar({ shortId: "abc123" }))
     mounted = await mountSuspended(Sidebar, { route: "/calendars/abc123", attachTo: document.body })
     await flushPromises()
 
-    expect(document.body.querySelector("nav")!.classList).toContain("w-80")
+    expect(document.body.querySelector("nav")!.classList).toContain("lg:w-80")
     expect(byTestId("calendar-sidebar")).not.toBeNull()
+  })
+
+  it("leaves the date tools to the sheet below lg", async () => {
+    setWindowWidth(900)
+    useCalendar().setActiveCalendar(calendar({ shortId: "abc123" }))
+    mounted = await mountSuspended(Sidebar, { route: "/calendars/abc123", attachTo: document.body })
+    await flushPromises()
+
+    expect(byTestId("calendar-sidebar")).toBeNull()
   })
 
   it("stays narrow, without date tools, elsewhere", async () => {
     mounted = await mountSuspended(Sidebar, { route: "/about", attachTo: document.body })
     await flushPromises()
 
-    expect(document.body.querySelector("nav")!.classList).toContain("w-fit")
+    expect(document.body.querySelector("nav")!.classList).not.toContain("lg:w-80")
     expect(byTestId("calendar-sidebar")).toBeNull()
   })
 
@@ -243,6 +447,17 @@ describe("sidebar on a calendar's page", () => {
     const open = mounted.find('[data-testid="calendar-sidebar-open"]')
     expect(open.attributes("aria-label")).toBe("Open the date tools")
     await open.trigger("click")
+    expect(useUiStore().isSidebarOpened).toBe(true)
+    useUiStore().closeSidebar()
+  })
+
+  it("opens from the calendar's menu below lg, where the sidebar stays narrow", async () => {
+    setWindowWidth(900)
+    useCalendar().setActiveCalendar(calendar({ shortId: "abc123" }))
+    mounted = await mountSuspended(CalendarMenu, { route: "/calendars/abc123" })
+    await flushPromises()
+
+    await mounted.find('[data-testid="calendar-sidebar-open"]').trigger("click")
     expect(useUiStore().isSidebarOpened).toBe(true)
     useUiStore().closeSidebar()
   })

@@ -11,14 +11,14 @@ const { isReadOnly, isGuestPreview } = storeToRefs(useCalendar())
   <header class="md:mt-2 grid gap-1 md:gap-4 border-border border-b transition-colors">
     <div class="px-5 md:px-8 flex items-center justify-between gap-2">
       <menu class="flex items-center gap-1 md:gap-2">
-        <!-- Phones have the sidebar in a sheet: its date tools open from here -->
-        <li class="md:hidden">
+        <!-- Below lg, the sidebar's date tools are in a sheet: they open from here -->
+        <li class="lg:hidden">
           <UiButton
             variant="outline"
             size="icon"
             :aria-label="$t('entity.calendar.sidebar.open')"
             data-testid="calendar-sidebar-open"
-            @click="openSidebar"
+            @click="openSidebar('lg')"
           >
             <PhCalendarDots size="20" />
           </UiButton>

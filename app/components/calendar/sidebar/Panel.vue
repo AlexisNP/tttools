@@ -109,7 +109,9 @@ async function copyUrl() {
       <UiTabsContent value="current" class="mt-4">
         <CalendarSidebarCurrentTab />
       </UiTabsContent>
-      <UiTabsContent value="date" class="mt-4" />
+      <UiTabsContent value="date" class="mt-4">
+        <CalendarSidebarDateTab />
+      </UiTabsContent>
       <UiTabsContent value="math" class="mt-4" />
     </UiTabs>
   </section>
