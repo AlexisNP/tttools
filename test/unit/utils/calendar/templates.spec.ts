@@ -4,6 +4,7 @@ import { seasonOf } from "@@/models/Season"
 import {
   calendarFrame,
   daysInYear,
+  compareRPGDates,
   daysToRPGDate,
   eventDateIssues,
   eventOccurrences,
@@ -120,7 +121,7 @@ describe("template sample content", () => {
     (["en", "fr"] as const).map((locale) => ({ id: template.id, template, locale }))
   )
   /** Templates with sample events of their own, besides the GM's first session */
-  const withSamples = [gregorian, exandria, harptos, republican]
+  const withSamples = calendarTemplates
 
   it.each(cases)("fits its calendar ($id, $locale)", ({ template, locale }) => {
     const calendar = template.build(context({ locale }))
@@ -524,6 +525,32 @@ describe("Galifar template", () => {
     expect(moons.map((moon) => moon.name)).toEqual(months.map((month) => month.name))
     expect(new Set(moons.map((moon) => moon.cycle)).size).toBe(12)
   })
+
+  it("keeps the setting's holidays, and its history up to the Treaty of Thronehold", () => {
+    const fr = galifar.build(context({ locale: "fr" }))
+    const byTitle = new Map(fr.events.map((event) => [event.title, event]))
+
+    expect(byTitle.get("The Day of Mourning")).toMatchObject({
+      startDate: { day: 20, month: 1, year: 994 },
+      repeat: null
+    })
+    expect(byTitle.get("Treaty of Thronehold")).toMatchObject({
+      startDate: { day: 11, month: 10, year: 996 },
+      repeat: { unit: "year", every: 1 }
+    })
+    expect(byTitle.get("Fondation de Galifar")!.startDate).toEqual({ day: 1, month: 0, year: 1 })
+    expect(byTitle.get("Long Shadows")).toMatchObject({
+      startDate: { day: 26, month: 11, year: 1 },
+      endDate: { day: 28, month: 11, year: 1 }
+    })
+    // The Silver Flame's holidays from the year after Tira Miron's sacrifice
+    const silverFlame = fr.categories.findIndex((category) => category.name === "Silver Flame")
+    expect(
+      fr.events
+        .filter((event) => event.category === silverFlame)
+        .map((event) => event.startDate.year)
+    ).toEqual([300, 300, 300])
+  })
 })
 
 describe("random template", () => {
@@ -611,6 +638,43 @@ describe("random template", () => {
     expect(share((calendar) => calendar.moons.length > 1)).toBeGreaterThan(0.3)
   })
 
+  it("always invents 10 to 20 sample events, which fit the calendar", () => {
+    for (const seed of seeds) {
+      const calendar = build(seed, seed % 2 ? "fr" : "en")
+      const frame = frameOf(calendar)
+      const label = `seed ${seed}`
+
+      expect(calendar.events.length, label).toBeGreaterThanOrEqual(10)
+      expect(calendar.events.length, label).toBeLessThanOrEqual(20)
+      for (const event of calendar.events) {
+        expect(
+          eventDateIssues(event.startDate, event.endDate, frame, event.repeat),
+          `${label}: ${event.title}`
+        ).toEqual([])
+      }
+
+      // A festival on each festival day, a feast on each season's first day
+      const starts = (month: number, day = 1) =>
+        calendar.events.some(
+          (event) => event.startDate.month === month && event.startDate.day === day
+        )
+      calendar.months.forEach((month, index) => {
+        if (month.kind) expect(starts(index), label).toBe(true)
+      })
+      expect(
+        calendar.seasons.every((season) => starts(season.month, season.day)),
+        label
+      ).toBe(true)
+
+      // History in order, from the era's start to today
+      const history = calendar.events.filter((event) => event.category === 1)
+      const dates = [...history.map((event) => event.startDate), calendar.today]
+      dates.slice(1).forEach((date, index) => {
+        expect(compareRPGDates(dates[index]!, date), label).toBeLessThan(0)
+      })
+    }
+  })
+
   it("names it in the user's language, and its era too", () => {
     const en = build(3)
     const fr = build(3, "fr")
@@ -626,5 +690,10 @@ describe("random template", () => {
     ])
     // Only words of the user's language differ
     expect(fr.months).toEqual(en.months)
+    expect(fr.events.map((event) => event.startDate)).toEqual(
+      en.events.map((event) => event.startDate)
+    )
+    expect(en.events.map((event) => event.title)).toContain(`The ${en.eras[0]!.name} begins`)
+    expect(fr.events.map((event) => event.title)).toContain(`Début de l'${fr.eras[0]!.name}`)
   })
 })
