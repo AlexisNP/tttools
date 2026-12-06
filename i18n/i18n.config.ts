@@ -90,8 +90,7 @@ export default defineI18nConfig(() => ({
         },
         dark: "Dark",
         light: "Light",
-        system: "System",
-        displayMode: "Display"
+        system: "System"
       },
       common: {
         title: "Title",
@@ -202,6 +201,16 @@ export default defineI18nConfig(() => ({
           export: {
             as: "Export ({format})",
             error: "The file could not be made. Please try again."
+          },
+          optionsDialog: {
+            display: "Display",
+            viewType: "Display mode",
+            export: "Export",
+            exportDescription:
+              "Download the calendar with its events, categories, moons, eras and seasons, to import it into another world.",
+            withoutPrivate: "Without private content",
+            withoutPrivateHint:
+              "Leaves out hidden events, hidden categories with their events, and hidden moons: a copy to share with your players."
           },
           date: {
             unknown: "Unknown date",
@@ -798,8 +807,7 @@ export default defineI18nConfig(() => ({
         },
         dark: "Sombre",
         light: "Clair",
-        system: "Système",
-        displayMode: "Affichage"
+        system: "Système"
       },
       common: {
         title: "Titre",
@@ -911,6 +919,16 @@ export default defineI18nConfig(() => ({
           export: {
             as: "Exporter ({format})",
             error: "Le fichier n'a pas pu être créé. Veuillez réessayer."
+          },
+          optionsDialog: {
+            display: "Affichage",
+            viewType: "Mode d'affichage",
+            export: "Exporter",
+            exportDescription:
+              "Téléchargez le calendrier avec ses évènements, catégories, lunes, ères et saisons, pour l'importer dans un autre monde.",
+            withoutPrivate: "Sans le contenu privé",
+            withoutPrivateHint:
+              "Laisse de côté les évènements privés, les catégories privées avec leurs évènements, et les lunes privées : une copie à partager avec vos joueurs."
           },
           date: {
             unknown: "Date inconnue",

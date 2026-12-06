@@ -12,6 +12,7 @@ import {
   type TestUser
 } from "./helpers/supabase"
 import { subnav } from "./helpers/subnav"
+import { showView } from "./helpers/calendarOptions"
 
 type Page = Awaited<ReturnType<typeof createPage>>
 
@@ -113,9 +114,7 @@ describe("eras", async () => {
     })
 
     it("tells the year view the year is cut short", async () => {
-      await page.getByRole("button", { name: "Calendar options" }).first().click()
-      await page.getByRole("menuitem", { name: "Display" }).first().hover()
-      await page.getByRole("menuitem", { name: "Yearly" }).first().click()
+      await showView(page, "year")
 
       await expect.poll(() => subnav(page).viewed.textContent()).toBe("Year 3 AL")
       // Primo and 12 days of Secundo

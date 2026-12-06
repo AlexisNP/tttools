@@ -51,26 +51,9 @@ const calendarLink = computed(() =>
 
 const hasActions = computed(() => isOwner.value && props.showActions)
 
-/**
- * The calendar in full, as a file needs it: the card's own when it was loaded with its events,
- * categories and moons (as the world page loads them), else read again
- */
-async function fullCalendar(): Promise<Calendar> {
-  const { calendar } = props
-  if (calendar.events && calendar.categories && calendar.moons) return calendar
-
-  const response = await $fetch<{ data: Calendar | null }>("/api/calendars/query", {
-    query: { id: calendar.id, full: true }
-  })
-  if (!response?.data) throw new Error("The calendar could not be read in full")
-  return response.data
-}
-
 /** Downloads the calendar as a file, everything in it: only its GM has this menu */
 async function exportAs(format: CalendarExportFormat) {
-  const { error } = await tryCatch(
-    fullCalendar().then((calendar) => exportCalendar(calendar, { format, withPrivate: true }))
-  )
+  const { error } = await tryCatch(exportCalendar(props.calendar, { format, withPrivate: true }))
   if (error) {
     toast({
       title: t("entity.calendar.export.error"),

@@ -6,6 +6,7 @@ import { CalendarPreviewCard } from "#components"
 import { useToast } from "~/components/ui/toast"
 import type { Calendar } from "@@/models/CalendarConfig"
 import { calendar, claims, GM_ID, OTHER_USER_ID } from "../fixtures"
+import { spyDownloads, type Download } from "../helpers"
 
 const { user } = await vi.hoisted(async () => {
   const { ref } = await import("vue")
@@ -41,22 +42,11 @@ async function openMenu() {
 }
 
 /** The files the browser was asked to download */
-let downloads: { name: string; blob: Blob }[] = []
+let downloads: Download[] = []
 
 beforeEach(() => {
   user.value = claims(GM_ID)
-  downloads = []
-  const blobs = new Map<string, Blob>()
-  vi.spyOn(URL, "createObjectURL").mockImplementation((blob) => {
-    const url = `blob:test/${blobs.size}`
-    blobs.set(url, blob as Blob)
-    return url
-  })
-  vi.spyOn(URL, "revokeObjectURL").mockImplementation(() => {})
-  const click = vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(() => {
-    const link = click.mock.contexts.at(-1) as HTMLAnchorElement
-    downloads.push({ name: link.download, blob: blobs.get(link.getAttribute("href")!)! })
-  })
+  downloads = spyDownloads()
 })
 
 afterEach(() => {

@@ -49,7 +49,7 @@ import {
   type EventOccurrence
 } from "#shared/utils/calendar"
 
-type CalendarViewType = "month" | "year" | "decade" | "century"
+export type CalendarViewType = "month" | "year" | "decade" | "century"
 
 /** A season and the day of a month it starts on, in a given year */
 export interface SeasonStartDay {

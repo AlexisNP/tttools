@@ -11,6 +11,7 @@ import {
   type TestUser
 } from "./helpers/supabase"
 import { subnav } from "./helpers/subnav"
+import { showView } from "./helpers/calendarOptions"
 
 type Page = Awaited<ReturnType<typeof createPage>>
 
@@ -124,9 +125,7 @@ describe("leap days and extra days", async () => {
 
   it("shows extra days and leap years in the year view", async () => {
     const { page, viewed, previous } = await openCalendar()
-    await page.getByRole("button", { name: "Calendar options" }).first().click()
-    await page.getByRole("menuitem", { name: "Display" }).first().hover()
-    await page.getByRole("menuitem", { name: "Yearly" }).first().click()
+    await showView(page, "year")
     const blocks = () => page.locator('[data-testid="year-month"] h2').allTextContents()
 
     await expect.poll(() => viewed.textContent()).toBe("Year 5")

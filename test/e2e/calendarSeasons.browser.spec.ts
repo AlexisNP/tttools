@@ -3,6 +3,7 @@ import { createPage, setup, url } from "@nuxt/test-utils/e2e"
 import { openBlankCalendarForm, openCalendarUpdateForm } from "./helpers/calendarForm"
 import { admin, createUser, createWorld, deleteUser, uid, type TestUser } from "./helpers/supabase"
 import { subnav } from "./helpers/subnav"
+import { showView } from "./helpers/calendarOptions"
 
 /**
  * Seasons, in a browser: a calendar of Primo, Secundo, Tertio and Quarto, with spring (lime)
@@ -77,9 +78,7 @@ describe("seasons", async () => {
     await expect.poll(() => viewed.textContent()).toBe("Primo 5")
     await expect.poll(() => season.textContent()).toContain("Hiver")
 
-    await page.getByRole("button", { name: "Calendar options" }).first().click()
-    await page.getByRole("menuitem", { name: "Display" }).first().hover()
-    await page.getByRole("menuitem", { name: "Yearly" }).first().click()
+    await showView(page, "year")
     await expect.poll(() => viewed.textContent()).toBe("Year 5")
     expect(await season.count()).toBe(0)
     await page.close()
