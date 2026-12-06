@@ -1,8 +1,9 @@
 import { afterAll, beforeAll, describe, expect, inject, it } from "vitest"
 import { createPage, setup, url } from "@nuxt/test-utils/e2e"
-import { openBlankCalendarForm } from "./helpers/calendarForm"
+import { openBlankCalendarForm, openCalendarUpdateForm } from "./helpers/calendarForm"
 import { admin, createUser, createWorld, deleteUser, uid, type TestUser } from "./helpers/supabase"
 import { subnav } from "./helpers/subnav"
+import { showView } from "./helpers/calendarOptions"
 
 /**
  * Seasons, in a browser: a calendar of Primo, Secundo, Tertio and Quarto, with spring (lime)
@@ -77,9 +78,7 @@ describe("seasons", async () => {
     await expect.poll(() => viewed.textContent()).toBe("Primo 5")
     await expect.poll(() => season.textContent()).toContain("Hiver")
 
-    await page.getByRole("button", { name: "Calendar options" }).first().click()
-    await page.getByRole("menuitem", { name: "Display" }).first().hover()
-    await page.getByRole("menuitem", { name: "Yearly" }).first().click()
+    await showView(page, "year")
     await expect.poll(() => viewed.textContent()).toBe("Year 5")
     expect(await season.count()).toBe(0)
     await page.close()
@@ -176,10 +175,7 @@ describe("seasons", async () => {
       const name = `Calendrier ${uid()}`
       const { id } = await createSeasonsCalendar(name)
       const page = await openWorldPage()
-      const card = page.locator("li", { hasText: name })
-      await card.hover()
-      await card.locator(".absolute button").first().click()
-      const dialog = page.getByRole("alertdialog")
+      const dialog = await openCalendarUpdateForm(page, name)
 
       // Quarto, winter's first month, removed: winter starts with Primo
       await dialog.getByRole("tab", { name: "Months" }).click()
@@ -207,10 +203,7 @@ describe("seasons", async () => {
     /** The Update form of a calendar of the world page, on its seasons tab */
     async function openUpdateForm(name: string) {
       const page = await openWorldPage()
-      const card = page.locator("li", { hasText: name })
-      await card.hover()
-      await card.locator(".absolute button").first().click()
-      const dialog = page.getByRole("alertdialog")
+      const dialog = await openCalendarUpdateForm(page, name)
       await dialog.getByRole("tab", { name: "Seasons" }).click()
       return { page, dialog }
     }
@@ -298,10 +291,7 @@ describe("seasons", async () => {
       const name = `Calendrier ${uid()}`
       const { id, short_id } = await createSeasonsCalendar(name)
       const page = await openWorldPage()
-      const card = page.locator("li", { hasText: name })
-      await card.hover()
-      await card.locator(".absolute button").first().click()
-      const dialog = page.getByRole("alertdialog")
+      const dialog = await openCalendarUpdateForm(page, name)
       await dialog.getByRole("tab", { name: "Seasons" }).click()
 
       // Spring (lime) first, winter (no colour) second

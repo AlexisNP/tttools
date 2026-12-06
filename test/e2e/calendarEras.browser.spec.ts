@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, describe, expect, inject, it } from "vitest"
 import { createPage, setup, url } from "@nuxt/test-utils/e2e"
-import { openBlankCalendarForm } from "./helpers/calendarForm"
+import { openBlankCalendarForm, openCalendarUpdateForm } from "./helpers/calendarForm"
 import {
   admin,
   createCalendar,
@@ -12,6 +12,7 @@ import {
   type TestUser
 } from "./helpers/supabase"
 import { subnav } from "./helpers/subnav"
+import { showView } from "./helpers/calendarOptions"
 
 type Page = Awaited<ReturnType<typeof createPage>>
 
@@ -113,9 +114,7 @@ describe("eras", async () => {
     })
 
     it("tells the year view the year is cut short", async () => {
-      await page.getByRole("button", { name: "Calendar options" }).first().click()
-      await page.getByRole("menuitem", { name: "Display" }).first().hover()
-      await page.getByRole("menuitem", { name: "Yearly" }).first().click()
+      await showView(page, "year")
 
       await expect.poll(() => subnav(page).viewed.textContent()).toBe("Year 3 AL")
       // Primo and 12 days of Secundo
@@ -199,10 +198,7 @@ describe("eras", async () => {
     /** The world page, with the Update form of a calendar open on its eras tab */
     async function openUpdateForm(name: string) {
       const page = await openPage(`/my/worlds/${worldId}`, { asGm: true })
-      const card = page.locator("li", { hasText: name })
-      await card.hover()
-      await card.locator(".absolute button").first().click()
-      const dialog = page.getByRole("alertdialog")
+      const dialog = await openCalendarUpdateForm(page, name)
       await dialog.getByRole("tab", { name: "Eras" }).click()
       return { page, dialog }
     }

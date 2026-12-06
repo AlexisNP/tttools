@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, describe, expect, inject, it } from "vitest"
 import { createPage, setup, url } from "@nuxt/test-utils/e2e"
-import { openBlankCalendarForm } from "./helpers/calendarForm"
+import { openBlankCalendarForm, openCalendarUpdateForm } from "./helpers/calendarForm"
 import {
   admin,
   createEvent,
@@ -11,6 +11,7 @@ import {
   type TestUser
 } from "./helpers/supabase"
 import { subnav } from "./helpers/subnav"
+import { showView } from "./helpers/calendarOptions"
 
 type Page = Awaited<ReturnType<typeof createPage>>
 
@@ -124,9 +125,7 @@ describe("leap days and extra days", async () => {
 
   it("shows extra days and leap years in the year view", async () => {
     const { page, viewed, previous } = await openCalendar()
-    await page.getByRole("button", { name: "Calendar options" }).first().click()
-    await page.getByRole("menuitem", { name: "Display" }).first().hover()
-    await page.getByRole("menuitem", { name: "Yearly" }).first().click()
+    await showView(page, "year")
     const blocks = () => page.locator('[data-testid="year-month"] h2').allTextContents()
 
     await expect.poll(() => viewed.textContent()).toBe("Year 5")
@@ -218,10 +217,7 @@ describe("leap days and extra days", async () => {
       const name = `Calendrier ${uid()}`
       const { id } = await createLeapCalendar(name)
       const page = await openWorldPage()
-      const card = page.locator("li", { hasText: name })
-      await card.hover()
-      await card.locator(".absolute button").first().click()
-      const dialog = page.getByRole("alertdialog")
+      const dialog = await openCalendarUpdateForm(page, name)
 
       // Secundo's rule is the second one
       await dialog.getByRole("tab", { name: "Leap days" }).click()
@@ -247,10 +243,7 @@ describe("leap days and extra days", async () => {
       const name = `Calendrier ${uid()}`
       await createLeapCalendar(name)
       const page = await openWorldPage()
-      const card = page.locator("li", { hasText: name })
-      await card.hover()
-      await card.locator(".absolute button").first().click()
-      const dialog = page.getByRole("alertdialog")
+      const dialog = await openCalendarUpdateForm(page, name)
 
       await dialog.getByRole("tab", { name: "Months" }).click()
       await dialog.getByRole("button", { name: "Remove Feast from this calendar" }).click()

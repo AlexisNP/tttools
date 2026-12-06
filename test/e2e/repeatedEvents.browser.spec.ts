@@ -11,6 +11,7 @@ import {
   type TestUser
 } from "./helpers/supabase"
 import { subnav } from "./helpers/subnav"
+import { showView } from "./helpers/calendarOptions"
 
 type Page = Awaited<ReturnType<typeof createPage>>
 
@@ -213,9 +214,7 @@ describe("repeated events, in the month view", async () => {
   })
 
   it("marks every occurrence's days in the year view", async () => {
-    await page.getByRole("button", { name: "Calendar options" }).click()
-    await page.getByRole("menuitem", { name: "Display" }).first().hover()
-    await page.getByRole("menuitem", { name: "Yearly" }).click()
+    await showView(page, "year")
 
     // Day buttons with the event dot (after:bg-primary, or after:bg-primary-foreground on the
     // selected day), as "month day"

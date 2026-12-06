@@ -1,5 +1,12 @@
 <script lang="ts" setup>
-import { PhCircleNotch, PhFilePlus, PhMagnifyingGlass } from "@phosphor-icons/vue"
+import {
+  PhCircleNotch,
+  PhFileJs,
+  PhFilePlus,
+  PhFileZip,
+  PhMagnifyingGlass,
+  PhUploadSimple
+} from "@phosphor-icons/vue"
 import type { World } from "@@/models/World"
 import { calendarTemplates, type CalendarTemplate } from "#shared/utils/calendar/templates"
 import { useToast } from "~/components/ui/toast"
@@ -8,8 +15,9 @@ import { cn } from "@/lib/utils"
 import { clickable, disabledState, focusRing } from "@/lib/interactive"
 
 /**
- * The first step of a new calendar: a blank one (the creation form takes over), or one of the
- * templates, created at once and opened. A search narrows the templates down.
+ * The first step of a new calendar: a blank one (the creation form takes over), a calendar file
+ * (exported from this app, imported at once and opened), or one of the templates, created at
+ * once and opened. A search narrows the templates down.
  */
 const props = defineProps<{
   world: World
@@ -25,6 +33,10 @@ const emit = defineEmits<{
 const { t } = useI18n()
 const { toast } = useToast()
 const { creatingTemplate, templateLocale, createFromTemplate } = useCalendarTemplates()
+const { importing, importCalendar } = useCalendarImport()
+
+/** Whether a calendar is on its way, from a template or a file: it opens once created */
+const isBusy = computed(() => !!creatingTemplate.value || importing.value)
 
 const query = ref("")
 const shownTemplates = computed(() => matchingTemplates(calendarTemplates, query.value))
@@ -74,6 +86,28 @@ async function chooseTemplate(template: CalendarTemplate) {
   }
 }
 
+const fileInput = useTemplateRef<HTMLInputElement>("fileInput")
+/** Whether a file is dragged over the import tile */
+const isDraggingFile = ref(false)
+
+/** Imports the file picked or dropped; the import says how it went, in a toast */
+async function importFile(file: File | null | undefined) {
+  isDraggingFile.value = false
+  if (!file || !props.world.id || isBusy.value) return
+  await importCalendar(file, props.world.id)
+}
+
+function onFilePicked() {
+  const file = fileInput.value?.files?.[0]
+  // Emptied, so that the same file can be picked again after a failed import
+  if (fileInput.value) fileInput.value.value = ""
+  importFile(file)
+}
+
+function onFileDropped(event: DragEvent) {
+  importFile(event.dataTransfer?.files[0])
+}
+
 function chooseBlank() {
   emit("on-blank")
   resetSoon()
@@ -81,7 +115,7 @@ function chooseBlank() {
 
 /** Closes the dialog, unless a calendar is on its way: it opens once created */
 function handleClose() {
-  if (creatingTemplate.value) return
+  if (isBusy.value) return
   emit("on-close")
   resetSoon()
 }
@@ -93,7 +127,7 @@ function resetSoon() {
 
 /** Keeps the dialog open while a calendar is being created */
 function holdWhileCreating(event: Event) {
-  if (creatingTemplate.value) event.preventDefault()
+  if (isBusy.value) event.preventDefault()
 }
 </script>
 
@@ -134,15 +168,12 @@ function holdWhileCreating(event: Event) {
         />
       </div>
 
-      <ul
-        class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2"
-        :aria-busy="!!creatingTemplate"
-      >
-        <li class="sm:col-span-2 lg:col-span-3">
+      <ul class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2" :aria-busy="isBusy">
+        <li>
           <button
             type="button"
             :class="cn(tileClass, 'border-dashed')"
-            :disabled="!!creatingTemplate"
+            :disabled="isBusy"
             data-testid="template-blank"
             @click="chooseBlank"
           >
@@ -156,15 +187,64 @@ function holdWhileCreating(event: Event) {
           </button>
         </li>
 
+        <li class="lg:col-span-2">
+          <!-- Picks a file through the hidden input, or takes one dropped on it -->
+          <button
+            type="button"
+            :class="cn(tileClass, 'border-dashed', { 'border-primary bg-accent': isDraggingFile })"
+            :disabled="isBusy"
+            data-testid="template-import"
+            @click="fileInput?.click()"
+            @dragover.prevent="isDraggingFile = !isBusy"
+            @dragleave="isDraggingFile = false"
+            @drop.prevent="onFileDropped"
+          >
+            <span class="flex items-center gap-2 font-bold pr-6">
+              <PhUploadSimple size="20" weight="bold" aria-hidden="true" />
+              {{ $t("entity.calendar.templatesDialog.importFile") }}
+            </span>
+            <span class="text-sm text-muted-foreground">
+              {{ $t("entity.calendar.templatesDialog.importDescription") }}
+            </span>
+            <span class="flex flex-wrap gap-3 text-sm font-semibold">
+              <span class="flex items-center gap-1">
+                <PhFileJs size="18" weight="fill" aria-hidden="true" />.json
+              </span>
+              <span class="flex items-center gap-1">
+                <PhFileZip size="18" weight="fill" aria-hidden="true" />.zip
+              </span>
+            </span>
+
+            <PhCircleNotch
+              v-if="importing"
+              size="20"
+              class="absolute top-4 right-4 animate-spin opacity-70"
+              data-testid="template-importing"
+              aria-hidden="true"
+            />
+            <span v-if="importing" class="sr-only">
+              {{ $t("entity.calendar.templatesDialog.importing") }}
+            </span>
+          </button>
+          <input
+            ref="fileInput"
+            type="file"
+            accept=".json,.zip,application/json,application/zip"
+            class="hidden"
+            data-testid="template-import-input"
+            @change="onFilePicked"
+          />
+        </li>
+
         <li class="sm:col-span-2 lg:col-span-3">
-          <hr class="my-2.5">
+          <hr class="my-2.5" />
         </li>
 
         <li v-for="template in shownTemplates" :key="template.id">
           <button
             type="button"
             :class="tileClass"
-            :disabled="!!creatingTemplate"
+            :disabled="isBusy"
             :data-template="template.id"
             data-testid="template-tile"
             @click="chooseTemplate(template)"

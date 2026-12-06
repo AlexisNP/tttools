@@ -26,7 +26,8 @@ import SearchList from "./lists/SearchList.vue"
 import type { Category } from "@@/models/Category"
 import { cn } from "@/lib/utils"
 
-const { isAdvancedSearchOpen, allEvents, categories } = storeToRefs(useCalendar())
+// The categories viewers see, as the events searched are (private ones left out in the guest preview)
+const { isAdvancedSearchOpen, allEvents, shownCategories: categories } = storeToRefs(useCalendar())
 const { characters } = storeToRefs(useCharacters())
 
 const searchInput = shallowRef<HTMLInputElement>()

@@ -90,8 +90,7 @@ export default defineI18nConfig(() => ({
         },
         dark: "Dark",
         light: "Light",
-        system: "System",
-        displayMode: "Display"
+        system: "System"
       },
       common: {
         title: "Title",
@@ -106,6 +105,9 @@ export default defineI18nConfig(() => ({
         olist: "Numbered list",
         quote: "Quote",
         noFormat: "Remove formatting",
+        h2: "Heading 2",
+        h3: "Heading 3",
+        h4: "Heading 4",
         undo: "Undo",
         redo: "Redo"
       },
@@ -197,6 +199,32 @@ export default defineI18nConfig(() => ({
           hasXEvents: "{count} available events",
           editCalendar: "Edit the calendar",
           seeOptions: "Calendar options",
+          actions: "Actions on {name}",
+          delete: "Delete the calendar",
+          export: {
+            as: "Export ({format})",
+            error: "The file could not be made. Please try again."
+          },
+          optionsDialog: {
+            display: "Display",
+            viewType: "Display mode",
+            export: "Export",
+            exportDescription:
+              "Download the calendar with its events, categories, moons, eras and seasons, to import it into another world.",
+            withoutPrivate: "Without private content",
+            withoutPrivateHint:
+              "Leaves out hidden events, hidden categories with their events, and hidden moons: a copy to share with your players.",
+            hideMoons: "Hide the moons",
+            hideMoonsHint:
+              "Moon phases are no longer drawn on the days. Remembered for this calendar on this browser.",
+            guestPreview: "Preview as a guest",
+            guestPreviewHint:
+              "See the calendar as visitors do: without hidden events, hidden categories and hidden moons. Until you leave the calendar."
+          },
+          guestPreview: {
+            notice: "Guest preview: hidden events, categories and moons are left out.",
+            stop: "Stop the preview"
+          },
           date: {
             unknown: "Unknown date",
             start: "Start date",
@@ -372,10 +400,13 @@ export default defineI18nConfig(() => ({
           templatesDialog: {
             title: "New calendar",
             description:
-              "Start from a blank calendar, or from a template with a few sample events, all yours to edit afterwards.",
+              "Start from a blank calendar, a calendar file, or a template with a few sample events, all yours to edit afterwards.",
             search: "Search a template",
             blank: "Blank calendar",
             blankDescription: "Set up everything yourself !",
+            importFile: "Import from a file",
+            importDescription: "A calendar exported from this app: drop its file here, or pick it.",
+            importing: "Importing the calendar…",
             months: "no months | {count} month | {count} months",
             weeks: "{count}-day weeks",
             noWeeks: "no weeks",
@@ -383,6 +414,45 @@ export default defineI18nConfig(() => ({
             empty: "No template matches “{query}”.",
             creating: "Creating the calendar…",
             createError: "The calendar could not be created. Please try again."
+          },
+          import: {
+            reading: "Reading the file…",
+            checking: "Checking the calendar…",
+            creating:
+              "Creating the calendar… | Creating the calendar and its event… | Creating the calendar and its {count} events…",
+            done: "Calendar imported",
+            opening: "“{name}” is ready. Opening it…",
+            failed: "The calendar could not be imported",
+            problems: {
+              not_calendar_file: "This file is not a calendar exported from this app.",
+              too_large: "This file is too large to be a calendar.",
+              newer_version:
+                "This file comes from a newer version of the app. Reload the page, then try again.",
+              invalid_calendar: "The calendar in this file has a problem: {where}.",
+              more: "And {count} other problem. | And {count} other problems.",
+              unknown: "Something went wrong. Please try again."
+            },
+            sections: {
+              calendar: "the calendar",
+              name: "its name",
+              today: "its current date",
+              weeks: "its weeks",
+              months: "month {number}",
+              monthsList: "its months",
+              leapRules: "leap rule {number}",
+              leapRulesList: "its leap rules",
+              seasons: "season {number}",
+              seasonsList: "its seasons",
+              eras: "era {number}",
+              erasList: "its eras",
+              categories: "category {number}",
+              categoriesList: "its categories",
+              moons: "moon {number}",
+              moonsList: "its moons",
+              events: "event {number}",
+              eventTitled: "event {number} “{title}”",
+              eventsList: "its events"
+            }
           },
           updateDialog: {
             title: "Edit the calendar",
@@ -750,8 +820,7 @@ export default defineI18nConfig(() => ({
         },
         dark: "Sombre",
         light: "Clair",
-        system: "Système",
-        displayMode: "Affichage"
+        system: "Système"
       },
       common: {
         title: "Titre",
@@ -766,6 +835,9 @@ export default defineI18nConfig(() => ({
         olist: "Liste numerotée",
         quote: "Citation",
         noFormat: "Effacer le formattage",
+        h2: "Titre 2",
+        h3: "Titre 3",
+        h4: "Titre 4",
         undo: "Annuler",
         redo: "Rétablir"
       },
@@ -858,6 +930,32 @@ export default defineI18nConfig(() => ({
           hasXEvents: "{count} évènements disponibles",
           editCalendar: "Modifier le calendrier",
           seeOptions: "Options du calendrier",
+          actions: "Actions sur {name}",
+          delete: "Supprimer le calendrier",
+          export: {
+            as: "Exporter ({format})",
+            error: "Le fichier n'a pas pu être créé. Veuillez réessayer."
+          },
+          optionsDialog: {
+            display: "Affichage",
+            viewType: "Mode d'affichage",
+            export: "Exporter",
+            exportDescription:
+              "Téléchargez le calendrier avec ses évènements, catégories, lunes, ères et saisons, pour l'importer dans un autre monde.",
+            withoutPrivate: "Sans le contenu privé",
+            withoutPrivateHint:
+              "Laisse de côté les évènements privés, les catégories privées avec leurs évènements, et les lunes privées : une copie à partager avec vos joueurs.",
+            hideMoons: "Masquer les lunes",
+            hideMoonsHint:
+              "Les phases des lunes ne sont plus affichées sur les jours. Mémorisé pour ce calendrier sur ce navigateur.",
+            guestPreview: "Aperçu invité",
+            guestPreviewHint:
+              "Voyez le calendrier comme vos visiteurs : sans les évènements, catégories et lunes privés. Jusqu'à ce que vous quittiez le calendrier."
+          },
+          guestPreview: {
+            notice: "Aperçu invité : les évènements, catégories et lunes privés sont masqués.",
+            stop: "Arrêter l'aperçu"
+          },
           date: {
             unknown: "Date inconnue",
             start: "Date de début",
@@ -1041,10 +1139,14 @@ export default defineI18nConfig(() => ({
           templatesDialog: {
             title: "Nouveau calendrier",
             description:
-              "Partez d'un calendrier vierge, ou d'un modèle avec quelques évènements d'exemple, à modifier ensuite.",
+              "Partez d'un calendrier vierge, d'un fichier de calendrier, ou d'un modèle avec quelques évènements d'exemple, à modifier ensuite.",
             search: "Rechercher un modèle",
             blank: "Calendrier vierge",
             blankDescription: "Configurez votre calendrier de A à Z !",
+            importFile: "Importer un fichier",
+            importDescription:
+              "Un calendrier exporté depuis cette application : déposez son fichier ici, ou choisissez-le.",
+            importing: "Import du calendrier…",
             months: "aucun mois | {count} mois | {count} mois",
             weeks: "semaines de {count} jours",
             noWeeks: "sans semaines",
@@ -1052,6 +1154,46 @@ export default defineI18nConfig(() => ({
             empty: "Aucun modèle ne correspond à « {query} ».",
             creating: "Création du calendrier…",
             createError: "Le calendrier n'a pas pu être créé. Veuillez réessayer."
+          },
+          import: {
+            reading: "Lecture du fichier…",
+            checking: "Vérification du calendrier…",
+            creating:
+              "Création du calendrier… | Création du calendrier et de son évènement… | Création du calendrier et de ses {count} évènements…",
+            done: "Calendrier importé",
+            opening: "« {name} » est prêt. Ouverture…",
+            failed: "Le calendrier n'a pas pu être importé",
+            problems: {
+              not_calendar_file:
+                "Ce fichier n'est pas un calendrier exporté depuis cette application.",
+              too_large: "Ce fichier est trop volumineux pour être un calendrier.",
+              newer_version:
+                "Ce fichier vient d'une version plus récente de l'application. Rechargez la page, puis réessayez.",
+              invalid_calendar: "Le calendrier de ce fichier pose problème : {where}.",
+              more: "Et {count} autre problème. | Et {count} autres problèmes.",
+              unknown: "Une erreur est survenue. Veuillez réessayer."
+            },
+            sections: {
+              calendar: "le calendrier",
+              name: "son nom",
+              today: "sa date du jour",
+              weeks: "ses semaines",
+              months: "le mois {number}",
+              monthsList: "ses mois",
+              leapRules: "la règle bissextile {number}",
+              leapRulesList: "ses règles bissextiles",
+              seasons: "la saison {number}",
+              seasonsList: "ses saisons",
+              eras: "l'ère {number}",
+              erasList: "ses ères",
+              categories: "la catégorie {number}",
+              categoriesList: "ses catégories",
+              moons: "la lune {number}",
+              moonsList: "ses lunes",
+              events: "l'évènement {number}",
+              eventTitled: "l'évènement {number} « {title} »",
+              eventsList: "ses évènements"
+            }
           },
           updateDialog: {
             title: "Modifier le calendrier",

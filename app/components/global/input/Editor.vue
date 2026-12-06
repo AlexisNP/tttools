@@ -49,7 +49,7 @@ function clearFormatting() {
           <UiTooltip>
             <UiTooltipTrigger as-child>
               <UiButton
-                :disabled="!editor.can().chain().focus().toggleBold().run()"
+                :disabled="!editor.can().chain().focus().toggleHeading({ level: 2 }).run()"
                 :variant="editor.isActive('bold') ? 'default' : 'secondary'"
                 class="size-7 rounded-e-none"
                 size="icon"
@@ -70,7 +70,7 @@ function clearFormatting() {
           <UiTooltip>
             <UiTooltipTrigger as-child>
               <UiButton
-                :disabled="!editor.can().chain().focus().toggleBold().run()"
+                :disabled="!editor.can().chain().focus().toggleHeading({ level: 3 }).run()"
                 :variant="editor.isActive('bold') ? 'default' : 'secondary'"
                 class="size-7 rounded-none"
                 size="icon"
@@ -91,7 +91,7 @@ function clearFormatting() {
           <UiTooltip>
             <UiTooltipTrigger as-child>
               <UiButton
-                :disabled="!editor.can().chain().focus().toggleBold().run()"
+                :disabled="!editor.can().chain().focus().toggleHeading({ level: 4 }).run()"
                 :variant="editor.isActive('bold') ? 'default' : 'secondary'"
                 class="size-7 rounded-s-none"
                 size="icon"

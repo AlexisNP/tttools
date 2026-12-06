@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest"
 import { areValidWeekdays, postCalendarSchema } from "@@/models/CalendarConfig"
 import {
   CALENDAR_EVENTS_MAX,
+  EVENT_WIKI_MAX,
   calendarEventInputIssues,
   isCalendarEvent,
   postEventBodySchema
@@ -690,7 +691,36 @@ describe("postCalendarSchema events", () => {
     ])
   })
 
-  it("refuses more than 100 events", () => {
+  it("keeps a wiki link and an orphaned event, as an imported calendar has them", () => {
+    const events = postCalendarSchema.parse({
+      ...calendar,
+      events: [
+        { ...event, wiki: " https://leim.example/wiki/moissons " },
+        { ...event, orphaned: true }
+      ]
+    }).events
+
+    expect(events).toMatchObject([
+      { wiki: "https://leim.example/wiki/moissons", orphaned: false },
+      { orphaned: true }
+    ])
+  })
+
+  it("refuses a wiki link that is not a web address", () => {
+    expect(
+      paths({
+        ...calendar,
+        events: [
+          { ...event, wiki: "javascript:alert(1)" },
+          { ...event, wiki: "ftp://leim.example/moissons" },
+          { ...event, wiki: "moissons" },
+          { ...event, wiki: `https://leim.example/${"x".repeat(EVENT_WIKI_MAX)}` }
+        ]
+      })
+    ).toEqual(["events.0.wiki", "events.1.wiki", "events.2.wiki", "events.3.wiki"])
+  })
+
+  it("refuses more than 2000 events", () => {
     const events = Array.from({ length: CALENDAR_EVENTS_MAX + 1 }, () => event)
 
     expect(paths({ ...calendar, events })).toEqual(["events"])

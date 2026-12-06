@@ -254,7 +254,8 @@ function hideEditModal() {
           </Heading>
         </div>
 
-        <template v-if="calendarStatus === 'pending'">
+        <!-- Only before the first load: a refresh (realtime) keeps the cards, and their open menus -->
+        <template v-if="calendarStatus === 'pending' && !calendars?.data">
           <ul class="grid grid-cols-1 lg:grid-cols-2 xl:grid-cols-3 gap-2">
             <li>
               <LazyCardLoading />
@@ -278,7 +279,7 @@ function hideEditModal() {
           </div>
         </template>
 
-        <template v-else-if="calendars?.data && calendarStatus === 'success' && worldGmId">
+        <template v-else-if="calendars?.data && calendarStatus !== 'error' && worldGmId">
           <ul class="grid grid-cols-1 lg:grid-cols-2 xl:grid-cols-3 gap-2">
             <li v-for="calendar in sortedCalendars" :key="calendar.id">
               <LazyCalendarPreviewCard
