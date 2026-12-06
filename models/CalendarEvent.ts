@@ -78,6 +78,7 @@ export function seriesOf(event: CalendarEvent | CalendarEventOccurrence): Calend
 export const EVENT_TITLE_MAX = 120
 export const EVENT_DESCRIPTION_MAX = 1200
 export const EVENT_LOCATION_MAX = 160
+export const EVENT_WIKI_MAX = 2048
 
 /**
  * Body validation schema for post requests (insert and update)
@@ -108,12 +109,22 @@ export function isCalendarEvent(object: any): object is CalendarEvent {
   return "startDate" in object
 }
 
-/** Most events a calendar may be created with (a template's sample events) */
-export const CALENDAR_EVENTS_MAX = 100
+/** Most events a calendar may be created with (a template's sample events, an imported file's) */
+export const CALENDAR_EVENTS_MAX = 2000
+
+/**
+ * A link to an event's wiki page. Only web addresses: the link is shown to viewers, and an
+ * imported file could carry a `javascript:` one.
+ */
+export const eventWikiSchema = z
+  .string()
+  .trim()
+  .pipe(z.url({ protocol: /^https?$/ }).max(EVENT_WIKI_MAX))
 
 /**
  * An event sent with a new calendar: its category is the index of one of the categories sent
- * with it, which have no ids yet. Its dates are checked against the calendar by the API.
+ * with it, which have no ids yet. Its dates are checked against the calendar by the API, except
+ * an orphaned event's: an imported calendar keeps the events its own calendar had orphaned.
  */
 export const calendarEventInputSchema = z.object({
   title: z.string().trim().min(1).max(EVENT_TITLE_MAX),
@@ -124,7 +135,10 @@ export const calendarEventInputSchema = z.object({
   hidden: z.boolean().default(false),
   repeat: repeatSchema.optional().nullable(),
   /** Index in the calendar's categories, as sent */
-  category: z.number().int().min(0).optional().nullable()
+  category: z.number().int().min(0).optional().nullable(),
+  wiki: eventWikiSchema.optional().nullable(),
+  /** Whether the event's dates no longer exist in the calendar (see `CalendarEvent.orphaned`) */
+  orphaned: z.boolean().default(false)
 })
 
 export type CalendarEventInput = z.input<typeof calendarEventInputSchema>

@@ -134,8 +134,8 @@ const MOON_ISSUE_MESSAGES: Record<MoonIssue["code"], string> = {
  * update without them keeps them.
  * Categories: distinct names (ignoring case) and ids; an update without them keeps them.
  * Moons: distinct names (ignoring case); an update without them keeps them.
- * Events: only a new calendar's are read (a template's sample events), each in one of the
- * categories sent, if any; their dates are checked by the API.
+ * Events: only a new calendar's are read (a template's sample events, an imported file's), each
+ * in one of the categories sent, if any; their dates are checked by the API.
  */
 export const postCalendarSchema = z
   .object({
