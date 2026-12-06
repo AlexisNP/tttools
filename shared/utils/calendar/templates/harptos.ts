@@ -97,7 +97,7 @@ const EVENTS: SampleEvent<keyof typeof CATEGORIES>[] = [
     title: { en: "Greengrass", fr: "Herbeverte" },
     description: {
       en: "The first day of spring, as far as the calendar is concerned: the first flowers of the year come out.",
-      fr: "Le premier jour officiel du printemps : les premières fleurs de l'année sont de sortie."
+      fr: "Le premier jour du printemps : les premières fleurs de l'année sont de sortie."
     },
     startDate: { day: 1, month: 5, year: 1 },
     repeat: YEARLY,
@@ -117,7 +117,7 @@ const EVENTS: SampleEvent<keyof typeof CATEGORIES>[] = [
     title: { en: "Shieldmeet", fr: "La Rencontre des boucliers" },
     description: {
       en: "Every four years, the day after Midsummer: a day of alliances and tournaments, taken from the elves' Cinnaelos'Cor in 20 DR.",
-      fr: "Tous les quatre ans, au lendemain de la Longue nuit : un jour d'alliances et de tournois, repris du Cinnaelos Cor des elfes en 20 CV."
+      fr: "Tous les quatre ans, au lendemain de la Longue Nuit : un jour d'alliances et de tournois, repris du Cinnaelos Cor des elfes en 20 CV."
     },
     startDate: { day: 1, month: SHIELDMEET, year: 20 },
     repeat: { unit: "year", every: 4 },
