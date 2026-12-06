@@ -86,7 +86,8 @@ export function alignedMoonShift(cycle: number, days: number, age: number): numb
 /** A text in each language, or the same in all of them: a setting's names stay as they are */
 export type TemplateText = string | Localized
 
-function textIn(text: TemplateText, locale: TemplateLocale): string {
+/** `text` in `locale` */
+export function textIn(text: TemplateText, locale: TemplateLocale): string {
   return typeof text === "string" ? text : text[locale]
 }
 

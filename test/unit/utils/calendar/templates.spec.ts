@@ -6,6 +6,7 @@ import {
   daysInYear,
   daysToRPGDate,
   eventDateIssues,
+  eventOccurrences,
   isCalendarDate,
   monthDays,
   moonPhaseOn,
@@ -16,6 +17,7 @@ import {
   calendarTemplates,
   type TemplateCalendar,
   type TemplateContext,
+  type TemplateEvent,
   type TemplateLocale
 } from "#shared/utils/calendar/templates"
 import { gregorian } from "#shared/utils/calendar/templates/gregorian"
@@ -91,8 +93,8 @@ describe("calendar templates", () => {
   })
 
   it("write generic words in the user's language, and setting names as they are", () => {
-    const en = harptos.build(context())
-    const fr = harptos.build(context({ locale: "fr" }))
+    const en = exandria.build(context())
+    const fr = exandria.build(context({ locale: "fr" }))
     expect(en.seasons.map((season) => season.name)).toEqual([
       "Spring",
       "Summer",
@@ -105,8 +107,9 @@ describe("calendar templates", () => {
       "Automne",
       "Hiver"
     ])
-    expect(fr.weekdays[0]).toBe("Premier jour")
+    expect(fr.weekdays).toEqual(en.weekdays)
     expect(fr.months).toEqual(en.months)
+    expect(harptos.build(context({ locale: "fr" })).weekdays[0]).toBe("Premier jour")
 
     expect(republican.build(context()).months[0]!.name).toBe("Vendémiaire")
   })
@@ -117,7 +120,7 @@ describe("template sample content", () => {
     (["en", "fr"] as const).map((locale) => ({ id: template.id, template, locale }))
   )
   /** Templates with sample events of their own, besides the GM's first session */
-  const withSamples = [gregorian, republican]
+  const withSamples = [gregorian, exandria, harptos, republican]
 
   it.each(cases)("fits its calendar ($id, $locale)", ({ template, locale }) => {
     const calendar = template.build(context({ locale }))
@@ -313,7 +316,44 @@ describe("Exandria template", () => {
   })
 })
 
+describe("Exandria template sample events", () => {
+  const calendar = exandria.build(context())
+  const eventsByTitle = new Map(calendar.events.map((event) => [event.title, event]))
+
+  it("starts the seasons with their festivals", () => {
+    const starts = ["Renewal Festival", "Zenith", "Harvest's Close", "Barren Eve"].map((title) => {
+      const { day, month } = eventsByTitle.get(title)!.startDate
+      return { day, month }
+    })
+    expect(starts).toEqual(
+      calendar.seasons.map((season) => ({ day: season.day ?? 1, month: season.month }))
+    )
+  })
+
+  it("keeps the holidays every year, Highsummer for a week", () => {
+    expect(calendar.events.filter((event) => !event.hidden).map((event) => event.repeat)).toEqual(
+      Array(15).fill({ unit: "year", every: 1 })
+    )
+    expect(eventsByTitle.get("Highsummer")).toMatchObject({
+      startDate: { day: 15, month: 6, year: 0 },
+      endDate: { day: 21, month: 6, year: 0 }
+    })
+  })
+
+  it("keeps the holidays' names in French, and describes them in French", () => {
+    const fr = exandria.build(context({ locale: "fr" }))
+    expect(fr.events[0]).toMatchObject({ title: "New Dawn" })
+    expect(fr.events[0]!.description).toContain("jour saint d'Avandra")
+  })
+})
+
 describe("Harptos template", () => {
+  /** A sample event, as occurrences take it */
+  const repeatable = ({ startDate, endDate, repeat }: TemplateEvent) => ({
+    startDate,
+    endDate: endDate ?? undefined,
+    repeat: repeat ? { unit: repeat.unit, every: repeat.every } : undefined
+  })
   const calendar = harptos.build(context())
   const frame = frameOf(calendar)
   const shieldmeet = calendar.months.findIndex((month) => month.name === "Shieldmeet")
@@ -333,6 +373,67 @@ describe("Harptos template", () => {
     expect(weekday(1, 2)).toBe(0)
     expect(weekday(1, shieldmeet)).toBeNull()
     expect(weekday(30, 17)).toBe(9)
+  })
+
+  it("names its months, festivals, years and moon as the French books do", () => {
+    const fr = harptos.build(context({ locale: "fr" }))
+    expect(fr.months.map((month) => month.name)).toEqual([
+      "Martel",
+      "Hiver fatal",
+      "Alturiak",
+      "Ches",
+      "Tarsakh",
+      "Herbeverte",
+      "Mirtul",
+      "Kythorn",
+      "Flammerige",
+      "Longue nuit",
+      "Rencontre des boucliers",
+      "Eléasis",
+      "Eleinte",
+      "Grandes moissons",
+      "Marpenoth",
+      "Uktar",
+      "Fête de la lune",
+      "Nuiteuse"
+    ])
+    expect(fr.months.map(({ days, kind, inWeek }) => ({ days, kind, inWeek }))).toEqual(
+      calendar.months.map(({ days, kind, inWeek }) => ({ days, kind, inWeek }))
+    )
+    expect(fr.eras[0]).toMatchObject({ name: "Calendrier des Vaux", acronym: "CV" })
+    expect(fr.moons[0]!.name).toBe("Séluné")
+    expect(calendar.eras[0]).toMatchObject({ name: "Dalereckoning", acronym: "DR" })
+    expect(calendar.months[0]!.name).toBe("Hammer")
+  })
+
+  it("holds a festival on each festival day, Shieldmeet only when it comes", () => {
+    const festivalDays = calendar.months.flatMap((month, index) => (month.kind ? [index] : []))
+    const festivals = calendar.events.filter((event) => event.category === 0)
+    expect(festivals.map((event) => event.startDate.month)).toEqual(festivalDays)
+
+    const shieldmeetEvent = festivals.find((event) => event.title === "Shieldmeet")!
+    const years = eventOccurrences(
+      repeatable(shieldmeetEvent),
+      { day: 1, month: 0, year: 1484 },
+      { day: 30, month: 17, year: 1496 },
+      frame
+    ).map((occurrence) => occurrence.startDate.year)
+    expect(years).toEqual([1484, 1488, 1492, 1496])
+  })
+
+  it("has elven holidays over several days, through Midwinter", () => {
+    const memory = calendar.events.find((event) => event.title === "Memory of the Slaughter")!
+    const [first] = eventOccurrences(
+      repeatable(memory),
+      { day: 1, month: 0, year: 1492 },
+      { day: 30, month: 17, year: 1492 },
+      frame
+    )
+    expect(first).toEqual({
+      index: 1491,
+      startDate: { day: 30, month: 0, year: 1492 },
+      endDate: { day: 1, month: 2, year: 1492 }
+    })
   })
 
   it("has Selûne full on 1 Hammer 1492 DR, new a half-cycle later", () => {
