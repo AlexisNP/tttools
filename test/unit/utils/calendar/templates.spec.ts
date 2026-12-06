@@ -5,6 +5,7 @@ import {
   calendarFrame,
   daysInYear,
   daysToRPGDate,
+  eventDateIssues,
   isCalendarDate,
   monthDays,
   moonPhaseOn,
@@ -80,8 +81,8 @@ describe("calendar templates", () => {
     expect(calendar.months.map((month) => month.position)).toEqual(
       calendar.months.map((_, index) => index)
     )
-      // The random calendar gets an invented name of its own
-      if (template !== randomTemplate) expect(calendar.name).toBe(template.name[locale])
+    // The random calendar gets an invented name of its own
+    if (template !== randomTemplate) expect(calendar.name).toBe(template.name[locale])
   })
 
   it("have distinct ids", () => {
@@ -109,6 +110,79 @@ describe("calendar templates", () => {
 
     expect(republican.build(context()).months[0]!.name).toBe("Vendémiaire")
   })
+})
+
+describe("template sample content", () => {
+  const cases = calendarTemplates.flatMap((template) =>
+    (["en", "fr"] as const).map((locale) => ({ id: template.id, template, locale }))
+  )
+  /** Templates with sample events of their own, besides the GM's first session */
+  const withSamples = [gregorian, republican]
+
+  it.each(cases)("fits its calendar ($id, $locale)", ({ template, locale }) => {
+    const calendar = template.build(context({ locale }))
+    const frame = frameOf(calendar)
+
+    for (const event of calendar.events) {
+      expect(
+        eventDateIssues(event.startDate, event.endDate, frame, event.repeat),
+        event.title
+      ).toEqual([])
+      expect(event.description ?? "<p></p>").toMatch(/^<p>[^<>]+<\/p>$/)
+    }
+    const categories = calendar.categories.map((category) => category.name.toLowerCase())
+    expect(new Set(categories).size).toBe(categories.length)
+    // Each category has an event
+    expect(new Set(calendar.events.map((event) => event.category)).size).toBe(
+      calendar.categories.length
+    )
+  })
+
+  it.each(cases)("has the GM's private notes ($id, $locale)", ({ template, locale }) => {
+    const calendar = template.build(context({ locale }))
+    const gmNotes = calendar.categories.length - 1
+
+    expect(calendar.categories[gmNotes]).toEqual({
+      name: locale === "en" ? "GM notes" : "Notes du MJ",
+      color: "black",
+      hidden: true
+    })
+    const notes = calendar.events.filter((event) => event.category === gmNotes)
+    expect(notes).toMatchObject([
+      {
+        title: locale === "en" ? "Session 1" : "Séance 1",
+        startDate: calendar.today,
+        endDate: null,
+        repeat: null,
+        hidden: true
+      }
+    ])
+    // Nothing else is private
+    expect(calendar.events.filter((event) => event.hidden)).toEqual(notes)
+  })
+
+  it.each(withSamples.map((template) => ({ id: template.id, template })))(
+    "has 10 to 20 events, the same in both languages but for their words ($id)",
+    ({ template }) => {
+      const en = template.build(context())
+      const fr = template.build(context({ locale: "fr" }))
+
+      expect(en.events.length).toBeGreaterThanOrEqual(10)
+      expect(en.events.length).toBeLessThanOrEqual(20)
+      const shape = (calendar: TemplateCalendar) =>
+        calendar.events.map(({ startDate, endDate, repeat, category, hidden }) => ({
+          startDate,
+          endDate,
+          repeat,
+          category,
+          hidden
+        }))
+      expect(shape(fr)).toEqual(shape(en))
+      expect(fr.categories.map((category) => category.color)).toEqual(
+        en.categories.map((category) => category.color)
+      )
+    }
+  )
 })
 
 describe("Gregorian template", () => {
@@ -166,6 +240,41 @@ describe("Gregorian template", () => {
     expect(phase(29, 0, 2025)).toBe("new")
     expect(phase(8, 3, 2024)).toBe("new")
     expect(phase(11, 7, 1999)).toBe("new")
+  })
+})
+
+describe("Gregorian template sample events", () => {
+  const eventsOf = (locale: TemplateLocale) =>
+    new Map(gregorian.build(context({ locale })).events.map((event) => [event.title, event]))
+
+  it("keeps holidays every year, and days of history once", () => {
+    const en = eventsOf("en")
+    expect(en.get("Christmas")).toMatchObject({
+      startDate: { day: 25, month: 11, year: 1583 },
+      repeat: { unit: "year", every: 1 }
+    })
+    expect(en.get("Storming of the Bastille")).toMatchObject({
+      startDate: { day: 14, month: 6, year: 1789 },
+      location: "Paris",
+      repeat: null
+    })
+    // Over several days
+    expect(en.get("Apollo 11")).toMatchObject({
+      startDate: { day: 16, month: 6, year: 1969 },
+      endDate: { day: 24, month: 6, year: 1969 }
+    })
+  })
+
+  it("writes its events in the user's language", () => {
+    const fr = eventsOf("fr")
+    expect(fr.get("Noël")!.description).toContain("naissance de Jésus")
+    expect(fr.get("Apollo 11")!.location).toBe("Mer de la Tranquillité")
+    expect(gregorian.build(context({ locale: "fr" })).categories.map(({ name }) => name)).toEqual([
+      "Fêtes",
+      "Histoire",
+      "Ciel",
+      "Notes du MJ"
+    ])
   })
 })
 
@@ -254,6 +363,35 @@ describe("French Republican template", () => {
     expect(today(2026, 8, 22)).toEqual({ day: 1, month: 0, year: 235 })
     expect(today(2027, 8, 22)).toEqual({ day: 6, month: 12, year: 235 })
     expect(today(1892, 8, 23)).toEqual({ day: 1, month: 0, year: 101 })
+  })
+
+  it("dates its days of history as they were dated", () => {
+    const dates = new Map(
+      republican.build(context()).events.map((event) => [event.title, event.startDate])
+    )
+    expect(dates.get("Execution of Louis XVI")).toEqual({ day: 2, month: 4, year: 1 })
+    expect(dates.get("Calendar adopted")).toEqual({ day: 14, month: 0, year: 2 })
+    expect(dates.get("Fête de l'Être suprême")).toEqual({ day: 20, month: 8, year: 2 })
+    expect(dates.get("Fall of Robespierre")).toEqual({ day: 9, month: 10, year: 2 })
+    expect(dates.get("Royalist insurrection")).toEqual({ day: 13, month: 0, year: 4 })
+    expect(dates.get("Coup of 18 Brumaire")).toEqual({ day: 18, month: 1, year: 8 })
+    expect(dates.get("Coronation of Napoleon")).toEqual({ day: 11, month: 2, year: 13 })
+    expect(dates.get("Back to the Gregorian calendar")).toEqual({ day: 11, month: 3, year: 14 })
+  })
+
+  it("keeps a festival on each complementary day, the sixth in leap years", () => {
+    const calendar = republican.build(context({ locale: "fr" }))
+    const festivals = calendar.events.filter((event) => event.startDate.month === 12)
+    expect(festivals.map((event) => [event.title, event.startDate.day])).toEqual([
+      ["Fête de la Vertu", 1],
+      ["Fête du Génie", 2],
+      ["Fête du Travail", 3],
+      ["Fête de l'Opinion", 4],
+      ["Fête des Récompenses", 5],
+      ["Fête de la Révolution", 6]
+    ])
+    expect(festivals.every((event) => event.repeat?.unit === "year")).toBe(true)
+    expect(daysInYear(festivals[5]!.startDate.year, frameOf(calendar))).toBe(366)
   })
 
   it("starts every month on a primidi, the complementary days outside the décades", () => {

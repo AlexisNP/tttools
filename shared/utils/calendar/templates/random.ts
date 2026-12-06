@@ -2,7 +2,7 @@ import type { CalendarMonth } from "@@/models/CalendarMonth"
 import { rpgColors } from "@@/models/Color"
 import type { LeapRule } from "@@/models/LeapRule"
 import { MOON_COLORS } from "@@/models/Moon"
-import { fourSeasons, templateMoon } from "./helpers"
+import { fourSeasons, sampleContent, templateMoon } from "./helpers"
 import type { CalendarTemplate, TemplateLocale } from "./types"
 
 /**
@@ -222,7 +222,7 @@ export const randomTemplate: CalendarTemplate = {
           endsYear: false
         }
       ],
-      categories: [],
+      ...sampleContent(locale, today, {}, []),
       moons
     }
   }

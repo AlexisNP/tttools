@@ -1769,6 +1769,12 @@ describe("API", async () => {
             moon.cycle
           ])
         ).toEqual(calendar.moons.map((moon) => [moon.name, moon.cycle]))
+        expect(stored.body.data.categories).toHaveLength(calendar.categories.length)
+        const { count } = await admin
+          .from("calendar_events")
+          .select("id", { count: "exact", head: true })
+          .eq("calendar_id", res.body.data.id)
+        expect(count).toBe(calendar.events.length)
       }
     )
   })

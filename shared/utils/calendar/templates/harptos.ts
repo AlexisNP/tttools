@@ -1,6 +1,6 @@
 import { rpgDateToDays } from "../days"
 import { calendarFrame } from "../frame"
-import { alignedMoonShift, fourSeasons, monthList, templateMoon } from "./helpers"
+import { alignedMoonShift, fourSeasons, monthList, sampleContent, templateMoon } from "./helpers"
 import type { CalendarTemplate, TemplateLocale } from "./types"
 
 /** Tenday days have no names in the Realms: they are counted */
@@ -98,7 +98,7 @@ export const harptos: CalendarTemplate = {
           endsYear: false
         }
       ],
-      categories: [],
+      ...sampleContent(locale, today, {}, []),
       moons: [
         templateMoon({
           name: "Selûne",

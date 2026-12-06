@@ -1,4 +1,4 @@
-import { fourSeasons, monthList, templateMoon } from "./helpers"
+import { fourSeasons, monthList, sampleContent, templateMoon } from "./helpers"
 import type { CalendarTemplate } from "./types"
 
 /**
@@ -32,11 +32,12 @@ export const galifar: CalendarTemplate = {
   setting: { en: "Eberron", fr: "Eberron" },
   keywords: ["khorvaire", "dungeons & dragons", "d&d", "dragonmarks"],
   build({ locale }) {
+    const today = { day: 1, month: 0, year: 998 }
     return {
       name: galifar.name[locale],
       color: "emerald",
       state: "draft",
-      today: { day: 1, month: 0, year: 998 },
+      today,
       months: monthList(MOONS.map(([name]) => ({ name, days: 28 }))),
       weekdays: ["Sul", "Mol", "Zol", "Wir", "Zor", "Far", "Sar"],
       weekStart: 0,
@@ -52,7 +53,7 @@ export const galifar: CalendarTemplate = {
           endsYear: false
         }
       ],
-      categories: [],
+      ...sampleContent(locale, today, {}, []),
       moons: MOONS.map(([name, color, shadowColor], index) =>
         templateMoon({ name, cycle: 28 + 7 * index, color, shadowColor })
       )

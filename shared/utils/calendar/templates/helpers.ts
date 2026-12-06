@@ -1,8 +1,10 @@
+import type { EventRepeat } from "@@/models/CalendarEvent"
 import type { CalendarMonth } from "@@/models/CalendarMonth"
 import type { RPGColor } from "@@/models/Color"
+import type { RPGDate } from "@@/models/Date"
 import { MOON_DEFAULT_COLOR, MOON_DEFAULT_SHADOW_COLOR, type Moon } from "@@/models/Moon"
 import type { Season, SeasonStart } from "@@/models/Season"
-import type { TemplateLocale } from "./types"
+import type { Localized, TemplateCalendar, TemplateLocale } from "./types"
 
 /**
  * Months numbered in the order given. An `extra` one is a block of extra days, outside the week
@@ -79,4 +81,92 @@ export function localGregorianDays(now: Date): number {
 export function alignedMoonShift(cycle: number, days: number, age: number): number {
   const shift = (((age - days) % cycle) + cycle) % cycle
   return Math.round(shift) % Math.ceil(cycle)
+}
+
+/** A text in each language, or the same in all of them: a setting's names stay as they are */
+export type TemplateText = string | Localized
+
+function textIn(text: TemplateText, locale: TemplateLocale): string {
+  return typeof text === "string" ? text : text[locale]
+}
+
+/** A category of a template's sample content */
+export interface SampleCategory {
+  name: TemplateText
+  color: RPGColor
+  hidden?: boolean
+}
+
+/**
+ * A sample event, in the category of key `Key`. Its description is a paragraph of plain text,
+ * which the calendar stores as HTML.
+ */
+export interface SampleEvent<Key extends string> {
+  title: TemplateText
+  description?: TemplateText
+  location?: TemplateText
+  startDate: RPGDate
+  endDate?: RPGDate
+  repeat?: EventRepeat
+  hidden?: boolean
+  category?: Key
+}
+
+/** The repeat of a yearly holiday, from its start date on */
+export const YEARLY: EventRepeat = { unit: "year", every: 1 }
+
+/** The GM's private category, which every template adds */
+const GM_NOTES: SampleCategory = {
+  name: { en: "GM notes", fr: "Notes du MJ" },
+  color: "black",
+  hidden: true
+}
+
+/** The first session of the campaign, on the calendar's today, in the GM's private category */
+const FIRST_SESSION: Omit<SampleEvent<string>, "startDate"> = {
+  title: { en: "Session 1", fr: "Séance 1" },
+  description: {
+    en: "The first session of your campaign. This event and its category are private: no one else sees them, which makes them a good place for your notes.",
+    fr: "La première séance de votre campagne. Cet évènement et sa catégorie sont privés : personne d'autre que vous ne les voit, de quoi y garder vos notes."
+  },
+  hidden: true
+}
+
+/**
+ * A template's sample categories and events, in the user's language: categories by key (in
+ * the order given), events pointing to them by key. Every template also gets the GM's private
+ * notes: a hidden category, holding a private first session on `today`.
+ */
+export function sampleContent<Key extends string>(
+  locale: TemplateLocale,
+  today: RPGDate,
+  categories: Record<Key, SampleCategory>,
+  events: SampleEvent<Key>[]
+): Pick<TemplateCalendar, "categories" | "events"> {
+  const keys = Object.keys(categories) as Key[]
+  const allCategories = [...keys.map((key) => categories[key]), GM_NOTES]
+  const allEvents: SampleEvent<Key | "gmNotes">[] = [
+    ...events,
+    { ...FIRST_SESSION, startDate: today, category: "gmNotes" }
+  ]
+  const indexOf = (key: Key | "gmNotes") =>
+    key === "gmNotes" ? keys.length : keys.indexOf(key as Key)
+
+  return {
+    categories: allCategories.map((category) => ({
+      name: textIn(category.name, locale),
+      color: category.color,
+      hidden: category.hidden ?? false
+    })),
+    events: allEvents.map((event) => ({
+      title: textIn(event.title, locale),
+      description: event.description ? `<p>${textIn(event.description, locale)}</p>` : null,
+      location: event.location ? textIn(event.location, locale) : null,
+      startDate: event.startDate,
+      endDate: event.endDate ?? null,
+      hidden: event.hidden ?? false,
+      repeat: event.repeat ?? null,
+      category: event.category ? indexOf(event.category) : null
+    }))
+  }
 }

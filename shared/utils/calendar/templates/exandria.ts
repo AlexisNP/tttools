@@ -1,4 +1,4 @@
-import { fourSeasons, monthList, templateMoon } from "./helpers"
+import { fourSeasons, monthList, sampleContent, templateMoon } from "./helpers"
 import type { CalendarTemplate } from "./types"
 
 /** Ruidus has no known cycle: each calendar draws one, in days */
@@ -17,6 +17,7 @@ export const exandria: CalendarTemplate = {
   setting: { en: "Critical Role", fr: "Critical Role" },
   keywords: ["exandria", "exandrie", "tal'dorei", "wildemount", "dungeons & dragons", "d&d"],
   build({ locale, random }) {
+    const today = { day: 1, month: 0, year: 836 }
     const ruidusCycle =
       RUIDUS_CYCLE_MIN + Math.floor(random() * (RUIDUS_CYCLE_MAX - RUIDUS_CYCLE_MIN + 1))
 
@@ -25,7 +26,7 @@ export const exandria: CalendarTemplate = {
       color: "violet",
       state: "draft",
       // Campaign Two starts in 836 P.D.
-      today: { day: 1, month: 0, year: 836 },
+      today,
       months: monthList([
         { name: "Horisal", days: 29 },
         { name: "Misuthar", days: 30 },
@@ -58,7 +59,7 @@ export const exandria: CalendarTemplate = {
           endsYear: false
         }
       ],
-      categories: [],
+      ...sampleContent(locale, today, {}, []),
       moons: [
         templateMoon({ name: "Catha", cycle: 33, color: "#f1f5f9", shadowColor: "#334155" }),
         templateMoon({
