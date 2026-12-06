@@ -2,8 +2,7 @@
 import { storeToRefs } from "pinia"
 import { computed } from "vue"
 
-const { defaultDate, getFormattedDateTitle, getRelativeString, getDifferenceInDays, getEraYear } =
-  useCalendar()
+const { getFormattedDateTitle, getEraYear } = useCalendar()
 const { selectedDate } = storeToRefs(useCalendar())
 const { t } = useI18n()
 
@@ -16,23 +15,12 @@ const eraTitle = computed(() => {
     ? t("entity.calendar.eras.current", { eras: `${era.name} (${era.acronym})` })
     : undefined
 })
-// const mainDateTitle = computed(() => convertDateToDays(selectedDate.value))
-
-const dateDifference = computed(() => getRelativeString(defaultDate, selectedDate.value))
-const isToday = computed(() => getDifferenceInDays(defaultDate, selectedDate.value) === 0)
 </script>
 
 <template>
   <div class="grid md:flex md:gap-2 items-center">
-    <h1
-      class="md:text-lg lg:text-2xl max-md:leading-tight font-bold"
-      :title="eraTitle"
-    >
+    <h1 class="md:text-lg lg:text-2xl max-md:leading-tight font-bold" :title="eraTitle">
       {{ mainDateTitle }}
     </h1>
-    <!-- Date difference is turned off so it doesn't cause overflow and layout shifts -->
-    <!-- <h2 v-if="!isToday" class="text-sm max-md:leading-tight md:text-xl italic opacity-75">
-      <span class="max-md:hidden">–</span> {{ dateDifference }}
-    </h2> -->
   </div>
 </template>

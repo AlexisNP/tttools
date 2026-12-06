@@ -24,6 +24,7 @@ const {
   getDifferenceInDays,
   areDatesIdentical
 } = useCalendar()
+const { closeSidebar } = useUiStore()
 const {
   sidebarDate,
   defaultDate,
@@ -157,6 +158,12 @@ const distance = computed<string>(() => {
   const count = new Intl.NumberFormat(locale.value).format(days)
   return `${relative} · ${t("entity.calendar.date.duration.days", { count }, days)}`
 })
+
+/** In the sheet, the jump closes it: the calendar is what to see next */
+function jump() {
+  jumpToDate(sidebarDate.value)
+  closeSidebar()
+}
 
 /** Nothing to do when the date's month is viewed and the date selected already */
 const isAtDate = computed(
@@ -320,7 +327,7 @@ const isAtDate = computed(
       class="w-full gap-1.5"
       :disabled="isAtDate"
       data-testid="calendar-sidebar-jump-date"
-      @click="jumpToDate(sidebarDate)"
+      @click="jump"
     >
       <PhArrowRight size="18" aria-hidden="true" />
       {{ $t("entity.calendar.sidebar.jumpToDate") }}

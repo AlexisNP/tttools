@@ -7,6 +7,13 @@ import { PhCalendarCheck } from "@phosphor-icons/vue"
  */
 const { jumpToDefaultDate, areDatesIdentical } = useCalendar()
 const { defaultDate, currentRPGDate, selectedDate, sidebarDate } = storeToRefs(useCalendar())
+const { closeSidebar } = useUiStore()
+
+/** In the sheet, the jump closes it: the calendar is what to see next */
+function jump() {
+  jumpToDefaultDate()
+  closeSidebar()
+}
 
 /** Nothing to do when today's month is viewed, today selected and in the sidebar already */
 const isAtToday = computed(
@@ -26,7 +33,7 @@ const isAtToday = computed(
       class="w-full gap-1.5"
       :disabled="isAtToday"
       data-testid="calendar-sidebar-jump-current"
-      @click="jumpToDefaultDate"
+      @click="jump"
     >
       <PhCalendarCheck size="18" aria-hidden="true" />
       {{ $t("entity.calendar.sidebar.jumpToCurrent") }}

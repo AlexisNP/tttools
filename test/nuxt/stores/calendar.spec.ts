@@ -381,11 +381,9 @@ describe("navigation", () => {
     store.jumpToDate({ day: 3, month: 2, year: 7 })
     expect(store.currentRPGDate).toEqual({ day: 3, month: 2, year: 7 })
     expect(store.selectedDate).toEqual({ day: 3, month: 2, year: 7 })
-    expect(store.isCurrentScreenActive).toBe(false)
 
     store.jumpToDefaultDate()
     expect(store.currentRPGDate).toEqual({ day: 10, month: 1, year: 5 })
-    expect(store.isCurrentScreenActive).toBe(true)
   })
 })
 

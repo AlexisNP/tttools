@@ -569,27 +569,6 @@ export const useCalendar = defineStore("calendar", () => {
   const selectedDate = ref<RPGDate>({ ...defaultDate.value })
 
   /**
-   * Check whether the current viewType is active
-   */
-  const isCurrentScreenActive = computed<boolean>(() => {
-    switch (currentConfig.value.viewType) {
-      case "month":
-        return (
-          defaultDate.value.month === currentDate.currentMonth.value &&
-          defaultDate.value.year === currentDate.currentYear.value
-        )
-
-      case "year":
-      case "decade":
-      case "century":
-        return defaultDate.value.year === currentDate.currentYear.value
-
-      default:
-        return false
-    }
-  })
-
-  /**
    * Moves the view by `step` months (1 or -1), across years, over the months that have days:
    * blocks of extra days only there in leap years are passed over in the others.
    */
@@ -1343,7 +1322,6 @@ export const useCalendar = defineStore("calendar", () => {
     getMonthName,
     setViewType,
     getViewTypeTitle,
-    isCurrentScreenActive,
     isAdvancedSearchOpen,
     revealAdvancedSearch,
     convertDateToDays,

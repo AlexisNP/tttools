@@ -18,6 +18,7 @@ const { t, locale } = useI18n()
 const { shiftDate, jumpToDate, setSidebarDate, getFormattedDateTitle, areDatesIdentical } =
   useCalendar()
 const { sidebarDate, hasWeeks, selectedDate, currentRPGDate } = storeToRefs(useCalendar())
+const { closeSidebar } = useUiStore()
 
 type Direction = "add" | "subtract"
 
@@ -78,8 +79,11 @@ const isAtResult = computed(
       areDatesIdentical(selectedDate.value, result.value))
 )
 
+/** In the sheet, the jump closes it: the calendar is what to see next */
 function jumpToResult() {
-  if (result.value) jumpToDate(result.value, { keepSidebarDate: true })
+  if (!result.value) return
+  jumpToDate(result.value, { keepSidebarDate: true })
+  closeSidebar()
 }
 
 function useAsDate() {
