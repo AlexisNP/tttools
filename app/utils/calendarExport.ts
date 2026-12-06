@@ -12,6 +12,37 @@ import { inCalendarOrder } from "@@/models/CalendarMonth"
 import { categoryNameKey, isPrivateEvent } from "@@/models/Category"
 import type { RPGDate } from "@@/models/Date"
 
+/** What a calendar can be saved as: its JSON file, or that file zipped (much smaller) */
+export const calendarExportFormats = ["json", "zip"] as const
+export type CalendarExportFormat = (typeof calendarExportFormats)[number]
+
+/** Longest calendar name a file name keeps, so that it stays readable in a file list */
+const FILE_NAME_MAX = 60
+
+/**
+ * A calendar file's name: the calendar's name in lowercase letters, digits and dashes, then the
+ * day the file is made (`calendrier-de-leim-2026-12-06.json`). Accents and spaces go, as some
+ * systems and mail clients mangle them; a name with no such letters left gives "calendar".
+ */
+export function calendarExportFileName(
+  name: string,
+  now: Date,
+  format: CalendarExportFormat
+): string {
+  const slug =
+    name
+      .normalize("NFD")
+      .replace(/\p{M}/gu, "")
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, "-")
+      .slice(0, FILE_NAME_MAX)
+      .replace(/^-+|-+$/g, "") || "calendar"
+  const pad = (value: number) => String(value).padStart(2, "0")
+  const day = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`
+
+  return `${slug}-${day}.${format}`
+}
+
 export interface CalendarExportOptions {
   /**
    * Whether hidden events, hidden categories (with their events) and hidden moons go in the

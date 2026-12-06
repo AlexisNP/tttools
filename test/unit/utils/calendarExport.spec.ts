@@ -6,7 +6,11 @@ import type { Category } from "@@/models/Category"
 import { calendarTemplates } from "#shared/utils/calendar/templates"
 import { seededRandom } from "#shared/utils/calendar/templates/random"
 import type { TemplateCalendar } from "#shared/utils/calendar/templates/types"
-import { fromCalendarExport, toCalendarExport } from "~/utils/calendarExport"
+import {
+  calendarExportFileName,
+  fromCalendarExport,
+  toCalendarExport
+} from "~/utils/calendarExport"
 
 const now = new Date("2026-12-06T10:30:00.000Z")
 const date = (day: number, month: number, year: number) => ({ day, month, year })
@@ -101,6 +105,35 @@ const calendar: Calendar = {
   world: { id: 9, name: "Léïm" } as Calendar["world"],
   createdAt: "2026-01-01T00:00:00Z"
 }
+
+describe("calendarExportFileName", () => {
+  const day = new Date(2026, 11, 6, 23, 59)
+
+  it("names the file after the calendar and the local day it is made", () => {
+    expect(calendarExportFileName("Calendar of Harptos", day, "json")).toBe(
+      "calendar-of-harptos-2026-12-06.json"
+    )
+    expect(calendarExportFileName("Calendar of Harptos", new Date(2026, 0, 2), "zip")).toBe(
+      "calendar-of-harptos-2026-01-02.zip"
+    )
+  })
+
+  it("keeps lowercase letters, digits and single dashes only", () => {
+    expect(calendarExportFileName("  Calendrier Républicain (an II) ! ", day, "json")).toBe(
+      "calendrier-republicain-an-ii-2026-12-06.json"
+    )
+    expect(calendarExportFileName("Selûne & Faerûn — 1492", day, "json")).toBe(
+      "selune-faerun-1492-2026-12-06.json"
+    )
+  })
+
+  it("shortens long names, and names a calendar without such letters", () => {
+    const name = calendarExportFileName(`${"a".repeat(59)} b`, day, "json")
+    expect(name).toBe(`${"a".repeat(59)}-2026-12-06.json`)
+    expect(calendarExportFileName("暦", day, "json")).toBe("calendar-2026-12-06.json")
+    expect(calendarExportFileName("", day, "zip")).toBe("calendar-2026-12-06.zip")
+  })
+})
 
 describe("toCalendarExport", () => {
   const file = toCalendarExport(calendar, { withPrivate: true, now })
