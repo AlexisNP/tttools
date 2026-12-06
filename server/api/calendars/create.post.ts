@@ -4,6 +4,7 @@ import { postCalendarSchema } from "@@/models/CalendarConfig"
 import { inCalendarOrder } from "@@/models/CalendarMonth"
 import { sortSeasons } from "@@/models/Season"
 import { sortEras } from "@@/models/Era"
+import { calendarFrame } from "#shared/utils/calendar"
 
 export default defineEventHandler(async (event) => {
   const client = await serverSupabaseClient(event)
@@ -29,6 +30,25 @@ export default defineEventHandler(async (event) => {
     bodyData.today
   )
   if (issues.length) throw validationError(issues)
+
+  // The sample events' dates against the months, leap rules and eras sent, before storing anything
+  if (bodyData.events?.length) {
+    assertValidCalendarEventDates(
+      calendarFrame(
+        // Numbered as they are stored below: the frame sorts months by position
+        inCalendarOrder(bodyData.months).map(({ name, days, kind, inWeek }, position) => ({
+          name,
+          days,
+          kind,
+          inWeek,
+          position
+        })),
+        bodyData.leapRules ?? [],
+        bodyData.eras ?? []
+      ),
+      bodyData.events
+    )
+  }
 
   // Store calendarId for rollback / links
   let calendarId: number | null = null
@@ -113,6 +133,16 @@ export default defineEventHandler(async (event) => {
   if (calendarId && bodyData.moons?.length) {
     try {
       await saveCalendarMoons(client, calendarId, bodyData.moons)
+    } catch (error) {
+      await client.from("calendars").delete().eq("id", calendarId).single()
+      throw error
+    }
+  }
+
+  // Then the events, last: they point to the categories
+  if (calendarId && bodyData.events?.length) {
+    try {
+      await saveCalendarEvents(client, calendarId, bodyData.events, bodyData.categories ?? [])
     } catch (error) {
       await client.from("calendars").delete().eq("id", calendarId).single()
       throw error
