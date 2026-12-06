@@ -1,5 +1,6 @@
 import { afterAll, beforeAll, describe, expect, inject, it } from "vitest"
 import { createPage, setup, url } from "@nuxt/test-utils/e2e"
+import { openBlankCalendarForm } from "./helpers/calendarForm"
 import {
   admin,
   createCalendar,
@@ -63,11 +64,7 @@ describe("calendar weeks in the calendar forms", async () => {
 
   it("creates a calendar whose today falls on the weekday picked", async () => {
     const page = await openWorldPage()
-    await page
-      .locator("li", { has: page.getByText(/Add (a|your first) calendar/) })
-      .locator("button")
-      .first()
-      .click()
+    await openBlankCalendarForm(page)
     const dialog = page.getByRole("alertdialog")
     await dialog.locator("#new-calendar-name").fill("Calendrier hebdomadaire")
 
@@ -153,11 +150,7 @@ describe("calendar weeks in the calendar forms", async () => {
 
   it("does not save a 1-day week", async () => {
     const page = await openWorldPage()
-    await page
-      .locator("li", { has: page.getByText(/Add (a|your first) calendar/) })
-      .locator("button")
-      .first()
-      .click()
+    await openBlankCalendarForm(page)
     const dialog = page.getByRole("alertdialog")
     await dialog.locator("#new-calendar-name").fill("Semaine trop courte")
     await dialog.getByRole("tab", { name: "Months" }).click()

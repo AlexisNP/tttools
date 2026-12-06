@@ -2,8 +2,8 @@ import { afterEach, describe, expect, it } from "vitest"
 import { mountSuspended } from "@nuxt/test-utils/runtime"
 import { flushPromises } from "@vue/test-utils"
 import { CalendarInputMoons } from "#components"
-import { MOON_MAX } from "@@/models/Moon"
-import { MOON_COLORS, NEW_MOON_CYCLE, type FormMoon } from "~/utils/moonForm"
+import { MOON_COLORS, MOON_MAX } from "@@/models/Moon"
+import { NEW_MOON_CYCLE, type FormMoon } from "~/utils/moonForm"
 
 const mounted: { unmount(): void }[] = []
 
@@ -180,7 +180,7 @@ describe("moons input", () => {
     expect(names()[0]!.classes()).not.toContain("border-destructive")
   })
 
-  it("stops adding at 8 moons", async () => {
+  it("stops adding at 12 moons", async () => {
     const full = Array.from({ length: MOON_MAX }, (_, i) => ({
       ...formMoons()[0]!,
       name: `Lune ${i}`
@@ -189,6 +189,6 @@ describe("moons input", () => {
 
     await wrapper.find('[data-testid="new-moon-name"]').setValue("Une de plus")
     expect(wrapper.find<HTMLButtonElement>('[data-testid="add-moon"]').element.disabled).toBe(true)
-    expect(wrapper.find('[data-testid="moons-full"]').text()).toBe("No more moons: at most 8.")
+    expect(wrapper.find('[data-testid="moons-full"]').text()).toBe("No more moons: at most 12.")
   })
 })

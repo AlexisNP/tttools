@@ -292,9 +292,10 @@ describe("month view with moons", () => {
     expect(shown!.querySelector('[data-testid="moon-lit"]')!.getAttribute("fill")).toBe("#fefce8")
   })
 
-  it("leaves the moons room above the events", async () => {
+  it("leaves the moons room above the events on phones, beside the day number from md", async () => {
     const { root } = await mount(calendar({ moons: [semetos] }))
     expect(eventLayer(root).classList).toContain("top-11")
+    expect(eventLayer(root).classList).toContain("md:top-10")
 
     const { root: moonless } = await mount(calendar())
     expect(eventLayer(moonless).classList).toContain("top-8")

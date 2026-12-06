@@ -1,6 +1,6 @@
 import type { SupabaseClient } from "@supabase/supabase-js"
 import type { z } from "zod"
-import type { moonSchema } from "@@/models/Moon"
+import { MOON_MAX, type moonSchema } from "@@/models/Moon"
 
 /**
  * Columns of a moon as the app reads it (`Moon`), for Supabase selects. A calendar shows its
@@ -31,7 +31,7 @@ const MOON_ERRORS: Record<string, RequestIssue> = {
   too_many_moons: {
     path: ["moons"],
     code: "too_many_moons",
-    message: "Un calendrier a au plus 8 lunes."
+    message: `Un calendrier a au plus ${MOON_MAX} lunes.`
   }
 }
 

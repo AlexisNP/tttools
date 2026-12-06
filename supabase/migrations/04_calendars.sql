@@ -568,7 +568,7 @@ create policy "Allow GMs to delete their calendar's moons"
 -- Replaces a calendar's moons in one go. `new_moons` lists them, in the order they are shown, as
 -- { name, cycle, shift?, rounding?, color?, shadowColor?, hidden? }: the calendar's moons are all
 -- deleted, then these inserted in that order (nothing else points to a moon, so ids need not
--- last). At most 8, with distinct names (trimmed, ignoring case). Runs as the caller: RLS decides
+-- last). At most 12, with distinct names (trimmed, ignoring case). Runs as the caller: RLS decides
 -- who may change the calendar.
 -- The API checks the moons first (see models/Moon.ts).
 create function public.update_calendar_moons(
@@ -587,7 +587,7 @@ begin
   end if;
 
   if jsonb_typeof(new_moons) is distinct from 'array'
-    or jsonb_array_length(new_moons) > 8 then
+    or jsonb_array_length(new_moons) > 12 then
     raise exception 'too_many_moons' using errcode = '22023';
   end if;
 

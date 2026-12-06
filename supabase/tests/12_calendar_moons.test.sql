@@ -150,14 +150,14 @@ select throws_ok(
   '23505', 'same_moon_name', 'names are distinct, trimmed and ignoring case');
 select throws_ok(
   $$ select public.update_calendar_moons(9993, (
-    select jsonb_agg(jsonb_build_object('name', 'Moon ' || i, 'cycle', 10)) from generate_series(1, 9) as i
+    select jsonb_agg(jsonb_build_object('name', 'Moon ' || i, 'cycle', 10)) from generate_series(1, 13) as i
   )) $$,
-  '22023', 'too_many_moons', 'a calendar has at most 8 moons');
+  '22023', 'too_many_moons', 'a calendar has at most 12 moons');
 select lives_ok(
   $$ select public.update_calendar_moons(9993, (
-    select jsonb_agg(jsonb_build_object('name', 'Moon ' || i, 'cycle', 10)) from generate_series(1, 8) as i
+    select jsonb_agg(jsonb_build_object('name', 'Moon ' || i, 'cycle', 10)) from generate_series(1, 12) as i
   )) $$,
-  'a calendar can have 8 moons');
+  'a calendar can have 12 moons');
 select throws_ok(
   $$ select public.update_calendar_moons(9993, '[{"name": "  ", "cycle": 10}]') $$,
   '23514', null, 'names cannot be blank');
@@ -166,7 +166,7 @@ select throws_ok(
   '23514', null, 'cycles are checked');
 select results_eq(
   $$ select count(*)::int from public.calendar_moons where calendar_id = 9993 $$,
-  array[8], 'a refused update leaves the moons as they were');
+  array[12], 'a refused update leaves the moons as they were');
 select throws_ok(
   $$ select public.update_calendar_moons(9999, '[]') $$,
   'P0002', 'calendar_not_found', 'the calendar must exist');
@@ -180,7 +180,7 @@ select pg_temp.as_admin();
 select results_eq(
   $$ select calendar_id, count(*)::int from public.calendar_moons where calendar_id in (9993, 9994)
      group by calendar_id order by calendar_id $$,
-  $$ values (9993::bigint, 8), (9994::bigint, 1) $$,
+  $$ values (9993::bigint, 12), (9994::bigint, 1) $$,
   'the moons stay as they were');
 
 select * from finish();

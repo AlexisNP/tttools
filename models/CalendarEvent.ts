@@ -74,14 +74,19 @@ export function seriesOf(event: CalendarEvent | CalendarEventOccurrence): Calend
   return "series" in event ? event.series : event
 }
 
+/** Lengths of an event's texts; the description is HTML, its tags count */
+export const EVENT_TITLE_MAX = 120
+export const EVENT_DESCRIPTION_MAX = 1200
+export const EVENT_LOCATION_MAX = 160
+
 /**
  * Body validation schema for post requests (insert and update)
  */
 export const postEventBodySchema = z.object({
   event: z.object({
-    title: z.string().max(120),
-    description: z.string().max(1200).optional().nullable(),
-    location: z.string().max(160).optional().nullable(),
+    title: z.string().max(EVENT_TITLE_MAX),
+    description: z.string().max(EVENT_DESCRIPTION_MAX).optional().nullable(),
+    location: z.string().max(EVENT_LOCATION_MAX).optional().nullable(),
     startDate: dateSchema.required(),
     endDate: dateSchema.optional().nullable(),
     hidden: z.boolean().optional().nullable(),
@@ -101,4 +106,44 @@ export const postEventBodySchema = z.object({
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 export function isCalendarEvent(object: any): object is CalendarEvent {
   return "startDate" in object
+}
+
+/** Most events a calendar may be created with (a template's sample events) */
+export const CALENDAR_EVENTS_MAX = 100
+
+/**
+ * An event sent with a new calendar: its category is the index of one of the categories sent
+ * with it, which have no ids yet. Its dates are checked against the calendar by the API.
+ */
+export const calendarEventInputSchema = z.object({
+  title: z.string().trim().min(1).max(EVENT_TITLE_MAX),
+  description: z.string().max(EVENT_DESCRIPTION_MAX).optional().nullable(),
+  location: z.string().max(EVENT_LOCATION_MAX).optional().nullable(),
+  startDate: dateSchema,
+  endDate: dateSchema.optional().nullable(),
+  hidden: z.boolean().default(false),
+  repeat: repeatSchema.optional().nullable(),
+  /** Index in the calendar's categories, as sent */
+  category: z.number().int().min(0).optional().nullable()
+})
+
+export type CalendarEventInput = z.input<typeof calendarEventInputSchema>
+
+export interface CalendarEventInputIssue {
+  code: "unknown_category"
+  /** Index of the event, in the list as given */
+  event: number
+  field: "category"
+}
+
+/** What keeps events sent with a new calendar from being saved: a category it was not sent with */
+export function calendarEventInputIssues(
+  events: Pick<CalendarEventInput, "category">[],
+  categoryCount: number
+): CalendarEventInputIssue[] {
+  return events.flatMap((event, index) =>
+    event.category != null && event.category >= categoryCount
+      ? [{ code: "unknown_category" as const, event: index, field: "category" as const }]
+      : []
+  )
 }

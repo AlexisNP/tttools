@@ -31,3 +31,5 @@ logs
 
 # Test coverage reports
 coverage
+
+.claude/

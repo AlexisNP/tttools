@@ -105,6 +105,24 @@ describe("event details popover", async () => {
     await expect.poll(() => chip("Alpha").isVisible()).toBe(true)
   })
 
+  // Regression: on phones, it was 384px wide and ran past the screen's right edge
+  it("fits on phones", async () => {
+    await page.setViewportSize({ width: 375, height: 800 })
+    try {
+      for (const title of ["Alpha", "Beta"]) {
+        await chip(title).click()
+        await expect.poll(() => popover().textContent()).toContain(title)
+        const box = (await popover().boundingBox())!
+        expect(box.x, title).toBeGreaterThanOrEqual(0)
+        expect(box.x + box.width, title).toBeLessThanOrEqual(375)
+        await page.keyboard.press("Escape")
+        await expect.poll(() => popover().count()).toBe(0)
+      }
+    } finally {
+      await page.setViewportSize({ width: 1440, height: 900 })
+    }
+  })
+
   it("opens on an event of the 'N others' list, next to it", async () => {
     await page.getByRole("button", { name: /\d+ others/ }).click()
     const list = page.locator("[role=dialog]:not(.event-popover)")

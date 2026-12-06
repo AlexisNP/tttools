@@ -369,6 +369,21 @@ export default defineI18nConfig(() => ({
           createDialog: {
             title: "Create a calendar"
           },
+          templatesDialog: {
+            title: "New calendar",
+            description:
+              "Start from a blank calendar, or from a template with a few sample events, all yours to edit afterwards.",
+            search: "Search a template",
+            blank: "Blank calendar",
+            blankDescription: "Set up everything yourself !",
+            months: "no months | {count} month | {count} months",
+            weeks: "{count}-day weeks",
+            noWeeks: "no weeks",
+            moons: "no moons | {count} moon | {count} moons",
+            empty: "No template matches “{query}”.",
+            creating: "Creating the calendar…",
+            createError: "The calendar could not be created. Please try again."
+          },
           updateDialog: {
             title: "Edit the calendar",
             stranded:
@@ -1022,6 +1037,21 @@ export default defineI18nConfig(() => ({
           },
           createDialog: {
             title: "Créer un calendrier"
+          },
+          templatesDialog: {
+            title: "Nouveau calendrier",
+            description:
+              "Partez d'un calendrier vierge, ou d'un modèle avec quelques évènements d'exemple, à modifier ensuite.",
+            search: "Rechercher un modèle",
+            blank: "Calendrier vierge",
+            blankDescription: "Configurez votre calendrier de A à Z !",
+            months: "aucun mois | {count} mois | {count} mois",
+            weeks: "semaines de {count} jours",
+            noWeeks: "sans semaines",
+            moons: "aucune lune | {count} lune | {count} lunes",
+            empty: "Aucun modèle ne correspond à « {query} ».",
+            creating: "Création du calendrier…",
+            createError: "Le calendrier n'a pas pu être créé. Veuillez réessayer."
           },
           updateDialog: {
             title: "Modifier le calendrier",

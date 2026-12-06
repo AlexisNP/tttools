@@ -76,10 +76,22 @@ onUnmounted(() => {
 const markedCalendar = ref<Calendar | null>(null)
 const isEditWorldModalOpen = ref<boolean>(false)
 
+/** A new calendar starts in the template chooser; a blank one goes on in the creation form */
+const isTemplateModalOpen = ref<boolean>(false)
 const isCreateCalendarModalOpen = ref<boolean>(false)
 const isUpdateCalendarModalOpen = ref<boolean>(false)
 const isDeleteCalendarModalOpen = ref<boolean>(false)
 
+function deployTemplateDialog() {
+  isTemplateModalOpen.value = true
+}
+function hideTemplateDialog() {
+  isTemplateModalOpen.value = false
+}
+function deployBlankCreateDialog() {
+  isTemplateModalOpen.value = false
+  isCreateCalendarModalOpen.value = true
+}
 function hideCreateDialog() {
   isCreateCalendarModalOpen.value = false
 }
@@ -210,6 +222,12 @@ function hideEditModal() {
         :modal-state="isEditWorldModalOpen"
         @on-close="hideEditModal"
       />
+      <LazyCalendarDialogChooseTemplate
+        :world="world.data"
+        :modal-state="isTemplateModalOpen"
+        @on-close="hideTemplateDialog"
+        @on-blank="deployBlankCreateDialog"
+      />
       <LazyCalendarDialogCreate
         :world="world.data"
         :modal-state="isCreateCalendarModalOpen"
@@ -273,7 +291,7 @@ function hideEditModal() {
             </li>
 
             <li class="xl:w-fit">
-              <LazyCardAdd @on-click="() => (isCreateCalendarModalOpen = true)">
+              <LazyCardAdd @on-click="deployTemplateDialog">
                 <template v-if="sortedCalendars.length > 0">
                   {{ $t("entity.calendar.addSingle") }}
                 </template>

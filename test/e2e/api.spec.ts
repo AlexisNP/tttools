@@ -12,6 +12,7 @@ import {
   today,
   type TestUser
 } from "./helpers/supabase"
+import { calendarTemplates } from "#shared/utils/calendar/templates"
 
 /**
  * API contract, as it stands:
@@ -1671,7 +1672,7 @@ describe("API", async () => {
       expect(await moonNames(calendar.id)).toEqual([])
     })
 
-    it("refuses names used twice, cycles in thousandths and more than 8 moons", async () => {
+    it("refuses names used twice, cycles in thousandths and more than 12 moons", async () => {
       const { world, calendar } = await setUp()
 
       const twice = await call(
@@ -1695,7 +1696,7 @@ describe("API", async () => {
       expect(thousandths.status).toBe(401)
       expect(errors(thousandths)).toEqual([["moons.0.cycle", "custom"]])
 
-      const moons = Array.from({ length: 9 }, (_, i) => ({ name: `Lune ${i}`, cycle: 10 }))
+      const moons = Array.from({ length: 13 }, (_, i) => ({ name: `Lune ${i}`, cycle: 10 }))
       const tooMany = await call(
         gm,
         "PATCH",
@@ -1731,6 +1732,188 @@ describe("API", async () => {
       expect(names((await call(null, "GET", path)).body.data)).toEqual(["Semetos"])
       expect(names((await call(other, "GET", path)).body.data)).toEqual(["Semetos"])
       expect(names((await call(gm, "GET", path)).body.data)).toEqual(["Semetos", "Nox"])
+    })
+  })
+
+  describe("calendar templates", () => {
+    it.each(calendarTemplates.map((template) => ({ id: template.id, template })))(
+      "creates the $id template as it is",
+      async ({ template }) => {
+        const world = await createWorld(gm)
+        const calendar = template.build({ locale: "fr", now: new Date(), random: Math.random })
+
+        const res = await call(gm, "POST", "/api/calendars/create", {
+          ...calendar,
+          worldId: world.id
+        })
+        expect(res.status).toBe(200)
+
+        const stored = await call(
+          gm,
+          "GET",
+          `/api/calendars/query?id=${res.body.data.id}&full=true`
+        )
+        expect(stored.body.data).toMatchObject({
+          name: calendar.name,
+          today: calendar.today,
+          weekdays: calendar.weekdays,
+          leapRules: calendar.leapRules,
+          eras: calendar.eras,
+          state: "draft"
+        })
+        expect(stored.body.data.months).toHaveLength(calendar.months.length)
+        expect(stored.body.data.seasons).toHaveLength(calendar.seasons.length)
+        expect(
+          stored.body.data.moons.map((moon: { name: string; cycle: number }) => [
+            moon.name,
+            moon.cycle
+          ])
+        ).toEqual(calendar.moons.map((moon) => [moon.name, moon.cycle]))
+        expect(stored.body.data.categories).toHaveLength(calendar.categories.length)
+        const { count } = await admin
+          .from("calendar_events")
+          .select("id", { count: "exact", head: true })
+          .eq("calendar_id", res.body.data.id)
+        expect(count).toBe(calendar.events.length)
+      }
+    )
+  })
+
+  describe("sample events with a new calendar", () => {
+    const errors = (res: { body: { data?: { errors?: unknown } } }) =>
+      (res.body.data?.errors as { path: unknown[]; code: string }[] | undefined)?.map((issue) => [
+        issue.path.join("."),
+        issue.code
+      ])
+    const calendarsOf = async (worldId: number) =>
+      (await admin.from("calendars").select("id").eq("world_id", worldId)).data
+    /** A new calendar's body: two months, two categories */
+    const body = (worldId: number, events: object[]) => ({
+      name: "Sampled",
+      worldId,
+      today: { day: 1, month: 0, year: 10 },
+      months: [
+        { name: "Primo", days: 30 },
+        { name: "Secundo", days: 20 }
+      ],
+      categories: [
+        { name: " Fêtes ", color: "lime" },
+        { name: "Notes du MJ", hidden: true }
+      ],
+      events
+    })
+
+    it("stores them, each in the category it points to", async () => {
+      const world = await createWorld(gm)
+
+      const res = await call(
+        gm,
+        "POST",
+        "/api/calendars/create",
+        body(world.id, [
+          {
+            title: "Fête du printemps",
+            description: "<p>Des fleurs partout.</p>",
+            startDate: { day: 3, month: 1, year: 1 },
+            repeat: { every: 1, unit: "year" },
+            category: 0
+          },
+          {
+            title: "Séance 1",
+            startDate: { day: 1, month: 0, year: 10 },
+            endDate: { day: 2, month: 0, year: 10 },
+            hidden: true,
+            category: 1
+          },
+          { title: "Sans catégorie", location: "Ici", startDate: { day: 30, month: 0, year: 9 } }
+        ])
+      )
+
+      expect(res.status).toBe(200)
+      const id = res.body.data.id as number
+      const categories = new Map(
+        (
+          await admin.from("calendar_event_categories").select("id, name").eq("calendar_id", id)
+        ).data!.map((category) => [category.name, category.id])
+      )
+      const { data: events } = await admin
+        .from("calendar_events")
+        .select("title, description, location, start_date, end_date, hidden, repeat, category")
+        .eq("calendar_id", id)
+        .order("title")
+      expect(events).toEqual([
+        {
+          title: "Fête du printemps",
+          description: "<p>Des fleurs partout.</p>",
+          location: null,
+          start_date: { day: 3, month: 1, year: 1 },
+          end_date: null,
+          hidden: false,
+          repeat: { every: 1, unit: "year" },
+          category: categories.get("Fêtes")
+        },
+        {
+          title: "Sans catégorie",
+          description: null,
+          location: "Ici",
+          start_date: { day: 30, month: 0, year: 9 },
+          end_date: null,
+          hidden: false,
+          repeat: null,
+          category: null
+        },
+        {
+          title: "Séance 1",
+          description: null,
+          location: null,
+          start_date: { day: 1, month: 0, year: 10 },
+          end_date: { day: 2, month: 0, year: 10 },
+          hidden: true,
+          repeat: null,
+          category: categories.get("Notes du MJ")
+        }
+      ])
+    })
+
+    it("refuses dates the calendar does not have, creating nothing", async () => {
+      const world = await createWorld(gm)
+
+      const res = await call(
+        gm,
+        "POST",
+        "/api/calendars/create",
+        body(world.id, [
+          { title: "Fine", startDate: { day: 20, month: 1, year: 1 } },
+          { title: "Day 25 of a 20-day month", startDate: { day: 25, month: 1, year: 1 } },
+          {
+            title: "Ends before it starts",
+            startDate: { day: 5, month: 0, year: 1 },
+            endDate: { day: 4, month: 0, year: 1 }
+          }
+        ])
+      )
+
+      expect(res.status).toBe(401)
+      expect(errors(res)).toEqual([
+        ["events.1.startDate", "day_out_of_month"],
+        ["events.2.endDate", "before_start"]
+      ])
+      expect(await calendarsOf(world.id)).toEqual([])
+    })
+
+    it("refuses an event in a category the calendar is not sent with", async () => {
+      const world = await createWorld(gm)
+
+      const res = await call(
+        gm,
+        "POST",
+        "/api/calendars/create",
+        body(world.id, [{ title: "Lost", startDate: { day: 1, month: 0, year: 1 }, category: 2 }])
+      )
+
+      expect(res.status).toBe(401)
+      expect(errors(res)).toEqual([["events.0.category", "custom"]])
+      expect(await calendarsOf(world.id)).toEqual([])
     })
   })
 

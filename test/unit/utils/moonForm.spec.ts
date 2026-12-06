@@ -1,7 +1,6 @@
 import { describe, expect, it } from "vitest"
-import { MOON_MAX, type Moon } from "@@/models/Moon"
+import { MOON_COLORS, MOON_MAX, type Moon } from "@@/models/Moon"
 import {
-  MOON_COLORS,
   NEW_MOON_CYCLE,
   areValidFormMoons,
   formMoonIssues,
@@ -56,7 +55,7 @@ describe("moons in the forms", () => {
     expect(isValidFormMoon(moon({ shift: "-4" }))).toBe(true)
   })
 
-  it("need distinct names, and 8 moons at most", () => {
+  it("need distinct names, and 12 moons at most", () => {
     const twice = [moon(), moon({ name: " SEMETOS" })]
     expect(formMoonIssues(twice)).toEqual([{ code: "same_name", moon: 1, field: "name" }])
     expect(areValidFormMoons(twice)).toBe(false)
@@ -83,6 +82,11 @@ describe("moons in the forms", () => {
     })
     const all = MOON_COLORS.map(([color]) => moon({ color }))
     expect(newFormMoon("Nox", all).color).toBe(MOON_COLORS[0]![0])
+  })
+
+  it("have a distinct colour for each moon a calendar may have", () => {
+    expect(MOON_COLORS).toHaveLength(MOON_MAX)
+    expect(new Set(MOON_COLORS.map(([color]) => color)).size).toBe(MOON_MAX)
   })
 })
 
