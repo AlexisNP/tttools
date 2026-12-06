@@ -180,6 +180,15 @@ describe("sidebar date", () => {
     expect(store.sidebarDate).toEqual({ day: 10, month: 1, year: 5 })
   })
 
+  it("stays as it is on a jump asked to keep it", () => {
+    const store = setup()
+
+    store.jumpToDate({ day: 3, month: 2, year: 7 }, { keepSidebarDate: true })
+    expect(store.currentRPGDate).toEqual({ day: 3, month: 2, year: 7 })
+    expect(store.selectedDate).toEqual({ day: 3, month: 2, year: 7 })
+    expect(store.sidebarDate).toEqual({ day: 10, month: 1, year: 5 })
+  })
+
   it("is always a date that exists", () => {
     const store = setup()
 

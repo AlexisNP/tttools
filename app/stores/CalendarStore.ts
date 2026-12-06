@@ -755,13 +755,15 @@ export const useCalendar = defineStore("calendar", () => {
    * DATE JUMPS & SELECTION
    */
   /**
-   * Jumps the calendar to the given date
+   * Jumps the calendar to the given date, and selects it: the sidebar takes it too, unless asked
+   * to keep its date (the relative math's result, worked out from the sidebar's date)
    *
    * @param date Target date
    */
-  function jumpToDate(date: RPGDate): void {
+  function jumpToDate(date: RPGDate, { keepSidebarDate = false } = {}): void {
     setView(date)
-    selectDate(date)
+    if (keepSidebarDate) selectedDate.value = date
+    else selectDate(date)
   }
 
   /**

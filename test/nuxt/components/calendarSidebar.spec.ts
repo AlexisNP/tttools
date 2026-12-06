@@ -46,6 +46,7 @@ function mockClipboard(write: Clipboard["writeText"]) {
 beforeEach(() => {
   // The same calendar set again keeps its dates: each test opens it anew, from a clean URL
   useCalendar().activeCalendar = null
+  clearNuxtState("calendar-sidebar-math")
   window.history.replaceState({}, "", "/")
 })
 
@@ -407,6 +408,150 @@ describe("date tab", () => {
       await pick("era", "No era")
       expect(useCalendar().sidebarDate.year).toBe(3)
     })
+  })
+})
+
+describe("relative math tab", () => {
+  const field = (name: string) => byTestId(`sidebar-math-${name}`)!
+  const text = (name: string) => field(name).textContent!.trim().replace(/\s+/g, " ")
+  const resultTitle = () =>
+    field("result").querySelector('[data-testid="date-summary-title"]')?.textContent
+  const button = (name: string) => field(name) as HTMLButtonElement
+  const click = async (name: string) => {
+    field(name).click()
+    await flushPromises()
+  }
+  const typeAmount = async (amount: string) => {
+    const input = field("amount") as HTMLInputElement
+    input.value = amount
+    input.dispatchEvent(new Event("input"))
+    await flushPromises()
+  }
+  const unitOptions = async () => {
+    field("unit").dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true }))
+    await flushPromises()
+    return [...document.body.querySelectorAll<HTMLElement>('[role="option"]')]
+  }
+  const pickUnit = async (label: string) => {
+    const option = (await unitOptions()).find((option) => option.textContent!.trim() === label)!
+    option.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true }))
+    await flushPromises()
+  }
+  const mountMath = async (data = calendar({ shortId: "abc123" })) => {
+    await mountPanel("/calendars/abc123", data)
+    await openTab("math")
+  }
+
+  it("works from the sidebar's date, a day later at first", async () => {
+    await mountMath()
+
+    expect(text("start")).toBe("10 Secundo 5")
+    expect(resultTitle()).toBe("11 Secundo 5")
+  })
+
+  it("adds and subtracts days, months and years", async () => {
+    await mountMath()
+    useCalendar().setSidebarDate({ day: 31, month: 2, year: 5 })
+
+    await click("subtract")
+    await pickUnit("month")
+    // Secundo has 28 days
+    expect(resultTitle()).toBe("28 Secundo 5")
+
+    await typeAmount("4")
+    await pickUnit("years")
+    expect(resultTitle()).toBe("31 Tertio 1")
+
+    await click("add")
+    await typeAmount("400")
+    await pickUnit("days")
+    // 1 Primo 6, then 399 days: 4 years of 89 days, and 43 days (30 of Primo, 13 of Secundo)
+    expect(resultTitle()).toBe("14 Secundo 10")
+  })
+
+  it("offers weeks only to calendars with weeks, and names units by the amount", async () => {
+    await mountMath()
+    expect((await unitOptions()).map((option) => option.textContent!.trim())).toEqual([
+      "day",
+      "month",
+      "year"
+    ])
+    mounted!.unmount()
+    document.body.innerHTML = ""
+
+    useCalendar().activeCalendar = null
+    await mountMath(calendar({ shortId: "abc123", weekdays: ["Un", "Deux", "Trois"] }))
+    await typeAmount("2")
+    expect((await unitOptions()).map((option) => option.textContent!.trim())).toEqual([
+      "days",
+      "weeks",
+      "months",
+      "years"
+    ])
+    await pickUnit("weeks")
+    // 2 weeks of 3 days
+    expect(resultTitle()).toMatch(/^\S+ 16 Secundo 5$/)
+  })
+
+  it("refuses an amount that is not a whole number, or past the limit", async () => {
+    await mountMath()
+
+    await typeAmount("1.5")
+    expect(text("error")).toBe("A whole number, up to 1,000,000.")
+    expect(field("amount").getAttribute("aria-invalid")).toBe("true")
+    expect(byTestId("sidebar-math-result")).toBeNull()
+
+    await typeAmount("1000001")
+    expect(byTestId("sidebar-math-error")).not.toBeNull()
+
+    // Emptied, to type another amount: nothing to say yet
+    await typeAmount("")
+    expect(byTestId("sidebar-math-error")).toBeNull()
+    expect(byTestId("sidebar-math-result")).toBeNull()
+
+    await typeAmount("1000000")
+    expect(byTestId("sidebar-math-error")).toBeNull()
+    expect(byTestId("sidebar-math-result")).not.toBeNull()
+  })
+
+  it("jumps to the result, leaving the sidebar's date as it is", async () => {
+    await mountMath()
+    const store = useCalendar()
+    await typeAmount("30")
+
+    await click("jump")
+    expect(store.currentRPGDate).toEqual({ day: 12, month: 2, year: 5 })
+    expect(store.selectedDate).toEqual({ day: 12, month: 2, year: 5 })
+    expect(store.sidebarDate).toEqual({ day: 10, month: 1, year: 5 })
+    expect(resultTitle()).toBe("12 Tertio 5")
+    expect(button("jump").disabled).toBe(true)
+  })
+
+  it("makes the result the sidebar's date, to go on from there", async () => {
+    await mountMath()
+    await typeAmount("30")
+
+    await click("use")
+    expect(useCalendar().sidebarDate).toEqual({ day: 12, month: 2, year: 5 })
+    expect(text("start")).toBe("12 Tertio 5")
+    expect(resultTitle()).toBe("11 Primo 6")
+    // The view and the selection stay
+    expect(useCalendar().selectedDate).toEqual({ day: 10, month: 1, year: 5 })
+
+    await typeAmount("0")
+    expect(button("use").disabled).toBe(true)
+  })
+
+  it("keeps the operation while another tab is open", async () => {
+    await mountMath()
+    await click("subtract")
+    await typeAmount("7")
+
+    await openTab("date")
+    await openTab("math")
+    expect((field("amount") as HTMLInputElement).value).toBe("7")
+    expect(field("subtract").getAttribute("data-state")).toBe("on")
+    expect(resultTitle()).toBe("3 Secundo 5")
   })
 })
 
