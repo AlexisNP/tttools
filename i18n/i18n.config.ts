@@ -225,6 +225,20 @@ export default defineI18nConfig(() => ({
             notice: "Guest preview: hidden events, categories and moons are left out.",
             stop: "Stop the preview"
           },
+          sidebar: {
+            label: "Date tools",
+            open: "Open the date tools",
+            inWorld: "World: {world}",
+            copyUrl: "Copy URL",
+            copied: "Link to {date} copied",
+            copyError: "The link could not be copied",
+            draftHint: "Until the calendar is published, only you can open this link.",
+            tabs: {
+              current: "Current date",
+              date: "Date",
+              math: "Relative math"
+            }
+          },
           date: {
             unknown: "Unknown date",
             start: "Start date",
@@ -955,6 +969,20 @@ export default defineI18nConfig(() => ({
           guestPreview: {
             notice: "Aperçu invité : les évènements, catégories et lunes privés sont masqués.",
             stop: "Arrêter l'aperçu"
+          },
+          sidebar: {
+            label: "Outils de date",
+            open: "Ouvrir les outils de date",
+            inWorld: "Monde : {world}",
+            copyUrl: "Copier l'URL",
+            copied: "Lien vers le {date} copié",
+            copyError: "Le lien n'a pas pu être copié",
+            draftHint: "Tant que le calendrier n'est pas publié, vous seul pouvez ouvrir ce lien.",
+            tabs: {
+              current: "Date du jour",
+              date: "Date",
+              math: "Calculs"
+            }
           },
           date: {
             unknown: "Date inconnue",

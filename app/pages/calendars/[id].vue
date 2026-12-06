@@ -2,6 +2,11 @@
 import { PhArrowBendDoubleUpLeft, PhCalendarX, PhCircleNotch } from "@phosphor-icons/vue"
 import type { Calendar } from "@@/models/CalendarConfig"
 
+// The sidebar shows the calendar's date tools; the route's id is its public id
+definePageMeta({
+  calendarSidebar: "shortId"
+})
+
 const route = useRoute()
 const shortId = route.params.id
 

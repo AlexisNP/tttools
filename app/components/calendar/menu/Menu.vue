@@ -1,15 +1,28 @@
 <script lang="ts" setup>
-import { PhEye } from "@phosphor-icons/vue"
+import { PhCalendarDots, PhEye } from "@phosphor-icons/vue"
 import { useCalendar } from "@/stores/CalendarStore"
 
 const { setGuestPreview } = useCalendar()
+const { openSidebar } = useUiStore()
 const { isReadOnly, defaultDate, isGuestPreview } = storeToRefs(useCalendar())
 </script>
 
 <template>
   <header class="md:mt-2 grid gap-1 md:gap-4 border-border border-b transition-colors">
     <div class="px-5 md:px-8 flex items-center justify-between gap-2">
-      <menu class="flex items-center md:gap-2">
+      <menu class="flex items-center gap-1 md:gap-2">
+        <!-- Phones have the sidebar in a sheet: its date tools open from here -->
+        <li class="md:hidden">
+          <UiButton
+            variant="outline"
+            size="icon"
+            :aria-label="$t('entity.calendar.sidebar.open')"
+            data-testid="calendar-sidebar-open"
+            @click="openSidebar"
+          >
+            <PhCalendarDots size="20" />
+          </UiButton>
+        </li>
         <li>
           <LazyCalendarDialogQuickCreateEvent v-if="!isReadOnly" />
         </li>

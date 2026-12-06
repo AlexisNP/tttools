@@ -36,7 +36,7 @@ describe("setActiveCalendar", () => {
     expect(store.activeCalendar).toMatchObject({
       id: 42,
       name: "Test calendar",
-      state: "published",
+      isPublic: true,
       gmId: GM_ID,
       worldName: "Test world"
     })
@@ -53,6 +53,18 @@ describe("setActiveCalendar", () => {
     expect(store.selectedDate).toEqual({ day: 10, month: 1, year: 5 })
     expect(store.sidebarDate).toEqual({ day: 10, month: 1, year: 5 })
     expect(store.currentRPGDate).toEqual({ day: 10, month: 1, year: 5 })
+  })
+
+  it("is public only when published in a published world", () => {
+    const world = { name: "Test world", gmId: GM_ID }
+
+    expect(setup(calendar({ state: "draft" })).activeCalendar?.isPublic).toBe(false)
+    setActivePinia(createPinia())
+    expect(setup(calendar({ world: { ...world, state: "draft" } })).activeCalendar?.isPublic).toBe(
+      false
+    )
+    setActivePinia(createPinia())
+    expect(setup(calendar({ world })).activeCalendar?.isPublic).toBe(false)
   })
 
   it("ignores a calendar without id", () => {

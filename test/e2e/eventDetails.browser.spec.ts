@@ -132,11 +132,15 @@ describe("event details popover", async () => {
     await listed.click()
     await expect.poll(() => popover().textContent()).toContain(title)
 
-    // Placed by the event in the list, not left at the corner of the page
-    const box = (await popover().boundingBox())!
+    // Placed by the event in the list, not left at the corner of the page. Once placed: its
+    // first frame may be elsewhere, as it opens on the list's left when there is room
     const anchor = (await listed.boundingBox())!
-    expect(Math.abs(box.y + box.height / 2 - (anchor.y + anchor.height / 2))).toBeLessThan(400)
-    expect(box.x).toBeGreaterThan(0)
+    const distance = async () => {
+      const box = (await popover().boundingBox())!
+      return Math.abs(box.y + box.height / 2 - (anchor.y + anchor.height / 2))
+    }
+    await expect.poll(distance).toBeLessThan(400)
+    expect((await popover().boundingBox())!.x).toBeGreaterThan(0)
 
     // Clicking in the details leaves both open
     await popover().locator("header").click()

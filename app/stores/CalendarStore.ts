@@ -2,7 +2,6 @@ import type { DateShift, RPGDate, RPGDateOrder } from "@@/models/Date"
 import { defineStore } from "pinia"
 import { computed, reactive, ref, shallowRef, type ComputedRef } from "vue"
 import type { Calendar } from "@@/models/CalendarConfig"
-import type { ContentState } from "@@/models/Entity"
 import type { CalendarEvent, CalendarEventOccurrence } from "@@/models/CalendarEvent"
 import type { CalendarMonth } from "@@/models/CalendarMonth"
 import { isPrivateEvent, type Category } from "@@/models/Category"
@@ -107,8 +106,8 @@ export const useCalendar = defineStore("calendar", () => {
     /** The public page's id, for links to share (see `getShareUrl`) */
     shortId: string | undefined
     name: string
-    /** Guests only see a published calendar */
-    state: ContentState | undefined
+    /** Whether guests can open it: they only see a published calendar, in a published world */
+    isPublic: boolean
     today: RPGDate
     gmId: string | undefined
     worldName: string | undefined
@@ -194,7 +193,7 @@ export const useCalendar = defineStore("calendar", () => {
       id: calendarData.id,
       shortId: calendarData.shortId,
       name: calendarData.name,
-      state: calendarData.state,
+      isPublic: calendarData.state === "published" && calendarData.world?.state === "published",
       today: calendarData.today,
       gmId: calendarData.world?.gmId,
       worldName: calendarData.world?.name
