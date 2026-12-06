@@ -1,7 +1,8 @@
-import type { RPGDate, RPGDateOrder } from "@@/models/Date"
+import type { DateShift, RPGDate, RPGDateOrder } from "@@/models/Date"
 import { defineStore } from "pinia"
 import { computed, reactive, ref, shallowRef, type ComputedRef } from "vue"
 import type { Calendar } from "@@/models/CalendarConfig"
+import type { ContentState } from "@@/models/Entity"
 import type { CalendarEvent, CalendarEventOccurrence } from "@@/models/CalendarEvent"
 import type { CalendarMonth } from "@@/models/CalendarMonth"
 import { isPrivateEvent, type Category } from "@@/models/Category"
@@ -39,6 +40,7 @@ import {
   rpgDateToDays,
   rpgDaysBetween,
   rpgSpanInDays,
+  shiftDate as shiftDateIn,
   weekdayOf,
   yearBounds,
   eventOccurrences,
@@ -102,9 +104,14 @@ export const useCalendar = defineStore("calendar", () => {
 
   const activeCalendar = ref<{
     id: number
+    /** The public page's id, for links to share (see `getShareUrl`) */
+    shortId: string | undefined
     name: string
+    /** Guests only see a published calendar */
+    state: ContentState | undefined
     today: RPGDate
     gmId: string | undefined
+    worldName: string | undefined
   } | null>(null)
 
   const isReadOnly = ref<boolean>(true)
@@ -180,17 +187,20 @@ export const useCalendar = defineStore("calendar", () => {
     if (!calendarData.id) return
 
     // Another calendar: the guest preview was for the last one (the same one is only reloaded)
-    if (activeCalendar.value?.id !== calendarData.id) isGuestPreview.value = false
+    const isAnotherCalendar = activeCalendar.value?.id !== calendarData.id
+    if (isAnotherCalendar) isGuestPreview.value = false
 
     activeCalendar.value = {
       id: calendarData.id,
+      shortId: calendarData.shortId,
       name: calendarData.name,
+      state: calendarData.state,
       today: calendarData.today,
-      gmId: calendarData.world?.gmId
+      gmId: calendarData.world?.gmId,
+      worldName: calendarData.world?.name
     }
 
     setDefaultDate(activeCalendar.value.today)
-    selectDate(activeCalendar.value.today)
     setReadStatus(activeCalendar.value.gmId!)
 
     months.value = calendarData.months
@@ -213,6 +223,19 @@ export const useCalendar = defineStore("calendar", () => {
     params.year = view.year.toString()
     // A link may point to a block of extra days that year does not have, or to days an era removes
     keepViewMonthInYear()
+
+    // A link to a day (Copy URL in the sidebar) opens with that day selected and in the sidebar;
+    // without one, on today. The same calendar set again (after an edit, or in the browser after
+    // the server rendered it) keeps both dates, in its frame as it now is: a month may have lost
+    // days, or gone.
+    if (isAnotherCalendar) {
+      const linkedDay = urlSelectedDate()
+      selectedDate.value = linkedDay ?? { ...defaultDate.value }
+      sidebarDate.value = linkedDay ?? { ...defaultDate.value }
+    } else {
+      selectedDate.value = fitDate(selectedDate.value)
+      sidebarDate.value = fitDate(sidebarDate.value)
+    }
 
     baseEvents.value = calendarData.events
     categories.value = calendarData.categories
@@ -245,6 +268,16 @@ export const useCalendar = defineStore("calendar", () => {
     if (![day, month, year].every(Number.isSafeInteger)) return undefined
     if (day < 1 || month < 0 || month >= monthsPerYear.value) return undefined
     return { day, month, year }
+  }
+
+  /**
+   * The date the URL gives, if it names a day (`urlViewDate` takes day 1 when it does not): a day
+   * missing that year gives the nearest one that exists
+   */
+  function urlSelectedDate(): RPGDate | undefined {
+    const query = requestUrl?.searchParams ?? new URLSearchParams(window.location.search)
+    const date = query.has("day") ? urlViewDate() : undefined
+    return date ? fitDate(date) : undefined
   }
 
   /**
@@ -750,10 +783,59 @@ export const useCalendar = defineStore("calendar", () => {
   }
 
   /**
-   * Jump the calendar to the default date
+   * Selects a day, as a click on it does: the sidebar takes it too, to work from it
    */
   function selectDate(date: RPGDate): void {
     selectedDate.value = date
+    setSidebarDate(date)
+  }
+
+  /**
+   * The sidebar's date: where its navigation and relative math start from. It follows the
+   * selected day, but changing it does not select anything: only a jump does (see `jumpToDate`).
+   */
+  const sidebarDate = ref<RPGDate>({ ...defaultDate.value })
+
+  /** Sets the sidebar's date, or the nearest that exists (see `fitDate`) */
+  function setSidebarDate(date: RPGDate): void {
+    sidebarDate.value = fitDate(date)
+  }
+
+  /**
+   * `date` as whole numbers, or the nearest date that exists in its year: a leap day outside leap
+   * years, a block of extra days missing that year and days an era removes are fitted. A month
+   * the calendar no longer has gives its last month.
+   */
+  function fitDate(date: RPGDate): RPGDate {
+    return fitDateToYear(
+      { day: Number(date.day), month: Number(date.month), year: Number(date.year) },
+      frame.value
+    )
+  }
+
+  /**
+   * The date `shift` units after `date` (before it when negative), in the calendar's frame and
+   * weeks (see `shiftDate` in shared/utils/calendar)
+   */
+  function shiftDate(date: RPGDate, shift: DateShift): RPGDate {
+    return shiftDateIn(date, shift, frame.value, weekLength.value)
+  }
+
+  /**
+   * The link to the calendar's public page, opened on `date` (selected, and in the sidebar).
+   * Owners get it too, rather than their own page's: it is the one guests can open. Undefined
+   * while no calendar is loaded.
+   */
+  function getShareUrl(date: RPGDate): string | undefined {
+    const shortId = activeCalendar.value?.shortId
+    if (!shortId) return undefined
+
+    const origin = requestUrl?.origin ?? window.location.origin
+    const url = new URL(`/calendars/${encodeURIComponent(shortId)}`, origin)
+    url.searchParams.set("day", String(date.day))
+    url.searchParams.set("month", String(date.month))
+    url.searchParams.set("year", String(date.year))
+    return url.toString()
   }
 
   /**
@@ -1253,6 +1335,11 @@ export const useCalendar = defineStore("calendar", () => {
     defaultDate: defaultDate,
     selectedDate: selectedDate,
     selectDate,
+    sidebarDate,
+    setSidebarDate,
+    fitDate,
+    shiftDate,
+    getShareUrl,
     params,
     incrementViewMonth,
     decrementViewMonth,

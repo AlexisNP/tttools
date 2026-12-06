@@ -147,8 +147,8 @@ describe("calendar server render and hydration, as the GM", async () => {
       expect(hydrationMessages).toEqual([])
       const { viewed, next } = subnav(page)
       expect(await viewed.textContent()).toContain("Tertio 7")
-      // The selected day is still today
-      expect(await page.locator("h1").first().textContent()).toContain("10 Secundo 5")
+      // The linked day is selected, by the server already
+      expect(await page.locator("h1").first().textContent()).toContain("5 Tertio 7")
 
       await next.click()
       await expect.poll(() => viewed.textContent()).toContain("Primo 8")
