@@ -54,6 +54,79 @@ describe("setActiveCalendar", () => {
   })
 })
 
+describe("viewed date in the URL", () => {
+  const url = () => window.location.search
+
+  it("opens on the date the URL gives, the selected day staying today", () => {
+    window.history.replaceState({}, "", "/?day=5&month=2&year=7")
+    const store = setup()
+
+    expect(store.currentRPGDate).toEqual({ day: 5, month: 2, year: 7 })
+    expect(store.selectedDate).toEqual({ day: 10, month: 1, year: 5 })
+  })
+
+  it("takes the first day of a month and year given without a day", () => {
+    window.history.replaceState({}, "", "/?month=0&year=-3")
+    const store = setup()
+
+    expect(store.currentRPGDate).toEqual({ day: 1, month: 0, year: -3 })
+  })
+
+  it.each([
+    ["a month the calendar does not have", "/?day=1&month=3&year=5"],
+    ["no year", "/?day=1&month=2"],
+    ["numbers that are not whole", "/?day=1&month=1.5&year=5"],
+    ["words", "/?day=one&month=two&year=five"],
+    ["a day before the first", "/?day=0&month=2&year=5"]
+  ])("opens on today for a URL with %s", (_, path) => {
+    window.history.replaceState({}, "", path)
+    const store = setup()
+
+    expect(store.currentRPGDate).toEqual({ day: 10, month: 1, year: 5 })
+  })
+
+  it("leaves the URL alone as the calendar opens, and keeps the view in it as it moves", () => {
+    const store = setup()
+    expect(url()).toBe("")
+
+    store.incrementViewMonth()
+    expect(url()).toBe("?day=10&month=2&year=5")
+    store.incrementViewYear()
+    expect(url()).toBe("?day=10&month=2&year=6")
+    store.jumpToDate({ day: 3, month: 0, year: 1 })
+    expect(url()).toBe("?day=3&month=0&year=1")
+  })
+
+  it("keeps the URL's other params and Vue Router's state, without adding a history entry", () => {
+    window.history.replaceState({ position: 4 }, "", "/?tab=events")
+    const store = setup()
+    const entries = window.history.length
+
+    store.incrementViewMonth()
+    expect(url()).toBe("?tab=events&day=10&month=2&year=5")
+    expect(window.history.state).toEqual({ position: 4 })
+    expect(window.history.length).toBe(entries)
+  })
+
+  it("keeps the view when the same calendar is set again, as after an edit", () => {
+    const store = setup()
+    store.incrementViewMonth()
+
+    store.setActiveCalendar(calendar({ name: "Renamed" }))
+    expect(store.currentRPGDate).toMatchObject({ month: 2, year: 5 })
+  })
+
+  it("opens another calendar on its own today, not on the last one's view", () => {
+    const store = setup()
+    store.incrementViewYear(10)
+    // Another page, whose URL has no date
+    window.history.replaceState({}, "", "/")
+
+    store.setActiveCalendar(calendar({ id: 43, today: { day: 2, month: 0, year: 300 } }))
+    expect(store.currentRPGDate).toEqual({ day: 2, month: 0, year: 300 })
+  })
+})
+
 describe("weeks", () => {
   const weeks = { weekdays: ["Lun", "Mar", "Mer", "Jeu", "Ven", "Sam", "Dim"], weekStart: 3 }
 

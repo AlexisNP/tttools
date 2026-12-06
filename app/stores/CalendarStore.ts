@@ -1,7 +1,6 @@
 import type { RPGDate, RPGDateOrder } from "@@/models/Date"
-import { useUrlSearchParams } from "@vueuse/core"
 import { defineStore } from "pinia"
-import { computed, ref, shallowRef, type ComputedRef } from "vue"
+import { computed, reactive, ref, shallowRef, type ComputedRef } from "vue"
 import type { Calendar } from "@@/models/CalendarConfig"
 import type { CalendarEvent, CalendarEventOccurrence } from "@@/models/CalendarEvent"
 import type { CalendarMonth } from "@@/models/CalendarMonth"
@@ -194,16 +193,6 @@ export const useCalendar = defineStore("calendar", () => {
     selectDate(activeCalendar.value.today)
     setReadStatus(activeCalendar.value.gmId!)
 
-    if (!params.day) {
-      params.day = defaultDate.value.day.toString()
-    }
-    if (!params.month) {
-      params.month = defaultDate.value.month.toString()
-    }
-    if (!params.year) {
-      params.year = defaultDate.value.year.toString()
-    }
-
     months.value = calendarData.months
     leapRules.value = calendarData.leapRules ?? []
     // Missing in older data: no seasons
@@ -215,6 +204,13 @@ export const useCalendar = defineStore("calendar", () => {
     // Missing in older data: no weeks
     weekdays.value = calendarData.weekdays ?? []
     weekStart.value = calendarData.weekStart ?? 0
+
+    // The date the URL gives, once the months are known to check it against, else today. The URL
+    // is left as it is: it only changes when the view moves
+    const view = urlViewDate() ?? defaultDate.value
+    params.day = view.day.toString()
+    params.month = view.month.toString()
+    params.year = view.year.toString()
     // A link may point to a block of extra days that year does not have, or to days an era removes
     keepViewMonthInYear()
 
@@ -222,9 +218,54 @@ export const useCalendar = defineStore("calendar", () => {
     categories.value = calendarData.categories
   }
 
-  const params = useUrlSearchParams("history", {
-    write: false
-  })
+  /**
+   * The viewed date, as the URL's `?day=&month=&year=` keep it: a link or a reload opens the
+   * calendar where it was viewed. Read from the URL as a calendar is set (see `urlViewDate`),
+   * written back to it as the view moves (see `setView`).
+   */
+  const params = reactive<{ day?: string; month?: string; year?: string }>({})
+
+  /** The URL of the request, on the server, where there is no address bar to read */
+  const requestUrl = import.meta.server ? useRequestURL() : undefined
+
+  /**
+   * The viewed date the URL gives, if it gives a valid one: whole numbers, a month of the
+   * calendar's, a day from 1 (the first day of the month when missing). Read again each time,
+   * so that it follows the address bar however it changed.
+   */
+  function urlViewDate(): RPGDate | undefined {
+    const query = requestUrl?.searchParams ?? new URLSearchParams(window.location.search)
+    const read = (key: string) => {
+      const value = query.get(key)?.trim()
+      return value ? Number(value) : Number.NaN
+    }
+    const month = read("month")
+    const year = read("year")
+    const day = query.has("day") ? read("day") : 1
+    if (![day, month, year].every(Number.isSafeInteger)) return undefined
+    if (day < 1 || month < 0 || month >= monthsPerYear.value) return undefined
+    return { day, month, year }
+  }
+
+  /**
+   * Moves the view, and keeps it in the URL. The page's history entry is replaced, not added:
+   * going back leaves the calendar rather than retracing every month viewed.
+   */
+  function setView(date: Partial<Record<keyof RPGDate, number>>): void {
+    for (const key of ["day", "month", "year"] as const) {
+      const value = date[key]
+      if (value !== undefined) params[key] = value.toString()
+    }
+    if (import.meta.server) return
+
+    const url = new URL(window.location.href)
+    for (const key of ["day", "month", "year"] as const) {
+      const value = params[key]
+      if (value !== undefined) url.searchParams.set(key, value)
+    }
+    // Vue Router keeps its own state in the entry: kept as it is
+    window.history.replaceState(window.history.state, "", url)
+  }
 
   /**
    * Sorted month data using the raw months
@@ -536,8 +577,7 @@ export const useCalendar = defineStore("calendar", () => {
       if (getMonthDays(month, year) > 0) break
     }
 
-    params.month = month.toString()
-    params.year = year.toString()
+    setView({ month, year })
   }
 
   /**
@@ -563,7 +603,7 @@ export const useCalendar = defineStore("calendar", () => {
     const year = Number(params.year)
     if (getMonthDays(month, year) > 0) return
 
-    params.month = fitDateToYear({ day: 1, month, year }, frame.value).month.toString()
+    setView({ month: fitDateToYear({ day: 1, month, year }, frame.value).month })
   }
 
   /**
@@ -578,16 +618,14 @@ export const useCalendar = defineStore("calendar", () => {
       return
     }
 
-    params.month = target.toString()
+    setView({ month: target })
   }
 
   /**
    * Moves the current view forward one year
    */
   function incrementViewYear(inc: number = 1): void {
-    const newValue = Number(params.year) + inc
-
-    params.year = newValue.toString()
+    setView({ year: Number(params.year) + inc })
     keepViewMonthInYear()
   }
 
@@ -595,9 +633,7 @@ export const useCalendar = defineStore("calendar", () => {
    * Moves the current view backward one year
    */
   function decrementViewYear(inc: number = 1): void {
-    const newValue = Number(params.year) - inc
-
-    params.year = newValue.toString()
+    setView({ year: Number(params.year) - inc })
     keepViewMonthInYear()
   }
 
@@ -702,9 +738,7 @@ export const useCalendar = defineStore("calendar", () => {
    * @param date Target date
    */
   function jumpToDate(date: RPGDate): void {
-    params.day = date.day.toString()
-    params.month = date.month.toString()
-    params.year = date.year.toString()
+    setView(date)
     selectDate(date)
   }
 

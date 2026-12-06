@@ -10,6 +10,7 @@ import {
   today,
   type TestUser
 } from "./helpers/supabase"
+import { subnav } from "./helpers/subnav"
 
 /**
  * The calendar is server-rendered (date heading, day numbers, events) and must hydrate
@@ -134,6 +135,34 @@ describe("calendar server render and hydration, as the GM", async () => {
 
       for (const title of titles) expect(markup).toContain(title)
       expect(markup).toContain("Weekly patrol")
+    })
+
+    it(`opens the ${pageName} on the date its URL gives, and keeps the view through a reload`, async () => {
+      // Tertio 7: the server renders it, and the browser keeps it
+      const linked = `${path()}?day=5&month=2&year=7`
+      expect(await serverMarkup(linked, ["tttools_lang=en", gm.cookie].join("; "))).toContain(
+        "Tertio 7"
+      )
+      const { page, hydrationMessages } = await load(linked, viewports.desktop, { user: gm })
+      expect(hydrationMessages).toEqual([])
+      const { viewed, next } = subnav(page)
+      expect(await viewed.textContent()).toContain("Tertio 7")
+      // The selected day is still today
+      expect(await page.locator("h1").first().textContent()).toContain("10 Secundo 5")
+
+      await next.click()
+      await expect.poll(() => viewed.textContent()).toContain("Primo 8")
+      expect(new URL(page.url()).search).toBe("?day=5&month=0&year=8")
+      await page.reload({ waitUntil: "networkidle" })
+      await expect.poll(() => viewed.textContent()).toContain("Primo 8")
+      await page.close()
+    })
+
+    it(`opens the ${pageName} on today for a URL without a date, leaving the URL alone`, async () => {
+      const { page } = await load(path(), viewports.desktop, { user: gm })
+      expect(await subnav(page).viewed.textContent()).toContain("Secundo 5")
+      expect(new URL(page.url()).search).toBe("")
+      await page.close()
     })
 
     for (const [name, viewport] of Object.entries(viewports)) {

@@ -8,7 +8,7 @@ import CenturyLayout from "./state/centennially/Layout.vue"
 import DecadeLayout from "./state/decennially/Layout.vue"
 import YearLayout from "./state/yearly/Layout.vue"
 
-const { currentConfig, jumpToDate, selectedDate } = useCalendar()
+const { currentConfig } = useCalendar()
 const { isReadOnly } = storeToRefs(useCalendar())
 
 const currentViewComponent: ComputedRef<Component> = computed<Component>(() => {
@@ -26,10 +26,6 @@ const currentViewComponent: ComputedRef<Component> = computed<Component>(() => {
     default:
       return CenturyLayout
   }
-})
-
-onMounted(() => {
-  jumpToDate(selectedDate)
 })
 </script>
 
