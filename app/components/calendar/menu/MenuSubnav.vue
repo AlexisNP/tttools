@@ -100,10 +100,10 @@ const activeDirectionLabels: ComputedRef<DirectionLabels> = computed(() => {
     case "century":
     default:
       return {
-        pastFar: t("entity.calendar.millenias.prevSingular"),
+        pastFar: t("entity.calendar.millennia.prevSingular"),
         pastNear: t("entity.calendar.centuries.prevSingular"),
         futureNear: t("entity.calendar.centuries.nextSingular"),
-        futureFar: t("entity.calendar.millenias.nextSingular")
+        futureFar: t("entity.calendar.millennia.nextSingular")
       }
   }
 })

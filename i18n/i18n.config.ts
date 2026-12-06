@@ -105,6 +105,9 @@ export default defineI18nConfig(() => ({
         olist: "Numbered list",
         quote: "Quote",
         noFormat: "Remove formatting",
+        h2: "Heading 2",
+        h3: "Heading 3",
+        h4: "Heading 4",
         undo: "Undo",
         redo: "Redo"
       },
@@ -832,6 +835,9 @@ export default defineI18nConfig(() => ({
         olist: "Liste numerotée",
         quote: "Citation",
         noFormat: "Effacer le formattage",
+        h2: "Titre 2",
+        h3: "Titre 3",
+        h4: "Titre 4",
         undo: "Annuler",
         redo: "Rétablir"
       },

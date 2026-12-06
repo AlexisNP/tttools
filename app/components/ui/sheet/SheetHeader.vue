@@ -21,7 +21,7 @@ const props = defineProps<{ class?: HTMLAttributes["class"] }>()
         class="size-7 border-border bg-background hover:bg-secondary hover:text-secondary-foreground"
       >
         <PhX size="14" />
-        <span class="sr-only">{{ $t("ui.actions.close") }}</span>
+        <span class="sr-only">{{ $t("ui.action.close") }}</span>
       </UiButton>
     </DialogClose>
   </div>
