@@ -46,6 +46,8 @@ export function useCalendarImport() {
 
   /** Whether a file is being imported, until its calendar opens */
   const importing = ref(false)
+  /** The toast of the last import, until the next one */
+  let lastToast: ReturnType<typeof toast> | null = null
 
   /** What to tell the user of a problem with a file */
   function problemText(problem: CalendarImportProblem): string {
@@ -78,11 +80,14 @@ export function useCalendarImport() {
         h("span", { class: "break-all" }, file.name),
         h(Progress, { modelValue: value, "data-testid": "import-progress" })
       ])
+    // The last import's toast goes: after a refused file, the GM tries another one
+    lastToast?.dismiss()
     const progress = toast({
       title: t("entity.calendar.import.reading"),
       description: progressOf(10),
       duration: Number.POSITIVE_INFINITY
     })
+    lastToast = progress
     const show = (title: string, value: number) =>
       progress.update({ id: progress.id, title, description: progressOf(value) })
 

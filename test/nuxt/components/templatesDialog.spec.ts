@@ -4,6 +4,7 @@ import { flushPromises } from "@vue/test-utils"
 import { readBody } from "h3"
 import { CalendarDialogChooseTemplate } from "#components"
 import { useToast } from "~/components/ui/toast"
+import { calendar } from "../fixtures"
 
 const { navigate } = vi.hoisted(() => ({ navigate: vi.fn() }))
 mockNuxtImport("navigateTo", () => navigate)
@@ -166,6 +167,107 @@ describe("template chooser", () => {
     expect(navigate).not.toHaveBeenCalled()
     await flushPromises()
     expect(tile("gregorian").disabled).toBe(false)
+  })
+
+  describe("import from a file", () => {
+    const importTile = () =>
+      dialog().querySelector<HTMLButtonElement>('[data-testid="template-import"]')!
+    const fileInput = () =>
+      dialog().querySelector<HTMLInputElement>('[data-testid="template-import-input"]')!
+    const calendarFile = (name = "Imported calendar") =>
+      new File(
+        [JSON.stringify(toCalendarExport(calendar({ name }), { withPrivate: true }))],
+        "imported.json",
+        { type: "application/json" }
+      )
+    /** Picks `file` in the tile's file input, as the browser's file picker does */
+    function pick(file: File) {
+      Object.defineProperty(fileInput(), "files", { value: [file], configurable: true })
+      fileInput().dispatchEvent(new Event("change"))
+    }
+
+    it("sits next to the blank calendar, for .json and .zip files", async () => {
+      await mountDialog()
+
+      expect(importTile().textContent).toContain("Import from a file")
+      expect(importTile().textContent).toContain(".json")
+      expect(importTile().textContent).toContain(".zip")
+      expect(fileInput().accept).toBe(".json,.zip,application/json,application/zip")
+      expect(importTile().closest("li")!.previousElementSibling).toBe(blank().closest("li"))
+
+      await search("no such template")
+      expect(importTile()).not.toBeNull()
+    })
+
+    it("opens the file picker", async () => {
+      await mountDialog()
+      const click = vi.spyOn(fileInput(), "click")
+
+      importTile().click()
+
+      expect(click).toHaveBeenCalledOnce()
+    })
+
+    it("imports the file picked into the world, holding the dialog until the calendar opens", async () => {
+      const bodies = createEndpoint(() => ({ data: { id: 82 } }))
+      const wrapper = await mountDialog()
+
+      pick(calendarFile())
+
+      await vi.waitFor(() => expect(bodies).toHaveLength(1))
+      expect(bodies[0]).toMatchObject({ name: "Imported calendar", worldId: 3, state: "draft" })
+      await flushPromises()
+      // On its way: a spinner on the tile, nothing else to click, no closing
+      expect(importTile().querySelector('[data-testid="template-importing"]')).not.toBeNull()
+      expect([blank(), importTile(), ...tiles()].every((tile) => tile.disabled)).toBe(true)
+      document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }))
+      await flushPromises()
+      expect(wrapper.emitted("on-close")).toBeUndefined()
+      expect(fileInput().value).toBe("")
+
+      await vi.waitFor(() => expect(navigate).toHaveBeenCalledWith("/my/calendars/82"), {
+        timeout: 3000
+      })
+    })
+
+    it("imports a file dropped on the tile", async () => {
+      const bodies = createEndpoint(() => ({ data: { id: 83 } }))
+      await mountDialog()
+
+      const over = new Event("dragover", { bubbles: true, cancelable: true })
+      importTile().dispatchEvent(over)
+      await flushPromises()
+      expect(over.defaultPrevented).toBe(true)
+      expect(importTile().className).toContain("border-primary")
+
+      const drop = new Event("drop", { bubbles: true, cancelable: true })
+      Object.defineProperty(drop, "dataTransfer", {
+        value: { files: [calendarFile("Dropped calendar")] }
+      })
+      importTile().dispatchEvent(drop)
+
+      await vi.waitFor(() => expect(bodies).toHaveLength(1))
+      expect(bodies[0]).toMatchObject({ name: "Dropped calendar", worldId: 3 })
+      expect(drop.defaultPrevented).toBe(true)
+    })
+
+    it("lets the GM try another file when one cannot be imported", async () => {
+      const bodies = createEndpoint(() => ({ data: { id: 84 } }))
+      await mountDialog()
+
+      pick(new File(["not a calendar"], "notes.json"))
+
+      await vi.waitFor(() =>
+        expect(useToast().toasts.value[0]).toMatchObject({
+          title: "The calendar could not be imported",
+          variant: "destructive"
+        })
+      )
+      await flushPromises()
+      expect(bodies).toEqual([])
+      expect(importTile().disabled).toBe(false)
+      expect(importTile().querySelector('[data-testid="template-importing"]')).toBeNull()
+    })
   })
 
   it("closes when idle", async () => {

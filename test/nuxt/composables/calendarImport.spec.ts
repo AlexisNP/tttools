@@ -206,6 +206,17 @@ describe("useCalendarImport", () => {
     expect(lastToast().description).toBe("Something went wrong. Please try again.")
   })
 
+  it("replaces the toast of a refused file with the next import's", async () => {
+    createEndpoint(() => ({ data: { id: 77 } }))
+    const { importCalendar } = await setup()
+
+    await importCalendar(new File(["{ oops"], "notes.json"), 5)
+    const done = importCalendar(asFile(exported()), 5)
+
+    expect(openToasts().map(({ title }) => title)).toEqual(["Reading the file…"])
+    await done
+  })
+
   it("imports one file at a time", async () => {
     const bodies = createEndpoint(() => ({ data: { id: 77 } }))
     const { importCalendar } = await setup()
