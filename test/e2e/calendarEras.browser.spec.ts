@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, describe, expect, inject, it } from "vitest"
 import { createPage, setup, url } from "@nuxt/test-utils/e2e"
-import { openBlankCalendarForm } from "./helpers/calendarForm"
+import { openBlankCalendarForm, openCalendarUpdateForm } from "./helpers/calendarForm"
 import {
   admin,
   createCalendar,
@@ -199,10 +199,7 @@ describe("eras", async () => {
     /** The world page, with the Update form of a calendar open on its eras tab */
     async function openUpdateForm(name: string) {
       const page = await openPage(`/my/worlds/${worldId}`, { asGm: true })
-      const card = page.locator("li", { hasText: name })
-      await card.hover()
-      await card.locator(".absolute button").first().click()
-      const dialog = page.getByRole("alertdialog")
+      const dialog = await openCalendarUpdateForm(page, name)
       await dialog.getByRole("tab", { name: "Eras" }).click()
       return { page, dialog }
     }

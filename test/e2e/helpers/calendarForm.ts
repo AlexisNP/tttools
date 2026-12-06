@@ -16,3 +16,13 @@ export async function openBlankCalendarForm(page: Page) {
   await page.getByTestId("template-blank").click()
   return page.getByRole("alertdialog")
 }
+
+/**
+ * Opens the update form of the calendar named `name` from the world page, through its card's
+ * menu. Returns the form's dialog.
+ */
+export async function openCalendarUpdateForm(page: Page, name: string) {
+  await page.locator("li", { hasText: name }).getByTestId("calendar-card-menu").click()
+  await page.getByTestId("calendar-card-edit").click()
+  return page.getByRole("alertdialog")
+}

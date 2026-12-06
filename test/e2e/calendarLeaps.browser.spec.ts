@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, describe, expect, inject, it } from "vitest"
 import { createPage, setup, url } from "@nuxt/test-utils/e2e"
-import { openBlankCalendarForm } from "./helpers/calendarForm"
+import { openBlankCalendarForm, openCalendarUpdateForm } from "./helpers/calendarForm"
 import {
   admin,
   createEvent,
@@ -218,10 +218,7 @@ describe("leap days and extra days", async () => {
       const name = `Calendrier ${uid()}`
       const { id } = await createLeapCalendar(name)
       const page = await openWorldPage()
-      const card = page.locator("li", { hasText: name })
-      await card.hover()
-      await card.locator(".absolute button").first().click()
-      const dialog = page.getByRole("alertdialog")
+      const dialog = await openCalendarUpdateForm(page, name)
 
       // Secundo's rule is the second one
       await dialog.getByRole("tab", { name: "Leap days" }).click()
@@ -247,10 +244,7 @@ describe("leap days and extra days", async () => {
       const name = `Calendrier ${uid()}`
       await createLeapCalendar(name)
       const page = await openWorldPage()
-      const card = page.locator("li", { hasText: name })
-      await card.hover()
-      await card.locator(".absolute button").first().click()
-      const dialog = page.getByRole("alertdialog")
+      const dialog = await openCalendarUpdateForm(page, name)
 
       await dialog.getByRole("tab", { name: "Months" }).click()
       await dialog.getByRole("button", { name: "Remove Feast from this calendar" }).click()

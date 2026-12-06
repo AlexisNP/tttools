@@ -3,15 +3,21 @@ import { cn } from "@/lib/utils"
 import {
   PhArchive,
   PhCalendarDots,
+  PhDotsThreeVertical,
   PhFile,
   PhFileDashed,
+  PhFileJs,
   PhFilePlus,
-  PhPencil,
+  PhFileZip,
+  PhPencilSimple,
   PhPencilSimpleLine,
   PhTrash
 } from "@phosphor-icons/vue"
 import { DateTime } from "luxon"
 import type { Calendar } from "@@/models/CalendarConfig"
+import { ghostOpen, itemDestructive } from "@/lib/interactive"
+import { useToast } from "~/components/ui/toast"
+import { ToastLifetime } from "~/components/ui/toast/use-toast"
 
 const props = defineProps<{
   calendar: Calendar
@@ -21,11 +27,9 @@ const props = defineProps<{
 
 const emit = defineEmits(["on-edit", "on-delete"])
 
-const cardRef = ref(null)
-const isCardHovered = useElementHover(cardRef)
-const { focused: isCardFocused } = useFocusWithin(cardRef)
-
-const { locale } = useI18n()
+const { locale, t } = useI18n()
+const { toast } = useToast()
+const { exporting, exportCalendar } = useCalendarExport()
 
 const createdAt = DateTime.fromISO(props.calendar.createdAt!).toLocaleString(
   DateTime.DATETIME_MED,
@@ -46,11 +50,39 @@ const calendarLink = computed(() =>
 )
 
 const hasActions = computed(() => isOwner.value && props.showActions)
+
+/**
+ * The calendar in full, as a file needs it: the card's own when it was loaded with its events,
+ * categories and moons (as the world page loads them), else read again
+ */
+async function fullCalendar(): Promise<Calendar> {
+  const { calendar } = props
+  if (calendar.events && calendar.categories && calendar.moons) return calendar
+
+  const response = await $fetch<{ data: Calendar | null }>("/api/calendars/query", {
+    query: { id: calendar.id, full: true }
+  })
+  if (!response?.data) throw new Error("The calendar could not be read in full")
+  return response.data
+}
+
+/** Downloads the calendar as a file, everything in it: only its GM has this menu */
+async function exportAs(format: CalendarExportFormat) {
+  const { error } = await tryCatch(
+    fullCalendar().then((calendar) => exportCalendar(calendar, { format, withPrivate: true }))
+  )
+  if (error) {
+    toast({
+      title: t("entity.calendar.export.error"),
+      variant: "destructive",
+      duration: ToastLifetime.MEDIUM
+    })
+  }
+}
 </script>
 
 <template>
   <UiCard
-    ref="cardRef"
     class="w-full h-full flex flex-col"
     :link="calendarLink"
     :class="cn(calendar.color ? `group card-color element-${calendar.color}` : '')"
@@ -60,7 +92,7 @@ const hasActions = computed(() => isOwner.value && props.showActions)
         class="text-xl"
         :class="
           cn({
-            'pr-18': hasActions
+            'pr-10': hasActions
           })
         "
       >
@@ -92,30 +124,60 @@ const hasActions = computed(() => isOwner.value && props.showActions)
         }}</span>
       </p>
 
-      <div
-        v-if="hasActions && (isCardHovered || isCardFocused)"
-        class="flex gap-2 absolute top-4 right-4 z-20"
-      >
-        <Transition name="fade" appear>
-          <UiButton
-            size="icon"
-            variant="outline"
-            class="size-8 border-foreground/20 group-hover:border-foreground/30"
-            @click="emit('on-edit')"
-          >
-            <PhPencil size="15" weight="fill" />
-          </UiButton>
-        </Transition>
-        <Transition name="fade" appear>
-          <UiButton
-            size="icon"
-            variant="outline-destructive"
-            class="size-8 border-foreground/25 group-hover:border-foreground/40"
-            @click="emit('on-delete')"
-          >
-            <PhTrash size="15" weight="fill" />
-          </UiButton>
-        </Transition>
+      <!-- Above the card's link, always shown: phones have no hover -->
+      <div v-if="hasActions" class="absolute top-4 right-4 z-20">
+        <UiDropdownMenu>
+          <UiDropdownMenuTrigger as-child>
+            <UiButton
+              size="icon"
+              variant="ghost"
+              class="size-8"
+              :class="ghostOpen"
+              :aria-label="$t('entity.calendar.actions', { name: calendar.name })"
+              data-testid="calendar-card-menu"
+            >
+              <PhDotsThreeVertical size="22" weight="bold" />
+            </UiButton>
+          </UiDropdownMenuTrigger>
+
+          <UiDropdownMenuContent align="end" :collision-padding="20">
+            <UiDropdownMenuItem
+              class="flex gap-[1ch] items-center"
+              data-testid="calendar-card-edit"
+              @select="emit('on-edit')"
+            >
+              <PhPencilSimple size="18" />
+              {{ $t("entity.calendar.editCalendar") }}
+            </UiDropdownMenuItem>
+
+            <UiDropdownMenuSeparator />
+
+            <UiDropdownMenuItem
+              v-for="format in calendarExportFormats"
+              :key="format"
+              class="flex gap-[1ch] items-center"
+              :disabled="!!exporting"
+              :data-testid="`calendar-card-export-${format}`"
+              @select="exportAs(format)"
+            >
+              <PhFileJs v-if="format === 'json'" size="18" weight="fill" />
+              <PhFileZip v-else size="18" weight="fill" />
+              {{ $t("entity.calendar.export.as", { format: `.${format}` }) }}
+            </UiDropdownMenuItem>
+
+            <UiDropdownMenuSeparator />
+
+            <UiDropdownMenuItem
+              class="flex gap-[1ch] items-center"
+              :class="itemDestructive"
+              data-testid="calendar-card-delete"
+              @select="emit('on-delete')"
+            >
+              <PhTrash size="18" />
+              {{ $t("entity.calendar.delete") }}
+            </UiDropdownMenuItem>
+          </UiDropdownMenuContent>
+        </UiDropdownMenu>
       </div>
     </UiCardContent>
 

@@ -62,6 +62,10 @@ export const itemBase =
 export const itemHighlight =
   "data-highlighted:bg-primary/70 data-highlighted:text-primary-foreground"
 
+/** A destructive item (delete…): red, and filled with red when highlighted, over `itemHighlight` */
+export const itemDestructive =
+  "text-destructive data-highlighted:bg-destructive data-highlighted:text-destructive-foreground"
+
 /** Disabled items (Reka sets `data-disabled`, not the `disabled` attribute) */
 export const itemDisabled = "data-disabled:pointer-events-none data-disabled:opacity-50"
 

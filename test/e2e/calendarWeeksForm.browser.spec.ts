@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, describe, expect, inject, it } from "vitest"
 import { createPage, setup, url } from "@nuxt/test-utils/e2e"
-import { openBlankCalendarForm } from "./helpers/calendarForm"
+import { openBlankCalendarForm, openCalendarUpdateForm } from "./helpers/calendarForm"
 import {
   admin,
   createCalendar,
@@ -114,10 +114,7 @@ describe("calendar weeks in the calendar forms", async () => {
       week_start: 1
     })
     const page = await openWorldPage()
-    const card = page.locator("li", { hasText: "Calendrier à modifier" })
-    await card.hover()
-    await card.locator(".absolute button").first().click()
-    const dialog = page.getByRole("alertdialog")
+    const dialog = await openCalendarUpdateForm(page, "Calendrier à modifier")
 
     await dialog.getByRole("tab", { name: "Weeks" }).click()
     // Today (10 Secundo 5, day 484) falls on (1 + 484) % 3 = 2: "Trois"
@@ -134,8 +131,7 @@ describe("calendar weeks in the calendar forms", async () => {
     expect((stored.week_start + 484) % 4).toBe(2)
 
     // Emptying the list removes the weeks
-    await card.hover()
-    await card.locator(".absolute button").first().click()
+    await openCalendarUpdateForm(page, "Calendrier à modifier")
     await dialog.getByRole("tab", { name: "Weeks" }).click()
     for (const name of ["Un", "Deux", "Trois", "Quatre"]) {
       await dialog.getByRole("button", { name: `Remove ${name} from the week` }).click()

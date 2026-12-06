@@ -197,6 +197,12 @@ export default defineI18nConfig(() => ({
           hasXEvents: "{count} available events",
           editCalendar: "Edit the calendar",
           seeOptions: "Calendar options",
+          actions: "Actions on {name}",
+          delete: "Delete the calendar",
+          export: {
+            as: "Export ({format})",
+            error: "The file could not be made. Please try again."
+          },
           date: {
             unknown: "Unknown date",
             start: "Start date",
@@ -900,6 +906,12 @@ export default defineI18nConfig(() => ({
           hasXEvents: "{count} évènements disponibles",
           editCalendar: "Modifier le calendrier",
           seeOptions: "Options du calendrier",
+          actions: "Actions sur {name}",
+          delete: "Supprimer le calendrier",
+          export: {
+            as: "Exporter ({format})",
+            error: "Le fichier n'a pas pu être créé. Veuillez réessayer."
+          },
           date: {
             unknown: "Date inconnue",
             start: "Date de début",
