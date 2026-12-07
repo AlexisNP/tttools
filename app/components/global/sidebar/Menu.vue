@@ -3,7 +3,7 @@ import { PanelsLeftBottom } from "@lucide/vue"
 </script>
 
 <template>
-  <menu class="min-w-32 pt-16 flex flex-col gap-0.5">
+  <menu class="min-w-32 flex flex-col gap-0.5">
     <li class="w-full">
       <UiButton variant="ghost" size="sm" class="h-8 gap-1.5 w-full justify-start" as-child>
         <NuxtLink to="/my" active-class="active-link" exact-active-class="exact-link">
