@@ -20,8 +20,8 @@ const calendar = computed(() => {
   return String(loaded[key]) === String(route.params.id) ? loaded : null
 })
 
-type SidebarTab = "current" | "date" | "math"
-const tabs: SidebarTab[] = ["current", "date", "math"]
+type SidebarTab = "date" | "math"
+const tabs: SidebarTab[] = ["date", "math"]
 /** The date tab first: it is the one to navigate with */
 const activeTab = ref<SidebarTab>("date")
 
@@ -63,13 +63,6 @@ async function copyUrl() {
       <h2 class="text-2xl font-bold wrap-break-word" data-testid="calendar-sidebar-name">
         {{ calendar.name }}
       </h2>
-      <p
-        v-if="calendar.worldName"
-        class="text-sm text-muted-foreground"
-        data-testid="calendar-sidebar-world"
-      >
-        {{ t("entity.calendar.sidebar.inWorld", { world: calendar.worldName }) }}
-      </p>
     </header>
 
     <div class="grid gap-1.5 justify-items-start">
@@ -94,7 +87,7 @@ async function copyUrl() {
     </div>
 
     <UiTabs v-model="activeTab">
-      <UiTabsList class="grid w-full h-auto grid-cols-3 gap-1">
+      <UiTabsList class="grid w-full h-auto grid-cols-2 gap-1">
         <UiTabsTrigger
           v-for="tab in tabs"
           :key="tab"
@@ -106,9 +99,6 @@ async function copyUrl() {
         </UiTabsTrigger>
       </UiTabsList>
 
-      <UiTabsContent value="current" class="mt-4">
-        <CalendarSidebarCurrentTab />
-      </UiTabsContent>
       <UiTabsContent value="date" class="mt-4">
         <CalendarSidebarDateTab />
       </UiTabsContent>

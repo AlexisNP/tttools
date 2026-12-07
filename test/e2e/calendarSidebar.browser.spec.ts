@@ -12,8 +12,8 @@ import { subnav } from "./helpers/subnav"
 type Page = Awaited<ReturnType<typeof createPage>>
 
 /**
- * The calendar's date tools, in the sidebar from lg and in a sheet below: the current date and
- * the way back to it, a date to navigate to (and to link to), and relative math from that date.
+ * The calendar's date tools, in the sidebar from lg and in a sheet below: a date to navigate to
+ * (and to link to), and relative math from that date.
  * The calendars have Primo (30 days), Secundo (28) and Tertio (31); today is 10 Secundo 5.
  */
 
@@ -58,7 +58,7 @@ describe("calendar date tools", async () => {
 
   const tools = (page: Page) => page.getByTestId("calendar-sidebar")
   const heading = (page: Page) => page.locator("h1").first()
-  const openTab = (page: Page, tab: "current" | "date" | "math") =>
+  const openTab = (page: Page, tab: "date" | "math") =>
     page.getByTestId(`calendar-sidebar-tab-${tab}`).click()
 
   it("shows a guest the calendar's tools in the sidebar, without the old Today button", async () => {
@@ -80,7 +80,8 @@ describe("calendar date tools", async () => {
     await page.getByTestId("sidebar-date-day-next").click()
     await page.getByTestId("sidebar-date-day-next").click()
     await page.getByTestId("sidebar-date-month-next").click()
-    expect(await page.getByTestId("date-summary-title").textContent()).toBe("12 Tertio 5")
+    expect(await page.getByTestId("sidebar-date-month").textContent()).toContain("Tertio")
+    expect(await page.getByTestId("sidebar-date-day").textContent()).toContain("Day 12")
     // Nothing moves until the jump
     expect(await subnav(page).viewed.textContent()).toContain("Secundo 5")
 
@@ -90,9 +91,7 @@ describe("calendar date tools", async () => {
     expect(new URL(page.url()).search).toBe("?day=12&month=2&year=5")
 
     await page.locator(".tile button > span", { hasText: /^20$/ }).click()
-    await expect
-      .poll(() => page.getByTestId("date-summary-title").textContent())
-      .toBe("20 Tertio 5")
+    await expect.poll(() => page.getByTestId("sidebar-date-day").textContent()).toContain("Day 20")
     await page.close()
   })
 
@@ -124,8 +123,8 @@ describe("calendar date tools", async () => {
     await openTab(page, "math")
 
     await page.getByTestId("sidebar-math-amount").fill("30")
-    const result = page.getByTestId("sidebar-math-result").getByTestId("date-summary-title")
-    await expect.poll(() => result.textContent()).toBe("12 Tertio 5")
+    const result = page.getByTestId("sidebar-math-result")
+    await expect.poll(() => result.textContent()).toContain("12 Tertio 5")
 
     await page.getByTestId("sidebar-math-jump").click()
     await expect.poll(() => heading(page).textContent()).toContain("12 Tertio 5")
@@ -135,21 +134,7 @@ describe("calendar date tools", async () => {
     await expect
       .poll(() => page.getByTestId("sidebar-math-start").textContent())
       .toContain("12 Tertio 5")
-    expect(await result.textContent()).toBe("11 Primo 6")
-    await page.close()
-  })
-
-  it("brings the view back to the current date", async () => {
-    const page = await load()
-    await tools(page).waitFor()
-    await subnav(page).futureFar.click()
-    await expect.poll(() => subnav(page).viewed.textContent()).toContain("Secundo 6")
-
-    await openTab(page, "current")
-    expect(await page.getByTestId("date-summary-title").textContent()).toBe("10 Secundo 5")
-    await page.getByTestId("calendar-sidebar-jump-current").click()
-    await expect.poll(() => subnav(page).viewed.textContent()).toContain("Secundo 5")
-    expect(await page.getByTestId("calendar-sidebar-jump-current").isDisabled()).toBe(true)
+    expect(await result.textContent()).toContain("11 Primo 6")
     await page.close()
   })
 

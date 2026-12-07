@@ -4,7 +4,6 @@ import { flushPromises } from "@vue/test-utils"
 import { CalendarMenu, CalendarSidebarPanel, Sidebar } from "#components"
 import { useToast } from "~/components/ui/toast"
 import type { Era } from "@@/models/Era"
-import type { Moon } from "@@/models/Moon"
 import { calendar, claims, GM_ID } from "../fixtures"
 import { setWindowWidth } from "../helpers"
 
@@ -25,13 +24,9 @@ async function mountPanel(route = "/calendars/abc123", data = calendar({ shortId
 
 const byTestId = <T extends HTMLElement = HTMLElement>(id: string) =>
   document.body.querySelector<T>(`[data-testid="${id}"]`)
-const allByTestId = (id: string) =>
-  [...document.body.querySelectorAll<HTMLElement>(`[data-testid="${id}"]`)].map((element) =>
-    element.textContent!.trim()
-  )
 
 /** Opens a tab of the panel: only the open one is rendered */
-async function openTab(tab: "current" | "date" | "math") {
+async function openTab(tab: "date" | "math") {
   byTestId(`calendar-sidebar-tab-${tab}`)!.dispatchEvent(new MouseEvent("mousedown", { button: 0 }))
   await flushPromises()
 }
@@ -62,17 +57,14 @@ afterEach(() => {
 })
 
 describe("calendar sidebar panel", () => {
-  it("names the calendar and its world, with the date tab open", async () => {
+  it("names the calendar, with the date tab open", async () => {
     await mountPanel()
 
     expect(byTestId("calendar-sidebar")!.getAttribute("aria-label")).toBe("Date tools")
     expect(byTestId("calendar-sidebar-name")!.textContent!.trim()).toBe("Test calendar")
-    expect(byTestId("calendar-sidebar-world")!.textContent!.trim()).toBe("World: Test world")
     expect(
-      ["current", "date", "math"].map((tab) =>
-        byTestId(`calendar-sidebar-tab-${tab}`)!.textContent!.trim()
-      )
-    ).toEqual(["Current date", "Date", "Relative math"])
+      ["date", "math"].map((tab) => byTestId(`calendar-sidebar-tab-${tab}`)!.textContent!.trim())
+    ).toEqual(["Date", "Relative math"])
     expect(byTestId("calendar-sidebar-tab-date")!.getAttribute("data-state")).toBe("active")
   })
 
@@ -134,89 +126,6 @@ describe("calendar sidebar panel", () => {
   })
 })
 
-describe("current date tab", () => {
-  const moon = (name: string, hidden = false): Moon => ({
-    name,
-    cycle: 8,
-    shift: 0,
-    rounding: "round",
-    color: "#fefce8",
-    shadowColor: "#334155",
-    hidden
-  })
-  const moons: Era = {
-    name: "Âge des Lunes",
-    acronym: "AL",
-    start: { day: 1, month: 0, year: 3 },
-    resetYears: true,
-    endsYear: false
-  }
-
-  it("sums up today: its title, era, season and moons", async () => {
-    await mountPanel(
-      "/calendars/abc123",
-      calendar({
-        shortId: "abc123",
-        weekdays: ["Lun", "Mar", "Mer"],
-        eras: [moons],
-        seasons: [
-          { name: "Printemps", month: 1, color: "lime" },
-          { name: "Hiver", month: 2 }
-        ],
-        moons: [moon("Semetos"), moon("Nox", true)]
-      })
-    )
-    useCalendar().setHideMoons(false)
-    await openTab("current")
-
-    // Today, 10 Secundo 5, is year 3 of the Moons
-    expect(byTestId("date-summary-title")!.textContent).toMatch(/^\S+ 10 Secundo 3 AL$/)
-    expect(byTestId("date-summary-era")!.textContent!.trim()).toBe("Era: Âge des Lunes (AL)")
-    expect(byTestId("date-summary-season")!.textContent!.trim()).toBe("Season: Printemps")
-    expect(allByTestId("date-summary-moon")).toHaveLength(2)
-    expect(allByTestId("date-summary-moon")[1]).toMatch(/^Nox \(private\): /)
-  })
-
-  it("leaves out what the calendar does not have", async () => {
-    await mountPanel()
-    await openTab("current")
-
-    expect(byTestId("date-summary-title")!.textContent).toBe("10 Secundo 5")
-    expect(byTestId("date-summary-era")).toBeNull()
-    expect(byTestId("date-summary-season")).toBeNull()
-    expect(byTestId("date-summary-moon")).toBeNull()
-  })
-
-  it("jumps back to today: viewed, selected and in the sidebar", async () => {
-    await mountPanel()
-    await openTab("current")
-    const jump = () => byTestId<HTMLButtonElement>("calendar-sidebar-jump-current")!
-    expect(jump().textContent!.trim()).toBe("Jump to current date")
-    expect(jump().disabled).toBe(true)
-
-    const store = useCalendar()
-    store.jumpToDate({ day: 3, month: 0, year: 9 })
-    await flushPromises()
-    expect(jump().disabled).toBe(false)
-
-    jump().click()
-    await flushPromises()
-    expect(store.currentRPGDate).toEqual({ day: 10, month: 1, year: 5 })
-    expect(store.selectedDate).toEqual({ day: 10, month: 1, year: 5 })
-    expect(store.sidebarDate).toEqual({ day: 10, month: 1, year: 5 })
-    expect(jump().disabled).toBe(true)
-  })
-
-  it("can be used when only the sidebar's date is elsewhere", async () => {
-    await mountPanel()
-    await openTab("current")
-    useCalendar().setSidebarDate({ day: 1, month: 0, year: 1 })
-    await flushPromises()
-
-    expect(byTestId<HTMLButtonElement>("calendar-sidebar-jump-current")!.disabled).toBe(false)
-  })
-})
-
 describe("date tab", () => {
   const moonsEra: Era = {
     name: "Âge des Lunes",
@@ -256,13 +165,12 @@ describe("date tab", () => {
     await flushPromises()
   }
 
-  it("opens on the sidebar's date, today first, with its summary", async () => {
+  it("opens on the sidebar's date, today first", async () => {
     await mountPanel()
 
     expect(yearInput().value).toBe("5")
     expect(text("month")).toBe("Secundo")
     expect(text("day")).toBe("Day 10")
-    expect(byTestId("date-summary-title")!.textContent).toBe("10 Secundo 5")
     expect(text("distance")).toBe("Today")
     expect(byTestId("sidebar-date-era")).toBeNull()
   })
@@ -414,8 +322,6 @@ describe("date tab", () => {
 describe("relative math tab", () => {
   const field = (name: string) => byTestId(`sidebar-math-${name}`)!
   const text = (name: string) => field(name).textContent!.trim().replace(/\s+/g, " ")
-  const resultTitle = () =>
-    field("result").querySelector('[data-testid="date-summary-title"]')?.textContent
   const button = (name: string) => field(name) as HTMLButtonElement
   const click = async (name: string) => {
     field(name).click()
@@ -446,7 +352,7 @@ describe("relative math tab", () => {
     await mountMath()
 
     expect(text("start")).toBe("10 Secundo 5")
-    expect(resultTitle()).toBe("11 Secundo 5")
+    expect(text("result")).toBe("11 Secundo 5")
   })
 
   it("adds and subtracts days, months and years", async () => {
@@ -456,17 +362,17 @@ describe("relative math tab", () => {
     await click("subtract")
     await pickUnit("month")
     // Secundo has 28 days
-    expect(resultTitle()).toBe("28 Secundo 5")
+    expect(text("result")).toBe("28 Secundo 5")
 
     await typeAmount("4")
     await pickUnit("years")
-    expect(resultTitle()).toBe("31 Tertio 1")
+    expect(text("result")).toBe("31 Tertio 1")
 
     await click("add")
     await typeAmount("400")
     await pickUnit("days")
     // 1 Primo 6, then 399 days: 4 years of 89 days, and 43 days (30 of Primo, 13 of Secundo)
-    expect(resultTitle()).toBe("14 Secundo 10")
+    expect(text("result")).toBe("14 Secundo 10")
   })
 
   it("offers weeks only to calendars with weeks, and names units by the amount", async () => {
@@ -490,7 +396,7 @@ describe("relative math tab", () => {
     ])
     await pickUnit("weeks")
     // 2 weeks of 3 days
-    expect(resultTitle()).toMatch(/^\S+ 16 Secundo 5$/)
+    expect(text("result")).toMatch(/^\S+ 16 Secundo 5$/)
   })
 
   it("refuses an amount that is not a whole number, or past the limit", async () => {
@@ -523,7 +429,7 @@ describe("relative math tab", () => {
     expect(store.currentRPGDate).toEqual({ day: 12, month: 2, year: 5 })
     expect(store.selectedDate).toEqual({ day: 12, month: 2, year: 5 })
     expect(store.sidebarDate).toEqual({ day: 10, month: 1, year: 5 })
-    expect(resultTitle()).toBe("12 Tertio 5")
+    expect(text("result")).toBe("12 Tertio 5")
     expect(button("jump").disabled).toBe(true)
   })
 
@@ -534,7 +440,7 @@ describe("relative math tab", () => {
     await click("use")
     expect(useCalendar().sidebarDate).toEqual({ day: 12, month: 2, year: 5 })
     expect(text("start")).toBe("12 Tertio 5")
-    expect(resultTitle()).toBe("11 Primo 6")
+    expect(text("result")).toBe("11 Primo 6")
     // The view and the selection stay
     expect(useCalendar().selectedDate).toEqual({ day: 10, month: 1, year: 5 })
 
@@ -551,7 +457,7 @@ describe("relative math tab", () => {
     await openTab("math")
     expect((field("amount") as HTMLInputElement).value).toBe("7")
     expect(field("subtract").getAttribute("data-state")).toBe("on")
-    expect(resultTitle()).toBe("3 Secundo 5")
+    expect(text("result")).toBe("3 Secundo 5")
   })
 })
 

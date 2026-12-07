@@ -335,8 +335,6 @@ const isAtDate = computed(
 
     <hr class="border-border" />
 
-    <CalendarSidebarDateSummary :date="sidebarDate" />
-
     <dl class="grid gap-0.5 text-sm">
       <dt class="text-muted-foreground">{{ $t("entity.calendar.sidebar.fromCurrent") }}</dt>
       <dd data-testid="sidebar-date-distance">{{ distance }}</dd>

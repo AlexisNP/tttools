@@ -156,10 +156,12 @@ const max = computed(() => new Intl.NumberFormat(locale.value).format(DATE_SHIFT
     <template v-if="result">
       <hr class="border-border" />
 
-      <div class="grid gap-1">
-        <p class="text-sm text-muted-foreground">{{ t("entity.calendar.sidebar.result") }}</p>
-        <CalendarSidebarDateSummary :date="result" data-testid="sidebar-math-result" />
-      </div>
+      <dl class="grid gap-0.5 text-sm">
+        <dt class="text-muted-foreground">{{ t("entity.calendar.sidebar.result") }}</dt>
+        <dd class="text-lg font-bold leading-tight" data-testid="sidebar-math-result">
+          {{ getFormattedDateTitle(result, true) }}
+        </dd>
+      </dl>
 
       <div class="grid gap-2">
         <UiButton
