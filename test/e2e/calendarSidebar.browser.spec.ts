@@ -13,7 +13,7 @@ type Page = Awaited<ReturnType<typeof createPage>>
 
 /**
  * The calendar's date tools, in the sidebar from lg and in a sheet below: a date to navigate to
- * (and to link to), and relative math from that date.
+ * (and to link to), the way back to today, and relative math from that date.
  * The calendars have Primo (30 days), Secundo (28) and Tertio (31); today is 10 Secundo 5.
  */
 
@@ -61,13 +61,16 @@ describe("calendar date tools", async () => {
   const openTab = (page: Page, tab: "date" | "math") =>
     page.getByTestId(`calendar-sidebar-tab-${tab}`).click()
 
-  it("shows a guest the calendar's tools in the sidebar, without the old Today button", async () => {
+  it("shows a guest the calendar's tools in the sidebar, Today among them", async () => {
     const page = await load()
 
     await expect.poll(() => tools(page).isVisible()).toBe(true)
     expect(await page.getByTestId("calendar-sidebar-name").textContent()).toContain(published.name)
     expect(await page.getByTestId("calendar-sidebar-draft-hint").count()).toBe(0)
-    expect(await page.getByRole("button", { name: "Today", exact: true }).count()).toBe(0)
+    // The menu's old Today button is gone: the sidebar's is the only one
+    const today = page.getByRole("button", { name: "Today", exact: true })
+    expect(await today.count()).toBe(1)
+    expect(await today.getAttribute("data-testid")).toBe("calendar-sidebar-jump-today")
     // The tools have their own way in only below lg
     expect(await page.getByTestId("calendar-sidebar-open").isVisible()).toBe(false)
     await page.close()
@@ -135,6 +138,19 @@ describe("calendar date tools", async () => {
       .poll(() => page.getByTestId("sidebar-math-start").textContent())
       .toContain("12 Tertio 5")
     expect(await result.textContent()).toContain("11 Primo 6")
+    await page.close()
+  })
+
+  it("brings the view back to today", async () => {
+    const page = await load()
+    await tools(page).waitFor()
+    await subnav(page).futureFar.click()
+    await expect.poll(() => subnav(page).viewed.textContent()).toContain("Secundo 6")
+
+    await page.getByTestId("calendar-sidebar-jump-today").click()
+    await expect.poll(() => subnav(page).viewed.textContent()).toContain("Secundo 5")
+    expect(await heading(page).textContent()).toContain("10 Secundo 5")
+    expect(await page.getByTestId("calendar-sidebar-jump-today").isDisabled()).toBe(true)
     await page.close()
   })
 

@@ -272,6 +272,34 @@ describe("date tab", () => {
     expect(jump().disabled).toBe(true)
   })
 
+  it("jumps back to today: viewed, selected and the sidebar's date", async () => {
+    await mountPanel()
+    const store = useCalendar()
+    const today = () => byTestId<HTMLButtonElement>("calendar-sidebar-jump-today")!
+    expect(today().textContent!.trim()).toBe("Today")
+    expect(today().disabled).toBe(true)
+
+    store.jumpToDate({ day: 3, month: 0, year: 9 })
+    await flushPromises()
+    expect(today().disabled).toBe(false)
+
+    today().click()
+    await flushPromises()
+    expect(store.currentRPGDate).toEqual({ day: 10, month: 1, year: 5 })
+    expect(store.selectedDate).toEqual({ day: 10, month: 1, year: 5 })
+    expect(store.sidebarDate).toEqual({ day: 10, month: 1, year: 5 })
+    expect(yearInput().value).toBe("5")
+    expect(today().disabled).toBe(true)
+  })
+
+  it("can go back to today when only the sidebar's date is elsewhere", async () => {
+    await mountPanel()
+    useCalendar().setSidebarDate({ day: 1, month: 0, year: 1 })
+    await flushPromises()
+
+    expect(byTestId<HTMLButtonElement>("calendar-sidebar-jump-today")!.disabled).toBe(false)
+  })
+
   describe("with eras", () => {
     const mountWithEras = () =>
       mountPanel("/calendars/abc123", calendar({ shortId: "abc123", eras: [moonsEra, newAge] }))

@@ -1,7 +1,7 @@
 <script lang="ts" setup>
 import type { AcceptableValue } from "reka-ui"
 import type { RPGDate } from "@@/models/Date"
-import { PhArrowRight, PhMinus, PhPlus } from "@phosphor-icons/vue"
+import { PhArrowRight, PhCalendarCheck, PhMinus, PhPlus } from "@phosphor-icons/vue"
 import { isRegularMonth } from "@@/models/CalendarMonth"
 import { compareEraDates, eraOf, plainYear } from "@@/models/Era"
 import { describeRelativeDate, stepMonth } from "#shared/utils/calendar"
@@ -9,7 +9,8 @@ import { describeRelativeDate, stepMonth } from "#shared/utils/calendar"
 /**
  * The sidebar's date tab: the sidebar's date, picked field by field or stepped a day, a month
  * or a year at a time, how far it is from the current date, and the jump to it. Moving the date
- * moves nothing else: only the jump moves the view, and selects the date.
+ * moves nothing else: only the jump moves the view, and selects the date. Today, the calendar's
+ * current date, has its own jump, which brings the sidebar's date back to it too.
  */
 const { t, locale } = useI18n()
 const {
@@ -22,7 +23,8 @@ const {
   formatEraYear,
   getRelativeString,
   getDifferenceInDays,
-  areDatesIdentical
+  areDatesIdentical,
+  jumpToDefaultDate
 } = useCalendar()
 const { closeSidebar } = useUiStore()
 const {
@@ -171,6 +173,21 @@ const isAtDate = computed(
     currentRPGDate.value.month === sidebarDate.value.month &&
     currentRPGDate.value.year === sidebarDate.value.year &&
     areDatesIdentical(selectedDate.value, sidebarDate.value)
+)
+
+/** Like the jump: in the sheet, it closes it */
+function jumpToToday() {
+  jumpToDefaultDate()
+  closeSidebar()
+}
+
+/** Nothing to do when today's month is viewed, today selected and the sidebar's date already */
+const isAtToday = computed(
+  () =>
+    currentRPGDate.value.month === defaultDate.value.month &&
+    currentRPGDate.value.year === defaultDate.value.year &&
+    areDatesIdentical(selectedDate.value, defaultDate.value) &&
+    areDatesIdentical(sidebarDate.value, defaultDate.value)
 )
 </script>
 
@@ -323,15 +340,27 @@ const isAtDate = computed(
       </div>
     </div>
 
-    <UiButton
-      class="w-full gap-1.5"
-      :disabled="isAtDate"
-      data-testid="calendar-sidebar-jump-date"
-      @click="jump"
-    >
-      <PhArrowRight size="18" aria-hidden="true" />
-      {{ $t("entity.calendar.sidebar.jumpToDate") }}
-    </UiButton>
+    <div class="grid gap-2">
+      <UiButton
+        class="w-full gap-1.5"
+        :disabled="isAtDate"
+        data-testid="calendar-sidebar-jump-date"
+        @click="jump"
+      >
+        <PhArrowRight size="18" aria-hidden="true" />
+        {{ $t("entity.calendar.sidebar.jumpToDate") }}
+      </UiButton>
+      <UiButton
+        variant="secondary"
+        class="w-full gap-1.5"
+        :disabled="isAtToday"
+        data-testid="calendar-sidebar-jump-today"
+        @click="jumpToToday"
+      >
+        <PhCalendarCheck size="18" aria-hidden="true" />
+        {{ $t("entity.calendar.sidebar.today") }}
+      </UiButton>
+    </div>
 
     <hr class="border-border" />
 
