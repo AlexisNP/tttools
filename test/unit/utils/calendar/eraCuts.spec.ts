@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest"
+import type { DateShiftUnit, RPGDate } from "@@/models/Date"
 import type { Era } from "@@/models/Era"
 import {
   calendarFrame,
@@ -17,7 +18,9 @@ import {
   rpgDateToDays,
   rpgDaysBetween,
   seriesLength,
+  shiftDate,
   shortestRepeatGap,
+  stepMonth,
   weekdayOf,
   wholeMonthsBetween,
   yearBounds
@@ -209,5 +212,31 @@ describe("eras ending their year early, in repeats", () => {
     expect(
       seriesLength({ ...yearly, repeat: { unit: "year", every: 1, until: date(1, 0, 10) } }, cut)
     ).toBe(9)
+  })
+
+  describe("relative math", () => {
+    const shift = (from: RPGDate, amount: number, unit: DateShiftUnit) =>
+      shiftDate(from, { amount, unit }, cut, 7)
+
+    it("passes over the days an era removes", () => {
+      expect(shift(date(12, 1, 5), 1, "days")).toEqual(date(1, 0, 6))
+      expect(shift(date(1, 0, 6), -1, "days")).toEqual(date(12, 1, 5))
+      // 11 and 12 Secundo, then 1 to 5 Primo
+      expect(shift(date(10, 1, 5), 1, "weeks")).toEqual(date(5, 0, 6))
+      expect(weekdayOf(date(5, 0, 6), cut, 7, 0)).toBe(weekdayOf(date(10, 1, 5), cut, 7, 0))
+    })
+
+    it("steps over the months an era removes", () => {
+      expect(stepMonth(date(20, 0, 5), 1, cut)).toEqual(date(12, 1, 5))
+      expect(stepMonth(date(12, 1, 5), 1, cut)).toEqual(date(12, 0, 6))
+      expect(stepMonth(date(20, 0, 6), -1, cut)).toEqual(date(12, 1, 5))
+    })
+
+    it("lands months and years in removed days on the era's last day", () => {
+      expect(shift(date(20, 0, 5), 1, "months")).toEqual(date(12, 1, 5))
+      expect(shift(date(20, 0, 5), 2, "months")).toEqual(date(12, 1, 5))
+      expect(shift(date(20, 0, 5), 3, "months")).toEqual(date(20, 0, 6))
+      expect(shift(date(20, 2, 4), 1, "years")).toEqual(date(12, 1, 5))
+    })
   })
 })

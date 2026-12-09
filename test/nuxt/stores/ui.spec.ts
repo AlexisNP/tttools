@@ -36,6 +36,28 @@ describe("useUiStore", () => {
     expect(store.isSidebarOpened).toBe(true)
   })
 
+  it("opens the sidebar up to lg when asked, as on a calendar's page", () => {
+    setWindowWidth(900)
+    const store = useUiStore()
+
+    store.openSidebar()
+    expect(store.isSidebarOpened).toBe(false)
+    store.openSidebar("lg")
+    expect(store.isSidebarOpened).toBe(true)
+    store.toggleSidebar("lg")
+    expect(store.isSidebarOpened).toBe(false)
+  })
+
+  it("closes the sidebar at any width", () => {
+    setWindowWidth(900)
+    const store = useUiStore()
+    store.openSidebar("lg")
+
+    setWindowWidth(1280)
+    store.closeSidebar()
+    expect(store.isSidebarOpened).toBe(false)
+  })
+
   it("ignores sidebar toggles on large screens, where it is always visible", () => {
     setWindowWidth(1280)
     const store = useUiStore()

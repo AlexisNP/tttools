@@ -46,14 +46,7 @@ const isLeapDay = computed(
   () => props.date.day > (sortedMonths.value[props.date.month]?.days ?? Infinity)
 )
 
-/** "Semetos: full moon", "Nox (private): new moon" */
-function moonLabel({ moon, phase }: MoonOnDay): string {
-  const key = moon.hidden ? "privatePhaseOf" : "phaseOf"
-  return t(`entity.calendar.moons.${key}`, {
-    moon: moon.name,
-    phase: t(`entity.calendar.moons.phases.${phase.name}`)
-  })
-}
+const moonLabel = useMoonLabel()
 
 const moonsLabel = computed(() => (props.moons ?? []).map(moonLabel).join(", "))
 
@@ -154,11 +147,15 @@ async function handleTileDrop() {
       :class="{ 'md:gap-1': moons.length <= 6 }"
       data-testid="moons"
     >
-      <UiTooltipProvider v-for="(item, index) in moons" :key="`moon-${index}`" :delay-duration="0">
-        <UiTooltip>
+      <!-- A tooltip names each moon's phase on hover; screen readers get them all in one line.
+           A trigger "as-child" takes a single element: the moon's box, nothing else -->
+      <UiTooltipProvider :delay-duration="0">
+        <UiTooltip v-for="(item, index) in moons" :key="`moon-${index}`">
           <UiTooltipTrigger as-child>
             <span
               class="flex min-w-0 max-w-2 md:max-w-3.5 basis-2 md:basis-3.5 pointer-events-auto"
+              :data-label="moonLabel(item)"
+              data-testid="moon-phase"
             >
               <CalendarMoon
                 class="w-full h-auto"
@@ -168,15 +165,13 @@ async function handleTileDrop() {
                 :hidden="item.moon.hidden"
               />
             </span>
-            <span class="sr-only">{{ moonsLabel }}</span>
           </UiTooltipTrigger>
           <UiTooltipContent>
-            <p>
-              {{ moonLabel(item) }}
-            </p>
+            <p data-testid="moon-tooltip">{{ moonLabel(item) }}</p>
           </UiTooltipContent>
         </UiTooltip>
       </UiTooltipProvider>
+      <span class="sr-only">{{ moonsLabel }}</span>
     </div>
 
     <!-- Client-only: which overlay to use depends on the viewport width. They're invisible

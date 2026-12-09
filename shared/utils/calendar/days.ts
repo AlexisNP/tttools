@@ -133,9 +133,41 @@ function positiveModulo(n: number, m: number): number {
   return ((n % m) + m) % m
 }
 
-/** Days with a weekday since day 1 of year 0, up to `date` (excluded) */
-function weekDaysToDate(date: RPGDate, frame: CalendarFrame): number {
+/**
+ * Days with a weekday since day 1 of year 0, up to `date` (excluded); negative before year 0.
+ * A date outside the week counts as the next day in the week would.
+ */
+export function weekDaysToDate(date: RPGDate, frame: CalendarFrame): number {
   return daysBeforeYear(Number(date.year), frame, true) + daysIntoYear(date, frame, true)
+}
+
+/**
+ * The day in the week that has `weekDays` days with a weekday before it since day 1 of year 0
+ * (inverse of `weekDaysToDate` for days in the week): days outside the week are passed over.
+ */
+export function weekDaysToRPGDate(weekDays: number, frame: CalendarFrame): RPGDate {
+  // Without days in the week (no regular month: broken data), days are all there is to count
+  if (frame.baseWeekDaysPerYear <= 0) return daysToRPGDate(weekDays, frame)
+
+  // Guess the year from the average year, then fix the guess, as `daysToRPGDate` does
+  const averageWeekDays = frame.leapRules.reduce(
+    (acc, rule) => acc + (frame.inWeek[rule.month] ? rule.days / rule.every : 0),
+    frame.baseWeekDaysPerYear
+  )
+  let year = Math.floor(weekDays / averageWeekDays)
+  while (daysBeforeYear(year, frame, true) > weekDays) year--
+  while (daysBeforeYear(year + 1, frame, true) <= weekDays) year++
+
+  let rest = weekDays - daysBeforeYear(year, frame, true)
+  let month = 0
+  // Months outside the week, and months with no days that year, hold none of the days counted
+  while (month < frame.months.length - 1) {
+    const length = frame.inWeek[month] ? monthDays(month, year, frame) : 0
+    if (rest < length) break
+    rest -= length
+    month++
+  }
+  return { day: rest + 1, month, year }
 }
 
 /**

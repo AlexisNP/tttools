@@ -1,11 +1,18 @@
 import { isRegularMonth } from "@@/models/CalendarMonth"
-import type { RPGDate } from "@@/models/Date"
-import { daysToRPGDate, rpgDateToDays, rpgDaysBetween } from "./days"
-import { monthDays, type CalendarFrame } from "./frame"
+import type { DateShift, RPGDate } from "@@/models/Date"
+import {
+  daysToRPGDate,
+  rpgDateToDays,
+  rpgDaysBetween,
+  weekDaysToDate,
+  weekDaysToRPGDate
+} from "./days"
+import { fitDateToYear, monthDays, type CalendarFrame } from "./frame"
 
 /**
  * How far apart two dates are, in the largest calendar units that fit ("2 years and 1 month
- * ago", "3 days"). Months are counted among regular months only.
+ * ago", "3 days"), and dates moved by an amount of such units. Months are counted among regular
+ * months only.
  */
 
 /** An i18n key under `entity.calendar.date` and its parameters */
@@ -129,4 +136,60 @@ export function wholeMonthsBetween(from: RPGDate, to: RPGDate, frame: CalendarFr
     toDay >= fromDay || toDay === monthDays(Number(to.month), Number(to.year), frame)
 
   return Math.max(0, dayReached ? toRank - fromRank : toRank - fromRank - 1)
+}
+
+/**
+ * The date `shift.amount` units after `date` (before it when negative): what the sidebar's
+ * relative math works out. `weekLength` is the calendar's, for weeks (0 without weeks).
+ *
+ * - Days count every day there is: extra days included, days removed by eras left out.
+ * - Weeks count only days with a weekday, `weekLength` of them a week, so the weekday stays the
+ *   same over days outside the week. From a day outside the week, they count from the next day
+ *   in the week. Without weeks, the date does not move.
+ * - Months count regular months only, as month counts do ("in 3 months"): the date keeps its
+ *   day, or gets the month's last day when the month is shorter. A day of extra days counts as
+ *   the end of the regular month before it, so it lands on a last day too.
+ * - Years keep the month and day, else the nearest that exists that year (see `fitDateToYear`).
+ *
+ * A month or year landing in days an era removes gives the era's last day.
+ */
+export function shiftDate(
+  date: RPGDate,
+  shift: DateShift,
+  frame: CalendarFrame,
+  weekLength = 0
+): RPGDate {
+  const amount = Math.trunc(Number(shift.amount))
+  const from: RPGDate = {
+    day: Number(date.day),
+    month: Number(date.month),
+    year: Number(date.year)
+  }
+  if (!amount) return from
+
+  switch (shift.unit) {
+    case "days":
+      return daysToRPGDate(rpgDateToDays(from, frame) + amount, frame)
+
+    case "weeks":
+      if (weekLength < 1) return from
+      return weekDaysToRPGDate(weekDaysToDate(from, frame) + amount * weekLength, frame)
+
+    case "months": {
+      const perYear = frame.regularMonthsPerYear
+      if (!perYear) return from
+
+      const [rank, day] = regularMonthPlace(from, frame)
+      const target = rank + amount
+      const year = Math.floor(target / perYear)
+      const regularIndex = target - year * perYear
+      const month = frame.months.findIndex(
+        (month, index) => isRegularMonth(month) && frame.regularMonthsBefore[index] === regularIndex
+      )
+      return fitDateToYear({ day, month, year }, frame)
+    }
+
+    case "years":
+      return fitDateToYear({ ...from, year: from.year + amount }, frame)
+  }
 }

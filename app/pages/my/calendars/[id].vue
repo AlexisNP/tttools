@@ -3,7 +3,9 @@ import { PhArrowBendDoubleUpLeft, PhCalendarX, PhCircleNotch } from "@phosphor-i
 import type { Calendar } from "@@/models/CalendarConfig"
 
 definePageMeta({
-  middleware: ["auth-guard"]
+  middleware: ["auth-guard"],
+  // The sidebar shows the calendar's date tools; the route's id is its database id
+  calendarSidebar: "id"
 })
 
 const user = useSupabaseUser()

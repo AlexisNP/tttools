@@ -32,7 +32,8 @@ export default defineEventHandler(async (event) => {
     world:worlds (
       id,
       name,
-      gmId:gm_id
+      gmId:gm_id,
+      state
     )
   `
 
@@ -58,7 +59,8 @@ export default defineEventHandler(async (event) => {
     world:worlds (
       id,
       name,
-      gmId:gm_id
+      gmId:gm_id,
+      state
     )
   `
 

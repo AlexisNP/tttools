@@ -1,22 +1,33 @@
 <script lang="ts" setup>
-import { PhEye } from "@phosphor-icons/vue"
+import { PhCalendarDots, PhEye } from "@phosphor-icons/vue"
 import { useCalendar } from "@/stores/CalendarStore"
 
 const { setGuestPreview } = useCalendar()
-const { isReadOnly, defaultDate, isGuestPreview } = storeToRefs(useCalendar())
+const { openSidebar } = useUiStore()
+const { isReadOnly, isGuestPreview } = storeToRefs(useCalendar())
 </script>
 
 <template>
   <header class="md:mt-2 grid gap-1 md:gap-4 border-border border-b transition-colors">
     <div class="px-5 md:px-8 flex items-center justify-between gap-2">
-      <menu class="flex items-center md:gap-2">
-        <li>
-          <LazyCalendarDialogQuickCreateEvent v-if="!isReadOnly" />
+      <menu class="flex items-center gap-1 md:gap-2">
+        <!-- Below lg, the sidebar's date tools are in a sheet: they open from here -->
+        <li class="lg:hidden">
+          <UiButton
+            variant="outline"
+            size="icon"
+            :aria-label="$t('entity.calendar.sidebar.open')"
+            data-testid="calendar-sidebar-open"
+            @click="openSidebar('lg')"
+          >
+            <PhCalendarDots size="20" />
+          </UiButton>
         </li>
-        <li class="max-md:hidden">
-          <LazyCalendarMenuToday v-if="defaultDate" />
+        <li v-if="!isReadOnly">
+          <LazyCalendarDialogQuickCreateEvent />
         </li>
-        <li class="md:ml-4">
+        <!-- Lined up with the sub-navigation, or set apart from the new event button -->
+        <li :class="{ 'md:ml-2': !isReadOnly }">
           <CalendarCurrentDate />
         </li>
       </menu>

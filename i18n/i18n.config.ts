@@ -225,6 +225,43 @@ export default defineI18nConfig(() => ({
             notice: "Guest preview: hidden events, categories and moons are left out.",
             stop: "Stop the preview"
           },
+          sidebar: {
+            label: "Date tools",
+            open: "Open the date tools",
+            copyUrl: "Copy URL",
+            copied: "Link to {date} copied",
+            copyError: "The link could not be copied",
+            draftHint: "Until the calendar is published, only you can open this link.",
+            jumpToDate: "Jump to date",
+            today: "Today",
+            year: "Year",
+            month: "Month",
+            day: "Day",
+            dayNumber: "Day {day}",
+            previousDay: "Previous day",
+            nextDay: "Next day",
+            fromCurrent: "From the current date",
+            start: "Starting date",
+            operation: "Operation",
+            add: "Add",
+            subtract: "Subtract",
+            amount: "Amount",
+            unit: "Unit",
+            units: {
+              days: "day | days",
+              weeks: "week | weeks",
+              months: "month | months",
+              years: "year | years"
+            },
+            amountError: "A whole number, up to {max}.",
+            result: "Result",
+            jumpToResult: "Jump to result",
+            useAsDate: "Use as date",
+            tabs: {
+              date: "Date",
+              math: "Relative math"
+            }
+          },
           date: {
             unknown: "Unknown date",
             start: "Start date",
@@ -955,6 +992,43 @@ export default defineI18nConfig(() => ({
           guestPreview: {
             notice: "Aperçu invité : les évènements, catégories et lunes privés sont masqués.",
             stop: "Arrêter l'aperçu"
+          },
+          sidebar: {
+            label: "Outils de date",
+            open: "Ouvrir les outils de date",
+            copyUrl: "Copier l'URL",
+            copied: "Lien vers le {date} copié",
+            copyError: "Le lien n'a pas pu être copié",
+            draftHint: "Tant que le calendrier n'est pas publié, vous seul pouvez ouvrir ce lien.",
+            jumpToDate: "Aller à la date",
+            today: "Aujourd'hui",
+            year: "Année",
+            month: "Mois",
+            day: "Jour",
+            dayNumber: "Jour {day}",
+            previousDay: "Jour précédent",
+            nextDay: "Jour suivant",
+            fromCurrent: "Depuis la date du jour",
+            start: "Date de départ",
+            operation: "Opération",
+            add: "Ajouter",
+            subtract: "Retirer",
+            amount: "Nombre",
+            unit: "Unité",
+            units: {
+              days: "jour | jours",
+              weeks: "semaine | semaines",
+              months: "mois | mois",
+              years: "année | années"
+            },
+            amountError: "Un nombre entier, jusqu'à {max}.",
+            result: "Résultat",
+            jumpToResult: "Aller au résultat",
+            useAsDate: "Utiliser comme date",
+            tabs: {
+              date: "Date",
+              math: "Calculs"
+            }
           },
           date: {
             unknown: "Date inconnue",

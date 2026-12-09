@@ -37,8 +37,9 @@ export const buttonVariants = cva(
         xs: "h-7 rounded-sm px-2 text-xs",
         sm: "h-9 rounded-md px-3 text-sm",
         lg: "h-11 rounded-md px-8",
-        icon: "h-10 w-10",
-        'icon-sm': "h-9 w-9"
+        icon: "size-10",
+        'icon-sm': "size-9",
+        'icon-xs': "size-8"
       }
     },
     defaultVariants: {

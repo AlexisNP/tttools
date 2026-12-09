@@ -5,6 +5,7 @@ import { createPinia, setActivePinia } from "pinia"
 import { readBody } from "h3"
 import type { Calendar } from "@@/models/CalendarConfig"
 import { seriesOf, type CalendarEvent } from "@@/models/CalendarEvent"
+import type { RPGDate } from "@@/models/Date"
 import type { Era } from "@@/models/Era"
 import type { Moon } from "@@/models/Moon"
 import { calendar, claims, events, GM_ID, OTHER_USER_ID } from "../fixtures"
@@ -32,7 +33,13 @@ describe("setActiveCalendar", () => {
   it("loads months, events and categories", () => {
     const store = setup()
 
-    expect(store.activeCalendar).toMatchObject({ id: 42, name: "Test calendar", gmId: GM_ID })
+    expect(store.activeCalendar).toMatchObject({
+      id: 42,
+      name: "Test calendar",
+      isPublic: true,
+      gmId: GM_ID,
+      worldName: "Test world"
+    })
     expect(store.sortedMonths.map((m) => m.name)).toEqual(["Primo", "Secundo", "Tertio"])
     expect(store.monthsPerYear).toBe(3)
     expect(store.getYearDays(5)).toBe(89)
@@ -44,7 +51,20 @@ describe("setActiveCalendar", () => {
 
     expect(store.defaultDate).toEqual({ day: 10, month: 1, year: 5 })
     expect(store.selectedDate).toEqual({ day: 10, month: 1, year: 5 })
+    expect(store.sidebarDate).toEqual({ day: 10, month: 1, year: 5 })
     expect(store.currentRPGDate).toEqual({ day: 10, month: 1, year: 5 })
+  })
+
+  it("is public only when published in a published world", () => {
+    const world = { name: "Test world", gmId: GM_ID }
+
+    expect(setup(calendar({ state: "draft" })).activeCalendar?.isPublic).toBe(false)
+    setActivePinia(createPinia())
+    expect(setup(calendar({ world: { ...world, state: "draft" } })).activeCalendar?.isPublic).toBe(
+      false
+    )
+    setActivePinia(createPinia())
+    expect(setup(calendar({ world })).activeCalendar?.isPublic).toBe(false)
   })
 
   it("ignores a calendar without id", () => {
@@ -57,19 +77,30 @@ describe("setActiveCalendar", () => {
 describe("viewed date in the URL", () => {
   const url = () => window.location.search
 
-  it("opens on the date the URL gives, the selected day staying today", () => {
+  it("opens on the date the URL gives, selected and in the sidebar", () => {
     window.history.replaceState({}, "", "/?day=5&month=2&year=7")
     const store = setup()
 
     expect(store.currentRPGDate).toEqual({ day: 5, month: 2, year: 7 })
-    expect(store.selectedDate).toEqual({ day: 10, month: 1, year: 5 })
+    expect(store.selectedDate).toEqual({ day: 5, month: 2, year: 7 })
+    expect(store.sidebarDate).toEqual({ day: 5, month: 2, year: 7 })
   })
 
-  it("takes the first day of a month and year given without a day", () => {
+  it("selects the month's last day for a linked day past its end", () => {
+    window.history.replaceState({}, "", "/?day=40&month=1&year=7")
+    const store = setup()
+
+    expect(store.selectedDate).toEqual({ day: 28, month: 1, year: 7 })
+    expect(store.sidebarDate).toEqual({ day: 28, month: 1, year: 7 })
+  })
+
+  it("takes the first day of a month and year given without a day, selecting today", () => {
     window.history.replaceState({}, "", "/?month=0&year=-3")
     const store = setup()
 
     expect(store.currentRPGDate).toEqual({ day: 1, month: 0, year: -3 })
+    expect(store.selectedDate).toEqual({ day: 10, month: 1, year: 5 })
+    expect(store.sidebarDate).toEqual({ day: 10, month: 1, year: 5 })
   })
 
   it.each([
@@ -83,6 +114,8 @@ describe("viewed date in the URL", () => {
     const store = setup()
 
     expect(store.currentRPGDate).toEqual({ day: 10, month: 1, year: 5 })
+    expect(store.selectedDate).toEqual({ day: 10, month: 1, year: 5 })
+    expect(store.sidebarDate).toEqual({ day: 10, month: 1, year: 5 })
   })
 
   it("leaves the URL alone as the calendar opens, and keeps the view in it as it moves", () => {
@@ -124,6 +157,120 @@ describe("viewed date in the URL", () => {
 
     store.setActiveCalendar(calendar({ id: 43, today: { day: 2, month: 0, year: 300 } }))
     expect(store.currentRPGDate).toEqual({ day: 2, month: 0, year: 300 })
+  })
+})
+
+describe("sidebar date", () => {
+  it("follows the selected day, without selecting anything itself", () => {
+    const store = setup()
+
+    store.selectDate({ day: 3, month: 2, year: 5 })
+    expect(store.sidebarDate).toEqual({ day: 3, month: 2, year: 5 })
+
+    store.setSidebarDate({ day: 20, month: 0, year: 9 })
+    expect(store.sidebarDate).toEqual({ day: 20, month: 0, year: 9 })
+    expect(store.selectedDate).toEqual({ day: 3, month: 2, year: 5 })
+    expect(store.currentRPGDate).toMatchObject({ month: 1, year: 5 })
+
+    store.jumpToDate(store.sidebarDate)
+    expect(store.selectedDate).toEqual({ day: 20, month: 0, year: 9 })
+    expect(store.currentRPGDate).toEqual({ day: 20, month: 0, year: 9 })
+
+    store.jumpToDefaultDate()
+    expect(store.sidebarDate).toEqual({ day: 10, month: 1, year: 5 })
+  })
+
+  it("stays as it is on a jump asked to keep it", () => {
+    const store = setup()
+
+    store.jumpToDate({ day: 3, month: 2, year: 7 }, { keepSidebarDate: true })
+    expect(store.currentRPGDate).toEqual({ day: 3, month: 2, year: 7 })
+    expect(store.selectedDate).toEqual({ day: 3, month: 2, year: 7 })
+    expect(store.sidebarDate).toEqual({ day: 10, month: 1, year: 5 })
+  })
+
+  it("is always a date that exists", () => {
+    const store = setup()
+
+    store.setSidebarDate({ day: 31, month: 1, year: 5 })
+    expect(store.sidebarDate).toEqual({ day: 28, month: 1, year: 5 })
+    // Numeric strings from form inputs
+    store.setSidebarDate({ day: "4", month: "2", year: "-1" } as unknown as RPGDate)
+    expect(store.sidebarDate).toEqual({ day: 4, month: 2, year: -1 })
+  })
+
+  it("keeps both dates when the same calendar is set again, fitted to its new months", () => {
+    const store = setup()
+    store.selectDate({ day: 30, month: 0, year: 5 })
+    store.setSidebarDate({ day: 29, month: 0, year: 8 })
+
+    const shorterPrimo = calendar().months.map((month) =>
+      month.name === "Primo" ? { ...month, days: 25 } : month
+    )
+    store.setActiveCalendar(calendar({ months: shorterPrimo }))
+    expect(store.selectedDate).toEqual({ day: 25, month: 0, year: 5 })
+    expect(store.sidebarDate).toEqual({ day: 25, month: 0, year: 8 })
+  })
+
+  it("starts another calendar on its own today", () => {
+    const store = setup()
+    store.selectDate({ day: 30, month: 0, year: 5 })
+
+    store.setActiveCalendar(calendar({ id: 43, today: { day: 2, month: 0, year: 300 } }))
+    expect(store.selectedDate).toEqual({ day: 2, month: 0, year: 300 })
+    expect(store.sidebarDate).toEqual({ day: 2, month: 0, year: 300 })
+  })
+
+  it("moves dates by days, weeks, months and years in the calendar's frame", () => {
+    const store = setup(calendar({ weekdays: ["Un", "Deux", "Trois", "Quatre", "Cinq"] }))
+    const today = store.defaultDate
+
+    expect(store.shiftDate(today, { amount: 20, unit: "days" })).toEqual({
+      day: 2,
+      month: 2,
+      year: 5
+    })
+    // Weeks of 5 days
+    expect(store.shiftDate(today, { amount: -2, unit: "weeks" })).toEqual({
+      day: 30,
+      month: 0,
+      year: 5
+    })
+    expect(store.shiftDate({ day: 30, month: 0, year: 5 }, { amount: 1, unit: "months" })).toEqual({
+      day: 28,
+      month: 1,
+      year: 5
+    })
+    expect(store.shiftDate(today, { amount: -10, unit: "years" })).toEqual({
+      day: 10,
+      month: 1,
+      year: -5
+    })
+  })
+
+  describe("share link", () => {
+    it("links to the public page, on the date", () => {
+      const store = setup(calendar({ shortId: "abc123" }))
+
+      expect(store.getShareUrl({ day: 5, month: 2, year: -7 })).toBe(
+        `${window.location.origin}/calendars/abc123?day=5&month=2&year=-7`
+      )
+    })
+
+    it("gives the GM the public page's link too", () => {
+      user.value = claims(GM_ID)
+      const store = setup(calendar({ shortId: "abc123" }))
+
+      expect(store.isReadOnly).toBe(false)
+      expect(store.getShareUrl(store.sidebarDate)).toBe(
+        `${window.location.origin}/calendars/abc123?day=10&month=1&year=5`
+      )
+    })
+
+    it("has no link without a calendar or its public id", () => {
+      expect(useCalendar().getShareUrl({ day: 1, month: 0, year: 0 })).toBeUndefined()
+      expect(setup().getShareUrl({ day: 1, month: 0, year: 0 })).toBeUndefined()
+    })
   })
 })
 
@@ -234,11 +381,9 @@ describe("navigation", () => {
     store.jumpToDate({ day: 3, month: 2, year: 7 })
     expect(store.currentRPGDate).toEqual({ day: 3, month: 2, year: 7 })
     expect(store.selectedDate).toEqual({ day: 3, month: 2, year: 7 })
-    expect(store.isCurrentScreenActive).toBe(false)
 
     store.jumpToDefaultDate()
     expect(store.currentRPGDate).toEqual({ day: 10, month: 1, year: 5 })
-    expect(store.isCurrentScreenActive).toBe(true)
   })
 })
 
