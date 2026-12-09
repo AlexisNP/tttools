@@ -169,7 +169,16 @@ export default defineI18nConfig(() => ({
           },
           editDialog: {
             title: "Edit world",
-            subtitle: "Update world data"
+            subtitle: "Update world data",
+            tabs: {
+              general: {
+                title: "General"
+              },
+              appearance: {
+                title: "Appearance"
+              }
+            },
+            saveError: "The world could not be saved."
           },
           deleteDialog: {
             title: "Delete this world ?",
@@ -951,7 +960,16 @@ export default defineI18nConfig(() => ({
           },
           editDialog: {
             title: "Modifier le monde",
-            subtitle: "Mettre à jour les données du monde"
+            subtitle: "Mettre à jour les données du monde",
+            tabs: {
+              general: {
+                title: "Général"
+              },
+              appearance: {
+                title: "Apparence"
+              }
+            },
+            saveError: "Le monde n'a pas pu être enregistré."
           },
           deleteDialog: {
             title: "Supprimer ce monde ?",
