@@ -143,6 +143,7 @@ export default defineI18nConfig(() => ({
         },
         isLoading: "Loading in progress…",
         addDescription: "Add a description",
+        editOne: 'Edit "{entity}"',
         deleteOne: 'Delete "{entity}"',
         advancedSearch: {
           title: "Search",
@@ -169,7 +170,16 @@ export default defineI18nConfig(() => ({
           },
           editDialog: {
             title: "Edit world",
-            subtitle: "Update world data"
+            subtitle: "Update world data",
+            tabs: {
+              general: {
+                title: "General"
+              },
+              appearance: {
+                title: "Appearance"
+              }
+            },
+            saveError: "The world could not be saved."
           },
           deleteDialog: {
             title: "Delete this world ?",
@@ -181,6 +191,21 @@ export default defineI18nConfig(() => ({
           },
           deletedToast: {
             title: 'The world "{world}" has been successfuly deleted.'
+          },
+          banner: {
+            label: "Banner",
+            choose: "Choose an image",
+            replace: "Replace the image",
+            remove: "Remove the banner",
+            hint: "JPEG, PNG or WebP. Shrunk to 1920 px.",
+            empty: "No banner",
+            preparing: "Preparing the image…",
+            errors: {
+              unreadable: "This file is not an image the browser can read.",
+              missing: "Choose an image.",
+              wrong_type: "The banner must be a WebP, JPEG or PNG image.",
+              too_large: "The banner must be 3 MB at most."
+            }
           }
         },
         calendar: {
@@ -910,6 +935,7 @@ export default defineI18nConfig(() => ({
         },
         isLoading: "Chargement en cours…",
         addDescription: "Ajouter une description",
+        editOne: 'Modifier "{entity}"',
         deleteOne: 'Supprimer "{entity}"',
         advancedSearch: {
           title: "Rechercher",
@@ -936,7 +962,16 @@ export default defineI18nConfig(() => ({
           },
           editDialog: {
             title: "Modifier le monde",
-            subtitle: "Mettre à jour les données du monde"
+            subtitle: "Mettre à jour les données du monde",
+            tabs: {
+              general: {
+                title: "Général"
+              },
+              appearance: {
+                title: "Apparence"
+              }
+            },
+            saveError: "Le monde n'a pas pu être enregistré."
           },
           deleteDialog: {
             title: "Supprimer ce monde ?",
@@ -948,6 +983,21 @@ export default defineI18nConfig(() => ({
           },
           deletedToast: {
             title: 'Le monde "{world}" a été supprimé avec succès.'
+          },
+          banner: {
+            label: "Bannière",
+            choose: "Choisir une image",
+            replace: "Remplacer l'image",
+            remove: "Retirer la bannière",
+            hint: "JPEG, PNG ou WebP. Réduite à 1920 px.",
+            empty: "Aucune bannière",
+            preparing: "Préparation de l'image…",
+            errors: {
+              unreadable: "Ce fichier n'est pas une image lisible par le navigateur.",
+              missing: "Choisissez une image.",
+              wrong_type: "La bannière doit être une image WebP, JPEG ou PNG.",
+              too_large: "La bannière doit faire 3 Mo au plus."
+            }
           }
         },
         calendar: {

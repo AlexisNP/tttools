@@ -139,6 +139,23 @@ export async function createEvent(
   })
 }
 
+/** Names of a world's banner files in storage (deleting users does not delete them) */
+export async function bannerFiles(worldId: number): Promise<string[]> {
+  const { data, error } = await admin.storage.from("world-banners").list(String(worldId))
+  if (error) throw error
+  return data.map((file) => file.name)
+}
+
+/** Deletes a world's banner files, for cleanup: deleting the user cascades rows, not files */
+export async function removeBannerFiles(...worldIds: number[]) {
+  for (const worldId of worldIds) {
+    const names = await bannerFiles(worldId)
+    if (names.length) {
+      await admin.storage.from("world-banners").remove(names.map((name) => `${worldId}/${name}`))
+    }
+  }
+}
+
 /** Short id of the seed calendar (random on every `supabase db reset`) */
 export async function seedCalendarShortId() {
   const { data } = await admin.from("calendars").select("short_id").eq("id", 1).single()

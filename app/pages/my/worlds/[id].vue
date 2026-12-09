@@ -184,11 +184,19 @@ function hideEditModal() {
         <Title>{{ world.data.name }}</Title>
       </Head>
 
-      <header class="mb-8">
+      <!-- Full width, against the main's padding; the header then sits on its faded bottom -->
+      <WorldBanner
+        v-if="world.data.bannerPath"
+        :path="world.data.bannerPath"
+        variant="page"
+        class="-mt-8 -mx-5 md:-mx-8"
+      />
+
+      <header class="mb-8" :class="{ 'relative -mt-16': world.data.bannerPath }">
         <Spacing size="lg">
           <Breadcrumb :items="[{ label: world.data.name }]" />
 
-          <div class="lg:w-1/2">
+          <div class="lg:max-w-2xl">
             <div class="flex items-center gap-2 mb-2">
               <div class="flex items-center gap-3">
                 <Heading level="h1">{{ world.data.name }}</Heading>
@@ -210,7 +218,7 @@ function hideEditModal() {
               </UiTooltipProvider>
             </div>
 
-            <div class="content-editor" v-html="world.data.description" />
+            <div class="content-editor max-sm:text-sm" v-html="world.data.description" />
           </div>
         </Spacing>
       </header>

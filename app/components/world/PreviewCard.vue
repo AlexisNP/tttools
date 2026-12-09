@@ -42,7 +42,10 @@ const updatedAt = computed<string>(() =>
     :link="`/my/worlds/${world.id}`"
     :class="cn(world.color ? `card-color element-${world.color}` : '')"
   >
-    <UiCardHeader class="gap-4">
+    <!-- Under the card's full-size link (no pointer events): the whole card stays clickable -->
+    <WorldBanner v-if="world.bannerPath" :path="world.bannerPath" variant="card" />
+
+    <UiCardHeader class="gap-4" :class="cn({ '-mt-6': world.bannerPath })">
       <UiCardTitle>
         {{ world.name }}
       </UiCardTitle>
@@ -69,6 +72,9 @@ const updatedAt = computed<string>(() =>
             size="icon"
             variant="outline"
             class="size-8 border-foreground/20 group-hover:border-foreground/30"
+            :aria-label="$t('entity.editOne', { entity: world.name })"
+            :title="$t('entity.editOne', { entity: world.name })"
+            data-testid="world-card-edit"
             @click="emit('on-edit')"
           >
             <PhPencil size="15" weight="fill" />
@@ -79,6 +85,9 @@ const updatedAt = computed<string>(() =>
             size="icon"
             variant="outline-destructive"
             class="size-8 border-foreground/25 group-hover:border-foreground/40"
+            :aria-label="$t('entity.deleteOne', { entity: world.name })"
+            :title="$t('entity.deleteOne', { entity: world.name })"
+            data-testid="world-card-delete"
             @click="emit('on-delete')"
           >
             <PhTrash size="15" weight="fill" />

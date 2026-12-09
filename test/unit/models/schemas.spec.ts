@@ -73,6 +73,13 @@ describe("postWorldSchema", () => {
     ])
     expect(issuePaths(postWorldSchema.safeParse({}))).toEqual(["name"])
   })
+
+  // Only the banner routes set the banner, once its file is stored
+  it("drops a banner path", () => {
+    expect(postWorldSchema.parse({ name: "Léïm", bannerPath: "1/x.webp" })).not.toHaveProperty(
+      "bannerPath"
+    )
+  })
 })
 
 describe("calendarMonthSchema", () => {
