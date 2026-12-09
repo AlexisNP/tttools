@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest"
 import { mountSuspended } from "@nuxt/test-utils/runtime"
 import { flushPromises } from "@vue/test-utils"
 import { CalendarMenuSubnav } from "#components"
+import { useToast } from "~/components/ui/toast"
 import type { Calendar } from "@@/models/CalendarConfig"
 import { calendar } from "../fixtures"
 
@@ -165,6 +166,57 @@ describe("calendar subnav", () => {
       expect(date(wrapper).text()).toBe("Primo 1")
       expect(date(wrapper).attributes("title")).toBeUndefined()
       expect(wrapper.find('[data-testid="subnav-eras"]').exists()).toBe(false)
+    })
+  })
+
+  describe("event navigation", () => {
+    // Founding 1 Primo 5, Long war 20 Primo → 5 Secundo 5, Harvest 10 Secundo 5, Far future
+    // 3 Tertio 7; the view opens on Secundo 5
+    const button = (wrapper: Awaited<ReturnType<typeof mountSubnav>>["wrapper"], id: string) =>
+      wrapper.find(`[data-testid="subnav-${id}-event"]`)
+
+    it("puts the event buttons around the period ones", async () => {
+      const { wrapper } = await mountSubnav(calendar())
+
+      expect(wrapper.findAll("nav button").map((b) => b.attributes("data-testid"))).toEqual([
+        "subnav-prev-event",
+        "subnav-past-far",
+        "subnav-past-near",
+        "subnav-future-near",
+        "subnav-future-far",
+        "subnav-next-event"
+      ])
+      expect(button(wrapper, "prev").attributes("aria-label")).toBe("Previous event")
+      expect(button(wrapper, "next").attributes("aria-label")).toBe("Next event")
+    })
+
+    it("jumps to the next event, selecting its first day", async () => {
+      const { store, wrapper } = await mountSubnav(calendar())
+
+      await button(wrapper, "next").trigger("click")
+      await flushPromises()
+      expect(store.currentRPGDate).toMatchObject({ month: 2, year: 7 })
+      expect(store.selectedDate).toEqual({ day: 3, month: 2, year: 7 })
+    })
+
+    it("jumps to the previous event, passing over those in view", async () => {
+      const { store, wrapper } = await mountSubnav(calendar())
+
+      await button(wrapper, "prev").trigger("click")
+      await flushPromises()
+      expect(store.currentRPGDate).toMatchObject({ month: 0, year: 5 })
+      expect(store.selectedDate).toEqual({ day: 1, month: 0, year: 5 })
+    })
+
+    it("stays put and says so when there is no event further", async () => {
+      const { store, wrapper } = await mountSubnav(calendar())
+      store.jumpToDate({ day: 3, month: 2, year: 7 })
+      await flushPromises()
+
+      await button(wrapper, "next").trigger("click")
+      await flushPromises()
+      expect(store.currentRPGDate).toMatchObject({ month: 2, year: 7 })
+      expect(useToast().toasts.value.map((toast) => toast.title)).toContain("No later event")
     })
   })
 })

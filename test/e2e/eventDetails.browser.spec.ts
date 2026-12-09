@@ -8,6 +8,7 @@ import {
   deleteUser,
   type TestUser
 } from "./helpers/supabase"
+import { subnav } from "./helpers/subnav"
 
 type Page = Awaited<ReturnType<typeof createPage>>
 
@@ -42,9 +43,6 @@ describe("event details popover", async () => {
 
   const chip = (title: string) => page.locator("button.event-button", { hasText: title }).first()
   const popover = () => page.locator(".event-popover")
-  /** Sub-navigation: « ‹ › » */
-  const subnavButton = (index: number) =>
-    page.locator("header nav").first().locator("button").nth(index)
 
   it("moves from one event to the next, and toggles on the same event", async () => {
     await chip("Alpha").click()
@@ -90,7 +88,7 @@ describe("event details popover", async () => {
         })
     )
     // The next month button: its events replace Alpha's button
-    await subnavButton(2).click()
+    await subnav(page).next.click()
 
     const boxes = await frames
     expect(boxes.length).toBeGreaterThan(0)
@@ -101,7 +99,7 @@ describe("event details popover", async () => {
     }
 
     // Back to the events' month for the next tests
-    await subnavButton(1).click()
+    await subnav(page).previous.click()
     await expect.poll(() => chip("Alpha").isVisible()).toBe(true)
   })
 
