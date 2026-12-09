@@ -220,15 +220,16 @@ const isAtToday = computed(
       <div class="grid grid-cols-[auto_1fr_auto] gap-1">
         <UiButton
           variant="outline"
-          size="icon"
+          size="icon-xs"
           :aria-label="$t('entity.calendar.years.prevSingular')"
           data-testid="sidebar-date-year-prev"
           @click="stepYear(-1)"
         >
-          <PhMinus size="16" weight="bold" />
+          <PhMinus size="14" weight="bold" />
         </UiButton>
         <UiInput
           :model-value="yearText"
+          class="h-8 px-2.5 text-[.8em]"
           type="number"
           :aria-label="$t('entity.calendar.sidebar.year')"
           data-testid="sidebar-date-year"
@@ -236,12 +237,12 @@ const isAtToday = computed(
         />
         <UiButton
           variant="outline"
-          size="icon"
+          size="icon-xs"
           :aria-label="$t('entity.calendar.years.nextSingular')"
           data-testid="sidebar-date-year-next"
           @click="stepYear(1)"
         >
-          <PhPlus size="16" weight="bold" />
+          <PhPlus size="14" weight="bold" />
         </UiButton>
       </div>
 
@@ -256,7 +257,7 @@ const isAtToday = computed(
       <div class="grid grid-cols-[auto_1fr_auto] gap-1">
         <UiButton
           variant="outline"
-          size="icon"
+          size="icon-xs"
           :aria-label="$t('entity.calendar.months.prevSingular')"
           data-testid="sidebar-date-month-prev"
           @click="stepMonthBy(-1)"
@@ -266,6 +267,7 @@ const isAtToday = computed(
         <UiSelect :model-value="String(sidebarDate.month)" @update:model-value="handleMonthChange">
           <UiSelectTrigger
             :aria-label="$t('entity.calendar.sidebar.month')"
+            class="h-8 px-2.5 text-[.8em]"
             data-testid="sidebar-date-month"
           >
             <UiSelectValue />
@@ -278,16 +280,13 @@ const isAtToday = computed(
                 :value="index.toString()"
               >
                 {{ month.name }}
-                <span v-if="!isRegularMonth(month)" class="text-muted-foreground">
-                  · {{ $t("entity.calendar.months.extraDays") }}
-                </span>
               </UiSelectItem>
             </UiSelectGroup>
           </UiSelectContent>
         </UiSelect>
         <UiButton
           variant="outline"
-          size="icon"
+          size="icon-xs"
           :aria-label="$t('entity.calendar.months.nextSingular')"
           data-testid="sidebar-date-month-next"
           @click="stepMonthBy(1)"
@@ -299,7 +298,7 @@ const isAtToday = computed(
       <div class="grid grid-cols-[auto_1fr_auto] gap-1">
         <UiButton
           variant="outline"
-          size="icon"
+          size="icon-xs"
           :aria-label="$t('entity.calendar.sidebar.previousDay')"
           data-testid="sidebar-date-day-prev"
           @click="stepDay(-1)"
@@ -309,6 +308,7 @@ const isAtToday = computed(
         <UiSelect :model-value="String(sidebarDate.day)" @update:model-value="handleDayChange">
           <UiSelectTrigger
             :aria-label="$t('entity.calendar.sidebar.day')"
+            class="h-8 px-2.5 text-[.8em]"
             data-testid="sidebar-date-day"
           >
             <UiSelectValue />
@@ -330,7 +330,7 @@ const isAtToday = computed(
         </UiSelect>
         <UiButton
           variant="outline"
-          size="icon"
+          size="icon-xs"
           :aria-label="$t('entity.calendar.sidebar.nextDay')"
           data-testid="sidebar-date-day-next"
           @click="stepDay(1)"

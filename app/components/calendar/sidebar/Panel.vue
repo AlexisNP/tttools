@@ -68,7 +68,7 @@ async function copyUrl() {
     <div class="grid gap-1.5 justify-items-start">
       <UiButton
         variant="outline"
-        size="sm"
+        size="xs"
         class="gap-1.5"
         data-testid="calendar-sidebar-copy-url"
         @click="copyUrl"
