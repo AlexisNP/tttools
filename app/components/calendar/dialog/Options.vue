@@ -1,5 +1,4 @@
 <script lang="ts" setup>
-import { breakpointsTailwind } from "@vueuse/core"
 import {
   PhCircleNotch,
   PhDownloadSimple,
@@ -27,7 +26,7 @@ const emit = defineEmits<{
 
 const { t } = useI18n()
 const { toast } = useToast()
-const breakpoints = useBreakpoints(breakpointsTailwind)
+const { isMd } = useScreen()
 
 const calendarStore = useCalendar()
 const {
@@ -105,7 +104,7 @@ async function exportAs(format: CalendarExportFormat) {
 
       <!-- Below md, the calendar is edited from here: the menu has no room for its button -->
       <UiButton
-        v-if="!isReadOnly && !breakpoints.md.value"
+        v-if="!isReadOnly && !isMd"
         variant="secondary"
         class="justify-self-start gap-2"
         data-testid="options-edit-calendar"

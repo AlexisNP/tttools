@@ -4,7 +4,6 @@ import type { RPGDate } from "@@/models/Date"
 import { seriesOf, type CalendarEvent, type CalendarEventOccurrence } from "@@/models/CalendarEvent"
 import { isPrivateEvent } from "@@/models/Category"
 import { useCalendar } from "@/stores/CalendarStore"
-import { breakpointsTailwind, useBreakpoints } from "@vueuse/core"
 
 import {
   PhHourglassMedium,
@@ -37,7 +36,7 @@ const props = defineProps<{
   side?: PopoverSide
 }>()
 
-const breakpoints = useBreakpoints(breakpointsTailwind)
+const { isLg } = useScreen()
 const collisionPadLg: CollisionPadding = {
   top: 50,
   bottom: 50,
@@ -113,10 +112,10 @@ function deployDeleteModal() {
   <UiPopoverContent
     class="max-w-[calc(100vw-25px)] w-96 event-popover"
     :align="'center'"
-    :align-offset="breakpoints.lg.value ? 50 : 25"
+    :align-offset="isLg ? 50 : 25"
     :side-offset="8"
-    :side="breakpoints.lg.value ? (side ?? 'left') : 'top'"
-    :collision-padding="breakpoints.lg.value ? collisionPadLg : collisionPad"
+    :side="isLg ? (side ?? 'left') : 'top'"
+    :collision-padding="isLg ? collisionPadLg : collisionPad"
     :class="cn(event.category ? `element-${event.category.color}` : '')"
     @focus-outside.prevent
   >

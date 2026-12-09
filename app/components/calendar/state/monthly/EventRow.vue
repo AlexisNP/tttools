@@ -1,7 +1,7 @@
 <script lang="ts" setup>
 import type { CalendarEvent, CalendarEventOccurrence } from "@@/models/CalendarEvent"
 import type { RPGDate } from "@@/models/Date"
-import { breakpointsTailwind, useElementSize } from "@vueuse/core"
+import { useElementSize } from "@vueuse/core"
 import { storeToRefs } from "pinia"
 import { computed, ref } from "vue"
 
@@ -33,7 +33,7 @@ const { currentEvents, isDraggingEvent, hasWeeks } = storeToRefs(useCalendar())
 
 // Weeks keep their length on phones, up to 14 narrow columns: tighter padding there
 const cellPadding = computed(() => (hasWeeks.value ? "px-0.5 md:px-2" : "px-1 md:px-2"))
-const breakpoints = useBreakpoints(breakpointsTailwind)
+const { isLg } = useScreen()
 
 // Lane geometry: must match the grid below (auto-rows 1.5rem, gap-y 0.25rem)
 const LANE_HEIGHT = 24
@@ -120,9 +120,9 @@ const eventsOn = (column: number) =>
           <UiPopoverContent
             class="w-80"
             :align="'center'"
-            :align-offset="breakpoints.lg.value ? 50 : 25"
-            :collision-padding="breakpoints.lg.value ? 50 : 25"
-            :side="breakpoints.lg.value ? moreSide : 'bottom'"
+            :align-offset="isLg ? 50 : 25"
+            :collision-padding="isLg ? 50 : 25"
+            :side="isLg ? moreSide : 'bottom'"
           >
             <div class="text-center mb-2">
               <span class="text-lg font-semibold rounded-full">

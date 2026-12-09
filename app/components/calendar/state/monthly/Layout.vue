@@ -1,6 +1,6 @@
 <script lang="ts" setup>
 import { useCalendar } from "@/stores/CalendarStore"
-import { breakpointsTailwind, useMounted, useThrottleFn } from "@vueuse/core"
+import { useMounted, useThrottleFn } from "@vueuse/core"
 import type { RPGDate } from "@@/models/Date"
 import { VisuallyHidden } from "reka-ui"
 import { isMonthInWeek, isRegularMonth } from "@@/models/CalendarMonth"
@@ -57,11 +57,11 @@ const moonPhasesByDay = computed(() => {
  * (no hydration mismatch)
  */
 const isMounted = useMounted()
-const breakpoints = useBreakpoints(breakpointsTailwind)
+const { isMd, isLg } = useScreen()
 const columns = computed(() => {
   if (hasWeeks.value) return weekLength.value
-  if (!isMounted.value || breakpoints.lg.value) return 10
-  return breakpoints.md.value ? 7 : 5
+  if (!isMounted.value || isLg.value) return 10
+  return isMd.value ? 7 : 5
 })
 
 /** A block of extra days rather than a regular month: a short grid, not stretched to the view */

@@ -2,7 +2,6 @@
 import type { RPGDate } from "@@/models/Date"
 import type { Season } from "@@/models/Season"
 import { PhLeaf } from "@phosphor-icons/vue"
-import { breakpointsTailwind } from "@vueuse/core"
 import { storeToRefs } from "pinia"
 import { computed, ref } from "vue"
 
@@ -50,7 +49,7 @@ const moonLabel = useMoonLabel()
 
 const moonsLabel = computed(() => (props.moons ?? []).map(moonLabel).join(", "))
 
-const breakpoints = useBreakpoints(breakpointsTailwind)
+const { isLg } = useScreen()
 
 const isDefaultDate = computed(() => areDatesIdentical(props.date, defaultDate))
 const isSelectedDate = computed(() => areDatesIdentical(props.date, selectedDate.value))
@@ -178,13 +177,13 @@ async function handleTileDrop() {
          click targets, so nothing visible is missing from the server render -->
     <ClientOnly>
       <LazyCalendarDialogCreateEvent
-        v-if="!isReadOnly && breakpoints.lg.value"
+        v-if="!isReadOnly && isLg"
         :date
         btn-class="absolute inset-0 w-full h-full cursor-default z-0"
       />
 
       <button
-        v-else-if="!isReadOnly && !breakpoints.lg.value"
+        v-else-if="!isReadOnly && !isLg"
         class="absolute inset-0 w-full h-full cursor-default z-0"
         @click="emit('on-open-create-dialog', props.date)"
       />

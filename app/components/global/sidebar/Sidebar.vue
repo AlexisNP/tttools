@@ -1,5 +1,4 @@
 <script lang="ts" setup>
-import { breakpointsTailwind } from "@vueuse/core"
 import { cn } from "@/lib/utils"
 
 const { isSidebarOpened } = storeToRefs(useUiStore())
@@ -16,7 +15,7 @@ const route = useRoute()
 const hasCalendar = computed(() => !!route.meta.calendarSidebar)
 
 /** Below lg the tools are in the sheet instead: one panel at a time, whatever the width */
-const isWide = useBreakpoints(breakpointsTailwind).greaterOrEqual("lg")
+const { isLg: isWide } = useScreen()
 </script>
 
 <template>
@@ -46,15 +45,7 @@ const isWide = useBreakpoints(breakpointsTailwind).greaterOrEqual("lg")
   </nav>
 
   <UiSheet v-model:open="isSidebarOpened">
-    <UiSheetContent
-      side="left"
-      :class="
-        cn(
-          'p-2 gap-4',
-          hasCalendar ? '' : ''
-        )
-      "
-    >
+    <UiSheetContent side="left" :class="cn('p-2 gap-4', hasCalendar ? '' : '')">
       <UiSheetHeader />
 
       <SidebarMenu />
