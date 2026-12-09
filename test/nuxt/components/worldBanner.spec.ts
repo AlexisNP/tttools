@@ -84,4 +84,20 @@ describe("world card", () => {
       "/world-banners/1/a.webp"
     )
   })
+
+  it("names its edit and delete buttons after the world", async () => {
+    const card = await mountSuspended(WorldPreviewCard, { props: { world: world() } })
+    // They only show on hover or focus
+    await card.trigger("mouseenter")
+
+    const edit = card.get('[data-testid="world-card-edit"]')
+    const remove = card.get('[data-testid="world-card-delete"]')
+    expect(edit.attributes("aria-label")).toBe('Edit "Léïm"')
+    expect(remove.attributes("aria-label")).toBe('Delete "Léïm"')
+
+    await edit.trigger("click")
+    await remove.trigger("click")
+    expect(card.emitted("on-edit")).toHaveLength(1)
+    expect(card.emitted("on-delete")).toHaveLength(1)
+  })
 })

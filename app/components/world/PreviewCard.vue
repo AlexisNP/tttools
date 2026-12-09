@@ -72,6 +72,9 @@ const updatedAt = computed<string>(() =>
             size="icon"
             variant="outline"
             class="size-8 border-foreground/20 group-hover:border-foreground/30"
+            :aria-label="$t('entity.editOne', { entity: world.name })"
+            :title="$t('entity.editOne', { entity: world.name })"
+            data-testid="world-card-edit"
             @click="emit('on-edit')"
           >
             <PhPencil size="15" weight="fill" />
@@ -82,6 +85,9 @@ const updatedAt = computed<string>(() =>
             size="icon"
             variant="outline-destructive"
             class="size-8 border-foreground/25 group-hover:border-foreground/40"
+            :aria-label="$t('entity.deleteOne', { entity: world.name })"
+            :title="$t('entity.deleteOne', { entity: world.name })"
+            data-testid="world-card-delete"
             @click="emit('on-delete')"
           >
             <PhTrash size="15" weight="fill" />

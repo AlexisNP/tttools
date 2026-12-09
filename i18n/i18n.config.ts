@@ -143,6 +143,7 @@ export default defineI18nConfig(() => ({
         },
         isLoading: "Loading in progress…",
         addDescription: "Add a description",
+        editOne: 'Edit "{entity}"',
         deleteOne: 'Delete "{entity}"',
         advancedSearch: {
           title: "Search",
@@ -934,6 +935,7 @@ export default defineI18nConfig(() => ({
         },
         isLoading: "Chargement en cours…",
         addDescription: "Ajouter une description",
+        editOne: 'Modifier "{entity}"',
         deleteOne: 'Supprimer "{entity}"',
         advancedSearch: {
           title: "Rechercher",

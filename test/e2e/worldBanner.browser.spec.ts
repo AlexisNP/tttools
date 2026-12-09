@@ -72,11 +72,11 @@ describe("world banner", async () => {
     const page = await open("/my")
     const png = Buffer.from(await drawPng(page), "base64")
 
-    // The card's edit button only shows on hover or focus (it has no label: the first of its two
-    // buttons). Focused through the card's link: hovering it timed out, the card never "stable"
+    // The card's edit button only shows on hover or focus. Focused through the card's link:
+    // hovering it timed out, the card never "stable"
     const card = page.locator("li", { has: page.getByRole("heading", { name: world.name }) })
     await card.locator("a").focus()
-    await card.getByRole("button").first().click()
+    await card.getByRole("button", { name: `Edit "${world.name}"` }).click()
 
     await page.getByTestId("world-tab-appearance").click()
     await page
