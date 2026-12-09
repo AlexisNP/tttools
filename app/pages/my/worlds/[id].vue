@@ -184,7 +184,15 @@ function hideEditModal() {
         <Title>{{ world.data.name }}</Title>
       </Head>
 
-      <header class="mb-8">
+      <!-- Full width, against the main's padding; the header then sits on its faded bottom -->
+      <WorldBanner
+        v-if="world.data.bannerPath"
+        :path="world.data.bannerPath"
+        variant="page"
+        class="-mt-8 -mx-5 md:-mx-8"
+      />
+
+      <header class="mb-8" :class="{ 'relative -mt-12': world.data.bannerPath }">
         <Spacing size="lg">
           <Breadcrumb :items="[{ label: world.data.name }]" />
 

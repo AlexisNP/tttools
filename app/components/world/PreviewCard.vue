@@ -42,6 +42,9 @@ const updatedAt = computed<string>(() =>
     :link="`/my/worlds/${world.id}`"
     :class="cn(world.color ? `card-color element-${world.color}` : '')"
   >
+    <!-- Under the card's full-size link (no pointer events): the whole card stays clickable -->
+    <WorldBanner v-if="world.bannerPath" :path="world.bannerPath" variant="card" />
+
     <UiCardHeader class="gap-4">
       <UiCardTitle>
         {{ world.name }}
