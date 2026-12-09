@@ -33,3 +33,4 @@ logs
 coverage
 
 .claude/
+.agents/
