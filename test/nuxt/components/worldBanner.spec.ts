@@ -37,11 +37,12 @@ describe("world banner", () => {
     const wrapper = await mountBanner()
     const img = wrapper.get("img")
     expect(img.classes()).toContain("opacity-0")
-    expect(img.classes()).not.toContain("opacity-100")
+    expect(img.classes()).not.toContain("opacity-75")
 
     await img.trigger("load")
 
-    expect(img.classes()).toContain("opacity-100")
+    // Toned down once shown, so the header's text on its faded bottom stays readable
+    expect(img.classes()).toContain("opacity-75")
     expect(img.classes()).not.toContain("opacity-0")
   })
 

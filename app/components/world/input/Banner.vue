@@ -66,7 +66,12 @@ function removeBanner() {
       data-testid="world-banner-preview"
       class="h-28 sm:h-32 rounded-t-lg overflow-hidden"
     >
-      <img :src="previewUrl" alt="" class="size-full object-cover mask-b-from-40%" />
+      <!-- Styled like the stored banner (WorldBanner), so the preview shows the result -->
+      <img
+        :src="previewUrl"
+        alt=""
+        class="size-full object-cover mask-b-from-10% opacity-75 max-sm:opacity-25"
+      />
     </div>
     <div
       v-else
