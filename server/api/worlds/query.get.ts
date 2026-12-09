@@ -13,14 +13,7 @@ export default defineEventHandler(async (event) => {
   const query = await getValidatedQuery(event, querySchema.parse)
 
   const fullFields = `
-    id,
-    name,
-    description,
-    color,
-    state,
-    createdAt:created_at,
-    updatedAt:updated_at,
-    gmId:gm_id,
+    ${WORLD_FIELDS},
     calendars (
       id,
       name,
@@ -38,16 +31,7 @@ export default defineEventHandler(async (event) => {
       eventNb:calendar_events(count)
     )
   `
-  const partialFields = `
-    id,
-    name,
-    description,
-    color,
-    state,
-    createdAt:created_at,
-    updatedAt:updated_at,
-    gmId:gm_id
-  `
+  const partialFields = WORLD_FIELDS
 
   let output
 

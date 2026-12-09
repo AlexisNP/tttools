@@ -26,17 +26,7 @@ export default defineEventHandler(async (event) => {
         color: bodyData.color,
         gm_id: bodyData.gmId
       } as never)
-      .select(
-        `
-        id,
-        name,
-        description,
-        color,
-        createdAt:created_at,
-        updatedAt:updated_at,
-        gmId:gm_id
-      `
-      )
+      .select(WORLD_FIELDS)
       .single<World>()
 
     if (error) throw error

@@ -3,12 +3,14 @@ import { fetch, setup } from "@nuxt/test-utils/e2e"
 import {
   admin,
   anonClient,
+  bannerFiles,
   createCalendar,
   createCategory,
   createEvent,
   createUser,
   createWorld,
   deleteUser,
+  removeBannerFiles,
   today,
   type TestUser
 } from "./helpers/supabase"
@@ -34,6 +36,31 @@ async function call(user: TestUser | null, method: string, path: string, body?: 
   const text = await res.text()
   return { status: res.status, body: text ? JSON.parse(text) : null }
 }
+
+/** Sends a banner file as the `banner` field of a multipart body (fetch sets the boundary) */
+async function upload(
+  user: TestUser | null,
+  worldId: number,
+  bytes: Uint8Array<ArrayBuffer>,
+  type = "image/png",
+  field = "banner"
+) {
+  const form = new FormData()
+  form.append(field, new Blob([bytes], { type }), "banner")
+  const res = await fetch(`/api/worlds/${worldId}/banner`, {
+    method: "POST",
+    headers: user ? { cookie: user.cookie } : {},
+    body: form
+  })
+  const text = await res.text()
+  return { status: res.status, body: text ? JSON.parse(text) : null }
+}
+
+/** A 1 × 1 PNG */
+const PNG = Buffer.from(
+  "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=",
+  "base64"
+)
 
 const exists = async (table: string, id: number) =>
   ((await admin.from(table).select("id").eq("id", id)).data ?? []).length === 1
@@ -98,6 +125,90 @@ describe("API", async () => {
       // Answers like a successful deletion, but nothing is deleted
       expect((await call(other, "DELETE", `/api/worlds/${world.id}`)).status).toBe(204)
       expect(await exists("worlds", world.id)).toBe(true)
+    })
+  })
+
+  describe("world banners", () => {
+    const worldIds: number[] = []
+    const world = async () => {
+      const created = await createWorld(gm)
+      worldIds.push(created.id)
+      return created
+    }
+    afterAll(() => removeBannerFiles(...worldIds))
+
+    it("lets the GM set, replace and remove a banner", async () => {
+      const { id } = await world()
+
+      const first = await upload(gm, id, PNG)
+      expect(first.status).toBe(200)
+      expect(first.body.bannerPath).toMatch(new RegExp(`^${id}/[0-9a-f-]{36}\\.png$`))
+      expect(await bannerFiles(id)).toEqual([first.body.bannerPath.split("/")[1]])
+
+      const query = await call(gm, "GET", `/api/worlds/query?id=${id}`)
+      expect(query.body.data.bannerPath).toBe(first.body.bannerPath)
+
+      // A new banner is a new file: the old one is deleted
+      const second = await upload(gm, id, PNG)
+      expect(second.status).toBe(200)
+      expect(second.body.bannerPath).not.toBe(first.body.bannerPath)
+      expect(await bannerFiles(id)).toEqual([second.body.bannerPath.split("/")[1]])
+
+      const removed = await call(gm, "DELETE", `/api/worlds/${id}/banner`)
+      expect(removed.status).toBe(200)
+      expect(removed.body.bannerPath).toBeNull()
+      expect(await bannerFiles(id)).toEqual([])
+    })
+
+    it("lists the banner with the GM's worlds", async () => {
+      const { id } = await world()
+      const { body } = await upload(gm, id, PNG)
+
+      const list = await call(gm, "GET", `/api/worlds/query?gmId=${gm.id}`)
+      expect(list.body.data.find((w: { id: number }) => w.id === id).bannerPath).toBe(
+        body.bannerPath
+      )
+    })
+
+    it("refuses a banner from another user or a visitor", async () => {
+      const { id } = await world()
+
+      expect((await upload(other, id, PNG)).status).toBe(500)
+      expect((await upload(null, id, PNG)).status).toBe(500)
+      expect(await bannerFiles(id)).toEqual([])
+    })
+
+    it("does not let another user remove the banner", async () => {
+      const { id } = await world()
+      const { body } = await upload(gm, id, PNG)
+
+      expect((await call(other, "DELETE", `/api/worlds/${id}/banner`)).status).toBe(500)
+      expect(await bannerFiles(id)).toEqual([body.bannerPath.split("/")[1]])
+    })
+
+    it("rejects a missing file, or another type, with 401", async () => {
+      const { id } = await world()
+
+      const gif = await upload(gm, id, PNG, "image/gif")
+      expect(gif.status).toBe(401)
+      expect(gif.body.data.errors).toMatchObject([{ path: ["banner"], code: "wrong_type" }])
+
+      const missing = await upload(gm, id, PNG, "image/png", "picture")
+      expect(missing.status).toBe(401)
+      expect(missing.body.data.errors).toMatchObject([{ path: ["banner"], code: "missing" }])
+      expect(await bannerFiles(id)).toEqual([])
+    })
+
+    it("deletes the banner with its world, not when another user tries", async () => {
+      const { id } = await world()
+      await upload(gm, id, PNG)
+
+      expect((await call(other, "DELETE", `/api/worlds/${id}`)).status).toBe(204)
+      expect(await bannerFiles(id)).toHaveLength(1)
+
+      expect((await call(gm, "DELETE", `/api/worlds/${id}`)).status).toBe(204)
+      expect(await exists("worlds", id)).toBe(false)
+      expect(await bannerFiles(id)).toEqual([])
     })
   })
 

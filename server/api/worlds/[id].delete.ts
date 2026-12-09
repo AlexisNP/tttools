@@ -24,6 +24,9 @@ export default defineEventHandler(async (event) => {
   }
 
   try {
+    // Before the row: the storage policies look the world up, so they refuse once it is gone
+    await removeWorldBanners(client, params.id)
+
     const { data, error } = await client
       .from("worlds")
       .delete()
