@@ -45,7 +45,7 @@ const updatedAt = computed<string>(() =>
     <!-- Under the card's full-size link (no pointer events): the whole card stays clickable -->
     <WorldBanner v-if="world.bannerPath" :path="world.bannerPath" variant="card" />
 
-    <UiCardHeader class="gap-4">
+    <UiCardHeader class="gap-4" :class="cn({ '-mt-6': world.bannerPath })">
       <UiCardTitle>
         {{ world.name }}
       </UiCardTitle>

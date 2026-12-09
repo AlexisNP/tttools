@@ -48,7 +48,7 @@ watch(
     :class="
       cn(
         'overflow-hidden pointer-events-none',
-        variant === 'card' ? 'h-28 sm:h-32 rounded-t-lg' : 'h-40 sm:h-56 md:h-72'
+        variant === 'card' ? 'h-28 sm:h-32 rounded-t-lg' : 'h-26 sm:h-34 md:h-46'
       )
     "
   >
@@ -62,8 +62,8 @@ watch(
       :fetchpriority="variant === 'page' ? 'high' : 'auto'"
       :class="
         cn(
-          'size-full object-cover mask-b-from-40% opacity-0 motion-safe:transition-opacity motion-safe:duration-700',
-          { 'opacity-100': isLoaded }
+          'size-full object-cover mask-b-from-10% opacity-0 motion-safe:transition-opacity motion-safe:duration-700',
+          { 'opacity-75 max-sm:opacity-25': isLoaded }
         )
       "
       @load="isLoaded = true"
