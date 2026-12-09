@@ -1044,23 +1044,47 @@ describe("events", () => {
     expect(store.currentEvents.map((e) => e.title)).toEqual(["Founding", "Long war", "Harvest"])
   })
 
-  it("finds the next and previous events, using end dates too", () => {
+  it("finds the next and previous events outside the month viewed, passing over those in it", () => {
+    // Secundo 5: Long war (from 20 Primo) and Harvest are in view
     const store = setup()
 
-    expect(store.getRelativeEventFromDate({ day: 1, month: 1, year: 5 }, "next")).toMatchObject({
-      event: { title: "Long war" },
-      targetDate: { day: 5, month: 1, year: 5 }
+    expect(store.findEventOutsideView("next")).toMatchObject({
+      event: { title: "Far future" },
+      targetDate: { day: 3, month: 2, year: 7 }
     })
-    expect(store.getRelativeEventFromDate({ day: 1, month: 1, year: 5 }, "prev")).toMatchObject({
-      event: { title: "Long war" },
-      targetDate: { day: 20, month: 0, year: 5 }
+    expect(store.findEventOutsideView("prev")).toMatchObject({
+      event: { title: "Founding" },
+      targetDate: { day: 1, month: 0, year: 5 }
     })
   })
 
-  it("throws when there is no next event", () => {
+  it("finds the events outside the year viewed, leaving private ones out of the guest preview", async () => {
+    const store = setup()
+    store.setViewType("year")
+    await nextTick()
+
+    expect(store.findEventOutsideView("prev")).toMatchObject({
+      event: { title: "Ancient times" },
+      targetDate: { day: 1, month: 0, year: -3 }
+    })
+    store.setGuestPreview(true)
+    expect(store.findEventOutsideView("prev")).toBeNull()
+  })
+
+  it("finds the last event before the month viewed, and none past the last event", async () => {
     const store = setup()
 
-    expect(() => store.getRelativeEventFromDate({ day: 1, month: 0, year: 100 }, "next")).toThrow()
+    // From Tertio 5: Harvest (10 Secundo), after Long war ended (5 Secundo)
+    store.jumpToDate({ day: 1, month: 2, year: 5 })
+    await nextTick()
+    expect(store.findEventOutsideView("prev")).toMatchObject({
+      event: { title: "Harvest" },
+      targetDate: { day: 10, month: 1, year: 5 }
+    })
+
+    store.jumpToDate({ day: 3, month: 2, year: 7 })
+    await nextTick()
+    expect(store.findEventOutsideView("next")).toBeNull()
   })
 
   it("updates the categories of loaded events when a category changes", async () => {
@@ -1257,22 +1281,18 @@ describe("repeated events", () => {
     })
   })
 
-  it("finds the next and previous occurrences", () => {
+  it("finds the next and previous occurrences outside the month viewed", () => {
+    // Secundo 5: Market on 3 Secundo and Fair from 27 Secundo are in view, so is Fair until 3
+    // Secundo (from 27 Primo), the first of its series
     const store = setup(withRepeats())
 
-    // From 10 Secundo 5: Fair on 27 Secundo, before Market on 3 Tertio
-    expect(store.getRelativeEventFromDate({ day: 10, month: 1, year: 5 }, "next")).toMatchObject({
-      event: { title: "Fair", occurrence: 1 },
-      targetDate: { day: 27, month: 1, year: 5 }
+    expect(store.findEventOutsideView("next")).toMatchObject({
+      event: { title: "Market", occurrence: 2 },
+      targetDate: { day: 3, month: 2, year: 5 }
     })
-    // From 2 Secundo 5: Fair (still going on) started 27 Primo, after Long war and Market
-    expect(store.getRelativeEventFromDate({ day: 2, month: 1, year: 5 }, "prev")).toMatchObject({
-      event: { title: "Fair", occurrence: 0 },
-      targetDate: { day: 27, month: 0, year: 5 }
-    })
-    expect(store.getRelativeEventFromDate({ day: 1, month: 0, year: 100 }, "prev")).toMatchObject({
-      event: { title: "Fair" },
-      targetDate: { day: 27, month: 2, year: 99 }
+    expect(store.findEventOutsideView("prev")).toMatchObject({
+      event: { title: "Market", occurrence: 0 },
+      targetDate: { day: 3, month: 0, year: 5 }
     })
   })
 })
