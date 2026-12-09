@@ -181,6 +181,21 @@ export default defineI18nConfig(() => ({
           },
           deletedToast: {
             title: 'The world "{world}" has been successfuly deleted.'
+          },
+          banner: {
+            label: "Banner",
+            choose: "Choose an image",
+            replace: "Replace the image",
+            remove: "Remove the banner",
+            hint: "JPEG, PNG or WebP. Shrunk to 1920 px.",
+            empty: "No banner",
+            preparing: "Preparing the image…",
+            errors: {
+              unreadable: "This file is not an image the browser can read.",
+              missing: "Choose an image.",
+              wrong_type: "The banner must be a WebP, JPEG or PNG image.",
+              too_large: "The banner must be 3 MB at most."
+            }
           }
         },
         calendar: {
@@ -948,6 +963,21 @@ export default defineI18nConfig(() => ({
           },
           deletedToast: {
             title: 'Le monde "{world}" a été supprimé avec succès.'
+          },
+          banner: {
+            label: "Bannière",
+            choose: "Choisir une image",
+            replace: "Remplacer l'image",
+            remove: "Retirer la bannière",
+            hint: "JPEG, PNG ou WebP. Réduite à 1920 px.",
+            empty: "Aucune bannière",
+            preparing: "Préparation de l'image…",
+            errors: {
+              unreadable: "Ce fichier n'est pas une image lisible par le navigateur.",
+              missing: "Choisissez une image.",
+              wrong_type: "La bannière doit être une image WebP, JPEG ou PNG.",
+              too_large: "La bannière doit faire 3 Mo au plus."
+            }
           }
         },
         calendar: {
