@@ -5,6 +5,7 @@ import {
   eventOccurrences,
   hasOccurrenceBetween,
   monthBounds,
+  nearestOccurrenceOutside,
   nextOccurrence,
   previousOccurrence,
   seriesLength,
@@ -224,6 +225,91 @@ describe("previousOccurrence", () => {
       startDate: date(27, 1, 5),
       endDate: date(5, 2, 5)
     })
+  })
+})
+
+describe("nearestOccurrenceOutside", () => {
+  // Secundo 5: 1 to 28 Secundo
+  const secundo = monthBounds(1, 5, frame)
+  const nearest = (
+    events: ReturnType<typeof event>[],
+    direction: "next" | "prev",
+    [from, to]: [RPGDate, RPGDate] = secundo
+  ) => nearestOccurrenceOutside(events, from, to, direction, frame)
+  const briefOf = (found: ReturnType<typeof nearest>) => found && brief([found.occurrence])[0]
+
+  it("finds the event after the period, and none before it", () => {
+    const after = event(date(3, 2, 5))
+
+    expect(nearest([after], "next")).toEqual({
+      event: after,
+      occurrence: { index: 0, startDate: date(3, 2, 5) }
+    })
+    expect(nearest([after], "prev")).toBeNull()
+  })
+
+  it("finds the event before the period, and none after it", () => {
+    expect(briefOf(nearest([event(date(10, 0, 5))], "prev"))).toBe("0:10/0/5")
+    expect(nearest([event(date(10, 0, 5))], "next")).toBeNull()
+  })
+
+  it("passes over an event overlapping the period", () => {
+    const war = event(date(20, 0, 5), null, date(2, 1, 5))
+    const before = event(date(10, 0, 5))
+
+    expect(nearest([war], "prev")).toBeNull()
+    expect(nearest([war], "next")).toBeNull()
+    expect(nearest([war, before], "prev")?.event).toBe(before)
+  })
+
+  it("goes back by ends: the event ending last before the period", () => {
+    const long = event(date(1, 0, 4), null, date(25, 0, 5))
+    const short = event(date(10, 0, 5))
+
+    expect(nearest([short, long], "prev")?.event).toBe(long)
+  })
+
+  it("finds the occurrences of a repeated event outside the period", () => {
+    const market = event(date(3, 0, 5), { unit: "month", every: 1 })
+
+    // Occurrence 1, 3 Secundo, is in the period
+    expect(briefOf(nearest([market], "next"))).toBe("2:3/2/5")
+    expect(briefOf(nearest([market], "prev"))).toBe("0:3/0/5")
+  })
+
+  it("passes over occurrences reaching into the period, from either side", () => {
+    const fair = event(date(27, 0, 5), { unit: "month", every: 1 }, date(3, 1, 5))
+
+    // Occurrence 1 starts on 27 Secundo and goes on past the period
+    expect(nearest([fair], "next")?.occurrence).toMatchObject({
+      index: 2,
+      startDate: date(27, 2, 5)
+    })
+    // Occurrence 0 goes on into the period: there is none before it
+    expect(nearest([fair], "prev")).toBeNull()
+  })
+
+  it("stops at the end of the series", () => {
+    const twice = event(date(3, 0, 5), { unit: "month", every: 1, count: 2 })
+    const tertio = monthBounds(2, 5, frame)
+
+    expect(nearest([twice], "next", tertio)).toBeNull()
+    expect(briefOf(nearest([twice], "prev", tertio))).toBe("1:3/1/5")
+  })
+
+  it("goes straight to the occurrences next to the period", () => {
+    const daily = event(date(1, 0, 5), { unit: "day", every: 1 })
+
+    expect(briefOf(nearest([daily], "next"))).toBe("58:1/2/5")
+    expect(briefOf(nearest([daily], "prev"))).toBe("29:30/0/5")
+  })
+
+  it("keeps the first of events on the same day", () => {
+    const first = event(date(3, 2, 5))
+    const second = event(date(3, 2, 5))
+
+    expect(nearest([first, second], "next")?.event).toBe(first)
+    expect(nearest([second, first], "next")?.event).toBe(second)
   })
 })
 

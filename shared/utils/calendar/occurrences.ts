@@ -1,6 +1,6 @@
 import type { CalendarEvent } from "@@/models/CalendarEvent"
 import type { RPGDate } from "@@/models/Date"
-import { daysToRPGDate, rpgDateToDays } from "./days"
+import { daysToRPGDate, rpgDateToDays, rpgSpanInDays } from "./days"
 import type { CalendarFrame } from "./frame"
 import { REPEAT_CYCLE_LIMIT, repeatSteps, type RepeatSteps } from "./repeatSteps"
 
@@ -110,6 +110,84 @@ export function previousOccurrence(
     // Back to the event's start without finding any: the series ended earlier (count)
     if (from === first) return null
   }
+}
+
+/**
+ * The occurrence of `events` nearest to the period from `from` to `to` (both included), outside
+ * it, in `direction`: the first one starting after `to`, or the last one ending before `from` (an
+ * occurrence without an end ends on its start). Going back by ends lands on the nearest period
+ * showing an event: by starts, a long event ending just before would send far back, past shorter
+ * ones. Occurrences overlapping the period are passed over, as they are already in view: the
+ * occurrence of the same event after (or before) them counts instead. Ties keep the event coming
+ * first in `events`. Null when there is none.
+ */
+export function nearestOccurrenceOutside<E extends RepeatableEvent>(
+  events: readonly E[],
+  from: RPGDate,
+  to: RPGDate,
+  direction: "next" | "prev",
+  frame: CalendarFrame
+): { event: E; occurrence: EventOccurrence } | null {
+  const first = rpgDateToDays(from, frame)
+  const last = rpgDateToDays(to, frame)
+  let nearest: { event: E; occurrence: EventOccurrence; day: number } | null = null
+
+  for (const event of events) {
+    const found =
+      direction === "next"
+        ? firstStartingAfter(event, last, frame)
+        : lastEndingBefore(event, first, frame)
+    if (!found) continue
+
+    const closer =
+      !nearest || (direction === "next" ? found.day < nearest.day : found.day > nearest.day)
+    if (closer) nearest = { event, ...found }
+  }
+
+  return nearest && { event: nearest.event, occurrence: nearest.occurrence }
+}
+
+/**
+ * The first occurrence of `event` starting after the day `last`, with its start (as days). From
+ * the next day, an occurrence may still be going on, started on `last` or before: occurrences of
+ * one event never overlap, so the one after it starts later, and two of them are enough.
+ */
+function firstStartingAfter(
+  event: RepeatableEvent,
+  last: number,
+  frame: CalendarFrame
+): { occurrence: EventOccurrence; day: number } | null {
+  const fromNextDay = eventOccurrences(event, daysToRPGDate(last + 1, frame), null, frame, 2)
+  for (const occurrence of fromNextDay) {
+    const day = rpgDateToDays(occurrence.startDate, frame)
+    if (day > last) return { occurrence, day }
+  }
+  return null
+}
+
+/**
+ * The last occurrence of `event` ending before the day `first`, with its last day (as days). The
+ * last one starting before `first` may still be going on that day: the one before it, ending
+ * before it starts, is the one.
+ */
+function lastEndingBefore(
+  event: RepeatableEvent,
+  first: number,
+  frame: CalendarFrame
+): { occurrence: EventOccurrence; day: number } | null {
+  const lastDay = ({ startDate, endDate }: EventOccurrence) =>
+    rpgSpanInDays(startDate, endDate, frame)[1]
+
+  const latest = previousOccurrence(event, daysToRPGDate(first - 1, frame), frame)
+  if (!latest) return null
+  if (lastDay(latest) < first) return { occurrence: latest, day: lastDay(latest) }
+
+  const before = previousOccurrence(
+    event,
+    daysToRPGDate(rpgDateToDays(latest.startDate, frame) - 1, frame),
+    frame
+  )
+  return before && { occurrence: before, day: lastDay(before) }
 }
 
 /**
