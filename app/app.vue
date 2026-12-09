@@ -1,6 +1,15 @@
 <script setup lang="ts">
 import { ConfigProvider } from "reka-ui"
 
+const { locale } = useI18n()
+
+/**
+ * The page's language on <html>, following the one chosen: screen readers pick their voice
+ * from it, and browsers their hyphenation and translation offers. Without it, French pages
+ * were read with an English voice.
+ */
+useHead({ htmlAttrs: { lang: locale } })
+
 useHead({
   titleTemplate: (titleChunk) => {
     return titleChunk ? `${titleChunk} — TTTools` : "TTTools"

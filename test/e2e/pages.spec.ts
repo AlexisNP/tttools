@@ -31,6 +31,14 @@ describe("server-rendered pages", async () => {
     expect(await $fetch<string>("/", inLang("fr"))).not.toContain("A home for your creativity")
   })
 
+  it("sets the page language on <html>, per language", async () => {
+    expect(await $fetch<string>("/", inLang("en"))).toMatch(/<html[^>]*\slang="en"/)
+    expect(await $fetch<string>("/", inLang("fr"))).toMatch(/<html[^>]*\slang="fr"/)
+    // A calendar page too: it has its own layout
+    const calendar = `/calendars/${await seedCalendarShortId()}`
+    expect(await $fetch<string>(calendar, inLang("fr"))).toMatch(/<html[^>]*\slang="fr"/)
+  })
+
   it("renders the legal notice from Nuxt Content, per language", async () => {
     expect(await $fetch<string>("/about", inLang("en"))).toContain("Legal notice")
     expect(await $fetch<string>("/about", inLang("fr"))).toContain("Mentions légales")
