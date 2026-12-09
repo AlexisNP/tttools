@@ -35,6 +35,7 @@ import {
   monthBounds,
   monthDays,
   moonPhaseOn,
+  nearestOccurrenceOutside,
   type MoonPhase,
   rpgDateToDays,
   rpgDaysBetween,
@@ -1006,69 +1007,21 @@ export const useCalendar = defineStore("calendar", () => {
   }
 
   /**
-   * From a base event, gets the next or previous one in the timeline
-   *
-   * @param event The event at a given position in the data
-   * @param position Whether we should get the next or previous event
-   * @returns The next event in chronological order
+   * The event to jump to from the current view, in `direction`: the first occurrence starting
+   * after the view, or the last one ending before it (see `nearestOccurrenceOutside`), with the
+   * date to jump to: its start going forward, its end (else its start) going back, so that the
+   * new view shows it. Null when there is none.
    */
-  function getRelativeEventFromEvent(
-    event: CalendarEvent,
-    position: "next" | "prev" = "next",
-    initialIsEnd: boolean = false
-  ): { event: CalendarEvent; targetDate: RPGDate } {
-    let dateToParse: RPGDate // Day value of the date that the user interacted with
+  function findEventOutsideView(
+    direction: "next" | "prev"
+  ): { event: CalendarEventOccurrence; targetDate: RPGDate } | null {
+    const [from, to] = viewBounds.value
+    const found = nearestOccurrenceOutside(allEvents.value, from, to, direction, frame.value)
+    if (!found) return null
 
-    if (initialIsEnd && event.endDate) {
-      dateToParse = event.endDate
-    } else {
-      dateToParse = event.startDate
-    }
-
-    return getRelativeEventFromDate(dateToParse, position)
-  }
-
-  /**
-   * From a date, gets the next or previous event in the timeline
-   *
-   * @param date The starting date from which to get the next event
-   * @param position Whether we should get the next or previous event
-   * @returns The next event in chronological order
-   */
-  function getRelativeEventFromDate(
-    date: RPGDate,
-    position: "next" | "prev" = "next"
-  ): { event: CalendarEvent; targetDate: RPGDate } {
-    const pivot = convertDateToDays(date)
-    let closest: { event: CalendarEventOccurrence; targetDate: RPGDate; distance: number } | null =
-      null
-
-    // For each event, only its occurrence nearest to the date (in that direction) can be closest:
-    // occurrences of one event never overlap
-    for (const event of allEvents.value) {
-      const occurrence =
-        position === "next"
-          ? nextOccurrence(event, daysToRPGDate(pivot + 1, frame.value), frame.value)
-          : previousOccurrence(event, daysToRPGDate(pivot - 1, frame.value), frame.value)
-      if (!occurrence) continue
-
-      for (const targetDate of [occurrence.startDate, occurrence.endDate]) {
-        if (!targetDate) continue
-        const distance = convertDateToDays(targetDate) - pivot
-        if (position === "next" ? distance <= 0 : distance >= 0) continue
-        if (closest && Math.abs(distance) >= Math.abs(closest.distance)) continue
-
-        closest = { event: asOccurrence(event, occurrence), targetDate, distance }
-      }
-    }
-
-    if (!closest) {
-      throw new Error(
-        "Aucun évènement suivant ou précédent trouvé ; Peut-être l'évènement se situe au début ou à la fin du calendrier ?"
-      )
-    }
-
-    return { event: closest.event, targetDate: closest.targetDate }
+    const event = asOccurrence(found.event, found.occurrence)
+    const targetDate = direction === "next" ? event.startDate : (event.endDate ?? event.startDate)
+    return { event, targetDate }
   }
 
   /**
@@ -1338,9 +1291,8 @@ export const useCalendar = defineStore("calendar", () => {
     categories,
     shownCategories,
     currentEvents,
-    getRelativeEventFromDate,
+    findEventOutsideView,
     nearestOccurrence,
-    getRelativeEventFromEvent,
     cancelLatestRequest,
     isCreatingEvent,
     isUpdatingEvent,

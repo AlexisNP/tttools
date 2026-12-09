@@ -4,14 +4,19 @@ import {
   PhCaretDoubleLeft,
   PhCaretDoubleRight,
   PhCaretLeft,
+  PhCaretLineLeft,
+  PhCaretLineRight,
   PhCaretRight,
   PhLeaf
 } from "@phosphor-icons/vue"
+import { useToast } from "~/components/ui/toast"
+import { ToastLifetime } from "~/components/ui/toast/use-toast"
 
 const { currentDate } = useCalendar()
 const { currentSeason, currentSeasonStarts, currentEraYears } = storeToRefs(useCalendar())
 
 const { t } = useI18n()
+const { toast } = useToast()
 
 interface DirectionLabels {
   pastFar: string
@@ -25,7 +30,9 @@ const {
   decrementViewMonth,
   incrementViewMonth,
   decrementViewYear,
-  incrementViewYear
+  incrementViewYear,
+  findEventOutsideView,
+  jumpToDate
 } = useCalendar()
 
 /**
@@ -191,11 +198,33 @@ function toFutureFar(): void {
       break
   }
 }
+
+/**
+ * Jumps to the nearest event outside the view, in `direction` (see `findEventOutsideView`).
+ * Worked out on click only, rather than to disable the button, so that moving the view costs
+ * nothing more; a toast says when there is none.
+ */
+function toEvent(direction: "next" | "prev"): void {
+  const found = findEventOutsideView(direction)
+  if (!found) {
+    toast({
+      title: t(
+        direction === "next"
+          ? "entity.calendar.event.noNextEvent"
+          : "entity.calendar.event.noPrevEvent"
+      ),
+      duration: ToastLifetime.SHORT
+    })
+    return
+  }
+  jumpToDate(found.targetDate)
+}
 </script>
 
 <template>
   <div class="flex gap-2">
-    <nav class="flex gap-2 items-end">
+    <!-- The event buttons go around the period ones: they move by as much as it takes to reach an event -->
+    <nav class="flex gap-1 md:gap-2 items-end">
       <div>
         <UiTooltipProvider :delay-duration="250">
           <UiTooltip>
@@ -203,7 +232,28 @@ function toFutureFar(): void {
               <UiButton
                 variant="outline"
                 size="icon-sm"
-                class="rounded-t-sm rounded-b-none border-b-0"
+                class="rounded-t-sm rounded-b-none border-b-0 max-md:size-8"
+                :aria-label="t('entity.calendar.event.prevEvent')"
+                data-testid="subnav-prev-event"
+                @click="toEvent('prev')"
+              >
+                <PhCaretLineLeft size="16" />
+              </UiButton>
+            </UiTooltipTrigger>
+            <UiTooltipContent>
+              <p>{{ t("entity.calendar.event.prevEvent") }}</p>
+            </UiTooltipContent>
+          </UiTooltip>
+        </UiTooltipProvider>
+      </div>
+      <div>
+        <UiTooltipProvider :delay-duration="250">
+          <UiTooltip>
+            <UiTooltipTrigger as-child>
+              <UiButton
+                variant="outline"
+                size="icon-sm"
+                class="rounded-t-sm rounded-b-none border-b-0 max-md:size-8"
                 :aria-label="activeDirectionLabels.pastFar"
                 data-testid="subnav-past-far"
                 @click="toPastFar()"
@@ -224,7 +274,7 @@ function toFutureFar(): void {
               <UiButton
                 variant="outline"
                 size="icon-sm"
-                class="rounded-t-sm rounded-b-none border-b-0"
+                class="rounded-t-sm rounded-b-none border-b-0 max-md:size-8"
                 :aria-label="activeDirectionLabels.pastNear"
                 data-testid="subnav-past-near"
                 @click="toPastNear()"
@@ -245,7 +295,7 @@ function toFutureFar(): void {
               <UiButton
                 variant="outline"
                 size="icon-sm"
-                class="rounded-t-sm rounded-b-none border-b-0"
+                class="rounded-t-sm rounded-b-none border-b-0 max-md:size-8"
                 :aria-label="activeDirectionLabels.futureNear"
                 data-testid="subnav-future-near"
                 @click="toFutureNear()"
@@ -266,7 +316,7 @@ function toFutureFar(): void {
               <UiButton
                 variant="outline"
                 size="icon-sm"
-                class="rounded-t-sm rounded-b-none border-b-0"
+                class="rounded-t-sm rounded-b-none border-b-0 max-md:size-8"
                 :aria-label="activeDirectionLabels.futureFar"
                 data-testid="subnav-future-far"
                 @click="toFutureFar()"
@@ -276,6 +326,27 @@ function toFutureFar(): void {
             </UiTooltipTrigger>
             <UiTooltipContent>
               <p>{{ activeDirectionLabels.futureFar }}</p>
+            </UiTooltipContent>
+          </UiTooltip>
+        </UiTooltipProvider>
+      </div>
+      <div>
+        <UiTooltipProvider :delay-duration="250">
+          <UiTooltip>
+            <UiTooltipTrigger as-child>
+              <UiButton
+                variant="outline"
+                size="icon-sm"
+                class="rounded-t-sm rounded-b-none border-b-0 max-md:size-8"
+                :aria-label="t('entity.calendar.event.nextEvent')"
+                data-testid="subnav-next-event"
+                @click="toEvent('next')"
+              >
+                <PhCaretLineRight size="16" />
+              </UiButton>
+            </UiTooltipTrigger>
+            <UiTooltipContent>
+              <p>{{ t("entity.calendar.event.nextEvent") }}</p>
             </UiTooltipContent>
           </UiTooltip>
         </UiTooltipProvider>
