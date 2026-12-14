@@ -51,7 +51,14 @@ watch(currentRPGDate, () => {
 <template>
   <UiPopover v-model:open="popoverOpen">
     <UiPopoverTrigger as-child>
-      <button :class="btnClass" @click="openEventCreatePopover()" />
+      <button
+        type="button"
+        tabindex="-1"
+        aria-hidden="true"
+        :class="btnClass"
+        data-testid="day-create-overlay"
+        @click="openEventCreatePopover()"
+      />
     </UiPopoverTrigger>
     <UiPopoverContent
       :align="'center'"

@@ -137,17 +137,13 @@ async function handleTileDrop() {
       </span>
     </button>
 
-    <!-- Moons in one line, never over the day number: under it on phones, where days are too
-         narrow to share a line with it (a 10-day week leaves no room), beside it from md. With
-         many moons (up to 12) they shrink to fit, closer together -->
+    <!-- Moons -->
     <div
       v-if="moons?.length"
       class="absolute top-8 inset-x-1 md:top-2 md:left-9 md:right-2 z-10 flex h-2 md:h-3.5 md:mt-0.5 items-center justify-center md:justify-end gap-px opacity-60 pointer-events-none"
       :class="{ 'md:gap-1': moons.length <= 6 }"
       data-testid="moons"
     >
-      <!-- A tooltip names each moon's phase on hover; screen readers get them all in one line.
-           A trigger "as-child" takes a single element: the moon's box, nothing else -->
       <UiTooltipProvider :delay-duration="0">
         <UiTooltip v-for="(item, index) in moons" :key="`moon-${index}`">
           <UiTooltipTrigger as-child>
@@ -173,8 +169,7 @@ async function handleTileDrop() {
       <span class="sr-only">{{ moonsLabel }}</span>
     </div>
 
-    <!-- Client-only: which overlay to use depends on the viewport width. They're invisible
-         click targets, so nothing visible is missing from the server render -->
+    <!-- Client-only: which overlay to use depends on the viewport width. -->
     <ClientOnly>
       <LazyCalendarDialogCreateEvent
         v-if="!isReadOnly && isLg"
@@ -184,7 +179,11 @@ async function handleTileDrop() {
 
       <button
         v-else-if="!isReadOnly && !isLg"
+        type="button"
+        tabindex="-1"
+        aria-hidden="true"
         class="absolute inset-0 w-full h-full cursor-default z-0"
+        data-testid="day-create-overlay"
         @click="emit('on-open-create-dialog', props.date)"
       />
     </ClientOnly>

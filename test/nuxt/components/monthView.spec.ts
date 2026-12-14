@@ -1,8 +1,15 @@
-import { afterEach, describe, expect, it } from "vitest"
-import { mountSuspended } from "@nuxt/test-utils/runtime"
+import { afterEach, describe, expect, it, vi } from "vitest"
+import { mockNuxtImport, mountSuspended } from "@nuxt/test-utils/runtime"
 import { nextTick } from "vue"
 import { CalendarStateMonthlyLayout } from "#components"
-import { calendar } from "../fixtures"
+import { calendar, claims, GM_ID } from "../fixtures"
+import { setWindowWidth } from "../helpers"
+
+const { user } = await vi.hoisted(async () => {
+  const { ref } = await import("vue")
+  return { user: ref<Record<string, unknown> | null>(null) }
+})
+mockNuxtImport("useSupabaseUser", () => () => user)
 
 /**
  * The views mounted by the test. Unmounted before the page is emptied: a view left mounted
@@ -14,6 +21,8 @@ const mounted: { unmount: () => void }[] = []
 afterEach(() => {
   mounted.splice(0).forEach((wrapper) => wrapper.unmount())
   document.body.innerHTML = ""
+  user.value = null
+  setWindowWidth(1024)
 })
 
 const weeks = { weekdays: ["Lun", "Mar", "Mer", "Jeu", "Ven", "Sam", "Dimanche"], weekStart: 3 }
@@ -312,4 +321,36 @@ describe("month view with moons", () => {
     expect(eventLayer(moonless).classList).toContain("top-8")
     expect(moonDays(moonless)).toEqual([])
   })
+})
+
+describe("month view, for its GM", () => {
+  /** The day tiles, once the GM's create overlays (client-only, lazy on large screens) are in */
+  async function gmTiles(width: number) {
+    setWindowWidth(width)
+    user.value = claims(GM_ID)
+    const { root } = await mount()
+    await vi.waitFor(() =>
+      expect(root.querySelector('[data-testid="day-create-overlay"]')).not.toBeNull()
+    )
+    return [...root.querySelectorAll<HTMLElement>(".tile")]
+  }
+
+  // A click on a day's empty space creates an event there: a shortcut for the mouse. The
+  // keyboard and screen readers get the menu's "New event" button instead of a second, unnamed
+  // stop per day
+  it.each([1440, 375])(
+    "keeps the create overlays out of the keyboard's way and of screen readers, at %ipx",
+    async (width) => {
+      const tiles = await gmTiles(width)
+
+      expect(tiles).toHaveLength(28)
+      for (const tile of tiles) {
+        const overlay = tile.querySelector('[data-testid="day-create-overlay"]')!
+        expect(overlay.getAttribute("tabindex")).toBe("-1")
+        expect(overlay.getAttribute("aria-hidden")).toBe("true")
+        // One stop per day: its number
+        expect(tile.querySelectorAll('button:not([tabindex="-1"])')).toHaveLength(1)
+      }
+    }
+  )
 })
