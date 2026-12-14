@@ -198,30 +198,33 @@ function handleValueReset() {
 
 <template>
   <UiPopover v-model:open="popoverOpened">
-    <UiPopoverTrigger>
-      <div class="flex">
+    <!-- The date opens the popover; the button clearing it sits beside it, not inside the
+         trigger: a button cannot hold buttons (screen readers and the keyboard met three) -->
+    <div class="flex">
+      <UiPopoverTrigger as-child>
         <UiButton
           size="sm"
           variant="outline"
           :class="{
             'text-slate-500': !hasValue,
-            'rounded-tr-none rounded-br-none': model
+            'rounded-tr-none rounded-br-none': model && !required
           }"
           @click.prevent="handleNullClick"
         >
           {{ inputPlaceholder }}
         </UiButton>
-        <UiButton
-          v-if="model && !required"
-          size="sm"
-          variant="outline"
-          class="rounded-tl-none rounded-bl-none px-2"
-          @click.prevent="handleValueReset"
-        >
-          <PhXCircle size="14" />
-        </UiButton>
-      </div>
-    </UiPopoverTrigger>
+      </UiPopoverTrigger>
+      <UiButton
+        v-if="model && !required"
+        size="sm"
+        variant="outline"
+        class="rounded-tl-none rounded-bl-none px-2"
+        :aria-label="$t('ui.action.clearDate')"
+        @click.prevent="handleValueReset"
+      >
+        <PhXCircle size="14" />
+      </UiButton>
+    </div>
     <UiPopoverContent v-if="model" align="start" side="bottom">
       <div class="grid grid-cols-2 items-center gap-x-2 gap-y-3">
         <UiSelect @update:model-value="handleMonthChange">

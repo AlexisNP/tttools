@@ -1,5 +1,6 @@
 <script lang="ts" setup>
 import { cn } from "@/lib/utils"
+import { ghostHover } from "@/lib/interactive"
 
 import { useSortable } from "@vueuse/integrations/useSortable"
 import {
@@ -143,6 +144,7 @@ useSortable(monthSortableList, model.value, { animation: 150, handle: ".handle" 
         size="icon"
         class="rounded-full size-8"
         :disabled="!validNewMonth"
+        :aria-label="$t('entity.calendar.months.add')"
         @click.prevent="addMonthToModel"
       >
         <PhPlus size="17" />
@@ -159,9 +161,11 @@ useSortable(monthSortableList, model.value, { animation: 150, handle: ".handle" 
         <div v-if="model.length" class="hidden md:block col-span-1">
           <ul class="grid gap-y-4 justify-center">
             <li v-for="(m, i) in model" :key="`num-${m.name}`">
-              <UiButton size="icon" variant="secondary" class="size-8 rounded-full" type="button">
-                <span class="font-bold text-sm">{{ i + 1 }}</span>
-              </UiButton>
+              <span
+                class="inline-flex size-8 items-center justify-center rounded-full bg-secondary text-secondary-foreground font-bold text-sm"
+              >
+                {{ i + 1 }}
+              </span>
             </li>
           </ul>
         </div>
@@ -182,14 +186,18 @@ useSortable(monthSortableList, model.value, { animation: 150, handle: ".handle" 
                 <div
                   class="md:col-span-1 text-right duration-200 ease-out transition transform origin-top-right"
                 >
-                  <UiButton
-                    type="button"
-                    variant="ghost"
-                    size="icon"
-                    class="handle rounded-full size-8"
+                  <!-- Drag handle, for the mouse and touch only -->
+                  <span
+                    :class="
+                      cn(
+                        'handle inline-flex size-8 items-center justify-center rounded-full cursor-grab',
+                        ghostHover
+                      )
+                    "
+                    aria-hidden="true"
                   >
                     <PhList size="17" />
-                  </UiButton>
+                  </span>
                 </div>
                 <div class="md:col-span-3">
                   <div class="font-bold md:pl-2 truncate">

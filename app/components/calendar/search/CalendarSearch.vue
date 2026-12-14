@@ -357,7 +357,7 @@ function handleCategoryUnselect(e: Category) {
                   </ComboboxInput>
                 </ComboboxAnchor>
 
-                <ComboboxTrigger>
+                <ComboboxTrigger :aria-label="$t('entity.advancedSearch.showCategories')">
                   <PhCaretDown size="16" />
                 </ComboboxTrigger>
 
@@ -386,7 +386,8 @@ function handleCategoryUnselect(e: Category) {
 
             <UiTooltipProvider :delay-duration="250">
               <UiTooltip>
-                <UiTooltipTrigger as-child> -->
+                <UiTooltipTrigger as-child>
+                  -->
                   <UiButton
                     :variant="selectedOrder === 'desc' ? 'secondary' : 'outline'"
                     size="icon"

@@ -215,6 +215,7 @@ function deployDeleteModal() {
           <UiButton
             size="icon"
             variant="outline"
+            :aria-label="$t('entity.calendar.event.actions')"
             class="mix-blend-luminosity bg-gray-300 hover:bg-gray-200 dark:bg-gray-800 dark:hover:bg-gray-600"
           >
             <PhDotsThreeOutlineVertical size="20" weight="fill" />

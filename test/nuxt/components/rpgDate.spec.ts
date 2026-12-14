@@ -25,7 +25,7 @@ async function mountDate(props: Record<string, unknown> = {}) {
     attachTo: document.body
   })
   mounted.push(wrapper)
-  // The popover trigger is itself a <button> wrapping the date and clear buttons
+  // The date (the popover's trigger) and the button clearing it, side by side
   const inner = () => wrapper.findAll("div.flex > button")
   return { wrapper, onUpdate, inner }
 }
@@ -77,6 +77,23 @@ describe("RPGDate input", () => {
 
     const required = await mountDate({ modelValue: { day: 3, month: 2, year: 7 }, required: true })
     expect(required.inner()).toHaveLength(1)
+  })
+
+  // The trigger used to be a button holding both: three stops for the keyboard, nested buttons
+  it("has the date and its clear button side by side, the clear button named", async () => {
+    const { wrapper, onUpdate, inner } = await mountDate({
+      modelValue: { day: 3, month: 2, year: 7 }
+    })
+
+    expect(wrapper.findAll("button")).toHaveLength(2)
+    expect(wrapper.find("button button").exists()).toBe(false)
+    expect(inner()[1]!.attributes("aria-label")).toBe("Clear the date")
+
+    // Clearing does not open the date's popover
+    await inner()[1]!.trigger("click")
+    await flushPromises()
+    expect(onUpdate).toHaveBeenCalledWith(null)
+    expect(inner()[0]!.attributes("aria-expanded")).toBe("false")
   })
 
   it("lists the days of the date's month and picks one", async () => {

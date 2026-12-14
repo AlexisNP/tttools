@@ -32,7 +32,8 @@ export default defineI18nConfig(() => ({
           save: "Save",
           delete: "Delete",
           edit: "Edit",
-          close: "Close"
+          close: "Close",
+          clearDate: "Clear the date"
         },
         colors: {
           label: "Color",
@@ -86,7 +87,8 @@ export default defineI18nConfig(() => ({
           loginEmail: "Log in with email",
           logout: "Log out",
           avatarFallback: "Profile",
-          about: "About"
+          about: "About",
+          toggle: "Menu"
         },
         dark: "Dark",
         light: "Light",
@@ -117,6 +119,7 @@ export default defineI18nConfig(() => ({
           namePlural: "Categories",
           search: "Search categories",
           notFoundAny: "No categories found.",
+          chosen: "Category: {category}",
           addPrimary: "Add a primary category",
           addSecondaries: "Add secondary categories",
           form: {
@@ -150,6 +153,7 @@ export default defineI18nConfig(() => ({
           subtitle: "Search through calendar and world data",
           older: "Older",
           newer: "Newer",
+          showCategories: "Show the categories",
           ctaPlaceholder: "Search an event"
         },
         world: {
@@ -327,6 +331,7 @@ export default defineI18nConfig(() => ({
             addSingle: "Add an event",
             addSingleDescription: "This will add the event to the calendar",
             newEvent: "New event",
+            actions: "Event actions",
             title: "Event title",
             isStart: "Start",
             isEnd: "End",
@@ -573,6 +578,7 @@ export default defineI18nConfig(() => ({
             prevSingular: "Last month",
             inputName: "Month's name",
             daysNb: "Number of days",
+            add: "Add this month",
             daysNameSingular: "Day",
             daysNamePlural: "Days",
             daysMaybePlural: "day(s)",
@@ -823,7 +829,8 @@ export default defineI18nConfig(() => ({
           save: "Sauvegarder",
           delete: "Supprimer",
           edit: "Modifier",
-          close: "Fermer"
+          close: "Fermer",
+          clearDate: "Effacer la date"
         },
         colors: {
           label: "Couleur",
@@ -878,7 +885,8 @@ export default defineI18nConfig(() => ({
           loginEmail: "Connexion par e-mail",
           logout: "Déconnexion",
           avatarFallback: "Profil",
-          about: "À propos"
+          about: "À propos",
+          toggle: "Menu"
         },
         dark: "Sombre",
         light: "Clair",
@@ -909,6 +917,7 @@ export default defineI18nConfig(() => ({
           namePlural: "Catégories",
           search: "Rechercher les catégories",
           notFoundAny: "Aucune catégorie trouvée.",
+          chosen: "Catégorie : {category}",
           addPrimary: "Ajouter une catégorie principale",
           addSecondaries: "Ajouter des catégories secondaires",
           form: {
@@ -942,6 +951,7 @@ export default defineI18nConfig(() => ({
           subtitle: "Rechercher les données disponibles sur le calendrier",
           older: "Plus ancien",
           newer: "Plus récent",
+          showCategories: "Afficher les catégories",
           ctaPlaceholder: "Rechercher un évènement"
         },
         world: {
@@ -1120,6 +1130,7 @@ export default defineI18nConfig(() => ({
             addSingle: "Ajouter un évènement",
             addSingleDescription: "L'évènement sera ajouté au calendrier en cours",
             newEvent: "Nouvel évènement",
+            actions: "Actions de l'évènement",
             title: "Titre de l'évènement",
             isStart: "Début",
             isEnd: "Fin",
@@ -1376,6 +1387,7 @@ export default defineI18nConfig(() => ({
             prevSingular: "Mois précédent",
             inputName: "Nom du mois",
             daysNb: "Nombre de jours",
+            add: "Ajouter ce mois",
             daysNameSingular: "Jour",
             daysNamePlural: "Jours",
             daysMaybePlural: "jour(s)",

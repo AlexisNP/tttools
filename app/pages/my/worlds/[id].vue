@@ -138,7 +138,12 @@ function hideEditModal() {
                 <UiSkeleton class="h-10 w-32 max-md:max-w-full" />
               </div>
 
-              <UiButton size="icon" class="rounded-full size-8" disabled>
+              <UiButton
+                size="icon"
+                class="rounded-full size-8"
+                :aria-label="$t('entity.world.editSingle')"
+                disabled
+              >
                 <PhPencil size="17" weight="fill" />
               </UiButton>
             </div>
@@ -205,7 +210,12 @@ function hideEditModal() {
               <UiTooltipProvider :delay-duration="250">
                 <UiTooltip>
                   <UiTooltipTrigger as-child>
-                    <UiButton size="icon" class="rounded-full size-8" @click="deployEditModal">
+                    <UiButton
+                      size="icon"
+                      class="rounded-full size-8"
+                      :aria-label="$t('entity.world.editSingle')"
+                      @click="deployEditModal"
+                    >
                       <PhPencil size="17" weight="fill" />
                     </UiButton>
                   </UiTooltipTrigger>

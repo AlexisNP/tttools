@@ -35,7 +35,10 @@ describe("world page", async () => {
     const res = await load(gm, draft.id)
 
     expect(res.status).toBe(200)
-    expect(await res.text()).toContain(`<title>${draft.name}`)
+    const html = await res.text()
+    expect(html).toContain(`<title>${draft.name}`)
+    // The edit button is icon-only
+    expect(html).toContain('aria-label="Edit world"')
   })
 
   it("tells other users the world does not exist", async () => {

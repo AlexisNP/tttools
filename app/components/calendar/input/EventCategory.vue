@@ -33,8 +33,10 @@ const filteredCategories = computed(() =>
     <UiPopoverTrigger as-child>
       <UiButton
         variant="outline"
-        role="combobox"
         :aria-expanded="isPopoverOpen"
+        :aria-label="
+          model ? $t('entity.category.chosen', { category: capitalize(model.name) }) : undefined
+        "
         aria-controls="event-category"
         class="w-full max-w-full justify-between"
       >

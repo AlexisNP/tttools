@@ -98,9 +98,7 @@ describe("month list", () => {
       await wrapper.find("#new-month-name").setValue(name)
       await wrapper.find("#new-month-days").setValue(String(days))
       await flushPromises()
-      const addButton = wrapper
-        .find("#new-month-days")
-        .element.parentElement!.nextElementSibling!.querySelector("button")!
+      const addButton = buttonNamed("Add this month")
       const disabled = addButton.disabled
       addButton.click()
       await flushPromises()
@@ -146,6 +144,19 @@ describe("month list", () => {
     await add("extra", "Feast", 1)
 
     expect(wrapper.findAll('[data-testid="month-outside-week"]')).toHaveLength(0)
+  })
+
+  // The numbers and drag handles used to be buttons doing nothing, the handles unnamed
+  it("names its buttons, its numbers and drag handles not being buttons", async () => {
+    const { wrapper } = await mountList()
+
+    const buttons = wrapper.findAll("button")
+    expect(buttons.every((b) => b.attributes("aria-label") || b.text().trim())).toBe(true)
+    expect(buttons.map((b) => b.text().trim())).not.toContain("1")
+    const handles = wrapper.findAll(".handle")
+    expect(handles).toHaveLength(3)
+    expect(handles.every((h) => h.element.tagName === "SPAN")).toBe(true)
+    expect(handles.every((h) => h.attributes("aria-hidden") === "true")).toBe(true)
   })
 
   it("renumbers positions when a month is removed", async () => {

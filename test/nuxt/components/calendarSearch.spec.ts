@@ -26,6 +26,12 @@ const button = (name: string) =>
   document.querySelector<HTMLButtonElement>(`[role="dialog"] button[aria-label="${name}"]`)!
 
 describe("calendar search", () => {
+  it("names the button showing the categories, an arrow", async () => {
+    await openSearch()
+
+    expect(button("Show the categories")).not.toBeNull()
+  })
+
   // Icon-only buttons: their tooltips are not names
   it("names the order buttons, and says which order is on", async () => {
     await openSearch()

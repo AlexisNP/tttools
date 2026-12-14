@@ -2,20 +2,26 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { mountSuspended } from "@nuxt/test-utils/runtime"
 import { flushPromises } from "@vue/test-utils"
 import { CalendarInputEventCategory } from "#components"
+import type { Category } from "@@/models/Category"
 import { calendar } from "../fixtures"
 
 const options = () =>
   [...document.body.querySelectorAll('[role="option"]')].map((o) => o.textContent?.trim())
 
-async function open() {
+async function mount(modelValue?: Category) {
   const onUpdate = vi.fn()
   const wrapper = await mountSuspended(CalendarInputEventCategory, {
-    props: { placeholder: "Add a primary category", "onUpdate:modelValue": onUpdate },
+    props: { placeholder: "Add a primary category", modelValue, "onUpdate:modelValue": onUpdate },
     attachTo: document.body
   })
-  await wrapper.find('[role="combobox"]').trigger("click")
-  await flushPromises()
   return { wrapper, onUpdate }
+}
+
+async function open() {
+  const mounted = await mount()
+  await mounted.wrapper.find("button").trigger("click")
+  await flushPromises()
+  return mounted
 }
 
 beforeEach(() => {
@@ -27,6 +33,17 @@ afterEach(() => {
 })
 
 describe("EventCategory input", () => {
+  // A combobox takes no name from its text: screen readers called it an unnamed button
+  it("is a button named by its placeholder, or by the category chosen", async () => {
+    const empty = (await mount()).wrapper.find("button")
+    expect(empty.attributes("role")).toBeUndefined()
+    expect(empty.attributes("aria-label")).toBeUndefined()
+    expect(empty.text()).toBe("Add a primary category")
+
+    const chosen = await mount({ id: 3, name: "commerce", color: "amber" })
+    expect(chosen.wrapper.find("button").attributes("aria-label")).toBe("Category: Commerce")
+  })
+
   it("shows the placeholder, then the calendar's categories when opened", async () => {
     const { wrapper } = await open()
 
