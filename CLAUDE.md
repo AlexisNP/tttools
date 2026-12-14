@@ -28,8 +28,10 @@ codes one step at a time, and reports.
   all use that function.
 - **Calendar date math** lives in `shared/utils/calendar/` (import from `#shared/utils/calendar`).
 - **Forms:** helpers in `app/utils/<thing>Form.ts` (`toForm*`, `to*`, `isValidForm*`,
-  `areValidForm*`). List inputs are accordions like `CalendarInputEras`: a "New …" field and
-  add button on top, items with stable keys, new items open.
+  `areValidForm*`). List inputs (eras, seasons, moons, categories) use
+  `CalendarInputAccordionList`: it owns the "New …" field, the items' keys, headers and open
+  state; the input passes `create`, `nameInvalid` and its i18n prefix, and puts each item's
+  options in the slot.
 - **Calendar edit form:** a field the calendar was loaded without has no tab and is left out of
   the body, so the API keeps the stored value.
 - **API errors:** validation errors are 401 with `data.errors[{ path, code, message }]`, in French
