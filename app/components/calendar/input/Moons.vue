@@ -1,6 +1,4 @@
 <script lang="ts" setup>
-import { PhEyeClosed, PhPlus, PhTrash } from "@phosphor-icons/vue"
-import { cn } from "@/lib/utils"
 import type { CalendarMonth } from "@@/models/CalendarMonth"
 import type { RPGDate } from "@@/models/Date"
 import type { Era } from "@@/models/Era"
@@ -24,8 +22,8 @@ import {
 
 /**
  * A calendar's moons: a name, a cycle (and how far into it the calendar starts), how the phase
- * shown is rounded, two colours, and whether the moon is hidden from viewers. Each moon is an
- * accordion item: its name in the header, its options and a preview of its phases inside.
+ * shown is rounded, two colours, and whether the moon is hidden from viewers. A preview of its
+ * phases comes with its options.
  */
 const props = defineProps<{
   /** The calendar's months, in calendar order (the "Months of the year" tab's list) */
@@ -41,50 +39,14 @@ const props = defineProps<{
 const moons = defineModel<FormMoon[]>({ required: true })
 
 const { t } = useI18n()
-const id = useId()
 
-/**
- * A stable key per moon (its index changes when one before it goes), for the list and the
- * accordion's open items
- */
-const keys = new WeakMap<FormMoon, string>()
-let lastKey = 0
-function keyOf(moon: FormMoon): string {
-  const raw = toRaw(moon)
-  if (!keys.has(raw)) keys.set(raw, `${id}-moon-${lastKey++}`)
-  return keys.get(raw)!
-}
-
-/** Keys of the open items */
-const openItems = ref<string[]>([])
-
-const isFull = computed(() => moons.value.length >= MOON_MAX)
-
-/** The new moon's name, typed above the list */
-const newName = ref("")
-const newNameInput = useTemplateRef<{ $el: HTMLInputElement }>("newNameInput")
-const canAdd = computed(() => !isFull.value && !!newName.value.trim())
-
-/** Adds a public moon, in colours no other moon has yet, open to set its options */
-function addMoon() {
-  if (!canAdd.value) return
-
-  const moon = newFormMoon(newName.value, moons.value)
-  moons.value.push(moon)
-  openItems.value.push(keyOf(moon))
-  newName.value = ""
-  newNameInput.value?.$el.focus()
-}
-
-function removeMoon(index: number) {
-  moons.value.splice(index, 1)
-}
+/** A public moon, in colours no other moon has yet */
+const newMoon = (name: string) => newFormMoon(name, moons.value)
 
 const issues = computed(() => formMoonIssues(moons.value))
 
 /** Whether a moon's name is missing, too long or used by another one */
-function hasNameIssue(index: number): boolean {
-  const moon = moons.value[index]!
+function hasNameIssue(moon: FormMoon, index: number): boolean {
   return (
     !moon.name.trim() ||
     moon.name.trim().length > MOON_NAME_MAX ||
@@ -133,243 +95,145 @@ function formatDate(date: RPGDate): string {
 
 <template>
   <div class="grid gap-4">
-    <p class="text-sm text-muted-foreground">
-      {{ t("entity.calendar.moons.description") }}
-    </p>
-
-    <div class="grid gap-2">
-      <UiLabel :for="`${id}-new-moon-name`" class="font-bold">
-        {{ t("entity.calendar.moons.newLabel") }}
-      </UiLabel>
-      <div class="flex gap-2">
-        <UiInput
-          :id="`${id}-new-moon-name`"
-          ref="newNameInput"
-          v-model="newName"
-          type="text"
-          :maxlength="MOON_NAME_MAX"
-          :placeholder="t('entity.calendar.moons.namePlaceholder')"
-          data-testid="new-moon-name"
-          @keydown.enter.prevent="addMoon"
-        />
-        <UiButton
-          type="button"
-          size="icon"
-          class="shrink-0"
-          :disabled="!canAdd"
-          :aria-label="t('entity.calendar.moons.add')"
-          data-testid="add-moon"
-          @click="addMoon"
-        >
-          <PhPlus size="18" weight="bold" />
-        </UiButton>
-      </div>
-      <p v-if="isFull" class="text-sm text-muted-foreground" data-testid="moons-full">
-        {{ t("entity.calendar.moons.full", { max: MOON_MAX }) }}
-      </p>
-    </div>
-
-    <UiAccordion
-      v-if="moons.length"
-      v-model="openItems"
-      type="multiple"
-      class="rounded-md border border-border divide-y divide-border"
-      data-testid="moons-input"
+    <CalendarInputAccordionList
+      v-slot="{ item: moon, index, id }"
+      v-model="moons"
+      kind="moon"
+      i18n-prefix="entity.calendar.moons"
+      :max="MOON_MAX"
+      :name-max="MOON_NAME_MAX"
+      :create="newMoon"
+      :name-invalid="hasNameIssue"
     >
-      <UiAccordionItem
-        v-for="(moon, index) in moons"
-        :key="keyOf(moon)"
-        :value="keyOf(moon)"
-        class="p-2"
-        data-testid="moon-item"
-      >
-        <UiAccordionHeader>
-          <UiAccordionTrigger data-testid="moon-toggle">
-            <span class="sr-only">
-              {{ t("entity.calendar.moons.toggle", { name: moonName(moon) }) }}
-            </span>
-          </UiAccordionTrigger>
-          <div class="relative min-w-0 flex-1">
-            <UiInput
-              v-model="moon.name"
-              type="text"
-              :maxlength="MOON_NAME_MAX"
-              class="h-9"
-              :class="cn({ 'border-destructive': hasNameIssue(index), 'pr-9': moon.hidden })"
-              :placeholder="t('entity.calendar.moons.namePlaceholder')"
-              :aria-label="t('entity.calendar.moons.name')"
-              data-testid="moon-name"
-            />
-            <PhEyeClosed
-              v-if="moon.hidden"
-              size="18"
-              class="absolute right-3 top-1/2 -translate-y-1/2 opacity-60"
-              :aria-label="t('entity.calendar.moons.isHidden')"
-              role="img"
-              data-testid="moon-hidden-mark"
-            />
-          </div>
-          <UiButton
-            type="button"
-            variant="destructive"
-            size="icon"
-            class="size-9 shrink-0"
-            :aria-label="t('entity.calendar.moons.deleteOne', { name: moonName(moon) })"
-            data-testid="moon-delete"
-            @click="removeMoon(index)"
-          >
-            <PhTrash size="18" />
-          </UiButton>
-        </UiAccordionHeader>
+      <UiLabel :for="`${id}-cycle`">
+        {{ t("entity.calendar.moons.cycle") }}
+      </UiLabel>
+      <div class="flex items-center gap-2">
+        <UiInput
+          :id="`${id}-cycle`"
+          v-model="moon.cycle"
+          type="number"
+          step="0.01"
+          :min="MOON_CYCLE_MIN"
+          :max="MOON_CYCLE_MAX"
+          class="h-9 w-28"
+          data-testid="moon-cycle"
+        />
+        <span class="text-sm">{{ t("entity.calendar.moons.daysUnit") }}</span>
+      </div>
 
-        <!-- Labels above their fields on phones, beside them from sm -->
-        <UiAccordionContent
-          class="grid sm:grid-cols-[auto_minmax(0,1fr)] sm:items-center gap-x-4 gap-y-2 pt-3 pb-1 px-1 sm:pl-10 sm:pr-11"
+      <UiLabel :for="`${id}-shift`">
+        {{ t("entity.calendar.moons.shift") }}
+      </UiLabel>
+      <div class="flex items-center gap-2">
+        <UiInput
+          :id="`${id}-shift`"
+          v-model="moon.shift"
+          type="number"
+          step="1"
+          :min="-MOON_SHIFT_MAX"
+          :max="MOON_SHIFT_MAX"
+          class="h-9 w-28"
+          :aria-describedby="`${id}-shift-hint`"
+          data-testid="moon-shift"
+        />
+        <span class="text-sm">{{ t("entity.calendar.moons.daysUnit") }}</span>
+      </div>
+      <p :id="`${id}-shift-hint`" class="sm:col-start-2 text-xs text-muted-foreground">
+        {{ t("entity.calendar.moons.shiftHint") }}
+      </p>
+
+      <UiLabel :for="`${id}-rounding`">
+        {{ t("entity.calendar.moons.rounding") }}
+      </UiLabel>
+      <UiSelect v-model="moon.rounding">
+        <UiSelectTrigger
+          :id="`${id}-rounding`"
+          class="h-auto min-h-9 py-1.5 text-left"
+          :aria-describedby="`${id}-rounding-hint`"
+          data-testid="moon-rounding"
         >
-          <UiLabel :for="`${keyOf(moon)}-cycle`">
-            {{ t("entity.calendar.moons.cycle") }}
-          </UiLabel>
-          <div class="flex items-center gap-2">
-            <UiInput
-              :id="`${keyOf(moon)}-cycle`"
-              v-model="moon.cycle"
-              type="number"
-              step="0.01"
-              :min="MOON_CYCLE_MIN"
-              :max="MOON_CYCLE_MAX"
-              class="h-9 w-28"
-              data-testid="moon-cycle"
-            />
-            <span class="text-sm">{{ t("entity.calendar.moons.daysUnit") }}</span>
-          </div>
+          <UiSelectValue />
+        </UiSelectTrigger>
+        <UiSelectContent>
+          <UiSelectItem v-for="rounding in moonRoundings" :key="rounding" :value="rounding">
+            {{ t(`entity.calendar.moons.roundings.${rounding}`) }}
+          </UiSelectItem>
+        </UiSelectContent>
+      </UiSelect>
+      <p :id="`${id}-rounding-hint`" class="sm:col-start-2 text-xs text-muted-foreground">
+        {{ t("entity.calendar.moons.roundingHint") }}
+      </p>
 
-          <UiLabel :for="`${keyOf(moon)}-shift`">
-            {{ t("entity.calendar.moons.shift") }}
-          </UiLabel>
-          <div class="flex items-center gap-2">
-            <UiInput
-              :id="`${keyOf(moon)}-shift`"
-              v-model="moon.shift"
-              type="number"
-              step="1"
-              :min="-MOON_SHIFT_MAX"
-              :max="MOON_SHIFT_MAX"
-              class="h-9 w-28"
-              :aria-describedby="`${keyOf(moon)}-shift-hint`"
-              data-testid="moon-shift"
-            />
-            <span class="text-sm">{{ t("entity.calendar.moons.daysUnit") }}</span>
-          </div>
-          <p :id="`${keyOf(moon)}-shift-hint`" class="sm:col-start-2 text-xs text-muted-foreground">
-            {{ t("entity.calendar.moons.shiftHint") }}
-          </p>
+      <UiLabel :for="`${id}-color`">
+        {{ t("entity.calendar.moons.color") }}
+      </UiLabel>
+      <div class="sm:max-w-56" data-testid="moon-color">
+        <InputHexColor
+          :id="`${id}-color`"
+          v-model="moon.color"
+          :label="t('entity.calendar.moons.colorOf', { moon: moonName(moon) })"
+        />
+      </div>
 
-          <UiLabel :for="`${keyOf(moon)}-rounding`">
-            {{ t("entity.calendar.moons.rounding") }}
-          </UiLabel>
-          <UiSelect v-model="moon.rounding">
-            <UiSelectTrigger
-              :id="`${keyOf(moon)}-rounding`"
-              class="h-auto min-h-9 py-1.5 text-left"
-              :aria-describedby="`${keyOf(moon)}-rounding-hint`"
-              data-testid="moon-rounding"
-            >
-              <UiSelectValue />
-            </UiSelectTrigger>
-            <UiSelectContent>
-              <UiSelectItem v-for="rounding in moonRoundings" :key="rounding" :value="rounding">
-                {{ t(`entity.calendar.moons.roundings.${rounding}`) }}
-              </UiSelectItem>
-            </UiSelectContent>
-          </UiSelect>
-          <p
-            :id="`${keyOf(moon)}-rounding-hint`"
-            class="sm:col-start-2 text-xs text-muted-foreground"
+      <UiLabel :for="`${id}-shadow-color`">
+        {{ t("entity.calendar.moons.shadowColor") }}
+      </UiLabel>
+      <div class="sm:max-w-56" data-testid="moon-shadow-color">
+        <InputHexColor
+          :id="`${id}-shadow-color`"
+          v-model="moon.shadowColor"
+          :label="t('entity.calendar.moons.shadowColorOf', { moon: moonName(moon) })"
+        />
+      </div>
+
+      <div class="sm:col-span-2 flex items-center gap-3 pt-1">
+        <UiSwitch :id="`${id}-hidden`" v-model="moon.hidden" data-testid="moon-hidden" />
+        <UiLabel :for="`${id}-hidden`" class="font-normal">
+          {{ t("entity.calendar.moons.hiddenLabel") }}
+          <span class="block text-xs text-muted-foreground">
+            {{ t("entity.calendar.moons.hiddenHint") }}
+          </span>
+        </UiLabel>
+      </div>
+
+      <!-- The phases from today on, as the month view will draw them -->
+      <div
+        v-if="previews[index]"
+        class="sm:col-span-2 grid gap-2 rounded-md bg-muted/40 p-2"
+        data-testid="moon-preview"
+      >
+        <p class="text-xs font-bold">{{ t("entity.calendar.moons.previewTitle") }}</p>
+        <ul class="flex flex-wrap gap-x-3 gap-y-2">
+          <li
+            v-for="{ date, phase } in previews[index]!.phases"
+            :key="phase.index"
+            :title="t(`entity.calendar.moons.phases.${phase.name}`)"
+            class="flex w-14 flex-col items-center gap-1 text-center text-2xs leading-tight"
+            data-testid="moon-preview-phase"
           >
-            {{ t("entity.calendar.moons.roundingHint") }}
-          </p>
-
-          <UiLabel :for="`${keyOf(moon)}-color`">
-            {{ t("entity.calendar.moons.color") }}
-          </UiLabel>
-          <div class="sm:max-w-56" data-testid="moon-color">
-            <InputHexColor
-              :id="`${keyOf(moon)}-color`"
-              v-model="moon.color"
-              :label="t('entity.calendar.moons.colorOf', { moon: moonName(moon) })"
+            <CalendarMoon
+              class="size-5"
+              :phase="phase.index"
+              :color="moon.color"
+              :shadow-color="moon.shadowColor"
+              :hidden="moon.hidden"
             />
-          </div>
-
-          <UiLabel :for="`${keyOf(moon)}-shadow-color`">
-            {{ t("entity.calendar.moons.shadowColor") }}
-          </UiLabel>
-          <div class="sm:max-w-56" data-testid="moon-shadow-color">
-            <InputHexColor
-              :id="`${keyOf(moon)}-shadow-color`"
-              v-model="moon.shadowColor"
-              :label="t('entity.calendar.moons.shadowColorOf', { moon: moonName(moon) })"
-            />
-          </div>
-
-          <div class="sm:col-span-2 flex items-center gap-3 pt-1">
-            <UiSwitch
-              :id="`${keyOf(moon)}-hidden`"
-              v-model="moon.hidden"
-              data-testid="moon-hidden"
-            />
-            <UiLabel :for="`${keyOf(moon)}-hidden`" class="font-normal">
-              {{ t("entity.calendar.moons.hiddenLabel") }}
-              <span class="block text-xs text-muted-foreground">
-                {{ t("entity.calendar.moons.hiddenHint") }}
-              </span>
-            </UiLabel>
-          </div>
-
-          <!-- The phases from today on, as the month view will draw them -->
-          <div
-            v-if="previews[index]"
-            class="sm:col-span-2 grid gap-2 rounded-md bg-muted/40 p-2"
-            data-testid="moon-preview"
-          >
-            <p class="text-xs font-bold">{{ t("entity.calendar.moons.previewTitle") }}</p>
-            <ul class="flex flex-wrap gap-x-3 gap-y-2">
-              <li
-                v-for="{ date, phase } in previews[index]!.phases"
-                :key="phase.index"
-                :title="t(`entity.calendar.moons.phases.${phase.name}`)"
-                class="flex w-14 flex-col items-center gap-1 text-center text-2xs leading-tight"
-                data-testid="moon-preview-phase"
-              >
-                <CalendarMoon
-                  class="size-5"
-                  :phase="phase.index"
-                  :color="moon.color"
-                  :shadow-color="moon.shadowColor"
-                  :hidden="moon.hidden"
-                />
-                <span class="sr-only">
-                  {{ t(`entity.calendar.moons.phases.${phase.name}`) }}:
-                </span>
-                <span>{{ formatDate(date) }}</span>
-              </li>
-            </ul>
-            <p class="text-xs" data-testid="moon-next-full">
-              {{
-                previews[index]!.nextFull
-                  ? t("entity.calendar.moons.nextFull", {
-                      date: formatDate(previews[index]!.nextFull!)
-                    })
-                  : t("entity.calendar.moons.noFull")
-              }}
-            </p>
-          </div>
-        </UiAccordionContent>
-      </UiAccordionItem>
-    </UiAccordion>
-
-    <p v-else class="text-center italic opacity-50" data-testid="moons-empty">
-      {{ t("entity.calendar.moons.empty") }}
-    </p>
+            <span class="sr-only"> {{ t(`entity.calendar.moons.phases.${phase.name}`) }}: </span>
+            <span>{{ formatDate(date) }}</span>
+          </li>
+        </ul>
+        <p class="text-xs" data-testid="moon-next-full">
+          {{
+            previews[index]!.nextFull
+              ? t("entity.calendar.moons.nextFull", {
+                  date: formatDate(previews[index]!.nextFull!)
+                })
+              : t("entity.calendar.moons.noFull")
+          }}
+        </p>
+      </div>
+    </CalendarInputAccordionList>
 
     <p v-if="hasInvalidFields" class="text-sm text-destructive" data-testid="moons-invalid-fields">
       {{
