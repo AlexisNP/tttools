@@ -41,7 +41,7 @@ function clearFormatting() {
 
 <template>
   <div v-if="editor">
-    <!-- Toolbar -->
+    <!-- Toolbar. Icon-only buttons -->
     <div class="flex gap-1.5">
       <!-- Heading styles -->
       <div v-if="!props.disableHeadings" class="flex">
@@ -50,9 +50,11 @@ function clearFormatting() {
             <UiTooltipTrigger as-child>
               <UiButton
                 :disabled="!editor.can().chain().focus().toggleHeading({ level: 2 }).run()"
-                :variant="editor.isActive('bold') ? 'default' : 'secondary'"
+                :variant="editor.isActive('heading', { level: 2 }) ? 'default' : 'secondary'"
                 class="size-7 rounded-e-none"
                 size="icon"
+                :aria-pressed="editor.isActive('heading', { level: 2 })"
+                :aria-label="$t('editor.h2')"
                 @click.prevent="editor.chain().focus().toggleHeading({ level: 2 }).run()"
               >
                 <PhTextHTwo weight="bold" />
@@ -71,9 +73,11 @@ function clearFormatting() {
             <UiTooltipTrigger as-child>
               <UiButton
                 :disabled="!editor.can().chain().focus().toggleHeading({ level: 3 }).run()"
-                :variant="editor.isActive('bold') ? 'default' : 'secondary'"
+                :variant="editor.isActive('heading', { level: 3 }) ? 'default' : 'secondary'"
                 class="size-7 rounded-none"
                 size="icon"
+                :aria-pressed="editor.isActive('heading', { level: 3 })"
+                :aria-label="$t('editor.h3')"
                 @click.prevent="editor.chain().focus().toggleHeading({ level: 3 }).run()"
               >
                 <PhTextHThree weight="bold" />
@@ -92,9 +96,11 @@ function clearFormatting() {
             <UiTooltipTrigger as-child>
               <UiButton
                 :disabled="!editor.can().chain().focus().toggleHeading({ level: 4 }).run()"
-                :variant="editor.isActive('bold') ? 'default' : 'secondary'"
+                :variant="editor.isActive('heading', { level: 4 }) ? 'default' : 'secondary'"
                 class="size-7 rounded-s-none"
                 size="icon"
+                :aria-pressed="editor.isActive('heading', { level: 4 })"
+                :aria-label="$t('editor.h4')"
                 @click.prevent="editor.chain().focus().toggleHeading({ level: 4 }).run()"
               >
                 <PhTextHFour weight="bold" />
@@ -119,6 +125,8 @@ function clearFormatting() {
                 :variant="editor.isActive('bold') ? 'default' : 'secondary'"
                 class="size-7 rounded-e-none"
                 size="icon"
+                :aria-pressed="editor.isActive('bold')"
+                :aria-label="$t('editor.bold')"
                 @click.prevent="editor.chain().focus().toggleBold().run()"
               >
                 <PhTextB weight="bold" />
@@ -140,6 +148,8 @@ function clearFormatting() {
                 :variant="editor.isActive('italic') ? 'default' : 'secondary'"
                 class="size-7 rounded-none"
                 size="icon"
+                :aria-pressed="editor.isActive('italic')"
+                :aria-label="$t('editor.italic')"
                 @click.prevent="editor.chain().focus().toggleItalic().run()"
               >
                 <PhTextItalic weight="bold" />
@@ -161,6 +171,8 @@ function clearFormatting() {
                 :variant="editor.isActive('strike') ? 'default' : 'secondary'"
                 class="size-7 rounded-s-none"
                 size="icon"
+                :aria-pressed="editor.isActive('strike')"
+                :aria-label="$t('editor.strike')"
                 @click.prevent="editor.chain().focus().toggleStrike().run()"
               >
                 <PhTextStrikethrough weight="bold" />
@@ -184,6 +196,8 @@ function clearFormatting() {
                 :variant="editor.isActive('bulletList') ? 'default' : 'secondary'"
                 class="size-7 rounded-e-none"
                 size="icon"
+                :aria-pressed="editor.isActive('bulletList')"
+                :aria-label="$t('editor.ulist')"
                 @click.prevent="editor.chain().focus().toggleBulletList().run()"
               >
                 <PhListBullets weight="bold" />
@@ -204,6 +218,8 @@ function clearFormatting() {
                 :variant="editor.isActive('orderedList') ? 'default' : 'secondary'"
                 class="size-7 rounded-none"
                 size="icon"
+                :aria-pressed="editor.isActive('orderedList')"
+                :aria-label="$t('editor.olist')"
                 @click.prevent="editor.chain().focus().toggleOrderedList().run()"
               >
                 <PhListNumbers weight="bold" />
@@ -224,6 +240,8 @@ function clearFormatting() {
                 :variant="editor.isActive('blockquote') ? 'default' : 'secondary'"
                 class="size-7 rounded-s-none"
                 size="icon"
+                :aria-pressed="editor.isActive('blockquote')"
+                :aria-label="$t('editor.quote')"
                 @click.prevent="editor.chain().focus().toggleBlockquote().run()"
               >
                 <PhQuotes weight="fill" />
@@ -246,6 +264,7 @@ function clearFormatting() {
                 variant="secondary"
                 class="size-7 rounded-e-none"
                 size="icon"
+                :aria-label="$t('editor.noFormat')"
                 @click.prevent="clearFormatting"
               >
                 <PhTextTSlash weight="bold" />
@@ -267,6 +286,7 @@ function clearFormatting() {
                 variant="secondary"
                 class="size-7 rounded-none"
                 size="icon"
+                :aria-label="$t('editor.undo')"
                 @click.prevent="editor.chain().focus().undo().run()"
               >
                 <PhArrowUUpLeft weight="bold" />
@@ -288,6 +308,7 @@ function clearFormatting() {
                 variant="secondary"
                 class="size-7 rounded-s-none"
                 size="icon"
+                :aria-label="$t('editor.redo')"
                 @click.prevent="editor.chain().focus().redo().run()"
               >
                 <PhArrowUDownRight weight="bold" />
@@ -303,7 +324,10 @@ function clearFormatting() {
       </div>
     </div>
 
-    <EditorContent :editor class="overflow-y-auto md:text-sm border-b bg-transparent focus-within:outline-hidden hover:not-focus-within:border-primary focus-within:border-ring invalid:border-destructive" />
+    <EditorContent
+      :editor
+      class="overflow-y-auto md:text-sm border-b bg-transparent focus-within:outline-hidden hover:not-focus-within:border-primary focus-within:border-ring invalid:border-destructive"
+    />
   </div>
 </template>
 
@@ -323,7 +347,7 @@ function clearFormatting() {
   }
 
   > * + * {
-    margin-top: .5em;
+    margin-top: 0.5em;
   }
 
   ul {

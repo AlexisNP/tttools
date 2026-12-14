@@ -386,10 +386,12 @@ function handleCategoryUnselect(e: Category) {
 
             <UiTooltipProvider :delay-duration="250">
               <UiTooltip>
-                <UiTooltipTrigger as-child>
+                <UiTooltipTrigger as-child> -->
                   <UiButton
                     :variant="selectedOrder === 'desc' ? 'secondary' : 'outline'"
                     size="icon"
+                    :aria-pressed="selectedOrder === 'desc'"
+                    :aria-label="$t('entity.advancedSearch.older')"
                     @click="setOrderDesc()"
                   >
                     <PhClockCounterClockwise size="18" />
@@ -407,6 +409,8 @@ function handleCategoryUnselect(e: Category) {
                   <UiButton
                     :variant="selectedOrder === 'asc' ? 'secondary' : 'outline'"
                     size="icon"
+                    :aria-pressed="selectedOrder === 'asc'"
+                    :aria-label="$t('entity.advancedSearch.newer')"
                     @click="setOrderAsc()"
                   >
                     <PhClockClockwise size="18" />
