@@ -1,0 +1,107 @@
+import { afterAll, beforeAll, describe, expect, inject, it } from "vitest"
+import { createPage, setup, url } from "@nuxt/test-utils/e2e"
+import axe from "axe-core"
+import {
+  createCalendar,
+  createEvent,
+  createUser,
+  createWorld,
+  deleteUser,
+  seedCalendarShortId,
+  type TestUser
+} from "./helpers/supabase"
+
+type Page = Awaited<ReturnType<typeof createPage>>
+
+/**
+ * Only the rules the pages pass today. Others still fail (landmarks, the day buttons' names,
+ * contrast): add each rule once its pages are fixed.
+ */
+const RULES = ["html-has-lang", "button-name", "link-name"]
+
+const viewports = [
+  { width: 1440, height: 900 },
+  { width: 375, height: 812 }
+]
+
+/** The rules' violations in `context`, one line per element, readable in a failed test */
+async function violations(page: Page, context = "html") {
+  await page.addScriptTag({ content: axe.source })
+  return page.evaluate(
+    async ({ context, rules }) => {
+      const { axe } = window as unknown as { axe: typeof import("axe-core") }
+      const result = await axe.run(context, { runOnly: rules })
+      return result.violations.flatMap((v) => v.nodes.map((n) => `${v.id}: ${n.target.join(" ")}`))
+    },
+    { context, rules: RULES }
+  )
+}
+
+describe("accessibility", async () => {
+  await setup({ host: inject("e2eHost"), browser: true })
+
+  let gm: TestUser
+  let worldId: number
+  let shortId: string
+
+  beforeAll(async () => {
+    gm = await createUser("A11y GM")
+    worldId = (await createWorld(gm)).id
+    const calendar = await createCalendar(worldId)
+    shortId = calendar.short_id
+    await createEvent(calendar.id, "Market day", { day: 3, month: 1, year: 5 })
+  })
+  afterAll(() => deleteUser(gm))
+
+  async function open(viewport: { width: number; height: number }, user?: TestUser) {
+    const page = await createPage(undefined, { viewport })
+    page.setDefaultTimeout(10_000)
+    await page
+      .context()
+      .addCookies([
+        { name: "tttools_lang", value: "en", url: url("/") },
+        ...(user?.cookies ?? []).map((c) => ({ ...c, url: url("/") }))
+      ])
+    return page
+  }
+
+  describe.each(viewports)("at $width px", (viewport) => {
+    it("passes on the visitors' pages", async () => {
+      const page = await open(viewport)
+
+      for (const path of ["/", "/explore", `/calendars/${await seedCalendarShortId()}`]) {
+        await page.goto(url(path), { waitUntil: "hydration" })
+        expect({ path, violations: await violations(page) }).toEqual({ path, violations: [] })
+      }
+      await page.close()
+    })
+
+    it("passes on the GM's pages", async () => {
+      const page = await open(viewport, gm)
+
+      for (const path of ["/my/", `/my/worlds/${worldId}`]) {
+        await page.goto(url(path), { waitUntil: "hydration" })
+        expect({ path, violations: await violations(page) }).toEqual({ path, violations: [] })
+      }
+      await page.close()
+    })
+
+    it("passes on the GM's calendar, its event details and its event form", async () => {
+      const page = await open(viewport, gm)
+      await page.goto(url(`/calendars/${shortId}`), { waitUntil: "hydration" })
+      // Client-only, and lazy on large screens
+      await page.getByTestId("day-create-overlay").first().waitFor({ state: "attached" })
+      expect(await violations(page)).toEqual([])
+
+      await page.locator("button.event-button", { hasText: "Market day" }).first().click()
+      await page.locator(".event-popover").waitFor()
+      expect(await violations(page, ".event-popover")).toEqual([])
+      await page.keyboard.press("Escape")
+
+      await page.getByRole("button", { name: "New event" }).click()
+      await page.getByRole("dialog").locator(".tiptap").waitFor()
+      expect(await violations(page, '[role="dialog"]')).toEqual([])
+      await page.close()
+    })
+  })
+})
