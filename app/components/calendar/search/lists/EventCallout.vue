@@ -159,7 +159,7 @@ const repeatText = computed<string | null>(() =>
 
     <div v-if="event.description" class="text-xs md:text-sm">
       <hr class="my-3 md:my-2 border-white opacity-50" />
-      <div class="content-editor opacity-75" v-html="event.description" />
+      <RichText class="content-editor opacity-75" :html="event.description" />
     </div>
   </button>
 </template>

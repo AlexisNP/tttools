@@ -204,7 +204,7 @@ function deployDeleteModal() {
         <hr class="border-border mt-2" />
 
         <div class="max-h-48 overflow-y-auto mt-2 text-sm opacity-80">
-          <div class="content-editor" v-html="event.description" />
+          <RichText class="content-editor" :html="event.description" />
         </div>
       </template>
     </div>

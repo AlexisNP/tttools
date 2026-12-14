@@ -228,7 +228,7 @@ function hideEditModal() {
               </UiTooltipProvider>
             </div>
 
-            <div class="content-editor max-sm:text-sm" v-html="world.data.description" />
+            <RichText class="content-editor max-sm:text-sm" :html="world.data.description" />
           </div>
         </Spacing>
       </header>

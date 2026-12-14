@@ -65,7 +65,7 @@ const updatedAt = computed<string>(() =>
     </UiCardHeader>
 
     <UiCardContent class="grow">
-      <div class="md:text-sm" v-html="world.description" />
+      <RichText class="md:text-sm" :html="world.description" />
 
       <div v-if="isCardHovered || isCardFocused" class="flex gap-2 absolute top-4 right-4 z-20">
         <Transition name="fade" appear>
