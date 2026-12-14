@@ -54,7 +54,9 @@ codes one step at a time, and reports.
   - Accent colours follow `app/lib/interactive.ts`.
   - The event tile component is `CalendarEvent` in `#components`; import it renamed, its name
     clashes with the model type.
-- **Comments:** full-sentence doc comments that explain why, in the existing style.
+- **Comments:** only where a reader needs one to understand the code: why it is done this way,
+  a constraint or trap the code does not show. If the code already says it, write no comment.
+  Full sentences in plain wording; no stock patterns such as "x, not y".
 - **Formatting:** Prettier owns it. Run it on the files you changed only, never on whole
   folders, which reformats untouched files.
 

@@ -118,14 +118,14 @@ function hideEditModal() {
             />
           </li>
           <li class="xl:w-fit">
-            <LazyCardAdd @on-click="() => (isCreateWorldModalOpen = true)">
-              <template v-if="worlds?.data?.length > 0">
-                {{ $t("entity.world.addSingle") }}
-              </template>
-              <template v-else>
-                {{ $t("entity.world.addSingleFirst") }}
-              </template>
-            </LazyCardAdd>
+            <LazyCardAdd
+              :label="
+                worlds?.data?.length > 0
+                  ? $t('entity.world.addSingle')
+                  : $t('entity.world.addSingleFirst')
+              "
+              @on-click="() => (isCreateWorldModalOpen = true)"
+            />
           </li>
         </ul>
       </Spacing>

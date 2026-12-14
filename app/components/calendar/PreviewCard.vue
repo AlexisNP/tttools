@@ -68,6 +68,7 @@ async function exportAs(format: CalendarExportFormat) {
   <UiCard
     class="w-full h-full flex flex-col"
     :link="calendarLink"
+    :label="calendar.name"
     :class="cn(calendar.color ? `group card-color element-${calendar.color}` : '')"
   >
     <UiCardHeader class="gap-4">

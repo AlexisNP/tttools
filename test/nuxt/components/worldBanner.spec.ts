@@ -85,6 +85,14 @@ describe("world card", () => {
     )
   })
 
+  it("names its full-card link after the world", async () => {
+    const card = await mountSuspended(WorldPreviewCard, { props: { world: world() } })
+
+    const link = card.get('a[href="/my/worlds/1"]')
+    expect(link.text()).toBe("")
+    expect(link.attributes("aria-label")).toBe("Léïm")
+  })
+
   it("names its edit and delete buttons after the world", async () => {
     const card = await mountSuspended(WorldPreviewCard, { props: { world: world() } })
     // They only show on hover or focus

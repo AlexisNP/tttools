@@ -69,6 +69,28 @@ describe("user menu", () => {
     )
   })
 
+  it("shows visitors an Account button", async () => {
+    const wrapper = await mountSuspended(UserCTA, { attachTo: document.body })
+    mounted = wrapper
+    await flushPromises()
+
+    expect(wrapper.get('button[aria-haspopup="menu"]').text()).toBe("Account")
+  })
+
+  it("names the button after the user, or Account when the user has no name", async () => {
+    user.value = claims(GM_ID)
+    const named = await mountSuspended(UserCTA, { attachTo: document.body })
+    await flushPromises()
+    expect(named.get('button[aria-haspopup="menu"]').text()).toBe("Test User")
+    named.unmount()
+
+    user.value = { ...claims(GM_ID), user_metadata: {} }
+    const unnamed = await mountSuspended(UserCTA, { attachTo: document.body })
+    mounted = unnamed
+    await flushPromises()
+    expect(unnamed.get('button[aria-haspopup="menu"]').text()).toBe("Account")
+  })
+
   it("greets a logged-in user and offers to log out", async () => {
     user.value = claims(GM_ID)
     await openMenu()

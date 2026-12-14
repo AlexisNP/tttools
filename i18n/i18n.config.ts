@@ -86,7 +86,6 @@ export default defineI18nConfig(() => ({
           login: "Log in",
           loginEmail: "Log in with email",
           logout: "Log out",
-          avatarFallback: "Profile",
           about: "About",
           toggle: "Menu"
         },
@@ -884,7 +883,6 @@ export default defineI18nConfig(() => ({
           login: "Connexion",
           loginEmail: "Connexion par e-mail",
           logout: "Déconnexion",
-          avatarFallback: "Profil",
           about: "À propos",
           toggle: "Menu"
         },

@@ -58,6 +58,16 @@ afterEach(() => {
   vi.restoreAllMocks()
 })
 
+describe("calendar card", () => {
+  it("names its full-card link after the calendar", async () => {
+    await mountCard()
+
+    const link = document.body.querySelector('a[href^="/my/calendars/"]')!
+    expect(link.textContent).toBe("")
+    expect(link.getAttribute("aria-label")).toBe("Test calendar")
+  })
+})
+
 describe("calendar card menu", () => {
   it("is always there for the calendar's GM, named after the calendar", async () => {
     await mountCard()

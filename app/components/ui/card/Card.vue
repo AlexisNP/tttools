@@ -6,6 +6,8 @@ const props = defineProps<{
   class?: HTMLAttributes["class"]
   link?: string
   hasClick?: boolean
+  /** Name of the full-card link or button, which has no text of its own */
+  label?: string
 }>()
 
 const emit = defineEmits(["on-click"])
@@ -26,10 +28,13 @@ const emit = defineEmits(["on-click"])
     <NuxtLink
       v-if="props.link"
       :to="props.link"
+      :aria-label="props.label"
       class="rounded-lg focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 absolute inset-0 z-10 cursor-pointer"
     />
     <button
       v-if="props.hasClick"
+      type="button"
+      :aria-label="props.label"
       class="rounded-lg focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 absolute inset-0 z-10 cursor-pointer"
       @click="emit('on-click')"
     />

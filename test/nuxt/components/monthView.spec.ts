@@ -329,8 +329,10 @@ describe("month view, for its GM", () => {
     setWindowWidth(width)
     user.value = claims(GM_ID)
     const { root } = await mount()
-    await vi.waitFor(() =>
-      expect(root.querySelector('[data-testid="day-create-overlay"]')).not.toBeNull()
+    // The large-screen overlay is a lazy chunk: slow to load while the e2e build runs alongside
+    await vi.waitFor(
+      () => expect(root.querySelector('[data-testid="day-create-overlay"]')).not.toBeNull(),
+      { timeout: 5000 }
     )
     return [...root.querySelectorAll<HTMLElement>(".tile")]
   }

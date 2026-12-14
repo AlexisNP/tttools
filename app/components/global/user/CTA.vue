@@ -12,16 +12,16 @@ import {
   PhSignOut,
   PhSun,
   PhTranslate,
-  PhUserCircle,
-  PhInfo
+  PhUserCircle
 } from "@phosphor-icons/vue"
 import { ghostOpen, selectedText } from "@/lib/interactive"
-
-const router = useRouter()
 
 const { auth } = useSupabaseClient()
 const user = useSupabaseUser()
 const userMeta = computed(() => user.value?.user_metadata)
+const userName = computed<string | undefined>(
+  () => userMeta.value?.name ?? userMeta.value?.full_name
+)
 const profileUrl: string = `${useRequestURL().origin}/my/`
 
 const { locale, setLocale } = useI18n()
@@ -67,25 +67,26 @@ async function handleLogout() {
       <UiDropdownMenuTrigger as-child>
         <UiButton variant="ghost" class="w-full justify-start p-2 h-fit" :class="ghostOpen">
           <TransitionGroup name="fade-group" appear>
-            <div v-if="user" class="flex gap-2 items-center">
+            <div v-if="user" key="user" class="flex gap-2 items-center min-w-0">
+              <!-- Empty alt: the name beside the picture already names the button -->
               <UiAvatar
                 id="user-avatar"
                 size="sm"
-                class="rounded-sm ring-[.2rem] ring-primary transition-all cursor-pointer"
+                class="shrink-0 rounded-sm ring-[.2rem] ring-primary transition-all cursor-pointer"
               >
-                <UiAvatarImage
-                  :src="userMeta?.avatar_url"
-                  :alt="userMeta?.full_name"
-                  referrerpolicy="no-referrer"
-                />
-                <UiAvatarFallback class="text-xs">
-                  {{ $t("ui.sidebarMenu.avatarFallback") }}
+                <UiAvatarImage :src="userMeta?.avatar_url" alt="" referrerpolicy="no-referrer" />
+                <UiAvatarFallback>
+                  <PhUser size="16" weight="fill" />
                 </UiAvatarFallback>
               </UiAvatar>
 
-              <div class="text-xs">
-                {{ userMeta?.name }}
+              <div class="text-xs truncate">
+                {{ userName ?? $t("ui.sidebarMenu.account") }}
               </div>
+            </div>
+            <div v-else key="guest" class="flex gap-2 items-center" data-testid="user-menu-guest">
+              <PhUserCircle size="24" weight="fill" />
+              <span class="text-xs">{{ $t("ui.sidebarMenu.account") }}</span>
             </div>
           </TransitionGroup>
         </UiButton>

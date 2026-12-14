@@ -310,14 +310,14 @@ function hideEditModal() {
             </li>
 
             <li class="xl:w-fit">
-              <LazyCardAdd @on-click="deployTemplateDialog">
-                <template v-if="sortedCalendars.length > 0">
-                  {{ $t("entity.calendar.addSingle") }}
-                </template>
-                <template v-else>
-                  {{ $t("entity.calendar.addSingleFirst") }}
-                </template>
-              </LazyCardAdd>
+              <LazyCardAdd
+                :label="
+                  sortedCalendars.length > 0
+                    ? $t('entity.calendar.addSingle')
+                    : $t('entity.calendar.addSingleFirst')
+                "
+                @on-click="deployTemplateDialog"
+              />
             </li>
           </ul>
         </template>
