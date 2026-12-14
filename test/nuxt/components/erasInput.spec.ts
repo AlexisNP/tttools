@@ -172,8 +172,10 @@ describe("eras in the forms", () => {
 })
 
 describe("eras input", () => {
-  async function mountEras(eras: (list: CalendarMonth[]) => FormEra[] = () => []) {
-    const list = months()
+  async function mountEras(
+    eras: (list: CalendarMonth[]) => FormEra[] = () => [],
+    list: CalendarMonth[] = months()
+  ) {
     const state = reactive({ months: list, eras: eras(list) })
     const wrapper = await mountSuspended(CalendarInputEras, {
       props: {
@@ -229,6 +231,14 @@ describe("eras input", () => {
     expect(wrapper.findAll('[data-testid="eras-issue"]').map((p) => p.text())).toEqual([
       "Âge des Lunes needs an end: another era starts after it."
     ])
+  })
+
+  it("adds no era while the calendar has no months", async () => {
+    const { wrapper } = await mountEras(undefined, [])
+
+    await wrapper.find('[data-testid="new-era-name"]').setValue("Âge des Lunes")
+
+    expect(wrapper.find<HTMLButtonElement>('[data-testid="add-era"]').element.disabled).toBe(true)
   })
 
   it("previews each era's dates and years, in the order they start", async () => {

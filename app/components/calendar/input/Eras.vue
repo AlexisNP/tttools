@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-import { PhPlus, PhTrash, PhX } from "@phosphor-icons/vue"
+import { PhX } from "@phosphor-icons/vue"
 import { cn } from "@/lib/utils"
 import type { CalendarMonth } from "@@/models/CalendarMonth"
 import type { RPGDate } from "@@/models/Date"
@@ -25,8 +25,7 @@ import {
 /**
  * A calendar's eras: a name, an acronym, a start and an end (the last era may go on without
  * one), whether the era counts its years from 1, and whether its end also ends its year. Dates
- * use plain years; a preview gives each era's years in its own count. Each era is an accordion
- * item: its name in the header, its options inside.
+ * use plain years; a preview gives each era's years in its own count.
  */
 const eras = defineModel<FormEra[]>({ required: true })
 
@@ -40,60 +39,20 @@ const props = defineProps<{
 }>()
 
 const { t } = useI18n()
-const id = useId()
 
-/**
- * A stable key per era (its index changes when one before it goes), for the list and the
- * accordion's open items
- */
-const keys = new WeakMap<FormEra, string>()
-let lastKey = 0
-function keyOf(era: FormEra): string {
-  const raw = toRaw(era)
-  if (!keys.has(raw)) keys.set(raw, `${id}-era-${lastKey++}`)
-  return keys.get(raw)!
-}
-
-/** Keys of the open items */
-const openItems = ref<string[]>([])
-
-const isFull = computed(() => eras.value.length >= ERA_MAX)
-
-/** The new era's name, typed above the list */
-const newName = ref("")
-const newNameInput = useTemplateRef<{ $el: HTMLInputElement }>("newNameInput")
-const canAdd = computed(() => !isFull.value && !!newName.value.trim() && props.months.length > 0)
-
-/**
- * Adds an era starting the day after the last one, with its name's initials as acronym, open
- * to pick its dates
- */
-function addEra() {
+/** An era starting the day after the last one, with its name's initials as acronym */
+function newEra(name: string): FormEra | undefined {
   const start = newEraStart(
     eras.value,
     props.months,
     props.leapRules ?? [],
     Number(props.today.year)
   )
-  if (!start || !canAdd.value) return
-
-  const name = newName.value.trim()
-  const era: FormEra = {
-    name,
-    acronym: eraAcronym(name),
-    start,
-    resetYears: false,
-    endsYear: false
-  }
-  eras.value.push(era)
-  openItems.value.push(keyOf(era))
-  newName.value = ""
-  newNameInput.value?.$el.focus()
+  if (!start) return undefined
+  return { name, acronym: eraAcronym(name), start, resetYears: false, endsYear: false }
 }
 
-function removeEra(index: number) {
-  eras.value.splice(index, 1)
-}
+const isUnnamed = (era: FormEra) => !era.name.trim()
 
 /** Gives an era an end: its start's day, a year later */
 function addEnd(era: FormEra) {
@@ -170,190 +129,109 @@ const preview = computed(() => {
 
 <template>
   <div class="grid gap-4">
-    <p class="text-sm text-muted-foreground">
-      {{ t("entity.calendar.eras.description") }}
-    </p>
-
-    <div class="grid gap-2">
-      <UiLabel :for="`${id}-new-era-name`" class="font-bold">
-        {{ t("entity.calendar.eras.newLabel") }}
+    <CalendarInputAccordionList
+      v-slot="{ item: era, index, id }"
+      v-model="eras"
+      kind="era"
+      i18n-prefix="entity.calendar.eras"
+      :max="ERA_MAX"
+      :name-max="ERA_NAME_MAX"
+      :create="newEra"
+      :name-invalid="isUnnamed"
+      :add-disabled="!months.length"
+    >
+      <UiLabel :for="`${id}-acronym`">
+        {{ t("entity.calendar.eras.acronym") }}
       </UiLabel>
-      <div class="flex gap-2">
-        <UiInput
-          :id="`${id}-new-era-name`"
-          ref="newNameInput"
-          v-model="newName"
-          type="text"
-          :maxlength="ERA_NAME_MAX"
-          :placeholder="t('entity.calendar.eras.namePlaceholder')"
-          data-testid="new-era-name"
-          @keydown.enter.prevent="addEra"
+      <UiInput
+        :id="`${id}-acronym`"
+        v-model="era.acronym"
+        type="text"
+        :maxlength="ERA_ACRONYM_MAX"
+        class="h-9 w-24"
+        :class="cn({ 'border-destructive': !era.acronym.trim() || hasIssue(index, 'acronym') })"
+        data-testid="era-acronym"
+      />
+
+      <UiLabel :for="`${id}-start`">
+        {{ t("entity.calendar.eras.startsOn") }}
+      </UiLabel>
+      <CalendarInputEraDate
+        :id="`${id}-start`"
+        v-model="era.start"
+        :months
+        :leap-rules
+        :label="t('entity.calendar.eras.startOf', { era: eraName(era) })"
+        :invalid="hasIssue(index, 'start')"
+        data-testid="era-start"
+      />
+
+      <UiLabel :for="`${id}-end`">
+        {{ t("entity.calendar.eras.endsOn") }}
+      </UiLabel>
+      <div v-if="era.end" class="flex gap-2" data-testid="era-end">
+        <CalendarInputEraDate
+          :id="`${id}-end`"
+          v-model="era.end"
+          class="min-w-0 flex-1"
+          :months
+          :leap-rules
+          :label="t('entity.calendar.eras.endOf', { era: eraName(era) })"
+          :invalid="hasIssue(index, 'end')"
         />
         <UiButton
           type="button"
+          variant="outline"
           size="icon"
-          class="shrink-0"
-          :disabled="!canAdd"
-          :aria-label="t('entity.calendar.eras.add')"
-          data-testid="add-era"
-          @click="addEra"
+          class="size-9 shrink-0"
+          :aria-label="t('entity.calendar.eras.removeEnd')"
+          data-testid="era-remove-end"
+          @click="removeEnd(era)"
         >
-          <PhPlus size="18" weight="bold" />
+          <PhX size="16" />
         </UiButton>
       </div>
-      <p v-if="isFull" class="text-sm text-muted-foreground">
-        {{ t("entity.calendar.eras.full", { max: ERA_MAX }) }}
-      </p>
-    </div>
-
-    <UiAccordion
-      v-if="eras.length"
-      v-model="openItems"
-      type="multiple"
-      class="rounded-md border border-border divide-y divide-border"
-      data-testid="eras"
-    >
-      <UiAccordionItem
-        v-for="(era, index) in eras"
-        :key="keyOf(era)"
-        :value="keyOf(era)"
-        class="p-2"
-        data-testid="era"
-      >
-        <UiAccordionHeader>
-          <UiAccordionTrigger data-testid="era-toggle">
-            <span class="sr-only">
-              {{ t("entity.calendar.eras.toggle", { name: eraName(era) }) }}
-            </span>
-          </UiAccordionTrigger>
-          <UiInput
-            v-model="era.name"
-            type="text"
-            :maxlength="ERA_NAME_MAX"
-            class="h-9"
-            :class="cn({ 'border-destructive': !era.name.trim() })"
-            :placeholder="t('entity.calendar.eras.namePlaceholder')"
-            :aria-label="t('entity.calendar.eras.name')"
-            data-testid="era-name"
-          />
-          <UiButton
-            type="button"
-            variant="destructive"
-            size="icon"
-            class="size-9 shrink-0"
-            :aria-label="t('entity.calendar.eras.deleteOne', { name: eraName(era) })"
-            @click="removeEra(index)"
-          >
-            <PhTrash size="18" />
-          </UiButton>
-        </UiAccordionHeader>
-
-        <!-- Labels above their fields on phones, beside them from sm -->
-        <UiAccordionContent
-          class="grid sm:grid-cols-[auto_minmax(0,1fr)] sm:items-center gap-x-4 gap-y-2 pt-3 pb-1 px-1 sm:pl-10 sm:pr-11"
+      <div v-else class="flex flex-wrap items-center gap-2">
+        <span
+          class="text-sm"
+          :class="hasIssue(index, 'end') ? 'text-destructive' : 'text-muted-foreground'"
         >
-          <UiLabel :for="`${keyOf(era)}-acronym`">
-            {{ t("entity.calendar.eras.acronym") }}
-          </UiLabel>
-          <UiInput
-            :id="`${keyOf(era)}-acronym`"
-            v-model="era.acronym"
-            type="text"
-            :maxlength="ERA_ACRONYM_MAX"
-            class="h-9 w-24"
-            :class="cn({ 'border-destructive': !era.acronym.trim() || hasIssue(index, 'acronym') })"
-            data-testid="era-acronym"
-          />
+          {{ t("entity.calendar.eras.noEnd") }}
+        </span>
+        <UiButton
+          :id="`${id}-end`"
+          type="button"
+          variant="outline"
+          size="sm"
+          data-testid="era-add-end"
+          @click="addEnd(era)"
+        >
+          {{ t("entity.calendar.eras.addEnd") }}
+        </UiButton>
+      </div>
 
-          <UiLabel :for="`${keyOf(era)}-start`">
-            {{ t("entity.calendar.eras.startsOn") }}
-          </UiLabel>
-          <CalendarInputEraDate
-            :id="`${keyOf(era)}-start`"
-            v-model="era.start"
-            :months
-            :leap-rules
-            :label="t('entity.calendar.eras.startOf', { era: eraName(era) })"
-            :invalid="hasIssue(index, 'start')"
-            data-testid="era-start"
-          />
+      <div class="sm:col-span-2 flex items-center gap-3">
+        <UiSwitch :id="`${id}-reset`" v-model="era.resetYears" data-testid="era-reset-years" />
+        <UiLabel :for="`${id}-reset`" class="font-normal">
+          {{ t("entity.calendar.eras.resetYears") }}
+        </UiLabel>
+      </div>
 
-          <UiLabel :for="`${keyOf(era)}-end`">
-            {{ t("entity.calendar.eras.endsOn") }}
-          </UiLabel>
-          <div v-if="era.end" class="flex gap-2" data-testid="era-end">
-            <CalendarInputEraDate
-              :id="`${keyOf(era)}-end`"
-              v-model="era.end"
-              class="min-w-0 flex-1"
-              :months
-              :leap-rules
-              :label="t('entity.calendar.eras.endOf', { era: eraName(era) })"
-              :invalid="hasIssue(index, 'end')"
-            />
-            <UiButton
-              type="button"
-              variant="outline"
-              size="icon"
-              class="size-9 shrink-0"
-              :aria-label="t('entity.calendar.eras.removeEnd')"
-              data-testid="era-remove-end"
-              @click="removeEnd(era)"
-            >
-              <PhX size="16" />
-            </UiButton>
-          </div>
-          <div v-else class="flex flex-wrap items-center gap-2">
-            <span
-              class="text-sm"
-              :class="hasIssue(index, 'end') ? 'text-destructive' : 'text-muted-foreground'"
-            >
-              {{ t("entity.calendar.eras.noEnd") }}
-            </span>
-            <UiButton
-              :id="`${keyOf(era)}-end`"
-              type="button"
-              variant="outline"
-              size="sm"
-              data-testid="era-add-end"
-              @click="addEnd(era)"
-            >
-              {{ t("entity.calendar.eras.addEnd") }}
-            </UiButton>
-          </div>
-
-          <div class="sm:col-span-2 flex items-center gap-3">
-            <UiSwitch
-              :id="`${keyOf(era)}-reset`"
-              v-model="era.resetYears"
-              data-testid="era-reset-years"
-            />
-            <UiLabel :for="`${keyOf(era)}-reset`" class="font-normal">
-              {{ t("entity.calendar.eras.resetYears") }}
-            </UiLabel>
-          </div>
-
-          <div class="sm:col-span-2 flex items-center gap-3">
-            <UiSwitch
-              :id="`${keyOf(era)}-ends-year`"
-              v-model="era.endsYear"
-              :disabled="!era.end"
-              data-testid="era-ends-year"
-            />
-            <UiLabel :for="`${keyOf(era)}-ends-year`" class="font-normal">
-              {{ t("entity.calendar.eras.endsYearLabel") }}
-              <span class="block text-xs text-muted-foreground">
-                {{ t("entity.calendar.eras.endsYearHint") }}
-              </span>
-            </UiLabel>
-          </div>
-        </UiAccordionContent>
-      </UiAccordionItem>
-    </UiAccordion>
-
-    <p v-else class="text-center italic opacity-50">
-      {{ t("entity.calendar.eras.empty") }}
-    </p>
+      <div class="sm:col-span-2 flex items-center gap-3">
+        <UiSwitch
+          :id="`${id}-ends-year`"
+          v-model="era.endsYear"
+          :disabled="!era.end"
+          data-testid="era-ends-year"
+        />
+        <UiLabel :for="`${id}-ends-year`" class="font-normal">
+          {{ t("entity.calendar.eras.endsYearLabel") }}
+          <span class="block text-xs text-muted-foreground">
+            {{ t("entity.calendar.eras.endsYearHint") }}
+          </span>
+        </UiLabel>
+      </div>
+    </CalendarInputAccordionList>
 
     <p v-if="hasInvalidFields" class="text-sm text-destructive" data-testid="eras-invalid-fields">
       {{ t("entity.calendar.eras.invalidFields") }}
