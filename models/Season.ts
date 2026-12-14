@@ -24,9 +24,10 @@ export interface Season {
 export type SeasonStart = Pick<Season, "month" | "day">
 
 export const SEASON_MAX = 12
+export const SEASON_NAME_MAX = 64
 
 export const seasonSchema = z.object({
-  name: z.string().trim().min(1).max(64),
+  name: z.string().trim().min(1).max(SEASON_NAME_MAX),
   month: z.number().int().min(0),
   day: z.number().int().min(1).optional(),
   color: rpgColorSchema.optional()

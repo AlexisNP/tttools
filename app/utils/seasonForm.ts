@@ -105,7 +105,7 @@ export function followRemovedMonths(
   })
 }
 
-/** Whether a season's name can be saved: not blank, at most 64 characters */
+/** Whether a season's name can be saved: not blank, at most SEASON_NAME_MAX characters */
 export function isValidFormSeason(season: FormSeason): boolean {
   return seasonSchema.shape.name.safeParse(season.name).success
 }

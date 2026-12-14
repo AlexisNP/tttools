@@ -1,9 +1,8 @@
 <script lang="ts" setup>
-import { PhPlus, PhTrash } from "@phosphor-icons/vue"
 import { cn } from "@/lib/utils"
 import type { CalendarMonth } from "@@/models/CalendarMonth"
 import { longestMonthDays, type LeapRule } from "@@/models/LeapRule"
-import { SEASON_MAX, compareSeasonStarts, seasonEnd } from "@@/models/Season"
+import { SEASON_MAX, SEASON_NAME_MAX, compareSeasonStarts, seasonEnd } from "@@/models/Season"
 import {
   firstFreeStart,
   formSeasonIssues,
@@ -16,8 +15,7 @@ import {
 /**
  * A calendar's seasons: a name, the day of a month each one starts on and an optional colour.
  * A season lasts until the next one starts, past the end of the year if need be; a preview
- * gives each season's dates. Each season is an accordion item: its name in the header, its
- * options inside. The form keeps the seasons on its months when months are removed
+ * gives each season's dates. The form keeps the seasons on its months when months are removed
  * (useSeasonsFollowMonths).
  */
 const seasons = defineModel<FormSeason[]>({ required: true })
@@ -30,22 +28,6 @@ const props = defineProps<{
 }>()
 
 const { t } = useI18n()
-const id = useId()
-
-/**
- * A stable key per season (its index changes when one before it goes), for the list and the
- * accordion's open items
- */
-const keys = new WeakMap<FormSeason, string>()
-let lastKey = 0
-function keyOf(season: FormSeason): string {
-  const raw = toRaw(season)
-  if (!keys.has(raw)) keys.set(raw, `${id}-season-${lastKey++}`)
-  return keys.get(raw)!
-}
-
-/** Keys of the open items */
-const openItems = ref<string[]>([])
 
 /** The most days each month gets, leap days included */
 const longestDays = computed(() => longestMonthDays(props.months, props.leapRules ?? []))
@@ -53,35 +35,11 @@ const longestDays = computed(() => longestMonthDays(props.months, props.leapRule
 /** Where each season starts: its month's index (-1 once removed) and day */
 const starts = computed(() => seasons.value.map((season) => formSeasonStart(season, props.months)))
 
-/** At most 12 seasons */
-const isFull = computed(() => seasons.value.length >= SEASON_MAX)
-
-/** The new season's name, typed above the list */
-const newName = ref("")
-const newNameInput = useTemplateRef<{ $el: HTMLInputElement }>("newNameInput")
-const canAdd = computed(() => !isFull.value && !!newName.value.trim())
-
-/**
- * Adds a season on day 1 of the first month that no season starts on, in the next unused
- * colour, open to pick its start
- */
-function addSeason() {
+/** A season on day 1 of the first month no season starts on, in the next unused colour */
+function newSeason(name: string): FormSeason | undefined {
   const start = firstFreeStart(seasons.value, props.months)
-  if (!start || !canAdd.value) return
-
-  const season = {
-    name: newName.value.trim(),
-    ...start,
-    color: nextSeasonColor(seasons.value)
-  }
-  seasons.value.push(season)
-  openItems.value.push(keyOf(season))
-  newName.value = ""
-  newNameInput.value?.$el.focus()
-}
-
-function removeSeason(index: number) {
-  seasons.value.splice(index, 1)
+  if (!start) return undefined
+  return { name, ...start, color: nextSeasonColor(seasons.value) }
 }
 
 const issues = computed(() => formSeasonIssues(seasons.value, props.months, props.leapRules))
@@ -116,6 +74,7 @@ const daysOutOfMonth = computed(() =>
     })
 )
 
+const isInvalidName = (season: FormSeason) => !isValidFormSeason(season)
 const hasInvalidName = computed(() => !seasons.value.every(isValidFormSeason))
 
 function seasonName(season: FormSeason): string {
@@ -156,123 +115,37 @@ function takenBy(index: number) {
 
 <template>
   <div class="grid gap-4">
-    <p class="text-sm text-muted-foreground">
-      {{ t("entity.calendar.seasons.description") }}
-    </p>
-
-    <div class="grid gap-2">
-      <UiLabel :for="`${id}-new-season-name`" class="font-bold">
-        {{ t("entity.calendar.seasons.newLabel") }}
-      </UiLabel>
-      <div class="flex gap-2">
-        <UiInput
-          :id="`${id}-new-season-name`"
-          ref="newNameInput"
-          v-model="newName"
-          type="text"
-          maxlength="64"
-          :placeholder="t('entity.calendar.seasons.namePlaceholder')"
-          data-testid="new-season-name"
-          @keydown.enter.prevent="addSeason"
-        />
-        <UiButton
-          type="button"
-          size="icon"
-          class="shrink-0"
-          :disabled="!canAdd"
-          :aria-label="t('entity.calendar.seasons.add')"
-          data-testid="add-season"
-          @click="addSeason"
-        >
-          <PhPlus size="18" weight="bold" />
-        </UiButton>
-      </div>
-      <p v-if="isFull && months.length" class="text-sm text-muted-foreground">
-        {{ t("entity.calendar.seasons.full", { max: SEASON_MAX }) }}
-      </p>
-    </div>
-
-    <UiAccordion
-      v-if="seasons.length"
-      v-model="openItems"
-      type="multiple"
-      class="rounded-md border border-border divide-y divide-border"
-      data-testid="seasons"
+    <CalendarInputAccordionList
+      v-slot="{ item: season, index, id }"
+      v-model="seasons"
+      kind="season"
+      i18n-prefix="entity.calendar.seasons"
+      :max="SEASON_MAX"
+      :name-max="SEASON_NAME_MAX"
+      :create="newSeason"
+      :name-invalid="isInvalidName"
     >
-      <UiAccordionItem
-        v-for="(season, index) in seasons"
-        :key="keyOf(season)"
-        :value="keyOf(season)"
-        class="p-2"
-        data-testid="season"
-      >
-        <UiAccordionHeader>
-          <UiAccordionTrigger data-testid="season-toggle">
-            <span class="sr-only">
-              {{
-                t("entity.calendar.seasons.toggle", {
-                  name: seasonName(season)
-                })
-              }}
-            </span>
-          </UiAccordionTrigger>
-          <UiInput
-            v-model="season.name"
-            type="text"
-            maxlength="64"
-            class="h-9"
-            :class="cn({ 'border-destructive': !isValidFormSeason(season) })"
-            :placeholder="t('entity.calendar.seasons.namePlaceholder')"
-            :aria-label="t('entity.calendar.seasons.name')"
-            data-testid="season-name"
-          />
-          <UiButton
-            type="button"
-            variant="destructive"
-            size="icon"
-            class="size-9 shrink-0"
-            :aria-label="t('entity.calendar.seasons.deleteOne', { name: seasonName(season) })"
-            @click="removeSeason(index)"
-          >
-            <PhTrash size="18" />
-          </UiButton>
-        </UiAccordionHeader>
+      <UiLabel :for="`${id}-start`">
+        {{ t("entity.calendar.seasons.startsOn") }}
+      </UiLabel>
+      <CalendarInputSeasonStart
+        :id="`${id}-start`"
+        v-model:month="season.month"
+        v-model:day="season.day"
+        :months
+        :longest-days="longestDays"
+        :taken="takenBy(index)"
+        :invalid="invalidStarts.has(index)"
+      />
 
-        <UiAccordionContent
-          class="grid grid-cols-[auto_1fr] items-center gap-x-4 gap-y-2 pt-3 pb-1 pl-10 pr-11"
-        >
-          <UiLabel :for="`${keyOf(season)}-start`">
-            {{ t("entity.calendar.seasons.startsOn") }}
-          </UiLabel>
-          <CalendarInputSeasonStart
-            :id="`${keyOf(season)}-start`"
-            v-model:month="season.month"
-            v-model:day="season.day"
-            :months
-            :longest-days="longestDays"
-            :taken="takenBy(index)"
-            :invalid="invalidStarts.has(index)"
-          />
-
-          <UiLabel :for="`${keyOf(season)}-color`">
-            {{ t("ui.colors.label") }}
-          </UiLabel>
-          <InputColor
-            :id="`${keyOf(season)}-color`"
-            v-model="season.color"
-            theme="subtle"
-            clearable
-          />
-        </UiAccordionContent>
-      </UiAccordionItem>
-    </UiAccordion>
-
-    <p v-else class="text-center italic opacity-50">
-      {{ t("entity.calendar.seasons.empty") }}
-    </p>
+      <UiLabel :for="`${id}-color`">
+        {{ t("ui.colors.label") }}
+      </UiLabel>
+      <InputColor :id="`${id}-color`" v-model="season.color" theme="subtle" clearable />
+    </CalendarInputAccordionList>
 
     <p v-if="hasInvalidName" class="text-sm text-destructive" data-testid="seasons-invalid-name">
-      {{ t("entity.calendar.seasons.invalidName") }}
+      {{ t("entity.calendar.seasons.invalidName", { max: SEASON_NAME_MAX }) }}
     </p>
     <p
       v-for="date in sharedDays"
