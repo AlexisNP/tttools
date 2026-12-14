@@ -211,7 +211,7 @@ function takenBy(index: number) {
             <span class="sr-only">
               {{
                 t("entity.calendar.seasons.toggle", {
-                  season: season.name.trim() || t("entity.calendar.seasons.unnamed")
+                  name: seasonName(season)
                 })
               }}
             </span>
@@ -231,7 +231,7 @@ function takenBy(index: number) {
             variant="destructive"
             size="icon"
             class="size-9 shrink-0"
-            :aria-label="t('entity.calendar.seasons.deleteOne')"
+            :aria-label="t('entity.calendar.seasons.deleteOne', { name: seasonName(season) })"
             @click="removeSeason(index)"
           >
             <PhTrash size="18" />
@@ -268,7 +268,7 @@ function takenBy(index: number) {
     </UiAccordion>
 
     <p v-else class="text-center italic opacity-50">
-      {{ t("entity.calendar.seasons.none") }}
+      {{ t("entity.calendar.seasons.empty") }}
     </p>
 
     <p v-if="hasInvalidName" class="text-sm text-destructive" data-testid="seasons-invalid-name">

@@ -141,7 +141,7 @@ const hasInvalidFields = computed(() => !categories.value.every(isValidFormCateg
         <UiAccordionHeader>
           <UiAccordionTrigger data-testid="category-toggle">
             <span class="sr-only">
-              {{ t("entity.category.form.toggle", { category: categoryName(category) }) }}
+              {{ t("entity.category.form.toggle", { name: categoryName(category) }) }}
             </span>
           </UiAccordionTrigger>
           <div class="relative min-w-0 flex-1">
@@ -169,7 +169,7 @@ const hasInvalidFields = computed(() => !categories.value.every(isValidFormCateg
             variant="destructive"
             size="icon"
             class="size-9 shrink-0"
-            :aria-label="t('entity.category.form.deleteOne', { category: categoryName(category) })"
+            :aria-label="t('entity.category.form.deleteOne', { name: categoryName(category) })"
             data-testid="category-delete"
             @click="removeCategory(index)"
           >

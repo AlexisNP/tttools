@@ -411,7 +411,7 @@ describe("seasons input", () => {
   it("removes a season", async () => {
     const { wrapper, state } = await mountSeasons((list) => [{ name: "Été", month: list[1]! }])
 
-    await wrapper.find('button[aria-label="Remove this season"]').trigger("click")
+    await wrapper.find('button[aria-label="Remove Été"]').trigger("click")
 
     expect(state.seasons).toEqual([])
   })

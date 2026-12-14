@@ -186,7 +186,7 @@ function formatDate(date: RPGDate): string {
         <UiAccordionHeader>
           <UiAccordionTrigger data-testid="moon-toggle">
             <span class="sr-only">
-              {{ t("entity.calendar.moons.toggle", { moon: moonName(moon) }) }}
+              {{ t("entity.calendar.moons.toggle", { name: moonName(moon) }) }}
             </span>
           </UiAccordionTrigger>
           <div class="relative min-w-0 flex-1">
@@ -214,7 +214,7 @@ function formatDate(date: RPGDate): string {
             variant="destructive"
             size="icon"
             class="size-9 shrink-0"
-            :aria-label="t('entity.calendar.moons.deleteOne', { moon: moonName(moon) })"
+            :aria-label="t('entity.calendar.moons.deleteOne', { name: moonName(moon) })"
             data-testid="moon-delete"
             @click="removeMoon(index)"
           >

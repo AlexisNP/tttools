@@ -223,7 +223,7 @@ const preview = computed(() => {
         <UiAccordionHeader>
           <UiAccordionTrigger data-testid="era-toggle">
             <span class="sr-only">
-              {{ t("entity.calendar.eras.toggle", { era: eraName(era) }) }}
+              {{ t("entity.calendar.eras.toggle", { name: eraName(era) }) }}
             </span>
           </UiAccordionTrigger>
           <UiInput
@@ -241,7 +241,7 @@ const preview = computed(() => {
             variant="destructive"
             size="icon"
             class="size-9 shrink-0"
-            :aria-label="t('entity.calendar.eras.deleteOne')"
+            :aria-label="t('entity.calendar.eras.deleteOne', { name: eraName(era) })"
             @click="removeEra(index)"
           >
             <PhTrash size="18" />

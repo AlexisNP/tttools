@@ -352,7 +352,7 @@ describe("eras input", () => {
   it("removes an era", async () => {
     const { wrapper, state } = await mountEras(formEras)
 
-    await wrapper.findAll('[aria-label="Remove this era"]')[0]!.trigger("click")
+    await wrapper.find('[aria-label="Remove Âge des Lunes"]').trigger("click")
     await flushPromises()
     expect(state.eras.map((era) => era.acronym)).toEqual(["AN"])
   })
