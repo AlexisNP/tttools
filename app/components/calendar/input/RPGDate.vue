@@ -22,13 +22,12 @@ const props = defineProps<{
 const {
   getFormattedDateTitle,
   getMonthName,
-  defaultDate,
   getVisibleMonths,
   getMonthDays,
   getEraYear,
   formatEraYear
 } = useCalendar()
-const { sortedMonths, frame, hasEras, spans } = storeToRefs(useCalendar())
+const { sortedMonths, frame, hasEras, spans, defaultDate } = storeToRefs(useCalendar())
 
 const popoverOpened = ref<boolean>(false)
 
@@ -183,7 +182,7 @@ function handleNullClick() {
     if (props.initialDate) {
       model.value = initialDateValue
     } else {
-      model.value = { ...defaultDate }
+      model.value = { ...defaultDate.value }
     }
   }
 }

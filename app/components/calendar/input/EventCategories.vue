@@ -16,14 +16,14 @@ watch(modelBuffer.value, () => {
   model.value = [...modelBuffer.value]
 })
 
-const { categories: availableCategories } = useCalendar()
+const { categories: availableCategories } = storeToRefs(useCalendar())
 
 const searchTerm = ref<string>("")
 
 const filteredCategories = computed(() =>
   searchTerm.value === ""
-    ? availableCategories
-    : availableCategories.filter((category) => {
+    ? availableCategories.value
+    : availableCategories.value.filter((category) => {
         return category.name.toLowerCase().includes(searchTerm.value.toLowerCase())
       })
 )

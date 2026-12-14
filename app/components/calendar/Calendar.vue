@@ -8,11 +8,10 @@ import CenturyLayout from "./state/centennially/Layout.vue"
 import DecadeLayout from "./state/decennially/Layout.vue"
 import YearLayout from "./state/yearly/Layout.vue"
 
-const { currentConfig } = useCalendar()
-const { isReadOnly } = storeToRefs(useCalendar())
+const { currentConfig, isReadOnly } = storeToRefs(useCalendar())
 
 const currentViewComponent: ComputedRef<Component> = computed<Component>(() => {
-  switch (currentConfig.viewType) {
+  switch (currentConfig.value.viewType) {
     case "month":
       return MonthlyLayout
 

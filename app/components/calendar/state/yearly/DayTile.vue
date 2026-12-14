@@ -4,8 +4,8 @@ import { storeToRefs } from "pinia"
 import { computed, type ComputedRef } from "vue"
 import { cn } from "~/lib/utils"
 
-const { currentDate, defaultDate, selectDate, areDatesIdentical, hasEventOn } = useCalendar()
-const { selectedDate, sortedMonths } = storeToRefs(useCalendar())
+const { currentDate, selectDate, areDatesIdentical, hasEventOn } = useCalendar()
+const { selectedDate, sortedMonths, defaultDate } = storeToRefs(useCalendar())
 
 const props = defineProps<{
   monthNumber: number
@@ -21,7 +21,7 @@ const tileDate: ComputedRef<RPGDate> = computed(() => {
 })
 
 const isDefaultDate = computed<boolean>(() => {
-  return areDatesIdentical(tileDate.value, defaultDate)
+  return areDatesIdentical(tileDate.value, defaultDate.value)
 })
 
 const isSelectedDate = computed<boolean>(() => {

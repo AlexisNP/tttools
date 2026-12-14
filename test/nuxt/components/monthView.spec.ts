@@ -115,6 +115,26 @@ describe("month view without weeks", () => {
   })
 })
 
+// Regression: the day tiles kept the today they were mounted with. Saving the calendar edit
+// dialog sets the calendar again without remounting the view.
+describe("month view, after the calendar's today changed", () => {
+  it("marks the new today", async () => {
+    const { store, root } = await mount(calendar())
+    const today = () =>
+      [...root.querySelectorAll<HTMLElement>(".tile button > span")]
+        .filter((span) => span.classList.contains("bg-secondary"))
+        .map((span) => span.textContent!.trim())
+    store.selectDate({ day: 1, month: 1, year: 5 })
+    await nextTick()
+    expect(today()).toEqual(["10"])
+
+    store.setActiveCalendar(calendar({ today: { day: 15, month: 1, year: 5 } }))
+    await nextTick()
+
+    expect(today()).toEqual(["15"])
+  })
+})
+
 describe("month view with leap days and extra days", () => {
   // Primo, the Feast (a day every 4 years, outside the week), Secundo (29 days every 4 years),
   // Tertio; weeks of 7 days, year 0 starting on the first one

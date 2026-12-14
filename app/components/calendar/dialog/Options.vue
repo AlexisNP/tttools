@@ -30,7 +30,6 @@ const { isMd } = useScreen()
 
 const calendarStore = useCalendar()
 const {
-  currentConfig,
   viewTypeOptions,
   getViewTypeTitle,
   setViewType,
@@ -38,7 +37,8 @@ const {
   setHideMoons,
   setGuestPreview
 } = calendarStore
-const { activeCalendar, isReadOnly, moons, hideMoons, isGuestPreview } = storeToRefs(calendarStore)
+const { currentConfig, activeCalendar, isReadOnly, moons, hideMoons, isGuestPreview } =
+  storeToRefs(calendarStore)
 
 const { exporting, exportCalendar } = useCalendarExport()
 
@@ -46,7 +46,7 @@ const activeTab = ref<"display" | "export">("display")
 
 /** The view shown, as the toggle group sets it (it can be emptied: the view then stays) */
 const viewType = computed({
-  get: () => currentConfig.viewType,
+  get: () => currentConfig.value.viewType,
   set: (value: CalendarViewType | undefined) => value && setViewType(value)
 })
 

@@ -30,15 +30,10 @@ const emit = defineEmits<{
 const { toast } = useToast()
 const { t } = useI18n()
 
-const {
-  defaultDate,
-  selectDate,
-  areDatesIdentical,
-  isDateDuringEvent,
-  updateEventFromSkeleton,
-  resetSkeleton
-} = useCalendar()
-const { selectedDate, isReadOnly, eventSkeleton, sortedMonths } = storeToRefs(useCalendar())
+const { selectDate, areDatesIdentical, isDateDuringEvent, updateEventFromSkeleton, resetSkeleton } =
+  useCalendar()
+const { selectedDate, isReadOnly, eventSkeleton, sortedMonths, defaultDate } =
+  storeToRefs(useCalendar())
 
 /** A day past the month's usual length: it only exists in the years a leap rule adds it */
 const isLeapDay = computed(
@@ -51,7 +46,7 @@ const moonsLabel = computed(() => (props.moons ?? []).map(moonLabel).join(", "))
 
 const { isLg } = useScreen()
 
-const isDefaultDate = computed(() => areDatesIdentical(props.date, defaultDate))
+const isDefaultDate = computed(() => areDatesIdentical(props.date, defaultDate.value))
 const isSelectedDate = computed(() => areDatesIdentical(props.date, selectedDate.value))
 
 // Drop a dragged (single-day) event on this day

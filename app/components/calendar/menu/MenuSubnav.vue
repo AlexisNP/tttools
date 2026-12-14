@@ -13,7 +13,8 @@ import { useToast } from "~/components/ui/toast"
 import { ToastLifetime } from "~/components/ui/toast/use-toast"
 
 const { currentDate } = useCalendar()
-const { currentSeason, currentSeasonStarts, currentEraYears } = storeToRefs(useCalendar())
+const { currentConfig, currentSeason, currentSeasonStarts, currentEraYears } =
+  storeToRefs(useCalendar())
 
 const { t } = useI18n()
 const { toast } = useToast()
@@ -26,7 +27,6 @@ interface DirectionLabels {
 }
 
 const {
-  currentConfig,
   decrementViewMonth,
   incrementViewMonth,
   decrementViewYear,
@@ -40,7 +40,7 @@ const {
  * later in the month, with their start day
  */
 const seasons = computed(() => {
-  if (currentConfig.viewType !== "month" || !currentSeason.value) return []
+  if (currentConfig.value.viewType !== "month" || !currentSeason.value) return []
   return [
     { season: currentSeason.value, day: 1 },
     ...currentSeasonStarts.value.filter(({ day }) => day > 1)
@@ -79,7 +79,7 @@ const eraLabel = computed(() => {
 const seasonColor = computed(() => seasons.value[0]?.season.color ?? null)
 
 const activeDirectionLabels: ComputedRef<DirectionLabels> = computed(() => {
-  switch (currentConfig.viewType) {
+  switch (currentConfig.value.viewType) {
     case "month":
       return {
         pastFar: t("entity.calendar.years.prevSingular"),
@@ -116,7 +116,7 @@ const activeDirectionLabels: ComputedRef<DirectionLabels> = computed(() => {
 })
 
 function toPastFar(): void {
-  switch (currentConfig.viewType) {
+  switch (currentConfig.value.viewType) {
     case "month":
       decrementViewYear()
       break
@@ -137,7 +137,7 @@ function toPastFar(): void {
 }
 
 function toPastNear(): void {
-  switch (currentConfig.viewType) {
+  switch (currentConfig.value.viewType) {
     case "month":
       decrementViewMonth()
       break
@@ -158,7 +158,7 @@ function toPastNear(): void {
 }
 
 function toFutureNear(): void {
-  switch (currentConfig.viewType) {
+  switch (currentConfig.value.viewType) {
     case "month":
       incrementViewMonth()
       break
@@ -179,7 +179,7 @@ function toFutureNear(): void {
 }
 
 function toFutureFar(): void {
-  switch (currentConfig.viewType) {
+  switch (currentConfig.value.viewType) {
     case "month":
       incrementViewYear()
       break

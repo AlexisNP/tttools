@@ -51,6 +51,18 @@ describe("EventCategory input", () => {
     expect(options()).toEqual(["Mort", "Fête", "Commerce"])
   })
 
+  // Regression: the list kept the categories the input was mounted with
+  it("lists the categories the calendar has now", async () => {
+    const { wrapper } = await mount()
+    useCalendar().setActiveCalendar(
+      calendar({ categories: [{ id: 4, name: "guerre", color: "red" }] })
+    )
+    await wrapper.find("button").trigger("click")
+    await flushPromises()
+
+    expect(options()).toEqual(["Guerre"])
+  })
+
   it("filters the categories as you type", async () => {
     await open()
     const search = document.body.querySelector<HTMLInputElement>(

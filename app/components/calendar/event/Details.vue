@@ -19,7 +19,6 @@ import {
 import type { CollisionPadding } from "@@/models/Popover"
 
 const {
-  defaultDate,
   getFormattedDateTitle,
   jumpToDate,
   getRelativeString,
@@ -27,7 +26,7 @@ const {
   revealEditEventModal,
   revealDeleteEventModal
 } = useCalendar()
-const { lastActiveEvent, isReadOnly } = storeToRefs(useCalendar())
+const { lastActiveEvent, isReadOnly, defaultDate } = storeToRefs(useCalendar())
 
 const props = defineProps<{
   /** The occurrence clicked (or an event, as its own first occurrence) */
@@ -56,7 +55,9 @@ const eventDetails = ref<HTMLElement>()
 
 const emit = defineEmits(["query:close-popover"])
 
-const dateDifference = computed<string>(() => getRelativeString(defaultDate, props.event.startDate))
+const dateDifference = computed<string>(() =>
+  getRelativeString(defaultDate.value, props.event.startDate)
+)
 const dateDuration = computed<string | null>(() =>
   props.event.endDate ? getDurationString(props.event.startDate, props.event.endDate) : null
 )

@@ -17,8 +17,8 @@ const props = defineProps<{
 }>()
 
 const { t } = useI18n()
-const { getFormattedDateTitle, defaultDate } = useCalendar()
-const { frame } = storeToRefs(useCalendar())
+const { getFormattedDateTitle } = useCalendar()
+const { frame, defaultDate } = storeToRefs(useCalendar())
 const id = useId()
 
 type End = "never" | "until" | "count"
@@ -54,7 +54,7 @@ const end = computed<End>({
     if (!model.value) return
     model.value = {
       ...model.value,
-      until: value === "until" ? { ...(props.startDate ?? defaultDate) } : null,
+      until: value === "until" ? { ...(props.startDate ?? defaultDate.value) } : null,
       count: value === "count" ? DEFAULT_COUNT : null
     }
   }

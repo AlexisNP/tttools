@@ -11,7 +11,7 @@ const props = defineProps<{
 
 const model = defineModel<Category>()
 
-const { categories: availableCategories } = useCalendar()
+const { categories: availableCategories } = storeToRefs(useCalendar())
 
 const searchTerm = ref<string>("")
 
@@ -21,8 +21,8 @@ function handleCatSelect() {
 
 const filteredCategories = computed(() =>
   searchTerm.value === ""
-    ? availableCategories
-    : availableCategories.filter((category) => {
+    ? availableCategories.value
+    : availableCategories.value.filter((category) => {
         return category.name.toLowerCase().includes(searchTerm.value.toLowerCase())
       })
 )
