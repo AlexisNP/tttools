@@ -119,7 +119,7 @@ describe("categories input", () => {
     const { wrapper, state } = await mountCategories()
     const addButton = () => wrapper.find<HTMLButtonElement>('[data-testid="add-category"]')
     const newName = () => wrapper.find<HTMLInputElement>('[data-testid="new-category-name"]')
-    expect(wrapper.find('[data-testid="categories-empty"]').text()).toBe("No categories.")
+    expect(wrapper.find('[data-testid="category-list-empty"]').text()).toBe("No categories.")
     expect(addButton().element.disabled).toBe(true)
 
     await newName().setValue(" Naissance ")
@@ -133,7 +133,7 @@ describe("categories input", () => {
     await newName().trigger("keydown", { key: "Enter" })
     await flushPromises()
     expect(state.categories[1]).toEqual({ name: "Décès", color: rpgColors[1], hidden: false })
-    expect(wrapper.findAll('[data-testid="category"]')).toHaveLength(2)
+    expect(wrapper.findAll('[data-testid="category-item"]')).toHaveLength(2)
   })
 
   it("renames, hides and deletes categories", async () => {
@@ -184,7 +184,7 @@ describe("categories input", () => {
     expect(wrapper.find<HTMLButtonElement>('[data-testid="add-category"]').element.disabled).toBe(
       true
     )
-    expect(wrapper.find('[data-testid="categories-full"]').text()).toBe(
+    expect(wrapper.find('[data-testid="category-list-full"]').text()).toBe(
       "No more categories: at most 50."
     )
   })
