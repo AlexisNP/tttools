@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest"
 import { mountSuspended } from "@nuxt/test-utils/runtime"
 import { CalendarSearch } from "#components"
+import type { CalendarEvent } from "@@/models/CalendarEvent"
 import { calendar } from "../fixtures"
 
 let mounted: { unmount: () => void } | undefined
@@ -13,12 +14,21 @@ afterEach(() => {
 })
 
 /** The search dialog, open on a calendar */
-async function openSearch() {
+async function openSearch(events?: CalendarEvent[]) {
   const store = useCalendar()
-  store.setActiveCalendar(calendar())
+  store.setActiveCalendar(calendar(events ? { events } : {}))
   mounted = await mountSuspended(CalendarSearch, { attachTo: document.body })
   store.isAdvancedSearchOpen = true
   await vi.waitFor(() => expect(document.querySelector('[role="dialog"]')).not.toBeNull())
+}
+
+/** Types in the search field and gives the titles found */
+async function search(query: string) {
+  const input = document.querySelector<HTMLInputElement>("#search")!
+  input.value = query
+  input.dispatchEvent(new Event("input"))
+  await nextTick()
+  return [...document.querySelectorAll('[role="dialog"] li h2')].map((h) => h.textContent?.trim())
 }
 
 /** A button of the dialog by its accessible name */
@@ -42,5 +52,37 @@ describe("calendar search", () => {
     button("Older").click()
     await vi.waitFor(() => expect(button("Older").getAttribute("aria-pressed")).toBe("true"))
     expect(button("Newer").getAttribute("aria-pressed")).toBe("false")
+  })
+
+  it("shows no leftover markup", async () => {
+    await openSearch()
+
+    expect(document.querySelector('[role="dialog"]')!.textContent).not.toContain("-->")
+  })
+
+  it("finds titles whatever their accents and case", async () => {
+    await openSearch([
+      { id: 10, title: "Fête des lanternes", startDate: { day: 2, month: 0, year: 5 } },
+      { id: 11, title: "L’Œuvre du roi", startDate: { day: 3, month: 0, year: 5 } }
+    ])
+
+    expect(await search("fete")).toEqual(["Fête des lanternes"])
+    expect(await search("FÊTE DES")).toEqual(["Fête des lanternes"])
+    expect(await search("l'oeuvre")).toEqual(["L’Œuvre du roi"])
+  })
+
+  it("searches the words of descriptions, not their HTML", async () => {
+    await openSearch([
+      {
+        id: 10,
+        title: "Market",
+        startDate: { day: 2, month: 0, year: 5 },
+        description: "<p>Spices from <strong>Ostra</strong></p>"
+      }
+    ])
+
+    expect(await search("ostra")).toEqual(["Market"])
+    expect(await search("strong")).toEqual([])
+    expect(await search("pspices")).toEqual([])
   })
 })

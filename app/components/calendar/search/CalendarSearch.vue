@@ -1,11 +1,11 @@
 <script lang="ts" setup>
-import { isCharacter, type Character } from "@@/models/Characters"
+import type { Character } from "@@/models/Characters"
 import type { RPGDateOrder } from "@@/models/Date"
-import { isCalendarEvent, type CalendarEvent } from "@@/models/CalendarEvent"
+import type { CalendarEvent } from "@@/models/CalendarEvent"
 import { capitalize } from "~/utils/Strings"
 import { useMagicKeys, useScroll, useStorage, whenever } from "@vueuse/core"
 import { computed, ref, watch } from "vue"
-import { searchUnifier, type SearchMode } from "../SearchMode"
+import type { SearchMode } from "../SearchMode"
 
 import {
   PhCaretDown,
@@ -67,99 +67,38 @@ function resetPage() {
   currentPage.value = 1
 }
 
+// Worked out when the events change, so a keystroke only compares the query. A query never
+// holds a line break, so a match cannot start in the title and end in the description.
+const searchableEvents = computed(() =>
+  allEvents.value.map((event) => ({
+    event,
+    text: `${toSearchText(event.title)}\n${htmlToSearchText(event.description ?? "")}`
+  }))
+)
+
+function hasSelectedCategories(item: Character | CalendarEvent) {
+  const names = [item.category, ...(item.secondaryCategories ?? [])].map((c) => c?.name)
+  return selectedCategories.value.every((selected) => names.includes(selected.name))
+}
+
 const searchResults = computed<(Character | CalendarEvent)[]>(() => {
-  let results: (Character | CalendarEvent)[] = []
-  let dataToFilter: Character[] | CalendarEvent[] | (Character | CalendarEvent)[]
-  const shouldFilterCategories = selectedCategories.value.length > 0
+  const query = toSearchText(searchQuery.value)
 
-  // Assign data to loop over and filter
-  // They are assigned this way for readability
-  if (selectedEntity.value === "events") {
-    dataToFilter = allEvents.value
-  } else if (selectedEntity.value === "characters") {
-    dataToFilter = characters.value
-  } else {
-    dataToFilter = [...allEvents.value, ...characters.value]
-  }
+  const events =
+    selectedEntity.value === "characters"
+      ? []
+      : searchableEvents.value
+          .filter(({ event, text }) => text.includes(query) && hasSelectedCategories(event))
+          .map(({ event }) => event)
+  const foundCharacters =
+    selectedEntity.value === "events"
+      ? []
+      : characters.value.filter(
+          (character) =>
+            toSearchText(character.name).includes(query) && hasSelectedCategories(character)
+        )
 
-  /**
-   * TODO: Refactor the categories logic, basically extract the return out of the ifs, like above
-   */
-  results = dataToFilter.filter((item) => {
-    // Filter calendar events
-    if (isCalendarEvent(item)) {
-      const queryString = (searchQuery.value as string)
-        .replace(searchUnifier, "")
-        .toLocaleLowerCase()
-
-      const hitTitle = item.title
-        .replace(searchUnifier, "")
-        .toLocaleLowerCase()
-        .includes(queryString)
-      const hitDesc = item.description
-        ?.replace(searchUnifier, "")
-        .toLocaleLowerCase()
-        .includes(queryString)
-
-      if (!shouldFilterCategories) {
-        return hitTitle || hitDesc
-      }
-
-      // Handle categories logic
-      let hitCategories: boolean = false
-      const allCategories: Category[] = []
-
-      if (item.category) {
-        allCategories.push(item.category)
-      }
-
-      if (item.secondaryCategories && item.secondaryCategories?.length > 0) {
-        allCategories.push(...item.secondaryCategories)
-      }
-
-      hitCategories = selectedCategories.value.every((selectedCat) => {
-        return allCategories.findIndex((c) => c.name === selectedCat.name) !== -1
-      })
-
-      return (hitTitle || hitDesc) && hitCategories
-    }
-
-    // Filter characters
-    if (isCharacter(item)) {
-      const queryString = (searchQuery.value as string)
-        .replace(searchUnifier, "")
-        .toLocaleLowerCase()
-
-      const hitTitle = item.name
-        .replace(searchUnifier, "")
-        .toLocaleLowerCase()
-        .includes(queryString)
-
-      if (!shouldFilterCategories) {
-        return hitTitle
-      }
-
-      // Handle categories logic
-      let hitCategories: boolean = false
-      const allCategories: Category[] = []
-
-      if (item.category) {
-        allCategories.push(item.category)
-      }
-
-      if (item.secondaryCategories && item.secondaryCategories?.length > 0) {
-        allCategories.push(...item.secondaryCategories)
-      }
-
-      hitCategories = selectedCategories.value.every((selectedCat) => {
-        return allCategories.includes(selectedCat as Category)
-      })
-
-      return hitTitle && hitCategories
-    }
-  })
-
-  return results
+  return [...events, ...foundCharacters]
 })
 
 /**
@@ -387,7 +326,6 @@ function handleCategoryUnselect(e: Category) {
             <UiTooltipProvider :delay-duration="250">
               <UiTooltip>
                 <UiTooltipTrigger as-child>
-                  -->
                   <UiButton
                     :variant="selectedOrder === 'desc' ? 'secondary' : 'outline'"
                     size="icon"
