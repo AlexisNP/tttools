@@ -65,7 +65,7 @@ switch (statusCode) {
 
 <template>
   <div class="h-screen">
-    <div class="h-full w-full grid place-items-center transition-colors">
+    <main class="h-full w-full grid place-items-center transition-colors">
       <Head>
         <Title>{{ $t(titleKey) }}</Title>
       </Head>
@@ -92,7 +92,7 @@ switch (statusCode) {
           </RouterLink>
         </UiButton>
       </div>
-    </div>
+    </main>
   </div>
 </template>
 

@@ -140,7 +140,7 @@ function toEvent(direction: "next" | "prev"): void {
 <template>
   <div class="flex gap-2">
     <!-- The event buttons go around the period ones: they move by as much as it takes to reach an event -->
-    <nav class="flex gap-1 md:gap-2 items-end">
+    <nav class="flex gap-1 md:gap-2 items-end" :aria-label="t('entity.calendar.periodNav')">
       <div>
         <UiTooltipProvider :delay-duration="250">
           <UiTooltip>

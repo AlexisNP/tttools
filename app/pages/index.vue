@@ -9,7 +9,7 @@ definePageMeta({
 </script>
 
 <template>
-  <main class="h-full grid place-items-center py-8 px-5 md:px-8">
+  <div class="h-full grid place-items-center py-8 px-5 md:px-8">
     <Head>
       <Title> TTTools — {{ $t("head.title") }} </Title>
       <Meta name="description" :content="$t('head.description')" />
@@ -27,5 +27,5 @@ definePageMeta({
         <UserDashboardLink />
       </div>
     </div>
-  </main>
+  </div>
 </template>

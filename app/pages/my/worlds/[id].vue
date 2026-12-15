@@ -122,7 +122,7 @@ function hideEditModal() {
 </script>
 
 <template>
-  <main class="py-8 px-5 md:px-8">
+  <div class="py-8 px-5 md:px-8">
     <template v-if="status === 'pending'">
       <Head>
         <Title>{{ $t("entity.world.namePlural") }}</Title>
@@ -189,7 +189,7 @@ function hideEditModal() {
         <Title>{{ world.data.name }}</Title>
       </Head>
 
-      <!-- Full width, against the main's padding; the header then sits on its faded bottom -->
+      <!-- Full width, against the page's padding; the header then sits on its faded bottom -->
       <WorldBanner
         v-if="world.data.bannerPath"
         :path="world.data.bannerPath"
@@ -323,5 +323,5 @@ function hideEditModal() {
         </template>
       </Spacing>
     </section>
-  </main>
+  </div>
 </template>

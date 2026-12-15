@@ -16,7 +16,7 @@ const { data: calendars, status } = useLazyAsyncData<{ data: Calendar[] }>(
 </script>
 
 <template>
-  <main class="py-8 px-5 md:px-8">
+  <div class="py-8 px-5 md:px-8">
     <Head>
       <Title>{{ $t("pages.explore.title") }}</Title>
     </Head>
@@ -47,5 +47,5 @@ const { data: calendars, status } = useLazyAsyncData<{ data: Calendar[] }>(
         </template>
       </Spacing>
     </Spacing>
-  </main>
+  </div>
 </template>

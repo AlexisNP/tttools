@@ -27,7 +27,7 @@ watch(locale, () => refresh())
     <Title>{{ $t("pages.about.title") }}</Title>
   </Head>
 
-  <main class="overflow-y-auto py-8 px-5 md:px-8 grid gap-4 grid-rows-[auto_1fr]">
+  <div class="overflow-y-auto py-8 px-5 md:px-8 grid gap-4 grid-rows-[auto_1fr]">
     <Heading level="h1">
       {{ $t("pages.about.title") }}
     </Heading>
@@ -41,5 +41,5 @@ watch(locale, () => refresh())
       :value="page"
       class="content max-w-4xl"
     />
-  </main>
+  </div>
 </template>

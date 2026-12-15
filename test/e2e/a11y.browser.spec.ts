@@ -10,14 +10,27 @@ import {
   seedCalendarShortId,
   type TestUser
 } from "./helpers/supabase"
+import { showView } from "./helpers/calendarOptions"
 
 type Page = Awaited<ReturnType<typeof createPage>>
 
 /**
- * Only the rules the pages pass today. Others still fail (landmarks, the day buttons' names,
- * contrast): add each rule once its pages are fixed.
+ * Only the rules the pages pass today. Others still fail (contrast): add each rule once its pages
+ * are fixed.
  */
-const RULES = ["html-has-lang", "button-name", "link-name"]
+const RULES = [
+  "html-has-lang",
+  "button-name",
+  "link-name",
+  "region",
+  "landmark-one-main",
+  "landmark-unique",
+  "landmark-no-duplicate-main",
+  "landmark-main-is-top-level",
+  "landmark-banner-is-top-level",
+  "landmark-complementary-is-top-level",
+  "landmark-contentinfo-is-top-level"
+]
 
 const viewports = [
   { width: 1440, height: 900 },
@@ -42,12 +55,14 @@ describe("accessibility", async () => {
 
   let gm: TestUser
   let worldId: number
+  let calendarId: number
   let shortId: string
 
   beforeAll(async () => {
     gm = await createUser("A11y GM")
     worldId = (await createWorld(gm)).id
     const calendar = await createCalendar(worldId)
+    calendarId = calendar.id
     shortId = calendar.short_id
     await createEvent(calendar.id, "Market day", { day: 3, month: 1, year: 5 })
   })
@@ -69,7 +84,12 @@ describe("accessibility", async () => {
     it("passes on the visitors' pages", async () => {
       const page = await open(viewport)
 
-      for (const path of ["/", "/explore", `/calendars/${await seedCalendarShortId()}`]) {
+      for (const path of [
+        "/",
+        "/explore",
+        `/calendars/${await seedCalendarShortId()}`,
+        "/no-such-page"
+      ]) {
         await page.goto(url(path), { waitUntil: "hydration" })
         expect({ path, violations: await violations(page) }).toEqual({ path, violations: [] })
       }
@@ -83,6 +103,18 @@ describe("accessibility", async () => {
         await page.goto(url(path), { waitUntil: "hydration" })
         expect({ path, violations: await violations(page) }).toEqual({ path, violations: [] })
       }
+      await page.close()
+    })
+
+    it("passes on the GM's own calendar page, in the month and year views", async () => {
+      const page = await open(viewport, gm)
+      await page.goto(url(`/my/calendars/${calendarId}`), { waitUntil: "hydration" })
+      await page.getByTestId("day-create-overlay").first().waitFor({ state: "attached" })
+      expect(await violations(page)).toEqual([])
+
+      await showView(page, "year")
+      await page.getByTestId("year-month").first().waitFor()
+      expect(await violations(page)).toEqual([])
       await page.close()
     })
 

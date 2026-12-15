@@ -21,6 +21,7 @@ const { isLg: isWide } = useScreen()
 <template>
   <nav
     ref="sidebarRef"
+    :aria-label="$t('ui.sidebarMenu.label')"
     :class="
       cn(
         [

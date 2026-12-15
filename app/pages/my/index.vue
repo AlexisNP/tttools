@@ -83,7 +83,7 @@ function hideEditModal() {
 </script>
 
 <template>
-  <main class="py-8 px-5 md:px-8">
+  <div class="py-8 px-5 md:px-8">
     <Head>
       <Title>{{ $t("pages.profile.metaTitle") }}</Title>
     </Head>
@@ -142,5 +142,5 @@ function hideEditModal() {
       :modal-state="isDeleteWorldModalOpen"
       @on-close="hideDeleteModal"
     />
-  </main>
+  </div>
 </template>

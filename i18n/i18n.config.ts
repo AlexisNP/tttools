@@ -87,7 +87,8 @@ export default defineI18nConfig(() => ({
           loginEmail: "Log in with email",
           logout: "Log out",
           about: "About",
-          toggle: "Menu"
+          toggle: "Menu",
+          label: "Sidebar"
         },
         dark: "Dark",
         light: "Light",
@@ -227,6 +228,7 @@ export default defineI18nConfig(() => ({
           hasXEvents: "{count} available events",
           editCalendar: "Edit the calendar",
           seeOptions: "Calendar options",
+          periodNav: "Calendar navigation",
           actions: "Actions on {name}",
           delete: "Delete the calendar",
           export: {
@@ -867,7 +869,8 @@ export default defineI18nConfig(() => ({
           loginEmail: "Connexion par e-mail",
           logout: "Déconnexion",
           about: "À propos",
-          toggle: "Menu"
+          toggle: "Menu",
+          label: "Barre latérale"
         },
         dark: "Sombre",
         light: "Clair",
@@ -1008,6 +1011,7 @@ export default defineI18nConfig(() => ({
           hasXEvents: "{count} évènements disponibles",
           editCalendar: "Modifier le calendrier",
           seeOptions: "Options du calendrier",
+          periodNav: "Navigation du calendrier",
           actions: "Actions sur {name}",
           delete: "Supprimer le calendrier",
           export: {
