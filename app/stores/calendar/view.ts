@@ -7,7 +7,7 @@ import type { CalendarEras, EraMark, EraYearFrom } from "./eras"
 import type { CalendarSeasons, SeasonStartDay } from "./seasons"
 import type { CalendarStructure } from "./structure"
 
-export type CalendarViewType = "month" | "year" | "decade" | "century"
+export type CalendarViewType = "month" | "year"
 
 type CalendarCurrentConfig = {
   viewType: CalendarViewType
@@ -33,7 +33,6 @@ export function useCalendarView({
   monthsPerYear,
   getMonthDays,
   getMonthName,
-  formatYear,
   getEraYears,
   formatEraYears,
   getEraMarks,
@@ -50,7 +49,7 @@ export function useCalendarView({
   | "getMonthDays"
   | "getMonthName"
 > &
-  Pick<CalendarEras, "formatYear" | "getEraYears" | "formatEraYears" | "getEraMarks"> &
+  Pick<CalendarEras, "getEraYears" | "formatEraYears" | "getEraMarks"> &
   Pick<CalendarSeasons, "getSeason" | "getSeasonStarts"> &
   Pick<CalendarDates, "fitDate">) {
   // $i18n rather than useI18n(): a store can be created outside a component setup
@@ -162,24 +161,10 @@ export function useCalendarView({
       }
 
       case "year":
+      default:
         return t("entity.calendar.years.viewTitle", {
           year: formatEraYears(...yearBounds(year, frame.value))
         })
-
-      case "decade":
-        return t("entity.calendar.decades.viewTitle", {
-          from: formatYear(yearBounds(year, frame.value)[0]),
-          to: formatYear(yearBounds(year + 10, frame.value)[0])
-        })
-
-      case "century":
-        return t("entity.calendar.centuries.viewTitle", {
-          from: formatYear(yearBounds(year, frame.value)[0]),
-          to: formatYear(yearBounds(year + 100, frame.value)[0])
-        })
-
-      default:
-        return t("entity.calendar.date.unknown")
     }
   })
 
@@ -268,12 +253,6 @@ export function useCalendarView({
       case "year":
         return t("entity.calendar.years.displayMode")
 
-      case "decade":
-        return t("entity.calendar.decades.displayMode")
-
-      case "century":
-        return t("entity.calendar.centuries.displayMode")
-
       case "month":
       default:
         return t("entity.calendar.months.displayMode")
@@ -337,10 +316,6 @@ export function useCalendarView({
     switch (currentConfig.value.viewType) {
       case "month":
         return monthBounds(month, year, frame.value)
-      case "decade":
-        return yearBounds(year, frame.value, year + 10)
-      case "century":
-        return yearBounds(year, frame.value, year + 100)
       case "year":
       default:
         return yearBounds(year, frame.value)

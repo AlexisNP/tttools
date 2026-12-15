@@ -78,125 +78,41 @@ const eraLabel = computed(() => {
 /** The colour of the season the month starts in, on the phone's square */
 const seasonColor = computed(() => seasons.value[0]?.season.color ?? null)
 
-const activeDirectionLabels: ComputedRef<DirectionLabels> = computed(() => {
-  switch (currentConfig.value.viewType) {
-    case "month":
-      return {
+const isMonthView = computed(() => currentConfig.value.viewType === "month")
+
+/** The month view moves by a month or a year, the year view by a year or a decade */
+const activeDirectionLabels = computed<DirectionLabels>(() =>
+  isMonthView.value
+    ? {
         pastFar: t("entity.calendar.years.prevSingular"),
         pastNear: t("entity.calendar.months.prevSingular"),
         futureNear: t("entity.calendar.months.nextSingular"),
         futureFar: t("entity.calendar.years.nextSingular")
       }
-
-    case "year":
-      return {
+    : {
         pastFar: t("entity.calendar.decades.prevSingular"),
         pastNear: t("entity.calendar.years.prevSingular"),
         futureNear: t("entity.calendar.years.nextSingular"),
         futureFar: t("entity.calendar.decades.nextSingular")
       }
-
-    case "decade":
-      return {
-        pastFar: t("entity.calendar.centuries.prevSingular"),
-        pastNear: t("entity.calendar.decades.prevSingular"),
-        futureNear: t("entity.calendar.decades.nextSingular"),
-        futureFar: t("entity.calendar.centuries.nextSingular")
-      }
-
-    case "century":
-    default:
-      return {
-        pastFar: t("entity.calendar.millennia.prevSingular"),
-        pastNear: t("entity.calendar.centuries.prevSingular"),
-        futureNear: t("entity.calendar.centuries.nextSingular"),
-        futureFar: t("entity.calendar.millennia.nextSingular")
-      }
-  }
-})
+)
 
 function toPastFar(): void {
-  switch (currentConfig.value.viewType) {
-    case "month":
-      decrementViewYear()
-      break
-
-    case "year":
-      decrementViewYear(10)
-      break
-
-    case "decade":
-      decrementViewYear(100)
-      break
-
-    case "century":
-    default:
-      decrementViewYear(1000)
-      break
-  }
+  decrementViewYear(isMonthView.value ? 1 : 10)
 }
 
 function toPastNear(): void {
-  switch (currentConfig.value.viewType) {
-    case "month":
-      decrementViewMonth()
-      break
-
-    case "year":
-      decrementViewYear()
-      break
-
-    case "decade":
-      decrementViewYear(10)
-      break
-
-    case "century":
-    default:
-      decrementViewYear(100)
-      break
-  }
+  if (isMonthView.value) decrementViewMonth()
+  else decrementViewYear()
 }
 
 function toFutureNear(): void {
-  switch (currentConfig.value.viewType) {
-    case "month":
-      incrementViewMonth()
-      break
-
-    case "year":
-      incrementViewYear()
-      break
-
-    case "decade":
-      incrementViewYear(10)
-      break
-
-    case "century":
-    default:
-      incrementViewYear(100)
-      break
-  }
+  if (isMonthView.value) incrementViewMonth()
+  else incrementViewYear()
 }
 
 function toFutureFar(): void {
-  switch (currentConfig.value.viewType) {
-    case "month":
-      incrementViewYear()
-      break
-
-    case "year":
-      incrementViewYear(10)
-      break
-
-    case "decade":
-      incrementViewYear(100)
-      break
-
-    case "century":
-    default:
-      incrementViewYear(1000)
-      break
-  }
+  incrementViewYear(isMonthView.value ? 1 : 10)
 }
 
 /**

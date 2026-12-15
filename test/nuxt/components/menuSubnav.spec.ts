@@ -116,6 +116,49 @@ describe("calendar subnav", () => {
     expect(withSeasons.find('[data-testid="current-season-inline"]').exists()).toBe(false)
   })
 
+  describe("period buttons", () => {
+    const moves = ["past-far", "past-near", "future-near", "future-far"]
+    const labels = (wrapper: Awaited<ReturnType<typeof mountSubnav>>["wrapper"]) =>
+      moves.map((move) => wrapper.find(`[data-testid="subnav-${move}"]`).attributes("aria-label"))
+
+    /** Where each button takes the view from today's month, Secundo 5 */
+    async function destinations(
+      store: ReturnType<typeof useCalendar>,
+      wrapper: Awaited<ReturnType<typeof mountSubnav>>["wrapper"]
+    ) {
+      const reached = []
+      for (const move of moves) {
+        store.jumpToDefaultDate()
+        await flushPromises()
+        await wrapper.find(`[data-testid="subnav-${move}"]`).trigger("click")
+        await flushPromises()
+        reached.push({ month: store.currentRPGDate.month, year: store.currentRPGDate.year })
+      }
+      return reached
+    }
+
+    it("move the month view by a month or a year", async () => {
+      const { store, wrapper } = await mountSubnav(calendar())
+
+      expect(labels(wrapper)).toEqual(["Last year", "Last month", "Next month", "Next year"])
+      expect(await destinations(store, wrapper)).toEqual([
+        { month: 1, year: 4 },
+        { month: 0, year: 5 },
+        { month: 2, year: 5 },
+        { month: 1, year: 6 }
+      ])
+    })
+
+    it("move the year view by a year or a decade", async () => {
+      const { store, wrapper } = await mountSubnav(calendar())
+      store.setViewType("year")
+      await flushPromises()
+
+      expect(labels(wrapper)).toEqual(["Last decade", "Last year", "Next year", "Next decade"])
+      expect((await destinations(store, wrapper)).map((date) => date.year)).toEqual([-5, 4, 6, 15])
+    })
+  })
+
   describe("eras", () => {
     // Today is 10 Secundo 5; the Moons end on 12 Secundo 5, and the New Age starts the next day
     const eras = [

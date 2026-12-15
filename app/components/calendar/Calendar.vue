@@ -4,8 +4,6 @@ import { computed, type Component, type ComputedRef } from "vue"
 
 // import { PhMagnifyingGlass } from '@phosphor-icons/vue'
 import MonthlyLayout from "./state/monthly/Layout.vue"
-import CenturyLayout from "./state/centennially/Layout.vue"
-import DecadeLayout from "./state/decennially/Layout.vue"
 import YearLayout from "./state/yearly/Layout.vue"
 
 const { currentConfig, isReadOnly } = storeToRefs(useCalendar())
@@ -16,14 +14,8 @@ const currentViewComponent: ComputedRef<Component> = computed<Component>(() => {
       return MonthlyLayout
 
     case "year":
-      return YearLayout
-
-    case "decade":
-      return DecadeLayout
-
-    case "century":
     default:
-      return CenturyLayout
+      return YearLayout
   }
 })
 </script>

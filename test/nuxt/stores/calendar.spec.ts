@@ -691,17 +691,12 @@ describe("eras", () => {
       { ...newAge, start: { day: 13, month: 1, year: 5 } }
     ])
     const titles = () =>
-      (["month", "year", "decade", "century"] as const).map((view) => {
+      (["month", "year"] as const).map((view) => {
         store.setViewType(view)
         return store.currentDate.currentDateTitle
       })
 
-    expect(titles()).toEqual([
-      "Secundo 3 AL · 1 AN",
-      "Year 3 AL · 1 AN",
-      "Years 3 AL – 11 AN",
-      "Years 3 AL – 101 AN"
-    ])
+    expect(titles()).toEqual(["Secundo 3 AL · 1 AN", "Year 3 AL · 1 AN"])
     store.setViewType("month")
     store.decrementViewMonth()
     expect(store.currentDate.currentDateTitle).toBe("Primo 3 AL")
@@ -974,16 +969,16 @@ describe("titles", () => {
     const store = setup()
     const i18n = useNuxtApp().$i18n
     const titles = () =>
-      (["month", "year", "decade", "century"] as const).map((view) => {
+      (["month", "year"] as const).map((view) => {
         store.setViewType(view)
         return store.currentDate.currentDateTitle
       })
 
-    expect(titles()).toEqual(["Secundo 5", "Year 5", "Years 5 – 15", "Years 5 – 105"])
+    expect(titles()).toEqual(["Secundo 5", "Year 5"])
 
     await i18n.setLocale("fr")
     try {
-      expect(titles()).toEqual(["Secundo 5", "Année 5", "Années 5 – 15", "Années 5 – 105"])
+      expect(titles()).toEqual(["Secundo 5", "Année 5"])
     } finally {
       await i18n.setLocale("en")
     }
@@ -1132,19 +1127,6 @@ describe("events spanning several days", () => {
     expect(store.currentEvents.map((e) => e.title)).toContain("New year festival")
   })
 
-  it("shows events overlapping a decade or a century, not only those starting in it", async () => {
-    const store = setup(withSpans())
-    store.setViewType("decade")
-    store.incrementViewYear(-1) // view 4 → 14: "New year festival" starts in 4
-    await nextTick()
-    expect(store.currentEvents.map((e) => e.title)).toContain("New year festival")
-
-    store.setViewType("century")
-    store.incrementViewYear(1) // view 5 → 105: it ends in 5
-    await nextTick()
-    expect(store.currentEvents.map((e) => e.title)).toContain("New year festival")
-  })
-
   it("tells which days an event is happening on", () => {
     const store = setup(withSpans())
 
@@ -1225,20 +1207,6 @@ describe("repeated events", () => {
     await nextTick()
 
     expect(occurrencesOf(store, "Market").map((o) => o.occurrence)).toEqual([0, 1, 2])
-  })
-
-  it("lists a repeated event once in the decade and century views", async () => {
-    const store = setup(withRepeats())
-    store.setViewType("decade") // years 5 → 15
-    store.incrementViewYear(-1) // years 4 → 14: the first occurrence is still in it
-    await nextTick()
-    expect(occurrencesOf(store, "Market")).toEqual([
-      { occurrence: 0, startDate: market.startDate, endDate: undefined }
-    ])
-
-    store.setViewType("century")
-    await nextTick()
-    expect(occurrencesOf(store, "Market")).toHaveLength(1)
   })
 
   it("marks the days with an event, occurrences included, for the year view", async () => {

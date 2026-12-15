@@ -291,7 +291,6 @@ export default defineI18nConfig(() => ({
             }
           },
           date: {
-            unknown: "Unknown date",
             start: "Start date",
             end: "End date",
             afterTomorrow: "In 2 days",
@@ -541,23 +540,7 @@ export default defineI18nConfig(() => ({
           deletedToast: {
             title: 'Calendar "{calendar}" has been successfuly deleted.'
           },
-          millennia: {
-            nameSingular: "Millennia",
-            displayMode: "Millennial",
-            nextSingular: "Next millennia",
-            prevSingular: "Last millennia"
-          },
-          centuries: {
-            nameSingular: "Century",
-            viewTitle: "Years {from} – {to}",
-            displayMode: "Centuries",
-            nextSingular: "Next century",
-            prevSingular: "Last century"
-          },
           decades: {
-            nameSingular: "Decade",
-            viewTitle: "Years {from} – {to}",
-            displayMode: "Decadal",
             nextSingular: "Next decade",
             prevSingular: "Last decade"
           },
@@ -1089,7 +1072,6 @@ export default defineI18nConfig(() => ({
             }
           },
           date: {
-            unknown: "Date inconnue",
             start: "Date de début",
             end: "Date de fin",
             afterTomorrow: "Après-demain",
@@ -1349,23 +1331,7 @@ export default defineI18nConfig(() => ({
           deletedToast: {
             title: 'Le calendrier "{calendar}" a été supprimé avec succès.'
           },
-          millennia: {
-            nameSingular: "Millénaire",
-            displayMode: "Par millénaire",
-            nextSingular: "Millénaire suivant",
-            prevSingular: "Millénaire précédent"
-          },
-          centuries: {
-            nameSingular: "Siècle",
-            viewTitle: "Années {from} – {to}",
-            displayMode: "Par siècle",
-            nextSingular: "Siècle suivant",
-            prevSingular: "Siècle précédent"
-          },
           decades: {
-            nameSingular: "Décennie",
-            viewTitle: "Années {from} – {to}",
-            displayMode: "Par décennie",
             nextSingular: "Décennie suivante",
             prevSingular: "Décennie précédente"
           },
