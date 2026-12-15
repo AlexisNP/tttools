@@ -37,7 +37,7 @@ export default defineEventHandler(async (event) => {
     .select("calendar_id")
     .eq("id", params.id)
     .maybeSingle<{ calendar_id: number }>()
-  if (!month) throw unknownMonthError()
+  if (!month) throw unknownError()
 
   const { months } = await storedCalendarMonths(client, month.calendar_id)
   const from = months.findIndex((m) => m.id === params.id)
@@ -55,15 +55,6 @@ export default defineEventHandler(async (event) => {
     .eq("id", params.id)
     .single<CalendarMonth>()
 
-  if (error) throw unknownMonthError()
+  if (error) throw unknownError()
   return data
 })
-
-function unknownMonthError() {
-  return createError({
-    cause: "Serveur",
-    status: 500,
-    fatal: false,
-    message: "Une erreur inconnue est survenue."
-  })
-}

@@ -86,11 +86,6 @@ export default defineEventHandler(async (event) => {
     return data
   } catch (err) {
     console.log(err)
-    throw createError({
-      cause: "Serveur",
-      status: 500,
-      fatal: false,
-      message: "Une erreur inconnue est survenue."
-    })
+    throw unknownError()
   }
 })

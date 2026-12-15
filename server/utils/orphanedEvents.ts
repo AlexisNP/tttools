@@ -36,12 +36,7 @@ export async function refreshOrphanedEvents(
     .maybeSingle<CalendarWithEvents>()
 
   if (error || !data) {
-    throw createError({
-      cause: "Serveur",
-      status: 500,
-      fatal: false,
-      message: "Impossible de vérifier les dates des évènements du calendrier."
-    })
+    throw unknownError("Impossible de vérifier les dates des évènements du calendrier.")
   }
 
   const frame = calendarFrame(data.months, data.leapRules, data.eras ?? [])
@@ -65,12 +60,7 @@ export async function refreshOrphanedEvents(
       .update({ orphaned: value } as never)
       .in("id", ids)
     if (error) {
-      throw createError({
-        cause: "Serveur",
-        status: 500,
-        fatal: false,
-        message: "Impossible de mettre à jour les évènements orphelins du calendrier."
-      })
+      throw unknownError("Impossible de mettre à jour les évènements orphelins du calendrier.")
     }
   }
   return orphaned.length

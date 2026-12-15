@@ -38,10 +38,12 @@ codes one step at a time, and reports.
   options in the slot.
 - **Calendar edit form:** a field the calendar was loaded without has no tab and is left out of
   the body, so the API keeps the stored value.
-- **API errors:** validation errors are 401 with `data.errors[{ path, code, message }]`, in French
-  (`validationError` in `server/utils/calendarMonths.ts`). Other errors are 500
-  (`unknownError`). Select columns through shared constants (`MONTH_FIELDS`, `EVENT_FIELDS`,
-  `CATEGORY_FIELDS`).
+- **API errors:** build them with the helpers in `server/utils/apiErrors.ts`, never with
+  `createError` in a handler. Validation errors are 401 with `data.errors[{ path, code, message }]`,
+  in French: `invalidBodyError` for a body that fails its schema, `schemaIssues` passed to
+  `validationError` for bad route params, `validationError(issues, message)` for other checks.
+  Other errors are 500 (`unknownError`, with a message when it says more). Select columns through
+  shared constants (`MONTH_FIELDS`, `EVENT_FIELDS`, `CATEGORY_FIELDS`).
 - **Supabase:**
   - Migrations are grouped by domain (`01_base` … `06_characters`) and edited in place.
   - Each schema change also gets a re-runnable `supabase/fixes/<date>_<name>.sql` for existing
@@ -76,7 +78,6 @@ codes one step at a time, and reports.
 - `pnpm test:db` (pgTAP) when the database changed.
 - `npx nuxi typecheck` and ESLint on the changed files. Known old debt, not regressions:
   - the TS2589 type error in `app/components/ui/toast/use-toast.ts`;
-  - unused `err` lint errors in several `server/api` catch blocks;
   - other lint errors in files the step did not touch.
 - In Vitest output, look for "Errors" as well as the "Tests" line: unhandled errors don't fail
   the count.

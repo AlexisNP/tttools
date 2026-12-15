@@ -80,12 +80,7 @@ export default defineEventHandler(async (event) => {
     if (error) throw error
   } catch (err) {
     console.log(err)
-    throw createError({
-      cause: "Serveur",
-      fatal: false,
-      message: "Une erreur inconnue s'est produite pendant la création du calendrier.",
-      status: 500
-    })
+    throw unknownError("Une erreur inconnue s'est produite pendant la création du calendrier.")
   }
 
   // Months in calendar order (as the leap rules, seasons and eras count them), numbered from 0
@@ -106,12 +101,9 @@ export default defineEventHandler(async (event) => {
       await client.from("calendars").delete().eq("id", calendarId).single()
     }
 
-    throw createError({
-      cause: "Serveur",
-      fatal: false,
-      message: "Une erreur inconnue s'est produite pendant la création des mois du calendrier.",
-      status: 500
-    })
+    throw unknownError(
+      "Une erreur inconnue s'est produite pendant la création des mois du calendrier."
+    )
   }
 
   // Then the categories, if any
@@ -148,12 +140,7 @@ export default defineEventHandler(async (event) => {
     try {
       return client.from("calendars").select("*").eq("id", calendarId).limit(1).single<Calendar>()
     } catch {
-      throw createError({
-        cause: "Serveur",
-        fatal: false,
-        message: "Impossible de récupérer les données du calendrier créé.",
-        status: 500
-      })
+      throw unknownError("Impossible de récupérer les données du calendrier créé.")
     }
   }
 })
