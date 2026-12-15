@@ -1,0 +1,116 @@
+import type { CalendarEvent } from "@@/models/CalendarEvent"
+import type { CalendarEvents } from "./events"
+import type { CalendarStructure } from "./structure"
+
+/** The event being created, edited or deleted, and the requests that save it */
+export function useCalendarEventEditing({
+  activeCalendar,
+  defaultDate,
+  baseEvents
+}: Pick<CalendarStructure, "activeCalendar" | "defaultDate"> & Pick<CalendarEvents, "baseEvents">) {
+  const lastActiveEvent = ref<CalendarEvent | null>()
+  const isCreatingEvent = ref<boolean>(false)
+  const isUpdatingEvent = ref<boolean>(false)
+  const isDeletingEvent = ref<boolean>(false)
+  const isDraggingEvent = ref<boolean>(false)
+  const operationInProgress = computed<boolean>(
+    () => isCreatingEvent.value || isUpdatingEvent.value || isDeletingEvent.value
+  )
+  let abortController: AbortController | null = null
+
+  /** The event the create, edit and delete forms work on */
+  const eventSkeleton = ref<CalendarEvent>({
+    title: "",
+    startDate: defaultDate.value,
+    hidden: false
+  })
+
+  function resetSkeleton() {
+    eventSkeleton.value = { title: "", startDate: defaultDate.value, hidden: false }
+  }
+
+  /** Creates the skeleton event: the form has checked it beforehand */
+  async function submitSkeleton() {
+    abortController = new AbortController()
+    isCreatingEvent.value = true
+
+    try {
+      const res = await $fetch("/api/calendars/events/create", {
+        method: "POST",
+        body: { event: eventSkeleton.value, calendarId: activeCalendar.value?.id },
+        signal: abortController.signal
+      })
+
+      baseEvents.value.push(res)
+    } catch (err) {
+      // A request cancelled by the user is not an error; anything else goes to the form
+      if (!abortController?.signal.aborted) throw err
+    } finally {
+      abortController = null
+      isCreatingEvent.value = false
+    }
+  }
+
+  async function updateEventFromSkeleton() {
+    abortController = new AbortController()
+    isUpdatingEvent.value = true
+
+    try {
+      const res = await $fetch(`/api/calendars/events/${eventSkeleton.value.id}`, {
+        method: "PATCH",
+        body: { event: eventSkeleton.value, calendarId: activeCalendar.value?.id },
+        signal: abortController.signal
+      })
+
+      const eventIndex = baseEvents.value.findIndex((e) => e.id === eventSkeleton.value.id)
+      baseEvents.value[eventIndex] = res
+
+      return res
+    } finally {
+      abortController = null
+      isUpdatingEvent.value = false
+    }
+  }
+
+  async function deleteEventFromSkeleton() {
+    abortController = new AbortController()
+    isDeletingEvent.value = true
+
+    try {
+      await $fetch(`/api/calendars/events/${eventSkeleton.value.id}`, {
+        method: "DELETE",
+        signal: abortController.signal
+      })
+
+      const eventIndex = baseEvents.value.findIndex((e) => e.id === eventSkeleton.value.id)
+      baseEvents.value.splice(eventIndex, 1)
+    } catch (err) {
+      // A request cancelled by the user is not an error; anything else goes to the form
+      if (!abortController?.signal.aborted) throw err
+    } finally {
+      abortController = null
+      isDeletingEvent.value = false
+    }
+  }
+
+  function cancelLatestRequest() {
+    if (abortController) {
+      abortController.abort()
+    }
+  }
+
+  return {
+    lastActiveEvent,
+    isCreatingEvent,
+    isUpdatingEvent,
+    isDeletingEvent,
+    isDraggingEvent,
+    operationInProgress,
+    eventSkeleton,
+    resetSkeleton,
+    submitSkeleton,
+    updateEventFromSkeleton,
+    deleteEventFromSkeleton,
+    cancelLatestRequest
+  }
+}

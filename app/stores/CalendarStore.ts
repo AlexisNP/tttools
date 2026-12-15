@@ -6,9 +6,9 @@ import { useCalendarDisplay } from "./calendar/display"
 import { useCalendarDates } from "./calendar/dates"
 import { useCalendarView } from "./calendar/view"
 import { useCalendarEvents } from "./calendar/events"
-import { computed, ref, shallowRef } from "vue"
+import { useCalendarEventEditing } from "./calendar/eventEditing"
+import { useCalendarDialogs } from "./calendar/dialogs"
 import type { Calendar } from "@@/models/CalendarConfig"
-import type { CalendarEvent } from "@@/models/CalendarEvent"
 import { sortEras } from "@@/models/Era"
 import { sortSeasons } from "@@/models/Season"
 
@@ -144,6 +144,36 @@ export const useCalendar = defineStore("calendar", () => {
     currentConfig,
     viewBounds
   })
+  const {
+    lastActiveEvent,
+    isCreatingEvent,
+    isUpdatingEvent,
+    isDeletingEvent,
+    isDraggingEvent,
+    operationInProgress,
+    eventSkeleton,
+    resetSkeleton,
+    submitSkeleton,
+    updateEventFromSkeleton,
+    deleteEventFromSkeleton,
+    cancelLatestRequest
+  } = useCalendarEventEditing({ activeCalendar, defaultDate, baseEvents })
+  const {
+    isAdvancedSearchOpen,
+    revealAdvancedSearch,
+    isEditEventModalOpen,
+    revealEditEventModal,
+    isDeleteEventModalOpen,
+    revealDeleteEventModal,
+    isEventDetailsOpen,
+    detailsEvent,
+    detailsAnchor,
+    openEventDetails,
+    closeEventDetails,
+    toggleEventDetails,
+    isEditCalendarOpen,
+    toggleEditCalendar
+  } = useCalendarDialogs({ currentMonth, currentYear, currentConfig })
 
   function setActiveCalendar(calendarData: Calendar) {
     if (!calendarData.id) return
@@ -180,174 +210,6 @@ export const useCalendar = defineStore("calendar", () => {
 
     baseEvents.value = calendarData.events
     categories.value = calendarData.categories
-  }
-
-  /**
-   * State for advanced search modal
-   */
-  const isAdvancedSearchOpen = ref<boolean>(false)
-
-  function revealAdvancedSearch() {
-    isAdvancedSearchOpen.value = true
-  }
-
-  /**
-   * State for event modal edition
-   */
-  const isEditEventModalOpen = ref<boolean>(false)
-
-  function revealEditEventModal() {
-    isEditEventModalOpen.value = true
-  }
-
-  /**
-   * State for event modal deletion
-   */
-  const isDeleteEventModalOpen = ref<boolean>(false)
-
-  function revealDeleteEventModal() {
-    isDeleteEventModalOpen.value = true
-  }
-
-  /**
-   * Event details: one popover for the whole calendar, moved to the event button clicked.
-   * Closing keeps the event so the popover can play its exit animation.
-   */
-  const isEventDetailsOpen = ref<boolean>(false)
-  const detailsEvent = shallowRef<CalendarEvent | null>(null)
-  const detailsAnchor = shallowRef<HTMLElement | null>(null)
-
-  function openEventDetails(event: CalendarEvent, anchor: HTMLElement) {
-    detailsEvent.value = event
-    detailsAnchor.value = anchor
-    isEventDetailsOpen.value = true
-  }
-
-  function closeEventDetails() {
-    isEventDetailsOpen.value = false
-  }
-
-  /** Click on an event button: opens its details, or closes them if they are already open */
-  function toggleEventDetails(event: CalendarEvent, anchor: HTMLElement) {
-    if (isEventDetailsOpen.value && detailsAnchor.value === anchor) closeEventDetails()
-    else openEventDetails(event, anchor)
-  }
-
-  // Another month, year or view: the event buttons are replaced, so the details go too
-  watch([currentMonth, currentYear, () => currentConfig.value.viewType], () => {
-    if (isEventDetailsOpen.value) closeEventDetails()
-  })
-
-  /**
-   * EVENT CREATION FUNCTIONS
-   */
-  const lastActiveEvent = ref<CalendarEvent | null>()
-  const isCreatingEvent = ref<boolean>(false)
-  const isUpdatingEvent = ref<boolean>(false)
-  const isDeletingEvent = ref<boolean>(false)
-  const isDraggingEvent = ref<boolean>(false)
-  const operationInProgress = computed<boolean>(
-    () => isCreatingEvent.value || isUpdatingEvent.value || isDeletingEvent.value
-  )
-  let abortController: AbortController | null = null
-
-  /**
-   * Dummy event to hold creation data
-   */
-  const eventSkeleton = ref<CalendarEvent>({
-    title: "",
-    startDate: defaultDate.value,
-    hidden: false
-  })
-
-  /**
-   * Resets the dummy event data
-   */
-  function resetSkeleton() {
-    eventSkeleton.value = { title: "", startDate: defaultDate.value, hidden: false }
-  }
-
-  /**
-   * Submits the skeleton event and creates a real event from its data
-   *
-   * We assume it's been sanitized by the caller
-   */
-  async function submitSkeleton() {
-    abortController = new AbortController()
-    isCreatingEvent.value = true
-
-    try {
-      const res = await $fetch("/api/calendars/events/create", {
-        method: "POST",
-        body: { event: eventSkeleton.value, calendarId: activeCalendar.value?.id },
-        signal: abortController.signal
-      })
-
-      baseEvents.value.push(res)
-    } catch (err) {
-      // A request cancelled by the user is not an error; anything else goes to the form
-      if (!abortController?.signal.aborted) throw err
-    } finally {
-      abortController = null
-      isCreatingEvent.value = false
-    }
-  }
-
-  async function updateEventFromSkeleton() {
-    abortController = new AbortController()
-    isUpdatingEvent.value = true
-
-    try {
-      const res = await $fetch(`/api/calendars/events/${eventSkeleton.value.id}`, {
-        method: "PATCH",
-        body: { event: eventSkeleton.value, calendarId: activeCalendar.value?.id },
-        signal: abortController.signal
-      })
-
-      const eventIndex = baseEvents.value.findIndex((e) => e.id === eventSkeleton.value.id)
-      baseEvents.value[eventIndex] = res
-
-      return res
-    } finally {
-      abortController = null
-      isUpdatingEvent.value = false
-    }
-  }
-
-  async function deleteEventFromSkeleton() {
-    abortController = new AbortController()
-    isDeletingEvent.value = true
-
-    try {
-      await $fetch(`/api/calendars/events/${eventSkeleton.value.id}`, {
-        method: "DELETE",
-        signal: abortController.signal
-      })
-
-      const eventIndex = baseEvents.value.findIndex((e) => e.id === eventSkeleton.value.id)
-      baseEvents.value.splice(eventIndex, 1)
-    } catch (err) {
-      // A request cancelled by the user is not an error; anything else goes to the form
-      if (!abortController?.signal.aborted) throw err
-    } finally {
-      abortController = null
-      isDeletingEvent.value = false
-    }
-  }
-
-  function cancelLatestRequest() {
-    if (abortController) {
-      abortController.abort()
-    }
-  }
-
-  /**
-   * State for the dialog editing the calendar (its months, eras, categories…), for its GM
-   */
-  const isEditCalendarOpen = ref<boolean>(false)
-
-  function toggleEditCalendar(state: boolean) {
-    isEditCalendarOpen.value = state
   }
 
   return {
