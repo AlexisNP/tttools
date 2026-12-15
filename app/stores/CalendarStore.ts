@@ -1,39 +1,33 @@
 import type { DateShift, RPGDate, RPGDateOrder } from "@@/models/Date"
 import { defineStore } from "pinia"
+import { useCalendarStructure } from "./calendar/structure"
 import { computed, reactive, ref, shallowRef, type ComputedRef } from "vue"
 import type { Calendar } from "@@/models/CalendarConfig"
 import type { CalendarEvent, CalendarEventOccurrence } from "@@/models/CalendarEvent"
 import type { CalendarMonth } from "@@/models/CalendarMonth"
 import { isPrivateEvent, type Category } from "@@/models/Category"
-import type { LeapRule } from "@@/models/LeapRule"
 import {
   compareEraDates,
   dayAfterEra,
   eraSpans,
   eraYear,
   sortEras,
-  type Era,
   type EraSpan,
   type EraYear
 } from "@@/models/Era"
 import { seasonOf, sortSeasons, type Season } from "@@/models/Season"
 import type { Moon } from "@@/models/Moon"
 import {
-  calendarFrame,
-  type CalendarFrame,
   compareRPGDates,
-  daysInYear,
   daysToRPGDate,
   describeDuration,
   describeRelativeDate,
   fitDateToYear,
   frameEraCalendar,
-  isLeapYear as isLeapYearIn,
   isOrphanedEvent,
   isRPGDateInSpan,
   isSameRPGDate,
   monthBounds,
-  monthDays,
   moonPhaseOn,
   nearestOccurrenceOutside,
   type MoonPhase,
@@ -42,7 +36,6 @@ import {
   rpgSpanInDays,
   shiftDate as shiftDateIn,
   stepMonth,
-  weekdayOf,
   yearBounds,
   eventOccurrences,
   nextOccurrence,
@@ -93,7 +86,6 @@ type CalendarCurrentDate = {
 export const useCalendar = defineStore("calendar", () => {
   // $i18n rather than useI18n(): a store can be created outside a component setup
   const { t } = useNuxtApp().$i18n
-  const user = useSupabaseUser()
 
   /**
    * Static calendar config
@@ -103,40 +95,32 @@ export const useCalendar = defineStore("calendar", () => {
   })
   const viewTypeOptions = new Set<CalendarViewType>(["month", "year"])
 
-  const activeCalendar = ref<{
-    id: number
-    /** The public page's id, for links to share (see `getShareUrl`) */
-    shortId: string | undefined
-    name: string
-    /** Whether guests can open it: they only see a published calendar, in a published world */
-    isPublic: boolean
-    today: RPGDate
-    gmId: string | undefined
-    worldName: string | undefined
-  } | null>(null)
-
-  const isReadOnly = ref<boolean>(true)
-
-  function setReadStatus(gmId: string) {
-    // If the user is not logged in, or the calendar is not owned by the user, it's read-only
-    isReadOnly.value = !user.value || gmId !== user.value.sub
-  }
-
-  /**
-   * Month list (queried from API)
-   */
-  const months = ref<CalendarMonth[]>([])
-  /** Days some years add to months (or remove from them) */
-  const leapRules = ref<LeapRule[]>([])
-  /** Seasons, in the order they start in the year; empty: the calendar has no seasons */
-  const seasons = ref<Season[]>([])
-  /** Eras, in the order they start; empty: plain years only */
-  const eras = ref<Era[]>([])
-  /**
-   * Moons, in the order they are shown; empty: no moons. Hidden ones only reach the GM: the
-   * database keeps them from everyone else.
-   */
-  const moons = ref<Moon[]>([])
+  const {
+    activeCalendar,
+    isReadOnly,
+    setReadStatus,
+    months,
+    leapRules,
+    seasons,
+    eras,
+    moons,
+    categories,
+    weekdays,
+    weekStart,
+    weekLength,
+    hasWeeks,
+    defaultDate,
+    frame,
+    sortedMonths,
+    monthsPerYear,
+    getMonthDays,
+    getYearDays,
+    isLeapYear,
+    getVisibleMonths,
+    getMonthName,
+    getWeekday,
+    getWeekdayName
+  } = useCalendarStructure()
 
   /**
    * Calendars whose moons the viewer hid on this browser, by id, most recent last. A cookie
@@ -201,7 +185,6 @@ export const useCalendar = defineStore("calendar", () => {
       worldName: calendarData.world?.name
     }
 
-    setDefaultDate(activeCalendar.value.today)
     setReadStatus(activeCalendar.value.gmId!)
 
     months.value = calendarData.months
@@ -299,46 +282,6 @@ export const useCalendar = defineStore("calendar", () => {
     }
     // Vue Router keeps its own state in the entry: kept as it is
     window.history.replaceState(window.history.state, "", url)
-  }
-
-  /**
-   * Sorted month data using the raw months
-   */
-  const frame = computed<CalendarFrame>(() =>
-    calendarFrame(months.value, leapRules.value, eras.value)
-  )
-  const sortedMonths = computed<CalendarMonth[]>(() => frame.value.months)
-  /** Months in a year, blocks of extra days included (some may have no days some years) */
-  const monthsPerYear = computed<number>(() => months.value.length)
-
-  /**
-   * Days in a month in `year`, leap days included (0 for a block of extra days missing that year,
-   * or a month an era ending its year early removes)
-   */
-  function getMonthDays(month: number, year: number): number {
-    return monthDays(month, year, frame.value)
-  }
-
-  /** Days in `year`, leap days included (and days an era removes left out) */
-  function getYearDays(year: number): number {
-    return daysInYear(year, frame.value)
-  }
-
-  /** Whether leap rules change the length of a month in `year` */
-  function isLeapYear(year: number): boolean {
-    return isLeapYearIn(year, frame.value)
-  }
-
-  /**
-   * The months that have days in `year`, in calendar order, with their index (a date's
-   * `month`) and their length that year: blocks of extra days only there in leap years are
-   * left out of the others.
-   */
-  function getVisibleMonths(year: number): { month: CalendarMonth; index: number; days: number }[] {
-    return sortedMonths.value.flatMap((month, index) => {
-      const days = getMonthDays(index, year)
-      return days > 0 ? [{ month, index, days }] : []
-    })
   }
 
   const hasEras = computed<boolean>(() => eras.value.length > 0)
@@ -441,36 +384,6 @@ export const useCalendar = defineStore("calendar", () => {
       previous = season
     }
     return starts
-  }
-
-  /**
-   * Weeks: weekday names in order (the week is as long as the list) and the weekday year 0
-   * starts on. No weekdays means the calendar has no weeks.
-   */
-  const weekdays = ref<string[]>([])
-  const weekStart = ref<number>(0)
-  const weekLength = computed<number>(() => weekdays.value.length)
-  const hasWeeks = computed<boolean>(() => weekLength.value > 0)
-
-  // Default date settings (current day in the world)
-  // The base setting is the first day / month of year 0
-  const defaultDay = ref<number>(1)
-  const defaultMonth = ref<number>(0)
-  const defaultYear = ref<number>(0)
-
-  // Object representation
-  const defaultDate = computed<RPGDate>(() => {
-    return {
-      day: defaultDay.value,
-      month: defaultMonth.value,
-      year: defaultYear.value
-    }
-  })
-
-  function setDefaultDate(date: RPGDate): void {
-    defaultDay.value = date.day
-    defaultMonth.value = date.month
-    defaultYear.value = date.year
   }
 
   const currentDay = computed<number>(() => {
@@ -637,33 +550,6 @@ export const useCalendar = defineStore("calendar", () => {
   function decrementViewYear(inc: number = 1): void {
     setView({ year: Number(params.year) - inc })
     keepViewMonthInYear()
-  }
-
-  /**
-   * Get the formatted month name given its index
-   *
-   * @param monthNumber Index of the month
-   * @returns Formatted month name
-   */
-  function getMonthName(monthNumber: number): string {
-    const index = Number(monthNumber)
-    if (sortedMonths.value[index]) {
-      return sortedMonths.value[index].name
-    }
-
-    return ""
-  }
-
-  /** Index of the weekday `date` falls on, or null when the calendar has no weeks */
-  function getWeekday(date: RPGDate): number | null {
-    if (!hasWeeks.value) return null
-    return weekdayOf(date, frame.value, weekLength.value, weekStart.value)
-  }
-
-  /** Name of the weekday `date` falls on, or "" when the calendar has no weeks */
-  function getWeekdayName(date: RPGDate): string {
-    const weekday = getWeekday(date)
-    return weekday === null ? "" : (weekdays.value[weekday] ?? "")
   }
 
   /**
@@ -882,7 +768,6 @@ export const useCalendar = defineStore("calendar", () => {
   }
 
   const baseEvents = ref<CalendarEvent[]>([])
-  const categories = ref<Category[]>([])
 
   /** The categories viewers see: private ones left out in the guest preview */
   const shownCategories = computed<Category[]>(() =>
@@ -1255,8 +1140,8 @@ export const useCalendar = defineStore("calendar", () => {
     currentSeasonStarts,
     currentEraMarks,
     currentEraYears,
-    defaultDate: defaultDate,
-    selectedDate: selectedDate,
+    defaultDate,
+    selectedDate,
     selectDate,
     sidebarDate,
     setSidebarDate,
