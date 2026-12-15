@@ -120,3 +120,5 @@ export function useCalendarEras({
     isShortYear
   }
 }
+
+export type CalendarEras = ReturnType<typeof useCalendarEras>
