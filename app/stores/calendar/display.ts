@@ -89,3 +89,5 @@ export function useCalendarDisplay({
     shownCategories
   }
 }
+
+export type CalendarDisplay = ReturnType<typeof useCalendarDisplay>

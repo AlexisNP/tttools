@@ -410,3 +410,5 @@ export function useCalendarView({
     placeView
   }
 }
+
+export type CalendarView = ReturnType<typeof useCalendarView>

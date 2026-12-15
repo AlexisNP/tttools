@@ -1,4 +1,3 @@
-import type { RPGDate } from "@@/models/Date"
 import { defineStore } from "pinia"
 import { useCalendarStructure } from "./calendar/structure"
 import { useCalendarEras } from "./calendar/eras"
@@ -6,23 +5,12 @@ import { useCalendarSeasons } from "./calendar/seasons"
 import { useCalendarDisplay } from "./calendar/display"
 import { useCalendarDates } from "./calendar/dates"
 import { useCalendarView } from "./calendar/view"
+import { useCalendarEvents } from "./calendar/events"
 import { computed, ref, shallowRef } from "vue"
 import type { Calendar } from "@@/models/CalendarConfig"
-import type { CalendarEvent, CalendarEventOccurrence } from "@@/models/CalendarEvent"
-import { isPrivateEvent, type Category } from "@@/models/Category"
+import type { CalendarEvent } from "@@/models/CalendarEvent"
 import { sortEras } from "@@/models/Era"
 import { sortSeasons } from "@@/models/Season"
-import {
-  isOrphanedEvent,
-  isRPGDateInSpan,
-  nearestOccurrenceOutside,
-  rpgSpanInDays,
-  eventOccurrences,
-  nextOccurrence,
-  OCCURRENCES_LIMIT,
-  previousOccurrence,
-  type EventOccurrence
-} from "#shared/utils/calendar"
 
 export type { MoonOnDay } from "./calendar/display"
 export type { CalendarViewType } from "./calendar/view"
@@ -137,6 +125,25 @@ export const useCalendar = defineStore("calendar", () => {
     getSeasonStarts,
     fitDate
   })
+  const {
+    baseEvents,
+    orphanedEvents,
+    allEvents,
+    currentEvents,
+    hasEventOn,
+    isDateDuringEvent,
+    nearestOccurrence,
+    findEventOutsideView
+  } = useCalendarEvents({
+    frame,
+    categories,
+    defaultDate,
+    isGuestPreview,
+    compareDates,
+    convertDateToDays,
+    currentConfig,
+    viewBounds
+  })
 
   function setActiveCalendar(calendarData: Calendar) {
     if (!calendarData.id) return
@@ -182,121 +189,6 @@ export const useCalendar = defineStore("calendar", () => {
 
   function revealAdvancedSearch() {
     isAdvancedSearchOpen.value = true
-  }
-
-  const baseEvents = ref<CalendarEvent[]>([])
-
-  /**
-   * Events whose dates no longer exist in the calendar (see `isOrphanedEvent`): kept, but not
-   * shown, as their dates would land on other days
-   */
-  const orphanedEvents = computed<CalendarEvent[]>(() =>
-    baseEvents.value.filter((event) => isOrphanedEvent(event, frame.value))
-  )
-
-  // Order base events by dates, orphaned ones left out, and private ones in the guest preview
-  const allEvents = computed<CalendarEvent[]>(() =>
-    baseEvents.value
-      .filter((event) => !isOrphanedEvent(event, frame.value))
-      .filter((event) => !isGuestPreview.value || !isPrivateEvent(event))
-      .sort((a, b) => compareDates(a.startDate, b.startDate, "desc"))
-  )
-
-  // Occurrences of the events in the current view: an event belongs to a view when any of its
-  // days falls in the viewed period. A repeated event appears once per occurrence in the month
-  // and year views; the decade and century views do not draw events, so there it appears once
-  // (its first occurrence in the period) instead of up to a century of daily occurrences.
-  // A computed rather than a watched ref: during the server render a watcher only runs once,
-  // before the calendar data is set, so the server would render (and the payload would carry)
-  // no events. It still follows .push/.splice on the events and changes to their dates, since
-  // it reads them all.
-  const currentEvents = computed<CalendarEventOccurrence[]>(() => computeCurrentEvents())
-
-  // Days (as day numbers, see rpgDateToDays) of the current view with at least one event
-  // happening, for views marking days rather than drawing events (one lookup per day instead of
-  // a pass over every occurrence). Only worked out when a view reads it.
-  const daysWithEvents = computed<Set<number>>(() => {
-    const [from, to] = viewBounds.value.map((date) => convertDateToDays(date)) as [number, number]
-    const days = new Set<number>()
-
-    for (const event of currentEvents.value) {
-      const [first, last] = rpgSpanInDays(event.startDate, event.endDate, frame.value)
-      for (let day = Math.max(first, from); day <= Math.min(last, to); day++) days.add(day)
-    }
-    return days
-  })
-
-  /** Whether at least one event is happening on that date (within the current view) */
-  function hasEventOn(date: RPGDate): boolean {
-    return daysWithEvents.value.has(convertDateToDays(date))
-  }
-
-  /**
-   * Whether the event is happening on that date (from its start to its end, both included)
-   */
-  function isDateDuringEvent(event: CalendarEvent, date: RPGDate): boolean {
-    return isRPGDateInSpan(date, event.startDate, event.endDate, frame.value)
-  }
-
-  /** An event drawn as one of its occurrences */
-  function asOccurrence(
-    event: CalendarEvent,
-    occurrence: EventOccurrence
-  ): CalendarEventOccurrence {
-    return {
-      ...event,
-      startDate: occurrence.startDate,
-      endDate: occurrence.endDate,
-      occurrence: occurrence.index,
-      series: event
-    }
-  }
-
-  /**
-   * The occurrence to show for an event outside the calendar grid (search results): its next
-   * one from today (or the one going on), else its last one when the series is over
-   */
-  function nearestOccurrence(event: CalendarEvent): CalendarEventOccurrence {
-    const occurrence = nextOccurrence(event, defaultDate.value, frame.value) ??
-      previousOccurrence(event, defaultDate.value, frame.value) ?? {
-        index: 0,
-        startDate: event.startDate,
-        endDate: event.endDate
-      }
-    return asOccurrence(event, occurrence)
-  }
-
-  /** Occurrences of every event overlapping the current view, in chronological order */
-  function computeCurrentEvents(): CalendarEventOccurrence[] {
-    const [from, to] = viewBounds.value
-    const { viewType } = currentConfig.value
-    const limit = viewType === "decade" || viewType === "century" ? 1 : OCCURRENCES_LIMIT
-
-    return allEvents.value
-      .flatMap((event) =>
-        eventOccurrences(event, from, to, frame.value, limit).map((occurrence) =>
-          asOccurrence(event, occurrence)
-        )
-      )
-      .sort((a, b) => compareDates(a.startDate, b.startDate, "desc"))
-  }
-
-  /**
-   * The event to jump to from the current view, in `direction`: the first occurrence starting
-   * after the view, or the last one ending before it (see `nearestOccurrenceOutside`), with the
-   * date to jump to: its start going forward, its end (else its start) going back, so that the
-   * new view shows it. Null when there is none.
-   */
-  function findEventOutsideView(
-    direction: "next" | "prev"
-  ): { event: CalendarEventOccurrence; targetDate: RPGDate } | null {
-    const [from, to] = viewBounds.value
-    const found = nearestOccurrenceOutside(allEvents.value, from, to, direction, frame.value)
-    if (!found) return null
-
-    const event = asOccurrence(found.event, found.occurrence)
-    const targetDate = direction === "next" ? event.startDate : (event.endDate ?? event.startDate)
-    return { event, targetDate }
   }
 
   /**
@@ -448,26 +340,6 @@ export const useCalendar = defineStore("calendar", () => {
       abortController.abort()
     }
   }
-
-  /**
-   * Updates all events categories
-   * This is used when the user updates a category and we want to update all events in the client
-   * @param categories The new categories
-   * @returns void
-   */
-  function updateAllEventsCategories(categories: Category[]) {
-    baseEvents.value.forEach((event) => {
-      const category = categories.find((c) => c.id === event.category?.id)
-
-      if (category && event.category?.id) {
-        event.category = category
-      }
-    })
-  }
-
-  watch(categories, (n) => {
-    updateAllEventsCategories(n)
-  })
 
   /**
    * State for the dialog editing the calendar (its months, eras, categories…), for its GM
