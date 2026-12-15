@@ -155,3 +155,5 @@ export function useCalendarStructure() {
     getWeekdayName
   }
 }
+
+export type CalendarStructure = ReturnType<typeof useCalendarStructure>

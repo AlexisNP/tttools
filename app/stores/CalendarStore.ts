@@ -1,29 +1,21 @@
 import type { DateShift, RPGDate, RPGDateOrder } from "@@/models/Date"
 import { defineStore } from "pinia"
 import { useCalendarStructure } from "./calendar/structure"
+import { useCalendarEras, type EraMark, type EraYearFrom } from "./calendar/eras"
+import { useCalendarSeasons, type SeasonStartDay } from "./calendar/seasons"
 import { computed, reactive, ref, shallowRef, type ComputedRef } from "vue"
 import type { Calendar } from "@@/models/CalendarConfig"
 import type { CalendarEvent, CalendarEventOccurrence } from "@@/models/CalendarEvent"
 import type { CalendarMonth } from "@@/models/CalendarMonth"
 import { isPrivateEvent, type Category } from "@@/models/Category"
-import {
-  compareEraDates,
-  dayAfterEra,
-  eraSpans,
-  eraYear,
-  sortEras,
-  type EraSpan,
-  type EraYear
-} from "@@/models/Era"
-import { seasonOf, sortSeasons, type Season } from "@@/models/Season"
+import { sortEras } from "@@/models/Era"
+import { sortSeasons, type Season } from "@@/models/Season"
 import type { Moon } from "@@/models/Moon"
 import {
   compareRPGDates,
-  daysToRPGDate,
   describeDuration,
   describeRelativeDate,
   fitDateToYear,
-  frameEraCalendar,
   isOrphanedEvent,
   isRPGDateInSpan,
   isSameRPGDate,
@@ -46,29 +38,10 @@ import {
 
 export type CalendarViewType = "month" | "year" | "decade" | "century"
 
-/** A season and the day of a month it starts on, in a given year */
-export interface SeasonStartDay {
-  season: Season
-  day: number
-}
-
 /** A moon and its phase on a given day */
 export interface MoonOnDay {
   moon: Moon
   phase: MoonPhase
-}
-
-/** An era's first or last day, on a day of a month in a given year */
-export interface EraMark {
-  span: EraSpan
-  day: number
-  kind: "start" | "end"
-}
-
-/** A year as shown from a given day on: in an era's count, or plain (see `getEraYears`) */
-export interface EraYearFrom extends EraYear {
-  /** The first day this year count is shown on, within the period asked for */
-  from: RPGDate
 }
 
 type CalendarCurrentConfig = {
@@ -121,6 +94,22 @@ export const useCalendar = defineStore("calendar", () => {
     getWeekday,
     getWeekdayName
   } = useCalendarStructure()
+  const {
+    hasEras,
+    spans,
+    getEraYear,
+    formatEraYear,
+    formatYear,
+    getEraYears,
+    formatEraYears,
+    getEraMarks,
+    isShortYear
+  } = useCalendarEras({ eras, frame, getMonthDays })
+  const { hasSeasons, getSeason, getSeasonStarts } = useCalendarSeasons({
+    seasons,
+    frame,
+    getMonthDays
+  })
 
   /**
    * Calendars whose moons the viewer hid on this browser, by id, most recent last. A cookie
@@ -284,106 +273,12 @@ export const useCalendar = defineStore("calendar", () => {
     window.history.replaceState(window.history.state, "", url)
   }
 
-  const hasEras = computed<boolean>(() => eras.value.length > 0)
-  /** Eras in start order, with their year counts (see `eraSpans`) */
-  const spans = computed<EraSpan[]>(() => eraSpans(eras.value, frameEraCalendar(frame.value)))
-
-  /** The year `date` is in, as shown: in its era's count, or plain outside every era */
-  function getEraYear(date: RPGDate): EraYear {
-    return eraYear(date, spans.value)
-  }
-
-  /** A year as shown: "210 AL" in an era, "3209" outside every era */
-  function formatEraYear({ year, span }: EraYear): string {
-    return span ? `${year} ${span.era.acronym}` : `${year}`
-  }
-
-  /** `date`'s year as shown: "210 AL" in an era, "3209" outside every era */
-  function formatYear(date: RPGDate): string {
-    return formatEraYear(getEraYear(date))
-  }
-
-  /**
-   * The year counts shown from `from` to `to` (both included), in order, each with the first
-   * day it is shown on: one, unless an era starts or ends in between ("3300 AL", then "1 AC")
-   */
-  function getEraYears(from: RPGDate, to: RPGDate): EraYearFrom[] {
-    const inPeriod = (date: RPGDate) =>
-      compareEraDates(from, date) < 0 && compareEraDates(date, to) <= 0
-    // The days the year count may change on: eras' first days, and days after their last
-    const changes = spans.value.flatMap(({ era }) => {
-      const after = era.end && dayAfterEra(era.end, era.endsYear, frameEraCalendar(frame.value))
-      return [era.start, ...(after ? [after] : [])].filter(inPeriod)
-    })
-
-    const years: EraYearFrom[] = []
-    for (const day of [from, ...changes.sort(compareEraDates)]) {
-      const shown = getEraYear(day)
-      const last = years.at(-1)
-      if (last && last.year === shown.year && last.span?.era === shown.span?.era) continue
-      years.push({ ...shown, from: day })
-    }
-    return years
-  }
-
-  /**
-   * The first and last days of eras in `month` of `year`, in day order. An era's first day
-   * falling on a day an earlier era removes is not marked (it never comes).
-   */
-  function getEraMarks(month: number, year: number): EraMark[] {
-    const days = getMonthDays(month, year)
-    const inMonth = (date: RPGDate | undefined): date is RPGDate =>
-      !!date &&
-      Number(date.month) === month &&
-      Number(date.year) === year &&
-      Number(date.day) <= days
-
-    return spans.value
-      .flatMap((span) => [
-        ...(inMonth(span.era.start)
-          ? [{ span, day: Number(span.era.start.day), kind: "start" as const }]
-          : []),
-        ...(inMonth(span.era.end)
-          ? [{ span, day: Number(span.era.end.day), kind: "end" as const }]
-          : [])
-      ])
-      .sort((a, b) => a.day - b.day || (a.kind === "end" ? -1 : 1))
-  }
-
   /** Whether the month view draws moons (see `shownMoons`) */
   const hasMoons = computed<boolean>(() => shownMoons.value.length > 0)
 
   /** Each moon drawn (see `shownMoons`) and its phase on `date`, in the order moons are shown */
   function getMoonPhases(date: RPGDate): MoonOnDay[] {
     return shownMoons.value.map((moon) => ({ moon, phase: moonPhaseOn(moon, date, frame.value) }))
-  }
-
-  const hasSeasons = computed<boolean>(() => seasons.value.length > 0)
-
-  /** The season `date` is in (its year does not matter); none without seasons */
-  function getSeason(date: Pick<RPGDate, "month" | "day">): Season | undefined {
-    return seasonOf(date, seasons.value)
-  }
-
-  /**
-   * The seasons starting during `month` of `year`, in order, with the day each starts on: a
-   * season starting on a day the month lacks that year (29 February outside leap years)
-   * starts the day after, maybe in the next month. A lone season never starts: it lasts all
-   * year.
-   */
-  function getSeasonStarts(month: number, year: number): SeasonStartDay[] {
-    const days = getMonthDays(month, year)
-    if (seasons.value.length < 2 || days < 1) return []
-
-    const firstDay = rpgDateToDays({ day: 1, month, year }, frame.value)
-    let previous = getSeason(daysToRPGDate(firstDay - 1, frame.value))
-    const starts: SeasonStartDay[] = []
-    for (let day = 1; day <= days; day++) {
-      const season = getSeason({ month, day })!
-      if (season !== previous) starts.push({ season, day })
-      previous = season
-    }
-    return starts
   }
 
   const currentDay = computed<number>(() => {
@@ -410,11 +305,6 @@ export const useCalendar = defineStore("calendar", () => {
   const currentSeasonStarts = computed<SeasonStartDay[]>(() =>
     getSeasonStarts(currentMonth.value, currentYear.value)
   )
-  /** Whether an era ends `year` early, removing the days after its end */
-  function isShortYear(year: number): boolean {
-    return frame.value.cuts.has(Number(year))
-  }
-
   /** Eras starting or ending during the viewed month (see `getEraMarks`) */
   const currentEraMarks = computed<EraMark[]>(() =>
     getEraMarks(currentMonth.value, currentYear.value)
@@ -423,14 +313,6 @@ export const useCalendar = defineStore("calendar", () => {
   const currentYear = computed<number>(() => {
     return Number(params.year)
   })
-
-  /**
-   * Years as shown from `from` to `to`: "Farene 210 AL", or with an era starting in between
-   * "210 AL · 1 AN" (see `getEraYears`)
-   */
-  function formatEraYears(from: RPGDate, to: RPGDate): string {
-    return getEraYears(from, to).map(formatEraYear).join(" · ")
-  }
 
   const currentDateTitle = computed<string>(() => {
     const year = currentYear.value
