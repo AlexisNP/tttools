@@ -29,7 +29,7 @@ export default defineEventHandler(async (event) => {
     bodyData.eras ?? [],
     bodyData.today
   )
-  if (issues.length) throw validationError(issues)
+  if (issues.length) throw validationError(issues, CALENDAR_MONTHS_INVALID)
 
   // The events' dates against the months, leap rules and eras sent, before storing anything. An
   // imported calendar's orphaned events stay orphaned while their dates are still missing.
