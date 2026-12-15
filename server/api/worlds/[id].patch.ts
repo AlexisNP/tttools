@@ -26,24 +26,7 @@ export default defineEventHandler(async (event) => {
     })
   }
 
-  if (bodyError) {
-    const error = createError({
-      cause: "Utilisateur",
-      fatal: false,
-      statusCode: 401,
-      statusMessage: "Validation Error",
-      message: "Erreur de validation du schéma, probablement dûe à une erreur utilisateur.",
-      data: {
-        errors: bodyError.issues.map((issue) => ({
-          path: issue.path,
-          message: issue.message,
-          code: issue.code
-        }))
-      }
-    })
-
-    throw error
-  }
+  if (bodyError) throw invalidBodyError(bodyError)
 
   try {
     const { data, error } = await client

@@ -24,6 +24,14 @@ export function validationError(errors: RequestIssue[], message: string) {
   })
 }
 
+/** The validation error of a request body that does not match its schema */
+export function invalidBodyError(error: z.ZodError) {
+  return validationError(
+    schemaIssues(error),
+    "Le schéma de la requête n'est pas complet ou mal renseigné."
+  )
+}
+
 export function unknownError(message = "Une erreur inconnue est survenue.") {
   return createError({
     cause: "Serveur",

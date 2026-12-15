@@ -27,24 +27,7 @@ export default defineEventHandler(async (event) => {
     })
   }
 
-  if (bodyError) {
-    const error = createError({
-      cause: "Utilisateur",
-      fatal: false,
-      statusCode: 401,
-      statusMessage: "Validation Error",
-      message: "Erreur de validation du schéma, probablement dûe à une erreur utilisateur.",
-      data: {
-        errors: bodyError.issues.map((issue) => ({
-          path: issue.path,
-          message: issue.message,
-          code: issue.code
-        }))
-      }
-    })
-
-    throw error
-  }
+  if (bodyError) throw invalidBodyError(bodyError)
 
   // Months (and leap rules, seasons, eras and today) first, then categories and moons: a refused
   // change leaves the rest of the calendar as it was. Today, like the leap rules, seasons and eras,

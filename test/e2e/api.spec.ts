@@ -113,6 +113,17 @@ describe("API", async () => {
       )
     })
 
+    it("lists the issues of an invalid body on an update", async () => {
+      const world = await createWorld(gm)
+
+      const res = await call(gm, "PATCH", `/api/worlds/${world.id}`, { name: 3, gmId: gm.id })
+
+      expect(res.status).toBe(401)
+      expect(res.body.data.errors).toEqual([
+        { path: ["name"], code: "invalid_type", message: expect.any(String) }
+      ])
+    })
+
     it("does not let another user rename or delete a world", async () => {
       const world = await createWorld(gm)
 
@@ -241,12 +252,19 @@ describe("API", async () => {
       ])
     })
 
-    it("needs at least one month", async () => {
+    it("needs at least one month, on creation and on an update", async () => {
       const world = await createWorld(gm)
+      const calendar = await createCalendar(world.id)
+      const noMonths = { ...body(world.id), months: [] }
+      const issue = { path: ["months"], code: "too_small", message: expect.any(String) }
 
-      expect(
-        (await call(gm, "POST", "/api/calendars/create", { ...body(world.id), months: [] })).status
-      ).toBe(401)
+      const created = await call(gm, "POST", "/api/calendars/create", noMonths)
+      expect(created.status).toBe(401)
+      expect(created.body.data.errors).toEqual([issue])
+
+      const updated = await call(gm, "PATCH", `/api/calendars/${calendar.id}`, noMonths)
+      expect(updated.status).toBe(401)
+      expect(updated.body.data.errors).toEqual([issue])
     })
 
     it("refuses calendars in someone else's world", async () => {
@@ -1189,13 +1207,18 @@ describe("API", async () => {
       expect(res.status).toBe(200)
     })
 
-    it("rejects a title over 120 characters with 401", async () => {
-      const res = await call(gm, "POST", "/api/calendars/events/create", {
-        event: { title: "x".repeat(121), startDate: today },
-        calendarId
-      })
+    it("rejects a title over 120 characters with 401, on creation and on an update", async () => {
+      const body = { event: { title: "x".repeat(121), startDate: today }, calendarId }
+      const issue = { path: ["event", "title"], code: "too_big", message: expect.any(String) }
 
-      expect(res.status).toBe(401)
+      const created = await call(gm, "POST", "/api/calendars/events/create", body)
+      expect(created.status).toBe(401)
+      expect(created.body.data.errors).toEqual([issue])
+
+      const event = await createEvent(calendarId, "Short", today)
+      const updated = await call(gm, "PATCH", `/api/calendars/events/${event.id}`, body)
+      expect(updated.status).toBe(401)
+      expect(updated.body.data.errors).toEqual([issue])
     })
 
     describe("dates are checked against the calendar's months (30, 28 and 31 days)", () => {

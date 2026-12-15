@@ -8,24 +8,7 @@ export default defineEventHandler(async (event) => {
     postEventBodySchema.safeParse(body)
   )
 
-  if (schemaError) {
-    const error = createError({
-      cause: "Utilisateur",
-      fatal: false,
-      statusCode: 401,
-      statusMessage: "Validation Error",
-      message: "Erreur de validation du schéma, probablement dûe à une erreur utilisateur.",
-      data: {
-        errors: schemaError.issues.map((issue) => ({
-          path: issue.path,
-          message: issue.message,
-          code: issue.code
-        }))
-      }
-    })
-
-    throw error
-  }
+  if (schemaError) throw invalidBodyError(schemaError)
 
   await assertValidEventDates(client, bodyData.calendarId, bodyData.event)
 

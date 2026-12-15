@@ -12,13 +12,7 @@ export default defineEventHandler(async (event) => {
     postCalendarSchema.safeParse(body)
   )
 
-  // Each schema issue, as the update route lists them, so the form can say what is wrong
-  if (schemaError) {
-    throw validationError(
-      schemaError.issues.map(({ path, code, message }) => ({ path, code, message })),
-      "Le schéma de la requête n'est pas complet ou mal renseigné."
-    )
-  }
+  if (schemaError) throw invalidBodyError(schemaError)
 
   // Season start days and era dates against the months' lengths: the schema only knows them when
   // leap rules are sent, and a calendar created without any has none
