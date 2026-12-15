@@ -16,173 +16,31 @@ export type { MoonOnDay } from "./calendar/display"
 export type { CalendarViewType } from "./calendar/view"
 
 export const useCalendar = defineStore("calendar", () => {
-  const {
-    activeCalendar,
-    isReadOnly,
-    setReadStatus,
-    months,
-    leapRules,
-    seasons,
-    eras,
-    moons,
-    categories,
-    weekdays,
-    weekStart,
-    weekLength,
-    hasWeeks,
-    defaultDate,
-    frame,
-    sortedMonths,
-    monthsPerYear,
-    getMonthDays,
-    getYearDays,
-    isLeapYear,
-    getVisibleMonths,
-    getMonthName,
-    getWeekday,
-    getWeekdayName
-  } = useCalendarStructure()
-  const {
-    hasEras,
-    spans,
-    getEraYear,
-    formatEraYear,
-    formatYear,
-    getEraYears,
-    formatEraYears,
-    getEraMarks,
-    isShortYear
-  } = useCalendarEras({ eras, frame, getMonthDays })
-  const { hasSeasons, getSeason, getSeasonStarts } = useCalendarSeasons({
-    seasons,
-    frame,
-    getMonthDays
+  const structure = useCalendarStructure()
+  const eras = useCalendarEras(structure)
+  const seasons = useCalendarSeasons(structure)
+  const display = useCalendarDisplay(structure)
+  const dates = useCalendarDates({ ...structure, ...eras })
+  // The events and the dialogs read the viewed month, year and bounds, and `setActiveCalendar`
+  // places the view: kept out of what the store returns
+  const { placeView, currentMonth, currentYear, viewBounds, ...view } = useCalendarView({
+    ...structure,
+    ...eras,
+    ...seasons,
+    ...dates
   })
-  const {
-    hideMoons,
-    setHideMoons,
-    isGuestPreview,
-    setGuestPreview,
-    shownMoons,
-    hasMoons,
-    getMoonPhases,
-    shownCategories
-  } = useCalendarDisplay({ activeCalendar, moons, categories, frame })
-  const {
-    getFormattedDateTitle,
-    fitDate,
-    shiftDate,
-    convertDateToDays,
-    getDifferenceInDays,
-    areDatesIdentical,
-    compareDates,
-    getRelativeString,
-    getDurationString
-  } = useCalendarDates({ frame, weekLength, getMonthName, getWeekdayName, formatYear })
-  const {
-    currentConfig,
-    viewTypeOptions,
-    setViewType,
-    getViewTypeTitle,
-    currentDate,
-    currentRPGDate,
-    currentMonthData,
-    currentMonthDays,
-    currentSeason,
-    currentSeasonStarts,
-    currentEraMarks,
-    currentEraYears,
-    currentMonth,
-    currentYear,
-    viewBounds,
-    params,
-    selectedDate,
-    selectDate,
-    sidebarDate,
-    setSidebarDate,
-    getShareUrl,
-    incrementViewMonth,
-    decrementViewMonth,
-    setViewMonth,
-    incrementViewYear,
-    decrementViewYear,
-    jumpToDate,
-    jumpToDefaultDate,
-    placeView
-  } = useCalendarView({
-    activeCalendar,
-    defaultDate,
-    frame,
-    sortedMonths,
-    monthsPerYear,
-    getMonthDays,
-    getMonthName,
-    formatYear,
-    getEraYears,
-    formatEraYears,
-    getEraMarks,
-    getSeason,
-    getSeasonStarts,
-    fitDate
-  })
-  const {
-    baseEvents,
-    orphanedEvents,
-    allEvents,
-    currentEvents,
-    hasEventOn,
-    isDateDuringEvent,
-    nearestOccurrence,
-    findEventOutsideView
-  } = useCalendarEvents({
-    frame,
-    categories,
-    defaultDate,
-    isGuestPreview,
-    compareDates,
-    convertDateToDays,
-    currentConfig,
-    viewBounds
-  })
-  const {
-    lastActiveEvent,
-    isCreatingEvent,
-    isUpdatingEvent,
-    isDeletingEvent,
-    isDraggingEvent,
-    operationInProgress,
-    eventSkeleton,
-    resetSkeleton,
-    submitSkeleton,
-    updateEventFromSkeleton,
-    deleteEventFromSkeleton,
-    cancelLatestRequest
-  } = useCalendarEventEditing({ activeCalendar, defaultDate, baseEvents })
-  const {
-    isAdvancedSearchOpen,
-    revealAdvancedSearch,
-    isEditEventModalOpen,
-    revealEditEventModal,
-    isDeleteEventModalOpen,
-    revealDeleteEventModal,
-    isEventDetailsOpen,
-    detailsEvent,
-    detailsAnchor,
-    openEventDetails,
-    closeEventDetails,
-    toggleEventDetails,
-    isEditCalendarOpen,
-    toggleEditCalendar
-  } = useCalendarDialogs({ currentMonth, currentYear, currentConfig })
+  const events = useCalendarEvents({ ...structure, ...display, ...dates, ...view, viewBounds })
+  const eventEditing = useCalendarEventEditing({ ...structure, ...events })
+  const dialogs = useCalendarDialogs({ ...view, currentMonth, currentYear })
 
   function setActiveCalendar(calendarData: Calendar) {
     if (!calendarData.id) return
 
     // Another calendar: the guest preview was for the last one (the same one is only reloaded)
-    const isAnotherCalendar = activeCalendar.value?.id !== calendarData.id
-    if (isAnotherCalendar) isGuestPreview.value = false
+    const isAnotherCalendar = structure.activeCalendar.value?.id !== calendarData.id
+    if (isAnotherCalendar) display.isGuestPreview.value = false
 
-    activeCalendar.value = {
+    structure.activeCalendar.value = {
       id: calendarData.id,
       shortId: calendarData.shortId,
       name: calendarData.name,
@@ -192,139 +50,36 @@ export const useCalendar = defineStore("calendar", () => {
       worldName: calendarData.world?.name
     }
 
-    setReadStatus(activeCalendar.value.gmId!)
+    structure.setReadStatus(structure.activeCalendar.value.gmId!)
 
-    months.value = calendarData.months
-    leapRules.value = calendarData.leapRules ?? []
+    structure.months.value = calendarData.months
+    structure.leapRules.value = calendarData.leapRules ?? []
     // Missing in older data: no seasons
-    seasons.value = sortSeasons(calendarData.seasons ?? [])
+    structure.seasons.value = sortSeasons(calendarData.seasons ?? [])
     // Missing in older data: no eras
-    eras.value = sortEras(calendarData.eras ?? [])
+    structure.eras.value = sortEras(calendarData.eras ?? [])
     // Missing when the calendar was loaded without them: no moons
-    moons.value = calendarData.moons ?? []
+    structure.moons.value = calendarData.moons ?? []
     // Missing in older data: no weeks
-    weekdays.value = calendarData.weekdays ?? []
-    weekStart.value = calendarData.weekStart ?? 0
+    structure.weekdays.value = calendarData.weekdays ?? []
+    structure.weekStart.value = calendarData.weekStart ?? 0
 
     placeView(isAnotherCalendar)
 
-    baseEvents.value = calendarData.events
-    categories.value = calendarData.categories
+    events.baseEvents.value = calendarData.events
+    structure.categories.value = calendarData.categories
   }
 
   return {
-    isReadOnly,
-    setReadStatus,
-    setActiveCalendar,
-    activeCalendar,
-    months,
-    leapRules,
-    seasons,
-    hasSeasons,
-    getSeason,
-    getSeasonStarts,
-    eras,
-    hasEras,
-    spans,
-    getEraYear,
-    formatEraYear,
-    formatYear,
-    getEraYears,
-    formatEraYears,
-    getEraMarks,
-    isShortYear,
-    moons,
-    hideMoons,
-    setHideMoons,
-    isGuestPreview,
-    setGuestPreview,
-    shownMoons,
-    hasMoons,
-    getMoonPhases,
-    frame,
-    sortedMonths,
-    monthsPerYear,
-    getMonthDays,
-    getYearDays,
-    isLeapYear,
-    getVisibleMonths,
-    weekdays,
-    weekStart,
-    weekLength,
-    hasWeeks,
-    getWeekday,
-    getWeekdayName,
-    viewTypeOptions,
-    currentConfig,
-    currentDate,
-    currentRPGDate,
-    currentMonthData,
-    currentMonthDays,
-    currentSeason,
-    currentSeasonStarts,
-    currentEraMarks,
-    currentEraYears,
-    defaultDate,
-    selectedDate,
-    selectDate,
-    sidebarDate,
-    setSidebarDate,
-    fitDate,
-    shiftDate,
-    getShareUrl,
-    params,
-    incrementViewMonth,
-    decrementViewMonth,
-    setViewMonth,
-    incrementViewYear,
-    decrementViewYear,
-    jumpToDate,
-    jumpToDefaultDate,
-    getFormattedDateTitle,
-    getMonthName,
-    setViewType,
-    getViewTypeTitle,
-    isAdvancedSearchOpen,
-    revealAdvancedSearch,
-    convertDateToDays,
-    getDifferenceInDays,
-    areDatesIdentical,
-    isDateDuringEvent,
-    hasEventOn,
-    compareDates,
-    getRelativeString,
-    getDurationString,
-    baseEvents,
-    allEvents,
-    orphanedEvents,
-    categories,
-    shownCategories,
-    currentEvents,
-    findEventOutsideView,
-    nearestOccurrence,
-    cancelLatestRequest,
-    isCreatingEvent,
-    isUpdatingEvent,
-    isDeletingEvent,
-    isDraggingEvent,
-    operationInProgress,
-    eventSkeleton,
-    resetSkeleton,
-    submitSkeleton,
-    lastActiveEvent,
-    updateEventFromSkeleton,
-    deleteEventFromSkeleton,
-    isEditEventModalOpen,
-    revealEditEventModal,
-    isDeleteEventModalOpen,
-    revealDeleteEventModal,
-    isEventDetailsOpen,
-    detailsEvent,
-    detailsAnchor,
-    openEventDetails,
-    closeEventDetails,
-    toggleEventDetails,
-    isEditCalendarOpen,
-    toggleEditCalendar
+    ...structure,
+    ...eras,
+    ...seasons,
+    ...display,
+    ...dates,
+    ...view,
+    ...events,
+    ...eventEditing,
+    ...dialogs,
+    setActiveCalendar
   }
 })

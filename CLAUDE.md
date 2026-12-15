@@ -27,6 +27,10 @@ codes one step at a time, and reports.
   `{ code, <index>, field }`. The request schema (`postCalendarSchema`), the API and the forms
   all use that function.
 - **Calendar date math** lives in `shared/utils/calendar/` (import from `#shared/utils/calendar`).
+- **Calendar store:** `useCalendar` (`app/stores/CalendarStore.ts`) only composes the setup
+  functions in `app/stores/calendar/` (structure, eras, seasons, display, dates, view, events,
+  eventEditing, dialogs) and fills them in `setActiveCalendar`. New store code goes in the part it
+  belongs to, whose argument is typed as `Pick<…>` of the parts it reads.
 - **Forms:** helpers in `app/utils/<thing>Form.ts` (`toForm*`, `to*`, `isValidForm*`,
   `areValidForm*`). List inputs (eras, seasons, moons, categories) use
   `CalendarInputAccordionList`: it owns the "New …" field, the items' keys, headers and open
