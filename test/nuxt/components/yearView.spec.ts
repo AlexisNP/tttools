@@ -64,6 +64,26 @@ describe("year view", () => {
     })
   }
 
+  it("names each day button by its full date, and marks today and the selected day", async () => {
+    const store = useCalendar()
+    store.setActiveCalendar(calendar())
+    store.setViewType("year")
+    store.jumpToDefaultDate()
+    store.selectDate({ day: 3, month: 0, year: 5 })
+
+    const wrapper = await mountSuspended(CalendarStateYearlyLayout)
+    const day = (name: string) =>
+      [...wrapper.element.querySelectorAll("button")].find(
+        (button) => button.querySelector(".sr-only")?.textContent?.trim() === name
+      )
+
+    expect(day("10 Secundo 5")?.getAttribute("aria-current")).toBe("date")
+    expect(day("10 Secundo 5")?.getAttribute("aria-pressed")).toBe("false")
+    expect(day("3 Primo 5")?.getAttribute("aria-current")).toBeNull()
+    expect(day("3 Primo 5")?.getAttribute("aria-pressed")).toBe("true")
+    expect(day("3 Primo 5")?.querySelector('[aria-hidden="true"]')?.textContent).toBe("3")
+  })
+
   it("draws 7 columns and no weekdays for a calendar without weeks", async () => {
     const store = useCalendar()
     store.setActiveCalendar(calendar())

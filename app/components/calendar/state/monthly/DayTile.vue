@@ -30,8 +30,14 @@ const emit = defineEmits<{
 const { toast } = useToast()
 const { t } = useI18n()
 
-const { selectDate, areDatesIdentical, isDateDuringEvent, updateEventFromSkeleton, resetSkeleton } =
-  useCalendar()
+const {
+  selectDate,
+  areDatesIdentical,
+  isDateDuringEvent,
+  updateEventFromSkeleton,
+  resetSkeleton,
+  getFormattedDateTitle
+} = useCalendar()
 const { selectedDate, isReadOnly, eventSkeleton, sortedMonths, defaultDate } =
   storeToRefs(useCalendar())
 
@@ -48,6 +54,8 @@ const { isLg } = useScreen()
 
 const isDefaultDate = computed(() => areDatesIdentical(props.date, defaultDate.value))
 const isSelectedDate = computed(() => areDatesIdentical(props.date, selectedDate.value))
+
+const dateName = computed(() => getFormattedDateTitle(props.date, true))
 
 // Drop a dragged (single-day) event on this day
 const isLoading = ref(false)
@@ -94,9 +102,12 @@ async function handleTileDrop() {
   >
     <button
       class="relative z-10 group block w-full text-2xs md:text-xs text-left cursor-pointer"
+      :aria-pressed="isSelectedDate"
+      :aria-current="isDefaultDate ? 'date' : undefined"
       @click="selectDate(date)"
     >
       <span
+        aria-hidden="true"
         class="inline-flex size-6 md:size-7 aspect-square items-center justify-center rounded-full border md:border-2 font-bold transition-colors group-hover:border-primary dark:group-hover:border-primary"
         :class="{
           'bg-secondary dark:bg-slate-700': isDefaultDate && !isSelectedDate,
@@ -108,6 +119,8 @@ async function handleTileDrop() {
       >
         {{ date.day }}
       </span>
+
+      <span class="sr-only">{{ dateName }}</span>
 
       <span v-if="isLeapDay" class="sr-only">({{ $t("entity.calendar.months.leapDay") }})</span>
 

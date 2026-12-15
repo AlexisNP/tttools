@@ -115,6 +115,31 @@ describe("month view without weeks", () => {
   })
 })
 
+describe("month view, for screen readers", () => {
+  /** Each day button's spoken name, and whether it is today and the selected day */
+  const days = (root: HTMLElement) =>
+    [...root.querySelectorAll<HTMLElement>(".tile button[aria-pressed]")].map((button) => ({
+      name: [...button.querySelectorAll(".sr-only")]
+        .map((span) => span.textContent!.trim())
+        .join(" "),
+      today: button.getAttribute("aria-current") === "date",
+      selected: button.getAttribute("aria-pressed") === "true"
+    }))
+
+  it("names each day button by its full date, and marks today and the selected day", async () => {
+    const { store, root } = await mount()
+    // Today, 10 Secundo 5, is selected when the view opens on it
+    expect(days(root)[9]).toEqual({ name: "Ven 10 Secundo 5", today: true, selected: true })
+    expect(days(root)[2]).toEqual({ name: "Ven 3 Secundo 5", today: false, selected: false })
+
+    store.selectDate({ day: 3, month: 1, year: 5 })
+    await nextTick()
+
+    expect(days(root)[9]).toMatchObject({ today: true, selected: false })
+    expect(days(root)[2]).toMatchObject({ today: false, selected: true })
+  })
+})
+
 // Regression: the day tiles kept the today they were mounted with. Saving the calendar edit
 // dialog sets the calendar again without remounting the view.
 describe("month view, after the calendar's today changed", () => {

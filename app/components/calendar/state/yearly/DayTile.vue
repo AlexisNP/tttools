@@ -4,7 +4,8 @@ import { storeToRefs } from "pinia"
 import { computed, type ComputedRef } from "vue"
 import { cn } from "~/lib/utils"
 
-const { currentDate, selectDate, areDatesIdentical, hasEventOn } = useCalendar()
+const { currentDate, selectDate, areDatesIdentical, hasEventOn, getFormattedDateTitle } =
+  useCalendar()
 const { selectedDate, sortedMonths, defaultDate } = storeToRefs(useCalendar())
 
 const props = defineProps<{
@@ -30,6 +31,8 @@ const isSelectedDate = computed<boolean>(() => {
 
 const hasAtLeastOneEvent = computed<boolean>(() => hasEventOn(tileDate.value))
 
+const dateName = computed(() => getFormattedDateTitle(tileDate.value, true))
+
 /** A day past the month's usual length: it only exists in the years a leap rule adds it */
 const isLeapDay = computed(
   () => props.dayNumber > (sortedMonths.value[props.monthNumber]?.days ?? Infinity)
@@ -53,9 +56,12 @@ const isLeapDay = computed(
       })
     "
     :title="isLeapDay ? $t('entity.calendar.months.leapDay') : undefined"
+    :aria-pressed="isSelectedDate"
+    :aria-current="isDefaultDate ? 'date' : undefined"
     @click="selectDate(tileDate)"
   >
-    <span>{{ dayNumber }}</span>
+    <span aria-hidden="true">{{ dayNumber }}</span>
+    <span class="sr-only">{{ dateName }}</span>
     <span v-if="isLeapDay" class="sr-only">({{ $t("entity.calendar.months.leapDay") }})</span>
   </button>
 </template>

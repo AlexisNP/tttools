@@ -223,7 +223,7 @@ describe("repeated events, in the month view", async () => {
         [...document.querySelectorAll('button[class*="after:bg-primary"]')].map((b) =>
           [
             b.parentElement?.previousElementSibling?.textContent?.trim(),
-            b.textContent?.trim()
+            b.querySelector('[aria-hidden="true"]')?.textContent?.trim()
           ].join(" ")
         )
       )
