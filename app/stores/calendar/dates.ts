@@ -130,3 +130,5 @@ export function useCalendarDates({
     getDurationString
   }
 }
+
+export type CalendarDates = ReturnType<typeof useCalendarDates>

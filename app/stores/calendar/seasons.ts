@@ -45,3 +45,5 @@ export function useCalendarSeasons({
 
   return { hasSeasons, getSeason, getSeasonStarts }
 }
+
+export type CalendarSeasons = ReturnType<typeof useCalendarSeasons>
