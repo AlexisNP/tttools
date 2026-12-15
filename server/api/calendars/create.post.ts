@@ -12,13 +12,7 @@ export default defineEventHandler(async (event) => {
     postCalendarSchema.safeParse(body)
   )
 
-  // Each schema issue, as the update route lists them, so the form can say what is wrong
-  if (schemaError) {
-    throw validationError(
-      schemaError.issues.map(({ path, code, message }) => ({ path, code, message })),
-      "Le schéma de la requête n'est pas complet ou mal renseigné."
-    )
-  }
+  if (schemaError) throw invalidBodyError(schemaError)
 
   // Season start days and era dates against the months' lengths: the schema only knows them when
   // leap rules are sent, and a calendar created without any has none
@@ -29,7 +23,7 @@ export default defineEventHandler(async (event) => {
     bodyData.eras ?? [],
     bodyData.today
   )
-  if (issues.length) throw validationError(issues)
+  if (issues.length) throw validationError(issues, CALENDAR_MONTHS_INVALID)
 
   // The events' dates against the months, leap rules and eras sent, before storing anything. An
   // imported calendar's orphaned events stay orphaned while their dates are still missing.
@@ -86,12 +80,7 @@ export default defineEventHandler(async (event) => {
     if (error) throw error
   } catch (err) {
     console.log(err)
-    throw createError({
-      cause: "Serveur",
-      fatal: false,
-      message: "Une erreur inconnue s'est produite pendant la création du calendrier.",
-      status: 500
-    })
+    throw unknownError("Une erreur inconnue s'est produite pendant la création du calendrier.")
   }
 
   // Months in calendar order (as the leap rules, seasons and eras count them), numbered from 0
@@ -112,12 +101,9 @@ export default defineEventHandler(async (event) => {
       await client.from("calendars").delete().eq("id", calendarId).single()
     }
 
-    throw createError({
-      cause: "Serveur",
-      fatal: false,
-      message: "Une erreur inconnue s'est produite pendant la création des mois du calendrier.",
-      status: 500
-    })
+    throw unknownError(
+      "Une erreur inconnue s'est produite pendant la création des mois du calendrier."
+    )
   }
 
   // Then the categories, if any
@@ -154,12 +140,7 @@ export default defineEventHandler(async (event) => {
     try {
       return client.from("calendars").select("*").eq("id", calendarId).limit(1).single<Calendar>()
     } catch {
-      throw createError({
-        cause: "Serveur",
-        fatal: false,
-        message: "Impossible de récupérer les données du calendrier créé.",
-        status: 500
-      })
+      throw unknownError("Impossible de récupérer les données du calendrier créé.")
     }
   }
 })

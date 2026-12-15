@@ -45,36 +45,9 @@ export function toMonthRow(month: MonthInput) {
   }
 }
 
-/** One problem with a request, in the shape of schema errors */
-export interface RequestIssue {
-  path: PropertyKey[]
-  code: string
-  message: string
-}
-
-/** A validation error (401, `data.errors[]` with `path` and `code`), like schema errors */
-export function validationError(
-  errors: RequestIssue[],
-  message = "Les mois, les jours bissextiles, les saisons ou les ères du calendrier ne sont pas valides."
-) {
-  return createError({
-    cause: "Utilisateur",
-    fatal: false,
-    statusCode: 401,
-    statusMessage: "Validation Error",
-    message,
-    data: { errors }
-  })
-}
-
-export function unknownError() {
-  return createError({
-    cause: "Serveur",
-    status: 500,
-    fatal: false,
-    message: "Une erreur inconnue est survenue."
-  })
-}
+/** The message of a refused change to a calendar's months, leap rules, seasons, eras or today */
+export const CALENDAR_MONTHS_INVALID =
+  "Les mois, les jours bissextiles, les saisons ou les ères du calendrier ne sont pas valides."
 
 const SEASON_ISSUE_MESSAGES: Record<SeasonIssue["code"], string> = {
   unknown_month: "Une saison commence dans un mois que le calendrier n'a pas.",
@@ -234,7 +207,7 @@ export async function saveCalendarMonths(
       : null)
 
   const issues = calendarMonthsIssues(sortedMonths, rules, newSeasons, newEras, newToday)
-  if (issues.length) throw validationError(issues)
+  if (issues.length) throw validationError(issues, CALENDAR_MONTHS_INVALID)
 
   const { error } = await client.rpc("update_calendar_months", {
     target_calendar: calendarId,
@@ -246,32 +219,17 @@ export async function saveCalendarMonths(
   })
 
   if (error?.message === "month_has_events") {
-    throw validationError([
-      {
-        path: ["months"],
-        code: "month_has_events",
-        message: "Un mois supprimé contient encore des évènements."
-      }
-    ])
+    throw monthsError("month_has_events", "Un mois supprimé contient encore des évènements.")
   }
   if (error?.message === "month_has_era") throw monthHasEraError()
   if (error?.message === "month_has_today") {
-    throw validationError([
-      {
-        path: ["months"],
-        code: "month_has_today",
-        message: "Le mois supprimé contient la date du jour du calendrier."
-      }
-    ])
+    throw monthsError("month_has_today", "Le mois supprimé contient la date du jour du calendrier.")
   }
   if (error?.message === "unknown_month") {
-    throw validationError([
-      {
-        path: ["months"],
-        code: "unknown_month",
-        message: "Un mois n'appartient pas à ce calendrier, ou apparaît deux fois."
-      }
-    ])
+    throw monthsError(
+      "unknown_month",
+      "Un mois n'appartient pas à ce calendrier, ou apparaît deux fois."
+    )
   }
   if (error) throw unknownError()
 
@@ -279,11 +237,10 @@ export async function saveCalendarMonths(
 }
 
 function monthHasEraError() {
-  return validationError([
-    {
-      path: ["months"],
-      code: "month_has_era",
-      message: "Un mois supprimé contient le début ou la fin d'une ère."
-    }
-  ])
+  return monthsError("month_has_era", "Un mois supprimé contient le début ou la fin d'une ère.")
+}
+
+/** A refused change that one of the months causes */
+function monthsError(code: string, message: string) {
+  return validationError([{ path: ["months"], code, message }], CALENDAR_MONTHS_INVALID)
 }

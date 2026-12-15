@@ -8,14 +8,7 @@ export default defineEventHandler(async (event) => {
     postWorldSchema.safeParse(body)
   )
 
-  if (schemaError) {
-    throw createError({
-      cause: "Utilisateur",
-      fatal: false,
-      message: "Le schéma de la requête n'est pas complet ou mal renseigné.",
-      status: 401
-    })
-  }
+  if (schemaError) throw invalidBodyError(schemaError)
 
   try {
     const { data, error } = await client
@@ -33,11 +26,6 @@ export default defineEventHandler(async (event) => {
 
     return data
   } catch {
-    throw createError({
-      cause: "Serveur",
-      status: 500,
-      fatal: false,
-      message: "Une erreur inconnue est survenue."
-    })
+    throw unknownError()
   }
 })

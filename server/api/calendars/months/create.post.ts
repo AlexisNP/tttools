@@ -11,13 +11,13 @@ export default defineEventHandler(async (event) => {
     calendarMonthSchema.safeParse(body)
   )
 
-  if (schemaError || !bodyData.calendar_id) {
-    throw createError({
-      cause: "Utilisateur",
-      fatal: false,
-      message: "Le schéma de la requête n'est pas complet ou mal renseigné.",
-      status: 401
-    })
+  if (schemaError) throw invalidBodyError(schemaError)
+  // The month schema leaves the calendar out, as months sent with their calendar have none
+  if (!bodyData.calendar_id) {
+    throw validationError(
+      [{ path: ["calendar_id"], code: "invalid_type", message: "Le calendrier du mois manque." }],
+      "Le schéma de la requête n'est pas complet ou mal renseigné."
+    )
   }
 
   const calendarId = bodyData.calendar_id
@@ -35,14 +35,7 @@ export default defineEventHandler(async (event) => {
     .eq("position", index)
     .single<CalendarMonth>()
 
-  if (error) {
-    throw createError({
-      cause: "Serveur",
-      status: 500,
-      fatal: false,
-      message: "Une erreur inconnue est survenue."
-    })
-  }
+  if (error) throw unknownError()
   return data
 })
 

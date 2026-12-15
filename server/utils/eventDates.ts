@@ -47,20 +47,14 @@ export async function assertValidEventDates(
   )
   if (!issues.length) return
 
-  throw createError({
-    cause: "Utilisateur",
-    fatal: false,
-    statusCode: 401,
-    statusMessage: "Validation Error",
-    message: "Les dates de l'évènement ne correspondent pas au calendrier.",
-    data: {
-      errors: issues.map((issue) => ({
-        path: ["event", issue.field],
-        code: issue.code,
-        message: messages[issue.code]
-      }))
-    }
-  })
+  throw validationError(
+    issues.map((issue) => ({
+      path: ["event", issue.field],
+      code: issue.code,
+      message: messages[issue.code]
+    })),
+    "Les dates de l'évènement ne correspondent pas au calendrier."
+  )
 }
 
 /** An event as sent with a new calendar, as far as its dates go */

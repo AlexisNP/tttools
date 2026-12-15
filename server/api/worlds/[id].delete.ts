@@ -15,12 +15,10 @@ export default defineEventHandler(async (event) => {
   )
 
   if (paramsError) {
-    throw createError({
-      cause: "Utilisateur",
-      fatal: false,
-      message: "L'identifiant du monde est manquant ou mal renseigné.",
-      status: 401
-    })
+    throw validationError(
+      schemaIssues(paramsError),
+      "L'identifiant du monde est manquant ou mal renseigné."
+    )
   }
 
   try {
@@ -36,12 +34,7 @@ export default defineEventHandler(async (event) => {
     if (error) throw error
 
     return data
-  } catch (err) {
-    throw createError({
-      cause: "Serveur",
-      status: 500,
-      fatal: false,
-      message: "Une erreur inconnue est survenue."
-    })
+  } catch {
+    throw unknownError()
   }
 })

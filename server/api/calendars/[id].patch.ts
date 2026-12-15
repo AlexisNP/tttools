@@ -19,32 +19,13 @@ export default defineEventHandler(async (event) => {
   )
 
   if (paramsError) {
-    throw createError({
-      cause: "Utilisateur",
-      fatal: false,
-      message: "L'identifiant du calendrier est manquant ou mal renseigné.",
-      status: 401
-    })
+    throw validationError(
+      schemaIssues(paramsError),
+      "L'identifiant du calendrier est manquant ou mal renseigné."
+    )
   }
 
-  if (bodyError) {
-    const error = createError({
-      cause: "Utilisateur",
-      fatal: false,
-      statusCode: 401,
-      statusMessage: "Validation Error",
-      message: "Erreur de validation du schéma, probablement dûe à une erreur utilisateur.",
-      data: {
-        errors: bodyError.issues.map((issue) => ({
-          path: issue.path,
-          message: issue.message,
-          code: issue.code
-        }))
-      }
-    })
-
-    throw error
-  }
+  if (bodyError) throw invalidBodyError(bodyError)
 
   // Months (and leap rules, seasons, eras and today) first, then categories and moons: a refused
   // change leaves the rest of the calendar as it was. Today, like the leap rules, seasons and eras,
@@ -105,11 +86,6 @@ export default defineEventHandler(async (event) => {
     return data
   } catch (err) {
     console.log(err)
-    throw createError({
-      cause: "Serveur",
-      status: 500,
-      fatal: false,
-      message: "Une erreur inconnue est survenue."
-    })
+    throw unknownError()
   }
 })
