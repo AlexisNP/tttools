@@ -9,7 +9,6 @@ import {
   PhTrash
 } from "@phosphor-icons/vue"
 import type { World } from "@@/models/World"
-import { DateTime } from "luxon"
 import { cn } from "@/lib/utils"
 
 const props = defineProps<{
@@ -23,16 +22,8 @@ const isCardHovered = useElementHover(cardRef)
 const { focused: isCardFocused } = useFocusWithin(cardRef)
 
 const { locale } = useI18n()
-const createdAt = DateTime.fromISO(props.world.createdAt!).toLocaleString(DateTime.DATETIME_MED, {
-  locale: locale.value
-})
-const updatedAt = computed<string>(() =>
-  props.world.updatedAt
-    ? DateTime.fromISO(props.world.updatedAt).toLocaleString(DateTime.DATETIME_MED, {
-        locale: locale.value
-      })
-    : ""
-)
+const createdAt = computed(() => formatDateTime(props.world.createdAt, locale.value))
+const updatedAt = computed(() => formatDateTime(props.world.updatedAt, locale.value))
 </script>
 
 <template>

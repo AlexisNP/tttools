@@ -13,7 +13,6 @@ import {
   PhPencilSimpleLine,
   PhTrash
 } from "@phosphor-icons/vue"
-import { DateTime } from "luxon"
 import type { Calendar } from "@@/models/CalendarConfig"
 import { ghostOpen, itemDestructive } from "@/lib/interactive"
 import { useToast } from "~/components/ui/toast"
@@ -31,17 +30,8 @@ const { locale, t } = useI18n()
 const { toast } = useToast()
 const { exporting, exportCalendar } = useCalendarExport()
 
-const createdAt = DateTime.fromISO(props.calendar.createdAt!).toLocaleString(
-  DateTime.DATETIME_MED,
-  { locale: locale.value }
-)
-const updatedAt = computed<string>(() =>
-  props.calendar.updatedAt
-    ? DateTime.fromISO(props.calendar.updatedAt).toLocaleString(DateTime.DATETIME_MED, {
-        locale: locale.value
-      })
-    : ""
-)
+const createdAt = computed(() => formatDateTime(props.calendar.createdAt, locale.value))
+const updatedAt = computed(() => formatDateTime(props.calendar.updatedAt, locale.value))
 
 const user = useSupabaseUser()
 const isOwner = computed(() => user.value && props.gmId && user.value.sub === props.gmId)
