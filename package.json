@@ -23,7 +23,6 @@
     "prepare": "skills-npm"
   },
   "dependencies": {
-    "@lucide/vue": "^1.82.0",
     "@nuxt/content": "^3.17.0",
     "@nuxt/eslint": "^1.17.0",
     "@nuxtjs/i18n": "^10.7.0",

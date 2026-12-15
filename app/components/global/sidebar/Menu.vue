@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { PanelsLeftBottom } from "@lucide/vue"
+import { PhLayout } from "@phosphor-icons/vue"
 </script>
 
 <template>
@@ -7,7 +7,7 @@ import { PanelsLeftBottom } from "@lucide/vue"
     <li class="w-full">
       <UiButton variant="ghost" size="sm" class="h-8 gap-1.5 w-full justify-start" as-child>
         <NuxtLink to="/my" active-class="active-link" exact-active-class="exact-link">
-          <PanelsLeftBottom :size="18" />
+          <PhLayout :size="18" />
 
           <span class="text-[.9em]">
             {{ $t("ui.sidebarMenu.projects") }}
