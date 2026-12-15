@@ -76,7 +76,7 @@ function handleCancel() {
           pattern="([A-Za-zÀ-ÖØ-öø-ÿ0-9\s\&\-\~]+){3,120}"
           class="w-full -my-1 py-1 -mx-1 px-1 text-lg border-b bg-transparent focus-visible:outline-hidden hover:border-primary focus-visible:border-ring invalid:border-destructive"
         />
-        <div class="mt-2 mb-1 text-xs opacity-50">
+        <div class="mt-2 mb-1 text-xs text-muted-foreground">
           {{ t("entity.calendar.event.patterns.title") }}
         </div>
       </div>
@@ -84,7 +84,7 @@ function handleCancel() {
       <div class="col-span-2 my-2 pl-8">
         <InputEditor v-model="eventSkeleton.description" disable-blocks />
 
-        <div class="mt-2 mb-1 text-xs opacity-50">
+        <div class="mt-2 mb-1 text-xs text-muted-foreground">
           {{ t("entity.calendar.event.patterns.description") }}
         </div>
       </div>
@@ -145,7 +145,7 @@ function handleCancel() {
               pattern="([A-Za-zÀ-ÖØ-öø-ÿ0-9\s\&\-\~]+){3,160}"
               class="w-full -my-1 py-2 px-2 text-sm border-b bg-transparent focus-visible:outline-hidden hover:border-primary focus-visible:border-ring invalid:border-destructive"
             />
-            <div class="mt-2 mb-1 text-xs opacity-50">
+            <div class="mt-2 mb-1 text-xs text-muted-foreground">
               {{ t("entity.calendar.event.patterns.location") }}
             </div>
           </div>

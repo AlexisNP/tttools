@@ -51,7 +51,7 @@ watch(
       <Title>{{ $t("entity.calendar.nameSingular") }}</Title>
     </Head>
 
-    <div class="grid gap-2 justify-items-center opacity-50">
+    <div class="grid gap-2 justify-items-center text-muted-foreground">
       <p>
         {{ $t("entity.calendar.isLoading") }}
       </p>

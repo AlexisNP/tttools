@@ -177,7 +177,7 @@ function nameOf(item: T): string {
       </UiAccordionItem>
     </UiAccordion>
 
-    <p v-else class="text-center italic opacity-50" :data-testid="`${kind}-list-empty`">
+    <p v-else class="text-center italic text-muted-foreground" :data-testid="`${kind}-list-empty`">
       {{ label("empty") }}
     </p>
   </div>

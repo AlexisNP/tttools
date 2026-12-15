@@ -285,7 +285,7 @@ useSortable(monthSortableList, model.value, { animation: 150, handle: ".handle" 
           </ul>
         </div>
         <template v-if="!model.length">
-          <p class="col-span-12 text-lg text-center italic opacity-50">
+          <p class="col-span-12 text-lg text-center italic text-muted-foreground">
             {{ $t("entity.calendar.months.none") }}
           </p>
         </template>

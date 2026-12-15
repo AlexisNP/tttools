@@ -70,6 +70,8 @@ export default defineI18nConfig(() => ({
         anonymousGreeting: "Preferences",
         backToProfile: "Back to profile",
         backToHome: "Back to home",
+        // useMagicKeys matches the key's position: ":" on French keyboards, "." on English ones
+        searchShortcut: { label: "CTRL + .", keys: "Control+." },
         emailLogin: {
           title: "Log in with email",
           description: "We'll send you a magic link. Locally, open it from the mail catcher.",
@@ -851,6 +853,7 @@ export default defineI18nConfig(() => ({
         anonymousGreeting: "Préférences",
         backToProfile: "Retour au profil",
         backToHome: "Retourner à l'accueil",
+        searchShortcut: { label: "CTRL + :", keys: "Control+:" },
         emailLogin: {
           title: "Connexion par e-mail",
           description:

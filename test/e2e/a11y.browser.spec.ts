@@ -14,10 +14,7 @@ import { showView } from "./helpers/calendarOptions"
 
 type Page = Awaited<ReturnType<typeof createPage>>
 
-/**
- * Only the rules the pages pass today. Others still fail (contrast): add each rule once its pages
- * are fixed.
- */
+/** The rules every page passes: add one once its pages are fixed */
 const RULES = [
   "html-has-lang",
   "button-name",
@@ -29,16 +26,22 @@ const RULES = [
   "landmark-main-is-top-level",
   "landmark-banner-is-top-level",
   "landmark-complementary-is-top-level",
-  "landmark-contentinfo-is-top-level"
+  "landmark-contentinfo-is-top-level",
+  "color-contrast"
 ]
 
+/** Each width in both colour modes: muted text and dimmed text are lighter in light mode */
 const viewports = [
   { width: 1440, height: 900 },
   { width: 375, height: 812 }
-]
+].flatMap((size) => (["dark", "light"] as const).map((mode) => ({ ...size, mode })))
 
 /** The rules' violations in `context`, one line per element, readable in a failed test */
 async function violations(page: Page, context = "html") {
+  // Mid-fade, text is lighter than its colour: contrast is only measured once animations end
+  await page.waitForFunction(() =>
+    document.getAnimations().every((animation) => animation.playState !== "running")
+  )
   await page.addScriptTag({ content: axe.source })
   return page.evaluate(
     async ({ context, rules }) => {
@@ -68,8 +71,12 @@ describe("accessibility", async () => {
   })
   afterAll(() => deleteUser(gm))
 
-  async function open(viewport: { width: number; height: number }, user?: TestUser) {
+  async function open(
+    { mode, ...viewport }: { width: number; height: number; mode: "dark" | "light" },
+    user?: TestUser
+  ) {
     const page = await createPage(undefined, { viewport })
+    await page.addInitScript((mode) => localStorage.setItem("nuxt-color-mode", mode), mode)
     page.setDefaultTimeout(10_000)
     await page
       .context()
@@ -80,7 +87,7 @@ describe("accessibility", async () => {
     return page
   }
 
-  describe.each(viewports)("at $width px", (viewport) => {
+  describe.each(viewports)("at $width px, in $mode mode", (viewport) => {
     it("passes on the visitors' pages", async () => {
       const page = await open(viewport)
 

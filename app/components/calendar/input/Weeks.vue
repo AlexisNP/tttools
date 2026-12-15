@@ -182,7 +182,7 @@ useSortable(list, weekdays, { animation: 150, handle: ".handle" })
         </li>
       </ol>
 
-      <p v-if="!weekLength" class="text-center italic opacity-50">
+      <p v-if="!weekLength" class="text-center italic text-muted-foreground">
         {{ t("entity.calendar.weeks.none") }}
       </p>
     </div>

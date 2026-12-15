@@ -205,7 +205,7 @@ function handleValueReset() {
           size="sm"
           variant="outline"
           :class="{
-            'text-slate-500': !hasValue,
+            'text-muted-foreground': !hasValue,
             'rounded-tr-none rounded-br-none': model && !required
           }"
           @click.prevent="handleNullClick"

@@ -172,7 +172,7 @@ function setMonth(rule: FormLeapRule, value: unknown) {
       </li>
     </ul>
 
-    <p v-if="!rules.length" class="text-center italic opacity-50">
+    <p v-if="!rules.length" class="text-center italic text-muted-foreground">
       {{ t("entity.calendar.leapRules.none") }}
     </p>
 
