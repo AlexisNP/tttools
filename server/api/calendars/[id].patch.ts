@@ -19,12 +19,10 @@ export default defineEventHandler(async (event) => {
   )
 
   if (paramsError) {
-    throw createError({
-      cause: "Utilisateur",
-      fatal: false,
-      message: "L'identifiant du calendrier est manquant ou mal renseigné.",
-      status: 401
-    })
+    throw validationError(
+      schemaIssues(paramsError),
+      "L'identifiant du calendrier est manquant ou mal renseigné."
+    )
   }
 
   if (bodyError) throw invalidBodyError(bodyError)

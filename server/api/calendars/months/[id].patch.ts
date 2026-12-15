@@ -23,22 +23,13 @@ export default defineEventHandler(async (event) => {
   )
 
   if (paramsError) {
-    throw createError({
-      cause: "Utilisateur",
-      fatal: false,
-      message: "L'identifiant du mois est manquant ou mal renseigné.",
-      status: 401
-    })
+    throw validationError(
+      schemaIssues(paramsError),
+      "L'identifiant du mois est manquant ou mal renseigné."
+    )
   }
 
-  if (bodyError) {
-    throw createError({
-      cause: "Utilisateur",
-      fatal: false,
-      message: "Le schéma de la requête n'est pas complet ou mal renseigné.",
-      status: 401
-    })
-  }
+  if (bodyError) throw invalidBodyError(bodyError)
 
   // A month stays in its calendar (answers 500 when the month is not visible)
   const { data: month } = await client

@@ -79,6 +79,32 @@ describe("API", async () => {
     await Promise.all([deleteUser(gm), deleteUser(other)])
   })
 
+  it("rejects an id that is not a positive number with 401, on every route that takes one", async () => {
+    const world = { name: "Nowhere", gmId: gm.id }
+    const month = { name: "Nowhen", days: 3 }
+    const event = { event: { title: "Never", startDate: today }, calendarId: 1 }
+    const calendar = { name: "None", worldId: 1, today, months: [month] }
+    const responses = [
+      await call(gm, "PATCH", "/api/worlds/0", world),
+      await call(gm, "DELETE", "/api/worlds/0"),
+      await upload(gm, 0, PNG),
+      await call(gm, "DELETE", "/api/worlds/0/banner"),
+      await call(gm, "PATCH", "/api/calendars/0", calendar),
+      await call(gm, "DELETE", "/api/calendars/0"),
+      await call(gm, "PATCH", "/api/calendars/months/0", month),
+      await call(gm, "DELETE", "/api/calendars/months/0"),
+      await call(gm, "PATCH", "/api/calendars/events/0", event),
+      await call(gm, "DELETE", "/api/calendars/events/0")
+    ]
+
+    for (const res of responses) {
+      expect(res.status).toBe(401)
+      expect(res.body.data.errors).toEqual([
+        { path: ["id"], code: "too_small", message: expect.any(String) }
+      ])
+    }
+  })
+
   describe("worlds", () => {
     it("lets a GM create, list, rename and delete a world", async () => {
       const created = await call(gm, "POST", "/api/worlds/create", { name: "Léïm II", gmId: gm.id })
@@ -98,10 +124,16 @@ describe("API", async () => {
       expect(await exists("worlds", created.body.id)).toBe(false)
     })
 
-    it("rejects an invalid body with 401", async () => {
+    it("rejects an invalid body with 401, listing its issues", async () => {
       const res = await call(gm, "POST", "/api/worlds/create", { color: "chartreuse" })
 
       expect(res.status).toBe(401)
+      expect(
+        res.body.data.errors.map((e: { path: string[]; code: string }) => [e.path, e.code])
+      ).toEqual([
+        [["name"], "invalid_type"],
+        [["color"], "invalid_value"]
+      ])
     })
 
     it("refuses to create a world for someone else, or as a visitor", async () => {
@@ -519,6 +551,15 @@ describe("API", async () => {
       expect(await storedMonths(id)).toHaveLength(3)
       const { data } = await admin.from("calendars").select("name").eq("id", id).single()
       expect(data!.name).toBe("Leap calendar")
+    })
+
+    it("rejects a single month sent without its calendar", async () => {
+      const res = await call(gm, "POST", "/api/calendars/months/create", { name: "Lost", days: 30 })
+
+      expect(res.status).toBe(401)
+      expect(res.body.data.errors).toEqual([
+        { path: ["calendar_id"], code: "invalid_type", message: expect.any(String) }
+      ])
     })
 
     it("adds, moves and deletes single months, moving events and leap rules along", async () => {
