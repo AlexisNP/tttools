@@ -1,5 +1,5 @@
 import type { SupabaseClient } from "@supabase/supabase-js"
-import type { EventRepeat } from "@@/models/CalendarEvent"
+import type { EventRepeat, RemovedMonths } from "@@/models/CalendarEvent"
 import type { CalendarMonth } from "@@/models/CalendarMonth"
 import type { Era } from "@@/models/Era"
 import type { LeapRule } from "@@/models/LeapRule"
@@ -63,21 +63,20 @@ interface DatedEventInput {
   endDate?: RPGDate | null
   repeat?: EventRepeat | null
   orphaned: boolean
+  removedMonths?: RemovedMonths | null
 }
 
 /**
  * The events sent with a new calendar, each orphaned only when it says so (an imported file's
- * orphaned events) and its dates are indeed missing from the calendar sent. One whose dates
- * exist again is a plain event; one with missing dates that does not say so is refused by
+ * orphaned events) and its dates are indeed missing from the calendar sent, with the names of
+ * the deleted months its dates were in. One whose dates exist again is a plain event; one with missing dates that does not say so is refused by
  * `assertValidCalendarEventDates`.
  */
 export function withOrphans<T extends DatedEventInput>(frame: CalendarFrame, events: T[]): T[] {
-  return events.map((event) => ({
-    ...event,
-    orphaned:
-      event.orphaned &&
-      isOrphanedEvent({ startDate: event.startDate, endDate: event.endDate ?? undefined }, frame)
-  }))
+  return events.map((event) => {
+    const orphaned = event.orphaned && isOrphanedEvent(event, frame)
+    return { ...event, orphaned, removedMonths: orphaned ? (event.removedMonths ?? null) : null }
+  })
 }
 
 /**

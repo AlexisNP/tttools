@@ -53,6 +53,7 @@ export async function saveCalendarEvents(
       category: categoryId ?? null,
       wiki: event.wiki ?? null,
       orphaned: event.orphaned,
+      removed_months: event.removedMonths ?? null,
       calendar_id: calendarId
     }
   })

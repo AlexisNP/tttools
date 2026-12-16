@@ -5,7 +5,7 @@ import type { Era } from "@@/models/Era"
 import type { LeapRule } from "@@/models/LeapRule"
 import { calendarFrame, isOrphanedEvent } from "#shared/utils/calendar"
 
-type DatedEvent = Pick<CalendarEvent, "startDate" | "endDate">
+type DatedEvent = Pick<CalendarEvent, "startDate" | "endDate" | "repeat">
 
 interface CalendarWithEvents {
   leapRules: LeapRule[]
@@ -29,7 +29,7 @@ export async function refreshOrphanedEvents(
       leapRules:leap_rules,
       eras,
       months:calendar_months (${MONTH_FIELDS}),
-      events:calendar_events (id, startDate:start_date, endDate:end_date, orphaned)
+      events:calendar_events (id, startDate:start_date, endDate:end_date, repeat, orphaned)
     `
     )
     .eq("id", calendarId)
