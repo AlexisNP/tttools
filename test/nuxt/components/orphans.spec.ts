@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest"
 import { mountSuspended } from "@nuxt/test-utils/runtime"
-import { CalendarOrphansEventCard } from "#components"
+import { CalendarOrphansCTA, CalendarOrphansEventCard } from "#components"
 import type { CalendarEvent } from "@@/models/CalendarEvent"
 import { calendar } from "../fixtures"
 
@@ -94,5 +94,23 @@ describe("orphaned event card", () => {
     const store = useCalendar()
     expect(store.isDeleteEventModalOpen).toBe(true)
     expect(store.lastActiveEvent).toMatchObject({ id: 22 })
+  })
+})
+
+describe("orphaned events button", () => {
+  it("is hidden while there is nothing to salvage", async () => {
+    useCalendar().setActiveCalendar(calendar())
+    const button = await mountSuspended(CalendarOrphansCTA)
+
+    expect(button.find('[data-testid="calendar-orphans"]').exists()).toBe(false)
+  })
+
+  it("leads to the orphaned events page, counting orphaned and broken events", async () => {
+    const button = await mountSuspended(CalendarOrphansCTA)
+    const link = button.find('[data-testid="calendar-orphans"]')
+
+    expect(link.attributes("href")).toBe("/my/calendars/42/orphans")
+    expect(link.attributes("aria-label")).toBe("2 events to fix")
+    expect(link.text()).toBe("2")
   })
 })

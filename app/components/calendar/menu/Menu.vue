@@ -36,7 +36,10 @@ const { isReadOnly, isGuestPreview } = storeToRefs(useCalendar())
         <li>
           <CalendarSearchCTA />
         </li>
-        <!-- Below md, the calendar is edited from the options menu -->
+        <!-- Below md, orphaned events and the calendar edit are in the options menu -->
+        <li v-if="!isReadOnly" class="max-md:hidden empty:hidden">
+          <CalendarOrphansCTA />
+        </li>
         <li v-if="!isReadOnly" class="max-md:hidden">
           <CalendarEditCTA />
         </li>

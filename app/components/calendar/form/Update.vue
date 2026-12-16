@@ -18,7 +18,13 @@ import {
   PhWrench
 } from "@phosphor-icons/vue"
 import type { World } from "@@/models/World"
-import { calendarFrame, eventDateIssues, fitDateToYear, sortMonths } from "#shared/utils/calendar"
+import {
+  calendarFrame,
+  eventDateIssues,
+  fitDateToYear,
+  isOrphanedEvent,
+  sortMonths
+} from "#shared/utils/calendar"
 import {
   areValidFormLeapRules,
   areValidFormMonths,
@@ -136,8 +142,10 @@ useFocus(newCalendarName, { initialValue: true })
  * === Events and the new months ===
  *
  * Changing the months, the leap rules or the eras can leave events on days that no longer
- * exist: they are kept (and marked as orphaned), but listed so the GM knows to move them. A
- * month with events cannot be removed.
+ * exist, or in a removed month: they are kept as orphaned events, but listed so the GM knows to
+ * move them. Events whose dates all still exist can also stop fitting together (months swapped
+ * under an event that spans them): they stay on the calendar, and are listed to be fixed. Both
+ * end up on the calendar's orphaned events page; neither stops the calendar from being saved.
  */
 const events = shallowRef<CalendarEvent[]>([])
 onMounted(async () => {
@@ -170,8 +178,11 @@ const removedMonthsWithEvents = computed(() => {
   return [...removed]
 })
 
-/** Events whose dates fit the stored calendar but would not fit the edited one */
-const strandedEvents = computed(() => {
+/**
+ * Events whose dates fit the stored calendar but would not fit the edited one, with whether
+ * they would be orphaned (a date missing) or only broken (dates that no longer fit together)
+ */
+const unfittedEvents = computed<{ event: CalendarEvent; orphaned: boolean }[]>(() => {
   if (!events.value.length || !areValidFormMonths(calendarSkeleton.value.months)) return []
   if (!areValidFormLeapRules(leapRules.value, calendarSkeleton.value.months)) return []
   if (!validEras.value) return []
@@ -186,7 +197,7 @@ const strandedEvents = computed(() => {
     storedLeapRules.value,
     storedEras.value
   )
-  return events.value.filter((event) => {
+  return events.value.flatMap((event) => {
     const start = movedDate(event.startDate, calendarSkeleton.value.months)
     // No end date (null from the API, or missing): nothing to move
     const end = event.endDate ? movedDate(event.endDate, calendarSkeleton.value.months) : undefined
@@ -194,13 +205,32 @@ const strandedEvents = computed(() => {
       ? movedDate(event.repeat.until, calendarSkeleton.value.months)
       : undefined
     // In a removed month: listed apart
-    if (!start || end === null || until === null) return false
+    if (!start || end === null || until === null) return []
 
     const fitted = !eventDateIssues(event.startDate, event.endDate, before, event.repeat).length
     const repeat = event.repeat && { ...event.repeat, until: until ?? event.repeat.until }
-    return fitted && eventDateIssues(start, end, after, repeat).length > 0
+    if (!fitted || !eventDateIssues(start, end, after, repeat).length) return []
+    return [{ event, orphaned: isOrphanedEvent({ startDate: start, endDate: end, repeat }, after) }]
   })
 })
+
+/** Events that would land on days that no longer exist: kept as orphaned events */
+const strandedEvents = computed(() =>
+  unfittedEvents.value.filter(({ orphaned }) => orphaned).map(({ event }) => event)
+)
+
+/** Events whose dates would all exist, but no longer fit together: left on the calendar */
+const brokenStrandedEvents = computed(() =>
+  unfittedEvents.value.filter(({ orphaned }) => !orphaned).map(({ event }) => event)
+)
+
+/** Whether a warning above lists events that will end up on the orphaned events page */
+const hasOrphansHint = computed(
+  () =>
+    removedMonthsWithEvents.value.length > 0 ||
+    strandedEvents.value.length > 0 ||
+    brokenStrandedEvents.value.length > 0
+)
 
 /**
  * Today in the new month order, moved to a day that exists: null when its month is removed
@@ -255,8 +285,8 @@ const STRANDED_LISTED = 5
 
 /**
  * Whether the skeleton has valid month data: a regular month at least, each month of a length
- * that suits its kind, leap rules, seasons and eras that fit them, no removed month with events
- * or eras, and today on a day that exists
+ * that suits its kind, leap rules, seasons and eras that fit them, no removed month with eras,
+ * and today on a day that exists. Removing a month with events is allowed: they are orphaned.
  */
 const validSkeletonMonths = computed(
   () =>
@@ -264,7 +294,6 @@ const validSkeletonMonths = computed(
     areValidFormLeapRules(leapRules.value, calendarSkeleton.value.months) &&
     areValidFormSeasons(seasons.value, calendarSkeleton.value.months, storedLeapRules.value) &&
     validEras.value &&
-    !removedMonthsWithEvents.value.length &&
     !removedTodayMonth.value &&
     !isTodayRemoved.value
 )
@@ -501,15 +530,6 @@ function handleFormCancel() {
 
       <div class="grid gap-2 mt-4">
         <p
-          v-for="name in removedMonthsWithEvents"
-          :key="`removed-${name}`"
-          class="flex items-start gap-2 text-sm text-destructive"
-          data-testid="month-has-events"
-        >
-          <PhWarning size="18" class="shrink-0" />
-          {{ t("entity.calendar.updateDialog.monthHasEvents", { month: name }) }}
-        </p>
-        <p
           v-if="removedTodayMonth"
           class="flex items-start gap-2 text-sm text-destructive"
           data-testid="month-has-today"
@@ -533,6 +553,15 @@ function handleFormCancel() {
         >
           <PhWarning size="18" class="shrink-0" />
           {{ t("entity.calendar.eras.todayRemoved") }}
+        </p>
+        <p
+          v-for="name in removedMonthsWithEvents"
+          :key="`removed-${name}`"
+          class="flex items-start gap-2 rounded-md border border-amber-500/60 p-3 text-sm"
+          data-testid="month-has-events"
+        >
+          <PhWarning size="18" class="shrink-0 text-amber-500" />
+          {{ t("entity.calendar.updateDialog.monthHasEvents", { month: name }) }}
         </p>
         <div
           v-if="strandedEvents.length"
@@ -567,6 +596,42 @@ function handleFormCancel() {
             </ul>
           </div>
         </div>
+        <div
+          v-if="brokenStrandedEvents.length"
+          class="flex items-start gap-2 rounded-md border border-amber-500/60 p-3 text-sm"
+          data-testid="broken-events"
+        >
+          <PhWarning size="18" class="shrink-0 text-amber-500" />
+          <div>
+            <p>
+              {{
+                t(
+                  "entity.calendar.updateDialog.broken",
+                  { count: brokenStrandedEvents.length },
+                  brokenStrandedEvents.length
+                )
+              }}
+            </p>
+            <ul class="list-disc pl-5">
+              <li
+                v-for="event in brokenStrandedEvents.slice(0, STRANDED_LISTED)"
+                :key="`broken-${event.id}`"
+              >
+                {{ event.title }}
+              </li>
+              <li v-if="brokenStrandedEvents.length > STRANDED_LISTED" class="list-none -ml-5">
+                {{
+                  t("entity.calendar.updateDialog.strandedMore", {
+                    count: brokenStrandedEvents.length - STRANDED_LISTED
+                  })
+                }}
+              </li>
+            </ul>
+          </div>
+        </div>
+        <p v-if="hasOrphansHint" class="text-sm text-muted-foreground" data-testid="orphans-hint">
+          {{ t("entity.calendar.updateDialog.orphansHint") }}
+        </p>
         <div
           v-if="categoriesWithEvents.length"
           class="flex items-start gap-2 rounded-md border border-amber-500/60 p-3 text-sm"
