@@ -257,6 +257,19 @@ export default defineI18nConfig(() => ({
             notice: "Guest preview: hidden events, categories and moons are left out.",
             stop: "Stop the preview"
           },
+          orphans: {
+            wasOn: "Was on {date}",
+            wasFromTo: "Was from {startDate} to {endDate}",
+            isOn: "On {date}",
+            reasons: {
+              month_out_of_year: "Its month was deleted.",
+              after_year_end: "An era ends the year before this day.",
+              day_out_of_month: "This day no longer exists in its month."
+            },
+            move: "Move",
+            fix: "Fix",
+            delete: "Delete"
+          },
           sidebar: {
             label: "Date tools",
             open: "Open the date tools",
@@ -1040,6 +1053,19 @@ export default defineI18nConfig(() => ({
           guestPreview: {
             notice: "Aperçu invité : les évènements, catégories et lunes privés sont masqués.",
             stop: "Arrêter l'aperçu"
+          },
+          orphans: {
+            wasOn: "Était le {date}",
+            wasFromTo: "Était du {startDate} au {endDate}",
+            isOn: "Le {date}",
+            reasons: {
+              month_out_of_year: "Son mois a été supprimé.",
+              after_year_end: "Une ère termine l'année avant ce jour.",
+              day_out_of_month: "Ce jour n'existe plus dans son mois."
+            },
+            move: "Déplacer",
+            fix: "Corriger",
+            delete: "Supprimer"
           },
           sidebar: {
             label: "Outils de date",
