@@ -258,6 +258,19 @@ export default defineI18nConfig(() => ({
             stop: "Stop the preview"
           },
           orphans: {
+            title: "Orphaned events",
+            intro:
+              "{count} event's dates no longer exist in this calendar. It is kept, but not shown: move it to a date that exists, or delete it. | {count} events' dates no longer exist in this calendar. They are kept, but not shown: move them to dates that exist, or delete them.",
+            brokenIntro:
+              "{count} event's dates still exist, but no longer fit together. It is still on the calendar, but cannot be saved until it is fixed. | {count} events' dates still exist, but no longer fit together. They are still on the calendar, but cannot be saved until they are fixed.",
+            tabs: {
+              orphaned: "Orphaned events ({count})",
+              broken: "Events to fix ({count})"
+            },
+            empty: "No orphaned events: every event is on a date of the calendar.",
+            emptyOrphans: "No orphaned events.",
+            emptyBroken: "No events to fix.",
+            back: "Back to the calendar",
             wasOn: "Was on {date}",
             wasFromTo: "Was from {startDate} to {endDate}",
             isOn: "On {date}",
@@ -795,7 +808,8 @@ export default defineI18nConfig(() => ({
         explore: "Explore",
         profile: "Projects",
         world: "World",
-        calendar: "Calendar"
+        calendar: "Calendar",
+        orphans: "Orphaned events"
       }
     },
     fr: {
@@ -1055,6 +1069,20 @@ export default defineI18nConfig(() => ({
             stop: "Arrêter l'aperçu"
           },
           orphans: {
+            title: "Évènements orphelins",
+            intro:
+              "Les dates de {count} évènement n'existent plus dans ce calendrier. Il est conservé, mais pas affiché : déplacez-le à une date qui existe, ou supprimez-le. | Les dates de {count} évènements n'existent plus dans ce calendrier. Ils sont conservés, mais pas affichés : déplacez-les à des dates qui existent, ou supprimez-les.",
+            brokenIntro:
+              "Les dates de {count} évènement existent toujours, mais ne vont plus ensemble. Il reste sur le calendrier, mais ne peut pas être enregistré avant d'être corrigé. | Les dates de {count} évènements existent toujours, mais ne vont plus ensemble. Ils restent sur le calendrier, mais ne peuvent pas être enregistrés avant d'être corrigés.",
+            tabs: {
+              orphaned: "Évènements orphelins ({count})",
+              broken: "Évènements à corriger ({count})"
+            },
+            empty:
+              "Aucun évènement orphelin : tous les évènements tombent à une date du calendrier.",
+            emptyOrphans: "Aucun évènement orphelin.",
+            emptyBroken: "Aucun évènement à corriger.",
+            back: "Retour au calendrier",
             wasOn: "Était le {date}",
             wasFromTo: "Était du {startDate} au {endDate}",
             isOn: "Le {date}",
@@ -1606,7 +1634,8 @@ export default defineI18nConfig(() => ({
         explore: "Explorer",
         profile: "Projets",
         world: "Monde",
-        calendar: "Calendrier"
+        calendar: "Calendrier",
+        orphans: "Évènements orphelins"
       }
     }
   }
