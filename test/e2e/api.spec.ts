@@ -529,10 +529,24 @@ describe("API", async () => {
       expect(res.body.leapRules).toEqual(await storedRules(id))
     })
 
-    it("refuses to delete a month with events, and leaves the calendar unchanged", async () => {
+    it("deletes a month with events, keeping them as orphans that name it", async () => {
       const { world, id } = await create()
       const [primo, feast] = await storedMonths(id)
-      await createEvent(id, "In Secundo", { day: 3, month: 2, year: 5 })
+      const inSecundo = await createEvent(id, "In Secundo", { day: 3, month: 2, year: 5 })
+      const spanning = await createEvent(
+        id,
+        "Spanning",
+        { day: 3, month: 0, year: 5 },
+        { end_date: { day: 5, month: 2, year: 5 } }
+      )
+      const stored = async (eventId: number) =>
+        (
+          await admin
+            .from("calendar_events")
+            .select("start_date, end_date, orphaned, removed_months")
+            .eq("id", eventId)
+            .single()
+        ).data!
 
       const res = await call(gm, "PATCH", `/api/calendars/${id}`, {
         ...leapBody(world.id),
@@ -544,13 +558,36 @@ describe("API", async () => {
         ]
       })
 
-      expect(res.status).toBe(401)
-      expect(errors(res)).toEqual([
-        { path: ["months"], code: "month_has_events", message: expect.any(String) }
-      ])
-      expect(await storedMonths(id)).toHaveLength(3)
-      const { data } = await admin.from("calendars").select("name").eq("id", id).single()
-      expect(data!.name).toBe("Leap calendar")
+      expect(res.status).toBe(200)
+      expect(res.body.name).toBe("Renamed")
+      expect(await storedMonths(id)).toHaveLength(2)
+      expect(await stored(inSecundo.id)).toEqual({
+        start_date: { day: 3, month: -1, year: 5 },
+        end_date: null,
+        orphaned: true,
+        removed_months: { startDate: "Secundo" }
+      })
+      expect(await stored(spanning.id)).toEqual({
+        start_date: { day: 3, month: 0, year: 5 },
+        end_date: { day: 5, month: -1, year: 5 },
+        orphaned: true,
+        removed_months: { endDate: "Secundo" }
+      })
+
+      // The calendar comes with them, deleted months named
+      const query = await call(gm, "GET", `/api/calendars/query?id=${id}&full=true`)
+      expect(
+        query.body.data.events.find((event: { id: number }) => event.id === inSecundo.id)
+      ).toMatchObject({ orphaned: true, removedMonths: { startDate: "Secundo" } })
+
+      // Moved to a date that exists: no longer orphaned, nor in a deleted month
+      const moved = await call(gm, "PATCH", `/api/calendars/events/${inSecundo.id}`, {
+        event: { title: "In Secundo", startDate: { day: 3, month: 0, year: 5 } },
+        calendarId: id
+      })
+      expect(moved.status).toBe(200)
+      expect(moved.body).toMatchObject({ orphaned: false, removedMonths: null })
+      expect(await stored(inSecundo.id)).toMatchObject({ orphaned: false, removed_months: null })
     })
 
     it("rejects a single month sent without its calendar", async () => {
@@ -589,7 +626,7 @@ describe("API", async () => {
       expect(moved.status).toBe(200)
       expect(await eventMonth(event.id)).toBe(2)
 
-      // The festival day goes, with its leap rule; Secundo has an event and stays
+      // The festival day goes, with its leap rule
       const [, feast, secundo] = await storedMonths(id)
       expect((await call(gm, "DELETE", `/api/calendars/months/${feast!.id}`)).status).toBe(200)
       expect(await eventMonth(event.id)).toBe(1)
@@ -597,11 +634,16 @@ describe("API", async () => {
         { month: 1, days: 1, every: 4, offset: 0 },
         { month: 1, days: -1, every: 100, offset: 0 }
       ])
-      const refused = await call(gm, "DELETE", `/api/calendars/months/${secundo!.id}`)
-      expect(refused.status).toBe(401)
-      expect(errors(refused)).toEqual([
-        { path: ["months"], code: "month_has_events", message: expect.any(String) }
-      ])
+      // Secundo has an event: it is kept, orphaned
+      const deleted = await call(gm, "DELETE", `/api/calendars/months/${secundo!.id}`)
+      expect(deleted.status).toBe(200)
+      expect(await eventMonth(event.id)).toBe(-1)
+      const { data } = await admin
+        .from("calendar_events")
+        .select("orphaned, removed_months")
+        .eq("id", event.id)
+        .single()
+      expect(data).toEqual({ orphaned: true, removed_months: { startDate: "Secundo" } })
     })
 
     it("moves today along with its month, and keeps today's month from being deleted", async () => {

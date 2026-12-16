@@ -203,10 +203,11 @@
   transition-duration: var(--default-transition-duration);
   transition-timing-function: var(--default-transition-timing-function);
 }
-.event-callout:is(:hover, :focus-visible) {
+/* Only a clickable card lights up: a card holding its own buttons (an article) does not */
+button.event-callout:is(:hover, :focus-visible) {
   background-color: color-mix(in srgb, var(--bg-color) 30%, var(--color-background));
 }
-.event-callout:is(:hover, :focus-visible)::before {
+button.event-callout:is(:hover, :focus-visible)::before {
   background-color: color-mix(in srgb, var(--bg-color) 90%, var(--color-background));
 }
 
@@ -219,10 +220,10 @@
   height: calc(100% + 3px);
   background-color: color-mix(in srgb, var(--bg-color) 40%, var(--color-background));
 }
-.event-callout.is-hidden:is(:hover, :focus-visible) {
+button.event-callout.is-hidden:is(:hover, :focus-visible) {
   background-color: color-mix(in srgb, var(--bg-color) 5%, var(--color-background));
 }
-.event-callout.is-hidden:is(:hover, :focus-visible)::before {
+button.event-callout.is-hidden:is(:hover, :focus-visible)::before {
   background-color: color-mix(in srgb, var(--bg-color) 50%, var(--color-background));
 }
 

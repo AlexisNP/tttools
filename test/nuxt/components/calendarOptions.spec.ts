@@ -3,8 +3,10 @@ import { mockNuxtImport, mountSuspended, registerEndpoint } from "@nuxt/test-uti
 import { flushPromises } from "@vue/test-utils"
 import { CalendarOptionsCTA } from "#components"
 import { useToast } from "~/components/ui/toast"
+import type { Calendar } from "@@/models/CalendarConfig"
+import type { CalendarEvent } from "@@/models/CalendarEvent"
 import type { Moon } from "@@/models/Moon"
-import { calendar, claims, GM_ID, OTHER_USER_ID } from "../fixtures"
+import { calendar, claims, events, GM_ID, OTHER_USER_ID } from "../fixtures"
 import { setWindowWidth, spyDownloads, type Download } from "../helpers"
 
 const { user } = await vi.hoisted(async () => {
@@ -26,11 +28,29 @@ const moon = (name: string, hidden = false): Moon => ({
 let mounted: Awaited<ReturnType<typeof mountSuspended>> | undefined
 let downloads: Download[] = []
 
+// Secundo has 28 days: its 30th no longer exists
+const orphaned: CalendarEvent = {
+  id: 20,
+  title: "Lost",
+  startDate: { day: 30, month: 1, year: 5 },
+  orphaned: true
+}
+const broken: CalendarEvent = {
+  id: 22,
+  title: "Backwards",
+  startDate: { day: 25, month: 1, year: 5 },
+  endDate: { day: 3, month: 0, year: 5 }
+}
+
 /** The calendar page's gear, its calendar (with two moons) loaded by `viewer` (the GM by default) */
-async function mountGear(viewer = GM_ID, moons = [moon("Semetos"), moon("Nox", true)]) {
+async function mountGear(
+  viewer = GM_ID,
+  moons = [moon("Semetos"), moon("Nox", true)],
+  overrides: Partial<Calendar> = {}
+) {
   user.value = claims(viewer)
   const store = useCalendar()
-  store.setActiveCalendar(calendar({ moons }))
+  store.setActiveCalendar(calendar({ moons, ...overrides }))
   store.setHideMoons(false)
   store.setGuestPreview(false)
   store.setViewType("month")
@@ -122,6 +142,29 @@ describe("calendar options", () => {
     await vi.waitFor(() => expect(dialog()).toBeNull())
   })
 
+  it("lead the GM to the orphaned events from here on phones, when there are some", async () => {
+    setWindowWidth(375)
+    await mountGear()
+    await openOptions()
+    expect(byTestId("options-orphans")).toBeNull()
+    mounted!.unmount()
+    document.body.innerHTML = ""
+
+    await mountGear(GM_ID, [], { events: [...events(), orphaned] })
+    await openOptions()
+    const link = byTestId("options-orphans")!
+    expect(link.getAttribute("href")).toBe("/my/calendars/42/orphans")
+    expect(link.textContent!.trim()).toBe("1 event to fix")
+    mounted!.unmount()
+    document.body.innerHTML = ""
+
+    // From md up, the calendar header has its own button
+    setWindowWidth(1440)
+    await mountGear(GM_ID, [], { events: [...events(), orphaned] })
+    await openOptions()
+    expect(byTestId("options-orphans")).toBeNull()
+  })
+
   it("show visitors the display options only, without tabs or the guest preview", async () => {
     setWindowWidth(375)
     await mountGear(OTHER_USER_ID)
@@ -133,6 +176,30 @@ describe("calendar options", () => {
     expect(byTestId("options-guest-preview")).toBeNull()
     expect(byTestId("options-export")).toBeNull()
     expect(byTestId("options-edit-calendar")).toBeNull()
+  })
+
+  it("never lead visitors to the orphaned events", async () => {
+    setWindowWidth(375)
+    await mountGear(OTHER_USER_ID, [], { events: [...events(), orphaned] })
+    await openOptions()
+
+    expect(byTestId("options-orphans")).toBeNull()
+  })
+
+  it("say that events to fix are left out of the export", async () => {
+    await mountGear()
+    await openOptions()
+    await openTab("export")
+    expect(byTestId("options-export-broken")).toBeNull()
+    mounted!.unmount()
+    document.body.innerHTML = ""
+
+    await mountGear(GM_ID, [], { events: [...events(), broken, orphaned] })
+    await openOptions()
+    await openTab("export")
+    expect(byTestId("options-export-broken")!.textContent!.trim()).toBe(
+      "1 event to fix will not be exported."
+    )
   })
 
   it("show the GM a display tab, open first, and an export tab", async () => {

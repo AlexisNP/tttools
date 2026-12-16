@@ -166,7 +166,8 @@ export interface CalendarMonthsChanges {
 /**
  * Replaces a calendar's months with `months` (ordered by position, else as listed): months with
  * an id are kept, others added, missing ones deleted, and event dates follow their month when
- * months move (see `update_calendar_months`). Leap rules, seasons, eras and `today`, when given,
+ * months move (see `update_calendar_months`). Events dated in a deleted month are kept as
+ * orphans: those dates get month -1, and the month's name is kept with the event. Leap rules, seasons, eras and `today`, when given,
  * are in the new month order. Without them:
  * - the calendar's leap rules follow their months, and go with a deleted month;
  * - its seasons follow their first month, else start with their next month left (see
@@ -175,8 +176,8 @@ export interface CalendarMonthsChanges {
  * - today follows its month.
  *
  * Throws a validation error when the months, rules, seasons and eras do not fit together, when
- * today falls on a day an era removes, or when a deleted month still has events, an era date, or
- * today (without a new today). Once saved, the calendar's events are marked orphaned, or no
+ * today falls on a day an era removes, or when a deleted month still has an era date, or today
+ * (without a new today). Once saved, the calendar's events are marked orphaned, or no
  * longer, as their dates still exist or not (see `refreshOrphanedEvents`).
  */
 export async function saveCalendarMonths(
@@ -218,9 +219,6 @@ export async function saveCalendarMonths(
     new_eras: newEras
   })
 
-  if (error?.message === "month_has_events") {
-    throw monthsError("month_has_events", "Un mois supprimé contient encore des évènements.")
-  }
   if (error?.message === "month_has_era") throw monthHasEraError()
   if (error?.message === "month_has_today") {
     throw monthsError("month_has_today", "Le mois supprimé contient la date du jour du calendrier.")

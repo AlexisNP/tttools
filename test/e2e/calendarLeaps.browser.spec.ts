@@ -239,9 +239,9 @@ describe("leap days and extra days", async () => {
       await page.close()
     })
 
-    it("does not let a month with events be removed", async () => {
+    it("keeps the events of a removed month as orphans", async () => {
       const name = `Calendrier ${uid()}`
-      await createLeapCalendar(name)
+      const { id } = await createLeapCalendar(name)
       const page = await openWorldPage()
       const dialog = await openCalendarUpdateForm(page, name)
 
@@ -250,8 +250,21 @@ describe("leap days and extra days", async () => {
 
       await expect
         .poll(() => dialog.getByTestId("month-has-events").textContent())
-        .toContain("Feast still has events")
-      expect(await dialog.getByRole("button", { name: "Save" }).isDisabled()).toBe(true)
+        .toContain("Feast holds events: they will be kept as orphaned events")
+      expect(await dialog.getByTestId("orphans-hint").isVisible()).toBe(true)
+      await dialog.getByRole("button", { name: "Save" }).click()
+      await expect.poll(() => dialog.isVisible()).toBe(false)
+
+      const { data: event } = await admin
+        .from("calendar_events")
+        .select("start_date, removed_months")
+        .eq("calendar_id", id)
+        .eq("title", "Feast day")
+        .single()
+      expect(event).toEqual({
+        start_date: { day: 1, month: -1, year: 4 },
+        removed_months: { startDate: "Feast" }
+      })
       await page.close()
     })
   })

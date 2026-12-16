@@ -2,6 +2,7 @@ import type { RPGDate } from "@@/models/Date"
 import type { CalendarEvent, CalendarEventOccurrence } from "@@/models/CalendarEvent"
 import { isPrivateEvent } from "@@/models/Category"
 import {
+  brokenEventIssue,
   eventOccurrences,
   isOrphanedEvent,
   isRPGDateInSpan,
@@ -34,10 +35,28 @@ export function useCalendarEvents({
 
   /**
    * Events whose dates no longer exist in the calendar (see `isOrphanedEvent`): kept, but not
-   * shown, as their dates would land on other days
+   * shown, as their dates would land on other days. Oldest first, by their dates as stored
+   * (day numbers need dates that exist): a deleted month (-1) comes first in its year.
    */
   const orphanedEvents = computed<CalendarEvent[]>(() =>
-    baseEvents.value.filter((event) => isOrphanedEvent(event, frame.value))
+    baseEvents.value
+      .filter((event) => isOrphanedEvent(event, frame.value))
+      .sort(
+        (a, b) =>
+          Number(a.startDate.year) - Number(b.startDate.year) ||
+          Number(a.startDate.month) - Number(b.startDate.month) ||
+          Number(a.startDate.day) - Number(b.startDate.day)
+      )
+  )
+
+  /**
+   * Events whose dates exist but no longer fit together (see `brokenEventIssue`), oldest first.
+   * They stay on the calendar: their days exist.
+   */
+  const brokenEvents = computed<CalendarEvent[]>(() =>
+    baseEvents.value
+      .filter((event) => brokenEventIssue(event, frame.value) !== null)
+      .sort((a, b) => compareDates(a.startDate, b.startDate))
   )
 
   // Order base events by dates, orphaned ones left out, and private ones in the guest preview
@@ -105,7 +124,7 @@ export function useCalendarEvents({
       previousOccurrence(event, defaultDate.value, frame.value) ?? {
         index: 0,
         startDate: event.startDate,
-        endDate: event.endDate
+        endDate: event.endDate ?? undefined
       }
     return asOccurrence(event, occurrence)
   }
@@ -153,6 +172,7 @@ export function useCalendarEvents({
   return {
     baseEvents,
     orphanedEvents,
+    brokenEvents,
     allEvents,
     currentEvents,
     hasEventOn,

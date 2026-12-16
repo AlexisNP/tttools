@@ -1,5 +1,6 @@
 -- update_calendar_months: replaces a calendar's months and leap rules, moving event dates along
--- with their month, as the calendar's GM only.
+-- with their month and keeping the events of a deleted month as orphans, as the calendar's GM
+-- only.
 begin;
 select no_plan();
 
@@ -105,11 +106,6 @@ select results_eq(
 );
 
 select throws_ok(
-  $$ select public.update_calendar_months(9841, '[{"id":9853,"name":"Tertio","days":31},{"id":9851,"name":"Primo","days":30}]', '[]') $$,
-  '23503', 'month_has_events',
-  'a month an event is in cannot be deleted'
-);
-select throws_ok(
   $$ select public.update_calendar_months(9841, '[{"id":9853,"name":"Tertio","days":31},{"id":9851,"name":"Primo","days":30},{"id":9852,"name":"Secundo","days":29},{"id":9853,"name":"Again","days":31}]', '[]') $$,
   '22023', 'unknown_month',
   'a month cannot be listed twice'
@@ -146,6 +142,103 @@ select results_eq(
   $$ select today::jsonb from public.calendars where id = 9841 $$,
   $$ values ('{"day":2,"month":1,"year":1}'::jsonb) $$,
   'the new today is saved'
+);
+
+-- Deleted months: their events are kept, orphaned ---------------------------------------
+-- Months: Tertio (0), Secundo (1), and Quarto (2) added. 9861 is in Secundo; 9862 starts in
+-- Tertio and ends and repeats until Secundo; 9863 starts in Tertio and repeats until Secundo;
+-- 9864 is in Quarto.
+select lives_ok(
+  $$ select public.update_calendar_months(9841, '[{"id":9853,"name":"Tertio","days":31},{"id":9852,"name":"Secundo","days":29},{"name":"Quarto","days":30}]', '[]') $$,
+  'a month can be added after the others'
+);
+update public.calendar_events set start_date = '{"day":3,"month":1,"year":5}' where id = 9861;
+update public.calendar_events set
+  end_date = '{"day":2,"month":1,"year":5}',
+  repeat = '{"unit":"year","every":1,"until":{"day":1,"month":1,"year":9}}'
+  where id = 9862;
+update public.calendar_events set repeat = '{"unit":"day","every":7,"until":{"day":1,"month":1,"year":6}}'
+  where id = 9863;
+insert into public.calendar_events (id, title, start_date, calendar_id) values
+  (9864, 'In Quarto', '{"day":4,"month":2,"year":5}', 9841);
+
+create function pg_temp.removed(event bigint) returns text language sql as $$
+  select concat_ws(' ', orphaned::text, removed_months::text) from public.calendar_events where id = event
+$$;
+create function pg_temp.quarto() returns jsonb language sql as $$
+  select jsonb_build_object('id', id, 'name', 'Quarto', 'days', 30)
+  from public.calendar_months where calendar_id = 9841 and name = 'Quarto'
+$$;
+
+select lives_ok(
+  $$ select public.update_calendar_months(9841, jsonb_build_array('{"id":9853,"name":"Tertio","days":31}'::jsonb, pg_temp.quarto()), '[]', '{"day":2,"month":0,"year":1}') $$,
+  'a month events are in can be deleted'
+);
+select results_eq(
+  $$ select pg_temp.event_months(9861) union all select pg_temp.event_months(9862)
+     union all select pg_temp.event_months(9863) union all select pg_temp.event_months(9864) $$,
+  $$ values ('-1'), ('0 -1 -1'), ('0 -1'), ('1') $$,
+  'dates in the deleted month get month -1, the others follow their month'
+);
+select results_eq(
+  $$ select pg_temp.removed(9861) union all select pg_temp.removed(9862)
+     union all select pg_temp.removed(9863) union all select pg_temp.removed(9864) $$,
+  $$ values ('true {"startDate": "Secundo"}'), ('true {"endDate": "Secundo", "repeatUntil": "Secundo"}'),
+            ('true {"repeatUntil": "Secundo"}'), ('false') $$,
+  'their events are orphaned, with the name of the month each date was in'
+);
+select results_eq(
+  $$ select start_date::jsonb from public.calendar_events where id = 9861 $$,
+  $$ values ('{"day":3,"month":-1,"year":5}'::jsonb) $$,
+  'a date in the deleted month keeps its day and year'
+);
+
+select lives_ok(
+  $$ select public.update_calendar_months(9841, jsonb_build_array(pg_temp.quarto(), '{"id":9853,"name":"Tertio","days":31}'::jsonb), '[]') $$,
+  'the months left can be reordered'
+);
+select results_eq(
+  $$ select pg_temp.event_months(9861) union all select pg_temp.event_months(9862)
+     union all select pg_temp.event_months(9864) $$,
+  $$ values ('-1'), ('1 -1 -1'), ('0') $$,
+  'month -1 stays as it is when months move'
+);
+
+select lives_ok(
+  $$ select public.update_calendar_months(9841, jsonb_build_array(pg_temp.quarto()), '[]', '{"day":1,"month":0,"year":1}') $$,
+  'another month events are in can be deleted'
+);
+select results_eq(
+  $$ select pg_temp.event_months(9862) union all select pg_temp.removed(9862)
+     union all select pg_temp.removed(9861) $$,
+  $$ values ('-1 -1 -1'), ('true {"endDate": "Secundo", "startDate": "Tertio", "repeatUntil": "Secundo"}'),
+            ('true {"startDate": "Secundo"}') $$,
+  'the names of months deleted earlier are kept'
+);
+
+select throws_ok(
+  $$ update public.calendar_events set removed_months = '{"other":"Secundo"}' where id = 9864 $$,
+  '23514', null,
+  'deleted months are named for the event''s dates only'
+);
+select throws_ok(
+  $$ update public.calendar_events set removed_months = jsonb_build_object('startDate', repeat('x', 65)) where id = 9864 $$,
+  '23514', null,
+  'a deleted month''s name has at most 64 characters'
+);
+select throws_ok(
+  $$ update public.calendar_events set removed_months = '{"endDate":""}' where id = 9864 $$,
+  '23514', null,
+  'a deleted month''s name is not empty'
+);
+select throws_ok(
+  $$ update public.calendar_events set removed_months = '{"endDate":3}' where id = 9864 $$,
+  '23514', null,
+  'a deleted month''s name is text'
+);
+select lives_ok(
+  $$ update public.calendar_events set removed_months = null where id = 9861 $$,
+  'the names can be cleared'
 );
 
 select * from finish();

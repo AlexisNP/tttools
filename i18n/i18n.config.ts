@@ -235,7 +235,9 @@ export default defineI18nConfig(() => ({
           delete: "Delete the calendar",
           export: {
             as: "Export ({format})",
-            error: "The file could not be made. Please try again."
+            error: "The file could not be made. Please try again.",
+            brokenLeftOut:
+              "{count} event to fix will not be exported. | {count} events to fix will not be exported."
           },
           optionsDialog: {
             display: "Display",
@@ -256,6 +258,33 @@ export default defineI18nConfig(() => ({
           guestPreview: {
             notice: "Guest preview: hidden events, categories and moons are left out.",
             stop: "Stop the preview"
+          },
+          orphans: {
+            title: "Orphaned events",
+            intro:
+              "{count} event's dates no longer exist in this calendar. It is kept, but not shown: move it to a date that exists, or delete it. | {count} events' dates no longer exist in this calendar. They are kept, but not shown: move them to dates that exist, or delete them.",
+            brokenIntro:
+              "{count} event's dates still exist, but no longer fit together. It is still on the calendar, but cannot be saved until it is fixed. | {count} events' dates still exist, but no longer fit together. They are still on the calendar, but cannot be saved until they are fixed.",
+            tabs: {
+              orphaned: "Orphaned events ({count})",
+              broken: "Events to fix ({count})"
+            },
+            empty: "No orphaned events: every event is on a date of the calendar.",
+            emptyOrphans: "No orphaned events.",
+            emptyBroken: "No events to fix.",
+            back: "Back to the calendar",
+            open: "{count} event to fix | {count} events to fix",
+            wasOn: "Was on {date}",
+            wasFromTo: "Was from {startDate} to {endDate}",
+            isOn: "On {date}",
+            reasons: {
+              month_out_of_year: "Its month was deleted.",
+              after_year_end: "An era ends the year before this day.",
+              day_out_of_month: "This day no longer exists in its month."
+            },
+            move: "Move",
+            fix: "Fix",
+            delete: "Delete"
           },
           sidebar: {
             label: "Date tools",
@@ -528,7 +557,11 @@ export default defineI18nConfig(() => ({
             stranded:
               "{count} event falls on a day that would no longer exist. It will be kept, but you will need to move it: | {count} events fall on days that would no longer exist. They will be kept, but you will need to move them:",
             strandedMore: "and {count} more",
-            monthHasEvents: "{month} still has events: move or delete them before removing it.",
+            broken:
+              "{count} event's dates would no longer fit together. It will stay on the calendar, but you will need to fix it: | {count} events' dates would no longer fit together. They will stay on the calendar, but you will need to fix them:",
+            monthHasEvents:
+              "{month} holds events: they will be kept as orphaned events, to move or delete.",
+            orphansHint: "You will find them on the calendar's Orphaned events page.",
             monthHasToday: "Today is in {month}: change today before removing it.",
             categoryEvents:
               "Deleted categories are taken off their events, which will have no category:",
@@ -782,7 +815,8 @@ export default defineI18nConfig(() => ({
         explore: "Explore",
         profile: "Projects",
         world: "World",
-        calendar: "Calendar"
+        calendar: "Calendar",
+        orphans: "Orphaned events"
       }
     },
     fr: {
@@ -1019,7 +1053,9 @@ export default defineI18nConfig(() => ({
           delete: "Supprimer le calendrier",
           export: {
             as: "Exporter ({format})",
-            error: "Le fichier n'a pas pu être créé. Veuillez réessayer."
+            error: "Le fichier n'a pas pu être créé. Veuillez réessayer.",
+            brokenLeftOut:
+              "{count} évènement à corriger ne sera pas exporté. | {count} évènements à corriger ne seront pas exportés."
           },
           optionsDialog: {
             display: "Affichage",
@@ -1040,6 +1076,34 @@ export default defineI18nConfig(() => ({
           guestPreview: {
             notice: "Aperçu invité : les évènements, catégories et lunes privés sont masqués.",
             stop: "Arrêter l'aperçu"
+          },
+          orphans: {
+            title: "Évènements orphelins",
+            intro:
+              "Les dates de {count} évènement n'existent plus dans ce calendrier. Il est conservé, mais pas affiché : déplacez-le à une date qui existe, ou supprimez-le. | Les dates de {count} évènements n'existent plus dans ce calendrier. Ils sont conservés, mais pas affichés : déplacez-les à des dates qui existent, ou supprimez-les.",
+            brokenIntro:
+              "Les dates de {count} évènement existent toujours, mais ne vont plus ensemble. Il reste sur le calendrier, mais ne peut pas être enregistré avant d'être corrigé. | Les dates de {count} évènements existent toujours, mais ne vont plus ensemble. Ils restent sur le calendrier, mais ne peuvent pas être enregistrés avant d'être corrigés.",
+            tabs: {
+              orphaned: "Évènements orphelins ({count})",
+              broken: "Évènements à corriger ({count})"
+            },
+            empty:
+              "Aucun évènement orphelin : tous les évènements tombent à une date du calendrier.",
+            emptyOrphans: "Aucun évènement orphelin.",
+            emptyBroken: "Aucun évènement à corriger.",
+            back: "Retour au calendrier",
+            open: "{count} évènement à corriger | {count} évènements à corriger",
+            wasOn: "Était le {date}",
+            wasFromTo: "Était du {startDate} au {endDate}",
+            isOn: "Le {date}",
+            reasons: {
+              month_out_of_year: "Son mois a été supprimé.",
+              after_year_end: "Une ère termine l'année avant ce jour.",
+              day_out_of_month: "Ce jour n'existe plus dans son mois."
+            },
+            move: "Déplacer",
+            fix: "Corriger",
+            delete: "Supprimer"
           },
           sidebar: {
             label: "Outils de date",
@@ -1321,8 +1385,11 @@ export default defineI18nConfig(() => ({
             stranded:
               "{count} évènement tombe un jour qui n'existerait plus. Il sera conservé, mais il faudra le déplacer : | {count} évènements tombent des jours qui n'existeraient plus. Ils seront conservés, mais il faudra les déplacer :",
             strandedMore: "et {count} de plus",
+            broken:
+              "Les dates de {count} évènement n'iraient plus ensemble. Il restera sur le calendrier, mais il faudra le corriger : | Les dates de {count} évènements n'iraient plus ensemble. Ils resteront sur le calendrier, mais il faudra les corriger :",
             monthHasEvents:
-              "{month} contient encore des évènements : déplacez-les ou supprimez-les avant de le retirer.",
+              "{month} contient des évènements : ils seront conservés comme évènements orphelins, à déplacer ou supprimer.",
+            orphansHint: "Vous les retrouverez sur la page Évènements orphelins du calendrier.",
             monthHasToday: "La date du jour est en {month} : changez-la avant de le retirer.",
             categoryEvents:
               "Les catégories supprimées sont retirées de leurs évènements, qui n'auront plus de catégorie :",
@@ -1580,7 +1647,8 @@ export default defineI18nConfig(() => ({
         explore: "Explorer",
         profile: "Projets",
         world: "Monde",
-        calendar: "Calendrier"
+        calendar: "Calendrier",
+        orphans: "Évènements orphelins"
       }
     }
   }

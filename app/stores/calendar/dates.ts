@@ -42,6 +42,16 @@ export function useCalendarDates({
   }
 
   /**
+   * A date written without its weekday ("21 Secundo 5", "21 Secundo 210 AL"), for dates that may
+   * not exist (an orphaned event's): those have no weekday. A date in a deleted month (month -1)
+   * is written with that month's name, `monthName`, or "?" without one.
+   */
+  function formatBareDate(date: RPGDate, monthName?: string | null): string {
+    const month = getMonthName(date.month) || monthName || "?"
+    return `${date.day} ${month} ${formatYear(date)}`
+  }
+
+  /**
    * `date` as whole numbers, or the nearest date that exists in its year: a leap day outside leap
    * years, a block of extra days missing that year and days an era removes are fitted. A month
    * the calendar no longer has gives its last month.
@@ -120,6 +130,7 @@ export function useCalendarDates({
 
   return {
     getFormattedDateTitle,
+    formatBareDate,
     fitDate,
     shiftDate,
     convertDateToDays,

@@ -1,12 +1,19 @@
 import type { CalendarEvent } from "@@/models/CalendarEvent"
+import { salvagedEvent } from "#shared/utils/calendar"
+import type { CalendarEventEditing } from "./eventEditing"
+import type { CalendarStructure } from "./structure"
 import type { CalendarView } from "./view"
 
 /** Which of the calendar's dialogs and popovers are open */
 export function useCalendarDialogs({
   currentMonth,
   currentYear,
-  currentConfig
-}: Pick<CalendarView, "currentMonth" | "currentYear" | "currentConfig">) {
+  currentConfig,
+  frame,
+  lastActiveEvent
+}: Pick<CalendarView, "currentMonth" | "currentYear" | "currentConfig"> &
+  Pick<CalendarStructure, "frame"> &
+  Pick<CalendarEventEditing, "lastActiveEvent">) {
   const isAdvancedSearchOpen = ref<boolean>(false)
 
   function revealAdvancedSearch() {
@@ -54,6 +61,21 @@ export function useCalendarDialogs({
     if (isEventDetailsOpen.value) closeEventDetails()
   })
 
+  /**
+   * Opens the event dialog on an orphaned or broken event (the orphaned events page), with dates
+   * that exist in place of the missing ones (see `salvagedEvent`): the GM moves it from there
+   */
+  function salvageEvent(event: CalendarEvent) {
+    lastActiveEvent.value = salvagedEvent(structuredClone(toRaw(event)), frame.value)
+    revealEditEventModal()
+  }
+
+  /** Opens the delete dialog on an event of the orphaned events page */
+  function deleteListedEvent(event: CalendarEvent) {
+    lastActiveEvent.value = structuredClone(toRaw(event))
+    revealDeleteEventModal()
+  }
+
   /** The dialog editing the calendar (its months, eras, categories…), for its GM */
   const isEditCalendarOpen = ref<boolean>(false)
 
@@ -74,6 +96,8 @@ export function useCalendarDialogs({
     openEventDetails,
     closeEventDetails,
     toggleEventDetails,
+    salvageEvent,
+    deleteListedEvent,
     isEditCalendarOpen,
     toggleEditCalendar
   }

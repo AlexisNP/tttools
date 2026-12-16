@@ -1,6 +1,5 @@
 <script lang="ts" setup>
 import { PhArrowBendDoubleUpLeft, PhCalendarX, PhCircleNotch } from "@phosphor-icons/vue"
-import type { Calendar } from "@@/models/CalendarConfig"
 
 definePageMeta({
   middleware: ["auth-guard"],
@@ -8,41 +7,10 @@ definePageMeta({
   calendarSidebar: "id"
 })
 
-const user = useSupabaseUser()
-
-// Redirect user back home when they log out on the page
-watch(user, (n) => {
-  if (!n) {
-    navigateTo("/")
-  }
-})
-
 const route = useRoute()
-const id = route.params.id
-
-const { data: calendar, status: calendarStatus } = await useLazyFetch<{ data: Calendar }>(
-  "/api/calendars/query",
-  {
-    key: "active-calendar",
-    query: {
-      id,
-      full: true
-    }
-  }
-)
+const { calendar, status: calendarStatus } = await useMyCalendar(String(route.params.id))
 
 const isLoading = computed(() => calendarStatus.value === "pending")
-
-const { setActiveCalendar } = useCalendar()
-watch(
-  [calendar],
-  () => {
-    if (calendar.value?.data) {
-      setActiveCalendar(calendar.value?.data)
-    }
-  },
-  { immediate: true }
-)
 </script>
 
 <template>

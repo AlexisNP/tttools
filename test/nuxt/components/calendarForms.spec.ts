@@ -301,18 +301,57 @@ describe("calendar update form", () => {
     expect(warning).toContain("1 event falls on a day that would no longer exist")
     expect(warning).toContain("Leap feast")
     expect(warning).not.toContain("In Tertio")
+    expect(wrapper.find('[data-testid="broken-events"]').exists()).toBe(false)
+    expect(wrapper.find('[data-testid="orphans-hint"]').text()).toContain("Orphaned events page")
     // Only a warning: the events are kept
     expect(saveButton().disabled).toBe(false)
   })
 
-  it("refuses to remove a month with events", async () => {
-    const { wrapper, saveButton, openTab } = await mountForm()
+  it("lets a month with events be removed, its events kept as orphaned events", async () => {
+    const { wrapper, submit, saveButton, openTab } = await mountForm()
+    expect(wrapper.find('[data-testid="orphans-hint"]').exists()).toBe(false)
 
     await openTab("Months")
     buttonNamed("Remove Tertio from this calendar").click()
     await flushPromises()
-    expect(wrapper.find('[data-testid="month-has-events"]').text()).toContain("Tertio")
-    expect(saveButton().disabled).toBe(true)
+    const warning = wrapper.find('[data-testid="month-has-events"]').text()
+    expect(warning).toContain("Tertio holds events: they will be kept as orphaned events")
+    expect(wrapper.find('[data-testid="orphans-hint"]').exists()).toBe(true)
+    expect(saveButton().disabled).toBe(false)
+
+    const body = await submit()
+    expect((body?.months as CalendarMonth[]).map((month) => month.name)).toEqual([
+      "Primo",
+      "Secundo"
+    ])
+  })
+
+  it("warns apart about events whose dates would no longer fit together", async () => {
+    const spanning: CalendarEvent = {
+      id: 3,
+      title: "Long war",
+      startDate: { day: 25, month: 0, year: 5 },
+      endDate: { day: 3, month: 1, year: 5 }
+    }
+    const { wrapper, saveButton, openTab } = await mountForm(leapCalendar(), [
+      ...storedEvents(),
+      spanning
+    ])
+
+    await openTab("Months")
+    // Secundo before Primo: the war would end before it starts
+    const list = wrapper
+      .findComponent(CalendarInputMonthList)
+      .props("modelValue") as CalendarMonth[]
+    list.splice(0, 2, list[1]!, list[0]!)
+    await flushPromises()
+
+    const warning = wrapper.find('[data-testid="broken-events"]').text()
+    expect(warning).toContain("1 event's dates would no longer fit together")
+    expect(warning).toContain("Long war")
+    expect(wrapper.find('[data-testid="stranded-events"]').exists()).toBe(false)
+    expect(wrapper.find('[data-testid="orphans-hint"]').exists()).toBe(true)
+    expect(saveButton().disabled).toBe(false)
   })
 
   it("sends the months with their ids, and today and the leap rules in the new month order", async () => {

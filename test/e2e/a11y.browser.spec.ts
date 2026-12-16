@@ -38,10 +38,19 @@ const viewports = [
 
 /** The rules' violations in `context`, one line per element, readable in a failed test */
 async function violations(page: Page, context = "html") {
-  // Mid-fade, text is lighter than its colour: contrast is only measured once animations end
-  await page.waitForFunction(() =>
-    document.getAnimations().every((animation) => animation.playState !== "running")
-  )
+  // Mid-fade, text is lighter than its colour: contrast is only measured once nothing moves.
+  // A Vue transition (the sidebar's user name fading in, once mounted in the browser) only
+  // starts its CSS transition a frame after it begins: its classes are waited for too, and
+  // the page must stay still for a few frames in a row
+  await page.evaluate(() => ((window as unknown as { calmFrames: number }).calmFrames = 0))
+  await page.waitForFunction(() => {
+    const state = window as unknown as { calmFrames: number }
+    const calm =
+      document.getAnimations().every((animation) => animation.playState !== "running") &&
+      !document.querySelector('[class*="-enter-"], [class*="-leave-"]')
+    state.calmFrames = calm ? state.calmFrames + 1 : 0
+    return state.calmFrames >= 3
+  })
   await page.addScriptTag({ content: axe.source })
   return page.evaluate(
     async ({ context, rules }) => {
@@ -68,6 +77,13 @@ describe("accessibility", async () => {
     calendarId = calendar.id
     shortId = calendar.short_id
     await createEvent(calendar.id, "Market day", { day: 3, month: 1, year: 5 })
+    // An orphan: the header has its button, and the orphaned events page a card
+    await createEvent(
+      calendar.id,
+      "Lost festival",
+      { day: 21, month: -1, year: 5 },
+      { removed_months: { startDate: "Quarto" }, orphaned: true }
+    )
   })
   afterAll(() => deleteUser(gm))
 
@@ -121,6 +137,14 @@ describe("accessibility", async () => {
 
       await showView(page, "year")
       await page.getByTestId("year-month").first().waitFor()
+      expect(await violations(page)).toEqual([])
+      await page.close()
+    })
+
+    it("passes on the GM's orphaned events page", async () => {
+      const page = await open(viewport, gm)
+      await page.goto(url(`/my/calendars/${calendarId}/orphans`), { waitUntil: "hydration" })
+      await page.getByTestId("orphans-list").waitFor()
       expect(await violations(page)).toEqual([])
       await page.close()
     })

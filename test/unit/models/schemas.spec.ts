@@ -3,6 +3,7 @@ import { areValidWeekdays, postCalendarSchema } from "@@/models/CalendarConfig"
 import {
   CALENDAR_EVENTS_MAX,
   EVENT_WIKI_MAX,
+  REMOVED_MONTH_NAME_MAX,
   calendarEventInputIssues,
   isCalendarEvent,
   postEventBodySchema
@@ -729,6 +730,39 @@ describe("postCalendarSchema events", () => {
     expect(events).toMatchObject([
       { wiki: "https://leim.example/wiki/moissons", orphaned: false },
       { orphaned: true }
+    ])
+  })
+
+  it("keeps the names of the deleted months an orphaned event's dates were in", () => {
+    const events = postCalendarSchema.parse({
+      ...calendar,
+      events: [
+        {
+          ...event,
+          startDate: { day: 12, month: -1, year: 3 },
+          orphaned: true,
+          removedMonths: { startDate: "Secundo" }
+        }
+      ]
+    }).events
+
+    expect(events).toMatchObject([{ orphaned: true, removedMonths: { startDate: "Secundo" } }])
+  })
+
+  it("refuses unknown fields and names too long among the deleted months", () => {
+    expect(
+      paths({
+        ...calendar,
+        events: [
+          { ...event, removedMonths: { other: "Secundo" } },
+          { ...event, removedMonths: { endDate: "x".repeat(REMOVED_MONTH_NAME_MAX + 1) } },
+          { ...event, removedMonths: { repeatUntil: "" } }
+        ]
+      })
+    ).toEqual([
+      "events.0.removedMonths",
+      "events.1.removedMonths.endDate",
+      "events.2.removedMonths.repeatUntil"
     ])
   })
 

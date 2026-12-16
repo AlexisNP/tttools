@@ -135,6 +135,23 @@ describe("calendarExportFileName", () => {
   })
 })
 
+/** The calendar with an event of a deleted month, and one ending before it starts */
+const withLostEvents: Calendar = {
+  ...calendar,
+  events: [
+    ...calendar.events,
+    {
+      id: 25,
+      title: "Mois perdu",
+      startDate: date(4, -1, 1490),
+      endDate: date(6, -1, 1490),
+      orphaned: true,
+      removedMonths: { startDate: "Givre", endDate: "Givre" }
+    },
+    { id: 26, title: "À l'envers", startDate: date(20, 2, 1490), endDate: date(2, 0, 1490) }
+  ]
+}
+
 describe("toCalendarExport", () => {
   const file = toCalendarExport(calendar, { withPrivate: true, now })
 
@@ -211,6 +228,33 @@ describe("toCalendarExport", () => {
     ])
   })
 
+  it("keeps the deleted months of an orphaned event, and leaves out broken events", () => {
+    const events = toCalendarExport(withLostEvents, { withPrivate: true, now }).calendar.events
+
+    expect(events.map(({ title }) => title)).not.toContain("À l'envers")
+    expect(events.at(-1)).toEqual({
+      title: "Mois perdu",
+      startDate: date(4, -1, 1490),
+      endDate: date(6, -1, 1490),
+      orphaned: true,
+      removedMonths: { startDate: "Givre", endDate: "Givre" }
+    })
+  })
+
+  it("writes no deleted months for an event that is not orphaned", () => {
+    const events = toCalendarExport(
+      {
+        ...calendar,
+        events: [
+          { title: "Retrouvé", startDate: date(1, 0, 3), removedMonths: { startDate: "Givre" } }
+        ]
+      },
+      { withPrivate: true, now }
+    ).calendar.events
+
+    expect(events).toEqual([{ title: "Retrouvé", startDate: date(1, 0, 3) }])
+  })
+
   it("gives a calendar without weeks an empty week starting on 0", () => {
     const { weekdays, weekStart } = toCalendarExport(
       { ...calendar, weekdays: undefined, weekStart: 3 },
@@ -253,6 +297,20 @@ describe("fromCalendarExport", () => {
         { title: "Complot", hidden: true },
         { title: "Jour disparu", wiki: "https://leim.example/wiki/jour", orphaned: true }
       ]
+    })
+  })
+
+  it("reads back an orphaned event's deleted months", () => {
+    const result = fromCalendarExport(
+      read(toCalendarExport(withLostEvents, { withPrivate: true, now })),
+      31
+    )
+
+    expect(paths(result)).toEqual([])
+    expect(result.success && result.data.events?.at(-1)).toMatchObject({
+      title: "Mois perdu",
+      orphaned: true,
+      removedMonths: { startDate: "Givre", endDate: "Givre" }
     })
   })
 

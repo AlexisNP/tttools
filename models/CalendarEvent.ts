@@ -43,7 +43,8 @@ export interface CalendarEvent {
   title: string
   location?: string
   startDate: RPGDate
-  endDate?: RPGDate
+  /** Null (from the API, or once cleared in a form) or missing: a single-day event */
+  endDate?: RPGDate | null
   description?: string
   category?: Category
   secondaryCategories?: Category[]
@@ -56,7 +57,34 @@ export interface CalendarEvent {
    * changes; orphaned events are kept, but not shown.
    */
   orphaned?: boolean
+  /**
+   * A date in a month deleted since keeps its day and year, and gets month -1 (no month): the
+   * months after the deleted one move down a place, so its old index would point to another
+   * month. The deleted month's name is kept here, so that the GM still sees the old date.
+   */
+  removedMonths?: RemovedMonths | null
 }
+
+/**
+ * Names of the deleted months an orphaned event's dates were in (see
+ * `CalendarEvent.removedMonths`)
+ */
+export interface RemovedMonths {
+  startDate?: string
+  endDate?: string
+  repeatUntil?: string
+}
+
+/** Longest name of a deleted month: the longest a month's name can be */
+export const REMOVED_MONTH_NAME_MAX = 64
+
+const removedMonthName = z.string().min(1).max(REMOVED_MONTH_NAME_MAX)
+
+export const removedMonthsSchema = z.strictObject({
+  startDate: removedMonthName.optional(),
+  endDate: removedMonthName.optional(),
+  repeatUntil: removedMonthName.optional()
+})
 
 /**
  * An event as drawn on the calendar: one of its occurrences, with that occurrence's dates.
@@ -138,7 +166,9 @@ export const calendarEventInputSchema = z.object({
   category: z.number().int().min(0).optional().nullable(),
   wiki: eventWikiSchema.optional().nullable(),
   /** Whether the event's dates no longer exist in the calendar (see `CalendarEvent.orphaned`) */
-  orphaned: z.boolean().default(false)
+  orphaned: z.boolean().default(false),
+  /** The deleted months the event's dates were in (see `CalendarEvent.removedMonths`) */
+  removedMonths: removedMonthsSchema.optional().nullable()
 })
 
 export type CalendarEventInput = z.input<typeof calendarEventInputSchema>

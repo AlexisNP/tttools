@@ -11,6 +11,7 @@ import {
 import { inCalendarOrder } from "@@/models/CalendarMonth"
 import { categoryNameKey, isPrivateEvent } from "@@/models/Category"
 import type { RPGDate } from "@@/models/Date"
+import { brokenEventIssue, calendarFrame } from "#shared/utils/calendar"
 
 /** What a calendar can be saved as: its JSON file, or that file zipped (much smaller) */
 export const calendarExportFormats = ["json", "zip"] as const
@@ -95,14 +96,16 @@ function eventOf(event: CalendarEvent, categoryIndexes: Map<string, number>): Ca
     }),
     ...(category != null && { category }),
     ...(event.wiki && { wiki: event.wiki }),
-    ...(event.orphaned && { orphaned: true })
+    ...(event.orphaned && { orphaned: true }),
+    ...(event.orphaned && event.removedMonths && { removedMonths: { ...event.removedMonths } })
   }
 }
 
 /**
  * A calendar as a file: everything it takes to create it again, from a calendar loaded in full
  * (with its events, categories and moons). Secondary categories are left out: the app never
- * stores any (their table has no policies, so the GM cannot write to it).
+ * stores any (their table has no policies, so the GM cannot write to it). So are broken events
+ * (see `brokenEventIssue`): the import would refuse them. Orphaned events go in the file.
  */
 export function toCalendarExport(
   calendar: Calendar,
@@ -113,6 +116,7 @@ export function toCalendarExport(
     categories.map((category, index) => [categoryNameKey(category.name), index])
   )
   const weekdays = calendar.weekdays ?? []
+  const frame = calendarFrame(calendar.months, calendar.leapRules ?? [], calendar.eras ?? [])
 
   const exported: CalendarExportCalendar = {
     name: calendar.name,
@@ -166,6 +170,7 @@ export function toCalendarExport(
       })),
     events: calendar.events
       .filter((event) => withPrivate || !isPrivateEvent(event))
+      .filter((event) => !brokenEventIssue(event, frame))
       .map((event) => eventOf(event, categoryIndexes))
   }
 

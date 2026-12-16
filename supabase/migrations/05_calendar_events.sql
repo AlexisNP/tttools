@@ -34,6 +34,7 @@ create table public.calendar_events (
   wiki              text,
   repeat            jsonb,
   orphaned          boolean not null default false,
+  removed_months    jsonb,
   created_at        timestamptz default now(),
   updated_at        timestamptz,
   calendar_id       bigint references public.calendars on delete cascade not null
@@ -42,7 +43,9 @@ comment on table public.calendar_events is 'Events linked to a world';
 comment on column public.calendar_events.repeat is
   'How the event repeats: {"unit": "day" | "month" | "year", "every": 1-1000, "until"?: date, "count"?: 1-1000}. Null: it does not.';
 comment on column public.calendar_events.orphaned is
-  'Whether the event''s dates no longer exist in its calendar (on days an era ending its year early removes, or a leap day its rule no longer gives). Kept up to date by the API whenever the calendar''s months, leap rules or eras change; orphaned events are kept, not shown.';
+  'Whether the event''s dates no longer exist in its calendar (in a deleted month, on days an era ending its year early removes, or a leap day its rule no longer gives). Kept up to date by the API whenever the calendar''s months, leap rules or eras change; orphaned events are kept, not shown.';
+comment on column public.calendar_events.removed_months is
+  'Names of the deleted months the event''s dates were in: {"startDate"?, "endDate"?, "repeatUntil"?}, each a month name. Those dates keep their day and year, and have month -1 (no month). Null when no date is in a deleted month; cleared when the event is moved.';
 
 -- Calendar Events restrictions
 alter table public.calendar_events
@@ -88,6 +91,31 @@ $$;
 alter table public.calendar_events
   add constraint calendar_events_repeat_check
   check (public.is_valid_event_repeat(repeat));
+
+-- Shape of the names of deleted months an event's dates were in: null, or an object whose keys
+-- are among startDate, endDate and repeatUntil, each a month name of 1 to 64 characters
+create function public.is_valid_removed_months(r jsonb)
+returns boolean
+language sql
+immutable
+set search_path = ''
+as $$
+  select case
+    when r is null then true
+    when jsonb_typeof(r) <> 'object' then false
+    when exists (
+      select 1 from jsonb_each(r) as kv
+      where kv.key not in ('startDate', 'endDate', 'repeatUntil')
+        or jsonb_typeof(kv.value) <> 'string'
+        or char_length(kv.value #>> '{}') not between 1 and 64
+    ) then false
+    else true
+  end
+$$;
+
+alter table public.calendar_events
+  add constraint calendar_events_removed_months_check
+  check (public.is_valid_removed_months(removed_months));
 
 -- Link table for events - categories
 create table public.calendar_event_categories_links (
@@ -254,7 +282,8 @@ create policy "Allow GMs to delete their events categories"
 -- calendar order, as { id?, name, days, kind, in_week }: months with an id are kept (renamed,
 -- resized, moved), months without one are added, and the calendar's other months are deleted.
 -- Positions are renumbered from 0. Event dates (start, end, repeat end) follow their month when
--- it moves; a month an event date is in cannot be deleted. `new_leap_rules` point to months by
+-- it moves. An event date in a deleted month keeps its day and year and gets month -1 (no month):
+-- the event is kept, orphaned, with the month's name in `removed_months`. `new_leap_rules` point to months by
 -- their new index, and so does `new_today` when given; without it, today follows its month, and
 -- the month it is in cannot be deleted. `new_seasons` point to months by their new index too;
 -- without them, the seasons are left as they are (the API always sends them, moved along with
@@ -282,6 +311,8 @@ declare
   -- Old index of each kept month (as text, like a date's month read with ->>) to its new index
   moved jsonb;
   removed text[];
+  -- Old index of each deleted month (as text) to its name
+  removed_names jsonb;
 begin
   perform 1 from public.calendars c where c.id = target_calendar for update;
   if not found then
@@ -314,17 +345,11 @@ begin
   from unnest(old_ids) with ordinality as o(id, index)
   where not (o.id = any(kept_ids));
 
-  if exists (
-    select 1 from public.calendar_events e
-    where e.calendar_id = target_calendar
-      and (
-        e.start_date ->> 'month' = any(removed)
-        or e.end_date ->> 'month' = any(removed)
-        or e.repeat -> 'until' ->> 'month' = any(removed)
-      )
-  ) then
-    raise exception 'month_has_events' using errcode = '23503';
-  end if;
+  select coalesce(jsonb_object_agg((o.index - 1)::text, m.name), '{}')
+  into removed_names
+  from unnest(old_ids) with ordinality as o(id, index)
+  join public.calendar_months m on m.id = o.id
+  where not (o.id = any(kept_ids));
 
   if new_today is null and exists (
     select 1 from public.calendars c
@@ -345,6 +370,49 @@ begin
   ) then
     raise exception 'month_has_era' using errcode = '23503';
   end if;
+
+  -- Events in a deleted month are kept, orphaned: each of their dates in it gets month -1 (no
+  -- month), and the month's name is kept for the GM to see the old date. This runs before the
+  -- dates follow their months: that update only rewrites the months it moves, so it leaves -1.
+  update public.calendar_events e set
+    start_date = case
+      when e.start_date ->> 'month' = any(removed)
+        then jsonb_set(e.start_date::jsonb, '{month}', '-1')::json
+      else e.start_date
+    end,
+    end_date = case
+      when e.end_date ->> 'month' = any(removed)
+        then jsonb_set(e.end_date::jsonb, '{month}', '-1')::json
+      else e.end_date
+    end,
+    repeat = case
+      when e.repeat -> 'until' ->> 'month' = any(removed)
+        then jsonb_set(e.repeat, '{until,month}', '-1')
+      else e.repeat
+    end,
+    removed_months = coalesce(e.removed_months, '{}')
+      || case
+        when e.start_date ->> 'month' = any(removed)
+          then jsonb_build_object('startDate', removed_names ->> (e.start_date ->> 'month'))
+        else '{}'
+      end
+      || case
+        when e.end_date ->> 'month' = any(removed)
+          then jsonb_build_object('endDate', removed_names ->> (e.end_date ->> 'month'))
+        else '{}'
+      end
+      || case
+        when e.repeat -> 'until' ->> 'month' = any(removed)
+          then jsonb_build_object('repeatUntil', removed_names ->> (e.repeat -> 'until' ->> 'month'))
+        else '{}'
+      end,
+    orphaned = true
+  where e.calendar_id = target_calendar
+    and (
+      e.start_date ->> 'month' = any(removed)
+      or e.end_date ->> 'month' = any(removed)
+      or e.repeat -> 'until' ->> 'month' = any(removed)
+    );
 
   -- Event dates follow their month, when any month moves
   if exists (select 1 from jsonb_each(moved) as kv where kv.key <> kv.value::text) then
