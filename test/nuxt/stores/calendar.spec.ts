@@ -758,7 +758,8 @@ describe("eras", () => {
     const store = withEras(undefined, { events: [...events(), removed, endRemoved] })
     await nextTick()
 
-    expect(store.orphanedEvents.map((e) => e.title)).toEqual(["Lost", "Cut short"])
+    // Oldest first
+    expect(store.orphanedEvents.map((e) => e.title)).toEqual(["Cut short", "Lost"])
     expect(store.allEvents.map((e) => e.title)).not.toContain("Lost")
     expect(store.allEvents.map((e) => e.title)).not.toContain("Cut short")
     expect(store.currentEvents.map((e) => e.title)).toEqual(["Long war", "Harvest"])
@@ -1407,5 +1408,112 @@ describe("event requests", () => {
 
     expect(abort).toHaveBeenCalledOnce()
     abort.mockRestore()
+  })
+})
+
+describe("orphaned and broken events", () => {
+  // Primo, Secundo, Tertio; the fixture's events all fit
+  const lost: CalendarEvent = {
+    id: 20,
+    title: "Lost",
+    startDate: { day: 21, month: -1, year: 5 },
+    removedMonths: { startDate: "Quarto" },
+    orphaned: true
+  }
+  const leapless: CalendarEvent = {
+    id: 21,
+    title: "Leapless",
+    startDate: { day: 30, month: 1, year: 4 }
+  }
+  const backwards: CalendarEvent = {
+    id: 22,
+    title: "Backwards",
+    startDate: { day: 25, month: 1, year: 5 },
+    endDate: { day: 3, month: 0, year: 5 }
+  }
+  const overlapping: CalendarEvent = {
+    id: 23,
+    title: "Overlapping",
+    startDate: { day: 1, month: 0, year: 3 },
+    endDate: { day: 5, month: 0, year: 3 },
+    repeat: { unit: "day", every: 2 }
+  }
+  const withLost = () =>
+    setup(calendar({ events: [...events(), lost, leapless, backwards, overlapping] }))
+
+  it("lists orphaned events oldest first, a deleted month first in its year", () => {
+    const store = withLost()
+
+    expect(store.orphanedEvents.map((e) => e.title)).toEqual(["Leapless", "Lost"])
+    expect(
+      setup(
+        calendar({ events: [{ ...leapless, startDate: { day: 30, month: 1, year: 5 } }, lost] })
+      ).orphanedEvents.map((e) => e.title)
+    ).toEqual(["Lost", "Leapless"])
+  })
+
+  it("lists broken events oldest first, and leaves them on the calendar", () => {
+    const store = withLost()
+
+    expect(store.brokenEvents.map((e) => e.title)).toEqual(["Overlapping", "Backwards"])
+    expect(store.allEvents.map((e) => e.title)).toEqual(
+      expect.arrayContaining(["Overlapping", "Backwards"])
+    )
+    expect(store.allEvents.map((e) => e.title)).not.toContain("Lost")
+    expect(setup().brokenEvents).toEqual([])
+  })
+
+  it("writes dates without a weekday, naming a deleted month", () => {
+    const store = setup(calendar({ weekdays: ["Lun", "Mar", "Mer"] }))
+
+    expect(store.getFormattedDateTitle({ day: 21, month: 1, year: 5 }, true)).toMatch(/^\S+ 21/)
+    expect(store.formatBareDate({ day: 21, month: 1, year: 5 })).toBe("21 Secundo 5")
+    expect(store.formatBareDate({ day: 21, month: -1, year: 5 }, "Quarto")).toBe("21 Quarto 5")
+    expect(store.formatBareDate({ day: 21, month: -1, year: 5 })).toBe("21 ? 5")
+  })
+
+  it("writes the year in its era", () => {
+    const moons: Era = {
+      name: "Âge des Lunes",
+      acronym: "AL",
+      start: { day: 1, month: 0, year: 3 },
+      resetYears: true,
+      endsYear: false
+    }
+    const store = setup(calendar({ eras: [moons] }))
+
+    expect(store.formatBareDate({ day: 21, month: -1, year: 5 }, "Quarto")).toBe("21 Quarto 3 AL")
+  })
+
+  it("opens the event dialog on an orphaned event, with dates that exist", () => {
+    const store = withLost()
+
+    store.salvageEvent(store.orphanedEvents.find((e) => e.id === lost.id)!)
+    expect(store.isEditEventModalOpen).toBe(true)
+    expect(store.lastActiveEvent).toMatchObject({
+      id: lost.id,
+      startDate: { day: 21, month: 0, year: 5 },
+      removedMonths: null
+    })
+    // A copy: the listed event is left as it was
+    expect(store.orphanedEvents.find((e) => e.id === lost.id)!.startDate.month).toBe(-1)
+  })
+
+  it("opens the event dialog on a broken event, its end before the start dropped", () => {
+    const store = withLost()
+
+    store.salvageEvent(store.brokenEvents.find((e) => e.id === backwards.id)!)
+    expect(store.lastActiveEvent).toMatchObject({
+      startDate: backwards.startDate,
+      endDate: null
+    })
+  })
+
+  it("opens the delete dialog on a listed event", () => {
+    const store = withLost()
+
+    store.deleteListedEvent(store.orphanedEvents[0]!)
+    expect(store.isDeleteEventModalOpen).toBe(true)
+    expect(store.lastActiveEvent).toMatchObject({ id: leapless.id })
   })
 })

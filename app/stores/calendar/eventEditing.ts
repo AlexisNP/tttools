@@ -114,3 +114,5 @@ export function useCalendarEventEditing({
     cancelLatestRequest
   }
 }
+
+export type CalendarEventEditing = ReturnType<typeof useCalendarEventEditing>

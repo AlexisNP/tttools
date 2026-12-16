@@ -31,7 +31,13 @@ export const useCalendar = defineStore("calendar", () => {
   })
   const events = useCalendarEvents({ ...structure, ...display, ...dates, ...view, viewBounds })
   const eventEditing = useCalendarEventEditing({ ...structure, ...events })
-  const dialogs = useCalendarDialogs({ ...view, currentMonth, currentYear })
+  const dialogs = useCalendarDialogs({
+    ...view,
+    currentMonth,
+    currentYear,
+    frame: structure.frame,
+    lastActiveEvent: eventEditing.lastActiveEvent
+  })
 
   function setActiveCalendar(calendarData: Calendar) {
     if (!calendarData.id) return
