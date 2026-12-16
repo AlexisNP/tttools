@@ -68,6 +68,13 @@ describe("accessibility", async () => {
     calendarId = calendar.id
     shortId = calendar.short_id
     await createEvent(calendar.id, "Market day", { day: 3, month: 1, year: 5 })
+    // An orphan: the header has its button, and the orphaned events page a card
+    await createEvent(
+      calendar.id,
+      "Lost festival",
+      { day: 21, month: -1, year: 5 },
+      { removed_months: { startDate: "Quarto" }, orphaned: true }
+    )
   })
   afterAll(() => deleteUser(gm))
 
@@ -121,6 +128,14 @@ describe("accessibility", async () => {
 
       await showView(page, "year")
       await page.getByTestId("year-month").first().waitFor()
+      expect(await violations(page)).toEqual([])
+      await page.close()
+    })
+
+    it("passes on the GM's orphaned events page", async () => {
+      const page = await open(viewport, gm)
+      await page.goto(url(`/my/calendars/${calendarId}/orphans`), { waitUntil: "hydration" })
+      await page.getByTestId("orphans-list").waitFor()
       expect(await violations(page)).toEqual([])
       await page.close()
     })
