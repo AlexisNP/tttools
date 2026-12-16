@@ -8,8 +8,6 @@ import {
   outlineHover
 } from "@/lib/interactive"
 
-export { default as Toggle } from "@/components/ui/toggle/Toggle.vue"
-
 // Off: ghost (or outline) button. On: solid button.
 export const toggleVariants = cva(
   [
