@@ -105,7 +105,7 @@ export function useCalendarEvents({
       previousOccurrence(event, defaultDate.value, frame.value) ?? {
         index: 0,
         startDate: event.startDate,
-        endDate: event.endDate
+        endDate: event.endDate ?? undefined
       }
     return asOccurrence(event, occurrence)
   }

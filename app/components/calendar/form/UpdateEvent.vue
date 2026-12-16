@@ -125,7 +125,7 @@ function handleCancel() {
           <CalendarInputRPGDate
             v-model:model-value="eventSkeleton.endDate"
             :placeholder="$t('entity.calendar.date.end')"
-            :initial-date="lastActiveEvent?.endDate"
+            :initial-date="lastActiveEvent?.endDate ?? undefined"
           />
         </div>
       </div>
