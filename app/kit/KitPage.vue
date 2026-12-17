@@ -1,9 +1,15 @@
 <script setup lang="ts">
 import { UiToggleGroup, UiToggleGroupItem } from "#components"
 import { mirrorForcedStates } from "./forcedStates"
+import { kitCalendar } from "./kitCalendar"
 import { kitModeKey, kitModes, type KitMode } from "./mode"
 import KitFoundations from "./sections/KitFoundations.vue"
 import KitActions from "./sections/KitActions.vue"
+import KitAppChrome from "./sections/KitAppChrome.vue"
+import KitAppInputs from "./sections/KitAppInputs.vue"
+import KitCalendar from "./sections/KitCalendar.vue"
+import KitCards from "./sections/KitCards.vue"
+import KitEvents from "./sections/KitEvents.vue"
 import KitDisclosure from "./sections/KitDisclosure.vue"
 import KitContainers from "./sections/KitContainers.vue"
 import KitFeedback from "./sections/KitFeedback.vue"
@@ -21,7 +27,12 @@ const sections = [
   { id: "overlays", title: "Overlays" },
   { id: "navigation", title: "Navigation" },
   { id: "feedback", title: "Feedback" },
-  { id: "containers", title: "Containers" }
+  { id: "containers", title: "Containers" },
+  { id: "events", title: "Events" },
+  { id: "calendar", title: "Calendar" },
+  { id: "cards", title: "Cards" },
+  { id: "chrome", title: "App chrome" },
+  { id: "app-inputs", title: "App inputs" }
 ]
 
 const route = useRoute()
@@ -37,6 +48,11 @@ const mode = computed<KitMode>({
 provide(kitModeKey, mode)
 
 const { locale, setLocale } = useI18n()
+
+// The app components below read the calendar store, as on a calendar's page
+const { setActiveCalendar } = useCalendar()
+setActiveCalendar(kitCalendar(locale.value as "en" | "fr"))
+watch(locale, (value) => setActiveCalendar(kitCalendar(value as "en" | "fr")))
 
 const colorMode = useColorMode()
 const kitRoute = router.getRoutes().find((record) => record.name === "design-kit")
@@ -164,6 +180,11 @@ onBeforeUnmount(() => {
       <KitNavigation />
       <KitFeedback />
       <KitContainers />
+      <KitEvents />
+      <KitCalendar />
+      <KitCards />
+      <KitAppChrome />
+      <KitAppInputs />
     </main>
   </div>
 </template>

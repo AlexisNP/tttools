@@ -1,4 +1,6 @@
-import { FilterXSS, type IWhiteList } from "xss"
+// The default export: the dev server's module runner loses xss's named exports (CommonJS), and
+// server rendering then failed on every page showing a description
+import filterXSS, { type IFilterXSSOptions, type IWhiteList } from "xss"
 
 /**
  * The tags and attributes the description editor (Tiptap's StarterKit) writes. Descriptions are
@@ -30,14 +32,14 @@ const RICH_TEXT_TAGS: IWhiteList = {
   a: ["href", "target", "rel"]
 }
 
-const filter = new FilterXSS({
+const OPTIONS: IFilterXSSOptions = {
   whiteList: RICH_TEXT_TAGS,
   // Other tags are dropped, keeping their text; script and style lose their content too
   stripIgnoreTag: true,
   stripIgnoreTagBody: ["script", "style"]
-})
+}
 
 /** Description HTML that is safe to render with v-html */
 export function sanitizeRichText(html: string | null | undefined): string {
-  return html ? filter.process(html) : ""
+  return html ? filterXSS(html, OPTIONS) : ""
 }
