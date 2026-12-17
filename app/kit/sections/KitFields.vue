@@ -7,8 +7,6 @@ import {
   UiSelectContent,
   UiSelectGroup,
   UiSelectItem,
-  UiSelectLabel,
-  UiSelectSeparator,
   UiSelectTrigger,
   UiSelectValue,
   UiSwitch,
@@ -170,14 +168,9 @@ const sampleCategories = [
           </UiSelectTrigger>
           <UiSelectContent>
             <UiSelectGroup>
-              <UiSelectLabel>Spring</UiSelectLabel>
               <UiSelectItem value="primo">Primo</UiSelectItem>
               <UiSelectItem value="secundo">Secundo</UiSelectItem>
               <UiSelectItem value="tertio" disabled>Tertio (disabled)</UiSelectItem>
-            </UiSelectGroup>
-            <UiSelectSeparator />
-            <UiSelectGroup>
-              <UiSelectLabel>Extra days</UiSelectLabel>
               <UiSelectItem value="midwinter">Midwinter</UiSelectItem>
             </UiSelectGroup>
           </UiSelectContent>

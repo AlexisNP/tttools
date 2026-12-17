@@ -5,7 +5,11 @@ import { kitModeKey, kitModes, type KitMode } from "./mode"
 import KitFoundations from "./sections/KitFoundations.vue"
 import KitActions from "./sections/KitActions.vue"
 import KitDisclosure from "./sections/KitDisclosure.vue"
+import KitContainers from "./sections/KitContainers.vue"
+import KitFeedback from "./sections/KitFeedback.vue"
 import KitFields from "./sections/KitFields.vue"
+import KitNavigation from "./sections/KitNavigation.vue"
+import KitOverlays from "./sections/KitOverlays.vue"
 
 useHead({ title: "Design kit" })
 
@@ -13,7 +17,11 @@ const sections = [
   { id: "foundations", title: "Foundations" },
   { id: "actions", title: "Actions" },
   { id: "fields", title: "Fields" },
-  { id: "disclosure", title: "Disclosure" }
+  { id: "disclosure", title: "Disclosure" },
+  { id: "overlays", title: "Overlays" },
+  { id: "navigation", title: "Navigation" },
+  { id: "feedback", title: "Feedback" },
+  { id: "containers", title: "Containers" }
 ]
 
 const route = useRoute()
@@ -152,6 +160,10 @@ onBeforeUnmount(() => {
       <KitActions />
       <KitFields />
       <KitDisclosure />
+      <KitOverlays />
+      <KitNavigation />
+      <KitFeedback />
+      <KitContainers />
     </main>
   </div>
 </template>
