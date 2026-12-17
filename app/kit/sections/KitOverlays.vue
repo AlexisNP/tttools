@@ -57,6 +57,7 @@ import {
 } from "#components"
 import { itemBase, itemDestructive, itemDisabled, itemHighlight } from "@/lib/interactive"
 import KitMatrix from "../components/KitMatrix.vue"
+import { RED_TEXT } from "../knownIssues"
 import KitSection from "../components/KitSection.vue"
 import KitThemed from "../components/KitThemed.vue"
 
@@ -79,7 +80,7 @@ const dialogOpen = ref(false)
 const alertOpen = ref(false)
 const language = ref("en")
 
-/** Menu items as `UiDropdownMenuItem` styles them; Reka sets the data attributes itself */
+/** Menu items as `UiDropdownMenuItem` renders them; Reka sets the attributes itself */
 const itemClass = ["px-2 py-1.5 gap-[1ch]", itemBase, itemHighlight, itemDisabled]
 const itemRows = [
   { key: "item", label: "item" },
@@ -213,6 +214,7 @@ const unusedParts = [
       :rows="itemRows"
       :states="['default', 'highlighted', 'disabled']"
       caption="Menu item (static copy, highlighted forced)"
+      :known-issues="{ 'destructive:default': RED_TEXT }"
       stack
     >
       <template #default="{ row, state }">
@@ -221,6 +223,8 @@ const unusedParts = [
             :class="[itemClass, row.key === 'destructive' && itemDestructive]"
             :data-highlighted="state === 'highlighted' ? '' : undefined"
             :data-disabled="state === 'disabled' ? '' : undefined"
+            role="menuitem"
+            :aria-disabled="state === 'disabled' ? 'true' : undefined"
           >
             <PhTrash v-if="row.key === 'destructive'" size="18" />
             <PhPencilSimple v-else size="18" />

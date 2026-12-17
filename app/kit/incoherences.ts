@@ -24,7 +24,8 @@ export const INCOHERENCE_GROUPS = [
   "cards",
   "chrome",
   "icons",
-  "type"
+  "type",
+  "a11y"
 ] as const
 
 export type IncoherenceGroup = (typeof INCOHERENCE_GROUPS)[number]
@@ -397,5 +398,51 @@ export const INCOHERENCES: Incoherence[] = [
       "app/components/global/input/Editor.vue:416"
     ],
     group: "type"
+  },
+
+  // Accessibility: what axe finds on the kit (`known-issue` on the specimens, see knownIssues.ts)
+  {
+    id: "a11y-destructive-fill",
+    title: "Red buttons and badges fail axe's contrast check",
+    detail:
+      "`text-destructive-foreground` on `bg-destructive` (3.28:1 in light mode, 3:1 on hover): the destructive Button, the outline-destructive Button on hover, the destructive Badge. The colours are `destructive-contrast`.",
+    places: [
+      "app/components/ui/button/index.ts:25",
+      "app/components/ui/button/index.ts:29",
+      "app/components/ui/badge/index.ts:14"
+    ],
+    group: "a11y"
+  },
+  {
+    id: "a11y-destructive-text",
+    title: "Red text fails axe's contrast check",
+    detail:
+      "`text-destructive` on the background (3.43:1 light, 3.68:1 dark) in destructive menu items and field errors, and `text-red-500` (3.8:1) in the event forms. The colours are `destructive-contrast`, the styles `error-text`.",
+    places: [
+      "app/lib/interactive.ts:67",
+      "app/components/calendar/input/Categories.vue:78",
+      "app/components/calendar/form/CreateEvent.vue:180"
+    ],
+    group: "a11y"
+  },
+  {
+    id: "a11y-event-tile-hover",
+    title: "A hovered event tile loses its contrast",
+    detail:
+      "The hover mixes the page background into the tile (`var(--bg-color) 70%`) and keeps the text colour: white on light sky or stone, 2.7:1 in light mode; dark text on darkened red, 2.7:1 in dark mode.",
+    places: ["app/assets/_colors.css:157", "app/assets/_colors.css:166"],
+    group: "a11y"
+  },
+  {
+    id: "a11y-panel-fields",
+    title: "Fields in the slate panels are unreadable in dark mode",
+    detail:
+      "The panels set `text-slate-900` with no dark variant: their fields inherit it on their own dark background (1.09:1). The panels' colours are `off-token-greys`.",
+    places: [
+      "app/components/calendar/input/LeapRules.vue:105",
+      "app/components/calendar/input/Weeks.vue:152",
+      "app/components/calendar/input/MonthList.vue:184"
+    ],
+    group: "a11y"
   }
 ]

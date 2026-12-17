@@ -22,7 +22,13 @@ useKitRefresh(() => {
 
 <template>
   <ul ref="root" class="grid grid-cols-[repeat(auto-fill,minmax(8rem,1fr))] gap-2">
-    <li v-for="colour in colours" :key="colour" class="space-y-1">
+    <!-- A colour under 4.5:1 says so below it: axe has nothing to add -->
+    <li
+      v-for="colour in colours"
+      :key="colour"
+      class="space-y-1"
+      :data-kit-known-issue="(ratios[colour] ?? 21) < 4.5 ? '' : undefined"
+    >
       <span
         :data-colour="colour"
         :class="`element-${colour}`"

@@ -60,6 +60,8 @@ codes one step at a time, and reports.
   - `data-testid` on what tests target, `aria-label` on icon-only buttons.
   - Must work at 375px wide.
   - Accent colours follow `app/lib/interactive.ts`.
+  - A new UI component, variant or state goes into the design kit (`app/kit/sections/`);
+    `/kit` in dev.
   - Icons come from `@phosphor-icons/vue`. Lucide is not installed, though `components.json` still
     names it: swap the icons of shadcn-vue components the CLI adds.
   - The event tile component is `CalendarEvent` in `#components`; import it renamed, its name

@@ -86,6 +86,30 @@ The e2e and database tests need the local Supabase stack (`pnpm exec supabase st
 
 `pnpm test:all` runs everything.
 
+## Design kit
+
+`/kit` shows every UI component the app uses, with its variants and states, on one page. It
+exists only in `pnpm dev`, or in a build made with `DESIGN_KIT=1` (the e2e suite builds that
+way, so never deploy an `.output/` left by it). A plain `pnpm build` leaves it out.
+
+- **Modes:** Both (light page, dark copy beside it), Light or Dark, from the top bar or
+  `?mode=both|light|dark`. The kit forces its mode without changing your own preference.
+- **Forced states:** the hover, focus and active columns copy the app's own CSS rules onto
+  those cells, so a change to a component's style shows in every state at once.
+- **Theme editor** (the Theme button): edit the colour tokens per mode, the radius and the font,
+  and see the page change live. Edits stay in this browser; Copy CSS gives the `:root` and
+  `.dark` blocks to paste into `app/assets/theme.css`.
+- **Known issues:** a warning icon marks the specimens that fail an accessibility rule today.
+  `app/kit/incoherences.ts` lists them, with the other incoherences the kit shows.
+
+`test/e2e/designKit.browser.spec.ts` checks that the kit loads, its forced states and modes,
+and runs axe on it. To take full-page screenshots (1440 and 375 px wide, in each mode) into
+`.kit-screenshots/<label>/`:
+
+```bash
+KIT_SCREENSHOTS=<label> npx vitest run --project e2e test/e2e/designKit.browser.spec.ts
+```
+
 ## Database
 
 The schema lives in `supabase/migrations`, split by domain and applied in order:

@@ -17,6 +17,7 @@ import KitSection from "../components/KitSection.vue"
 import KitSpecimen from "../components/KitSpecimen.vue"
 import KitSwatches from "../components/KitSwatches.vue"
 import KitThemed from "../components/KitThemed.vue"
+import { RED_TEXT } from "../knownIssues"
 
 const textSizes = [
   { name: "text-2xs", class: "text-2xs" },
@@ -110,7 +111,9 @@ const richText = `<h1>Heading 1</h1><h2>Heading 2</h2><h3>Heading 3</h3><h4>Head
             <li class="text-muted-foreground">muted-foreground</li>
             <li class="text-primary-strong">primary-strong</li>
             <li class="text-accent-strong">accent-strong</li>
-            <li class="text-destructive">destructive</li>
+            <li class="text-destructive">
+              <KitSpecimen :known-issue="RED_TEXT">destructive</KitSpecimen>
+            </li>
           </ul>
           <div class="grid gap-6 md:grid-cols-2">
             <div class="space-y-2">

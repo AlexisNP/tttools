@@ -12,6 +12,10 @@ useKitRefresh(() => {
     contrastRatio(resolvedColor(root.value!, pair.fg), resolvedColor(root.value!, pair.bg))
   )
 })
+
+function passes(index: number) {
+  return ratios.value[index]! >= contrastTarget(CONTRAST_PAIRS[index]!.use)
+}
 </script>
 
 <template>
@@ -27,7 +31,11 @@ useKitRefresh(() => {
       </thead>
       <tbody>
         <tr v-for="(pair, index) in CONTRAST_PAIRS" :key="`${pair.fg}/${pair.bg}`">
-          <td class="py-1 pr-3">
+          <!-- A failing pair is the theme's issue, listed here: axe has nothing to add -->
+          <td
+            class="py-1 pr-3"
+            :data-kit-known-issue="ratios[index] !== undefined && !passes(index) ? '' : undefined"
+          >
             <span
               v-if="pair.use === 'text'"
               class="inline-block rounded-sm px-2 py-1 text-sm whitespace-nowrap"
@@ -50,12 +58,10 @@ useKitRefresh(() => {
               v-if="ratios[index] !== undefined"
               :class="[
                 'rounded-full px-2 py-0.5 font-semibold',
-                ratios[index]! >= contrastTarget(pair.use)
-                  ? 'bg-emerald-200 text-emerald-950'
-                  : 'bg-red-200 text-red-950'
+                passes(index) ? 'bg-emerald-200 text-emerald-950' : 'bg-red-200 text-red-950'
               ]"
             >
-              {{ ratios[index]! >= contrastTarget(pair.use) ? "pass" : "fail" }}
+              {{ passes(index) ? "pass" : "fail" }}
               {{ contrastTarget(pair.use) }}
             </span>
           </td>

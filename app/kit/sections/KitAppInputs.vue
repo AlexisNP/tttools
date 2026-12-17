@@ -15,7 +15,9 @@ import type { RPGDate } from "@@/models/Date"
 import type { ContentState } from "@@/models/Entity"
 import { toFormCategories, type FormCategory } from "~/utils/categoryForm"
 import KitSection from "../components/KitSection.vue"
+import KitSpecimen from "../components/KitSpecimen.vue"
 import KitThemed from "../components/KitThemed.vue"
+import { RED_TEXT } from "../knownIssues"
 
 const { defaultDate } = storeToRefs(useCalendar())
 
@@ -123,7 +125,10 @@ const values = reactive({ page: sampleValues(), dark: sampleValues() })
       <h3 class="text-sm font-semibold">Event categories (one private, two with the same name)</h3>
       <KitThemed>
         <template #default="{ theme }">
-          <CalendarInputCategories v-model="values[theme].categories" />
+          <!-- The same name twice shows the error, in red text -->
+          <KitSpecimen :known-issue="RED_TEXT">
+            <CalendarInputCategories v-model="values[theme].categories" class="w-full" />
+          </KitSpecimen>
         </template>
       </KitThemed>
     </div>

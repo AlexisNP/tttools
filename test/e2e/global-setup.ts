@@ -61,7 +61,10 @@ export default async function setup(project: TestProject) {
   }
 
   if (!process.env.E2E_SKIP_BUILD) {
-    execSync("pnpm exec nuxt build", { stdio: "inherit" })
+    execSync("pnpm exec nuxt build", {
+      stdio: "inherit",
+      env: { ...process.env, DESIGN_KIT: "1" }
+    })
   }
 
   process.loadEnvFile(".env")

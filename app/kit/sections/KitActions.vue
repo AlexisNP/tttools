@@ -5,7 +5,9 @@ import type { ButtonVariants } from "@/components/ui/button"
 import type { BadgeVariants } from "@/components/ui/badge"
 import KitMatrix from "../components/KitMatrix.vue"
 import KitSection from "../components/KitSection.vue"
+import KitSpecimen from "../components/KitSpecimen.vue"
 import KitThemed from "../components/KitThemed.vue"
+import { RED_FILL } from "../knownIssues"
 
 type ButtonVariant = NonNullable<ButtonVariants["variant"]>
 type ButtonSize = NonNullable<ButtonVariants["size"]>
@@ -31,6 +33,16 @@ const buttonSizes: { key: ButtonSize; label: string }[] = [
   { key: "icon-xs", label: "icon-xs" }
 ]
 
+const buttonIssues = Object.fromEntries(
+  [
+    "destructive:default",
+    "destructive:hover",
+    "destructive:focus",
+    "destructive:active",
+    "outline-destructive:hover"
+  ].map((cell) => [cell, RED_FILL])
+)
+
 const badgeVariants: NonNullable<BadgeVariants["variant"]>[] = [
   "default",
   "secondary",
@@ -52,7 +64,7 @@ const toggleSizes = ["sm", "default", "lg"] as const
     title="Actions"
     description="Buttons, badges and toggle groups (app/components/ui, styles from app/lib/interactive.ts)."
   >
-    <KitMatrix :rows="buttonVariants" caption="Button variants">
+    <KitMatrix :rows="buttonVariants" caption="Button variants" :known-issues="buttonIssues">
       <template #default="{ row, has }">
         <UiButton :variant="row.key" :disabled="has('disabled')">Save</UiButton>
       </template>
@@ -79,13 +91,23 @@ const toggleSizes = ["sm", "default", "lg"] as const
       <h3 class="text-sm font-semibold">Badge</h3>
       <KitThemed>
         <div class="flex flex-wrap items-center gap-3">
-          <UiBadge v-for="variant in badgeVariants" :key="variant" :variant="variant">
-            {{ variant }}
-          </UiBadge>
-          <UiBadge v-for="variant in badgeVariants" :key="`${variant}-icon`" :variant="variant">
-            <PhCalendarBlank size="14" class="mr-1" aria-hidden="true" />
-            {{ variant }}
-          </UiBadge>
+          <KitSpecimen
+            v-for="variant in badgeVariants"
+            :key="variant"
+            :known-issue="variant === 'destructive' ? RED_FILL : undefined"
+          >
+            <UiBadge :variant="variant">{{ variant }}</UiBadge>
+          </KitSpecimen>
+          <KitSpecimen
+            v-for="variant in badgeVariants"
+            :key="`${variant}-icon`"
+            :known-issue="variant === 'destructive' ? RED_FILL : undefined"
+          >
+            <UiBadge :variant="variant">
+              <PhCalendarBlank size="14" class="mr-1" aria-hidden="true" />
+              {{ variant }}
+            </UiBadge>
+          </KitSpecimen>
         </div>
       </KitThemed>
     </div>

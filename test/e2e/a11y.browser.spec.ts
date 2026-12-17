@@ -1,6 +1,5 @@
 import { afterAll, beforeAll, describe, expect, inject, it } from "vitest"
 import { createPage, setup, url } from "@nuxt/test-utils/e2e"
-import axe from "axe-core"
 import {
   createCalendar,
   createEvent,
@@ -11,56 +10,13 @@ import {
   type TestUser
 } from "./helpers/supabase"
 import { showView } from "./helpers/calendarOptions"
-
-type Page = Awaited<ReturnType<typeof createPage>>
-
-/** The rules every page passes: add one once its pages are fixed */
-const RULES = [
-  "html-has-lang",
-  "button-name",
-  "link-name",
-  "region",
-  "landmark-one-main",
-  "landmark-unique",
-  "landmark-no-duplicate-main",
-  "landmark-main-is-top-level",
-  "landmark-banner-is-top-level",
-  "landmark-complementary-is-top-level",
-  "landmark-contentinfo-is-top-level",
-  "color-contrast"
-]
+import { violations } from "./helpers/a11y"
 
 /** Each width in both colour modes: muted text and dimmed text are lighter in light mode */
 const viewports = [
   { width: 1440, height: 900 },
   { width: 375, height: 812 }
 ].flatMap((size) => (["dark", "light"] as const).map((mode) => ({ ...size, mode })))
-
-/** The rules' violations in `context`, one line per element, readable in a failed test */
-async function violations(page: Page, context = "html") {
-  // Mid-fade, text is lighter than its colour: contrast is only measured once nothing moves.
-  // A Vue transition (the sidebar's user name fading in, once mounted in the browser) only
-  // starts its CSS transition a frame after it begins: its classes are waited for too, and
-  // the page must stay still for a few frames in a row
-  await page.evaluate(() => ((window as unknown as { calmFrames: number }).calmFrames = 0))
-  await page.waitForFunction(() => {
-    const state = window as unknown as { calmFrames: number }
-    const calm =
-      document.getAnimations().every((animation) => animation.playState !== "running") &&
-      !document.querySelector('[class*="-enter-"], [class*="-leave-"]')
-    state.calmFrames = calm ? state.calmFrames + 1 : 0
-    return state.calmFrames >= 3
-  })
-  await page.addScriptTag({ content: axe.source })
-  return page.evaluate(
-    async ({ context, rules }) => {
-      const { axe } = window as unknown as { axe: typeof import("axe-core") }
-      const result = await axe.run(context, { runOnly: rules })
-      return result.violations.flatMap((v) => v.nodes.map((n) => `${v.id}: ${n.target.join(" ")}`))
-    },
-    { context, rules: RULES }
-  )
-}
 
 describe("accessibility", async () => {
   await setup({ host: inject("e2eHost"), browser: true })

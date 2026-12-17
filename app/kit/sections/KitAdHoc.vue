@@ -4,7 +4,9 @@ import { UiBadge, UiButton, UiInput } from "#components"
 import { INCOHERENCE_GROUPS, INCOHERENCES } from "../incoherences"
 import KitMatrix from "../components/KitMatrix.vue"
 import KitSection from "../components/KitSection.vue"
+import KitSpecimen from "../components/KitSpecimen.vue"
 import KitThemed from "../components/KitThemed.vue"
+import { PANEL_FIELD, RED_TEXT } from "../knownIssues"
 
 /** The underlined title fields, their classes copied from each source as they are today */
 const titleRows = [
@@ -119,7 +121,9 @@ const groups = INCOHERENCE_GROUPS.map((group) => ({
       <KitThemed>
         <ul class="space-y-3">
           <li v-for="style in errorTexts" :key="style.class">
-            <p :class="style.class">The name is already used by another month.</p>
+            <KitSpecimen :known-issue="RED_TEXT">
+              <p :class="style.class">The name is already used by another month.</p>
+            </KitSpecimen>
             <p class="text-2xs text-muted-foreground">{{ style.class }} · {{ style.source }}</p>
           </li>
         </ul>
@@ -185,14 +189,16 @@ const groups = INCOHERENCE_GROUPS.map((group) => ({
         <template #default="{ theme }">
           <div class="space-y-3">
             <div v-for="(panel, index) in panels" :key="panel.source" class="space-y-1">
-              <div :class="panel.class">
-                <span class="w-5 shrink-0 text-center text-sm font-bold">{{ index + 1 }}</span>
-                <UiInput
-                  :model-value="index ? 'Monday' : 'Every 4 years'"
-                  :aria-label="`Panel field ${index + 1} (${theme})`"
-                  class="max-w-48"
-                />
-              </div>
+              <KitSpecimen :known-issue="PANEL_FIELD">
+                <div :class="[panel.class, 'w-full']">
+                  <span class="w-5 shrink-0 text-center text-sm font-bold">{{ index + 1 }}</span>
+                  <UiInput
+                    :model-value="index ? 'Monday' : 'Every 4 years'"
+                    :aria-label="`Panel field ${index + 1} (${theme})`"
+                    class="max-w-48"
+                  />
+                </div>
+              </KitSpecimen>
               <p class="text-2xs text-muted-foreground">{{ panel.source }}</p>
             </div>
           </div>
