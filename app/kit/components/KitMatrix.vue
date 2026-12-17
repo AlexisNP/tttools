@@ -9,16 +9,25 @@ const props = withDefaults(
     caption?: string
     /** Known accessibility issues, keyed "<row key>:<state>" */
     knownIssues?: Record<string, string>
+    /** Light and dark copies one above the other, for tables too wide to halve */
+    stack?: boolean
   }>(),
   {
     states: () => ["default", "hover", "focus", "active", "disabled"],
     caption: undefined,
-    knownIssues: () => ({})
+    knownIssues: () => ({}),
+    stack: false
   }
 )
 
 defineSlots<{
-  default(props: { row: Row; state: string; has: (token: string) => boolean }): unknown
+  default(props: {
+    row: Row
+    state: string
+    has: (token: string) => boolean
+    /** Which copy of the table: ids must differ between the light and dark copies */
+    theme: "page" | "dark"
+  }): unknown
 }>()
 
 function has(state: string) {
@@ -30,7 +39,7 @@ const stateLabels = computed(() => props.states.map((state) => state.replaceAll(
 </script>
 
 <template>
-  <KitThemed>
+  <KitThemed v-slot="{ theme }" :stack="stack">
     <div class="overflow-x-auto">
       <table class="border-separate border-spacing-x-4 border-spacing-y-3 text-left">
         <caption v-if="caption" class="mb-1 text-left text-sm font-semibold">
@@ -61,7 +70,7 @@ const stateLabels = computed(() => props.states.map((state) => state.replaceAll(
             </th>
             <td v-for="state in states" :key="state" class="align-middle">
               <KitSpecimen :state="state" :known-issue="knownIssues[`${row.key}:${state}`]">
-                <slot :row="row" :state="state" :has="has(state)" />
+                <slot :row="row" :state="state" :has="has(state)" :theme="theme" />
               </KitSpecimen>
             </td>
           </tr>
