@@ -2,11 +2,15 @@
 import { UiToggleGroup, UiToggleGroupItem } from "#components"
 import { mirrorForcedStates } from "./forcedStates"
 import { kitModeKey, kitModes, type KitMode } from "./mode"
+import KitFoundations from "./sections/KitFoundations.vue"
 import KitSmoke from "./sections/KitSmoke.vue"
 
 useHead({ title: "Design kit" })
 
-const sections = [{ id: "smoke", title: "Forced states" }]
+const sections = [
+  { id: "foundations", title: "Foundations" },
+  { id: "smoke", title: "Forced states" }
+]
 
 const route = useRoute()
 const router = useRouter()
@@ -140,6 +144,7 @@ onBeforeUnmount(() => {
     </header>
 
     <main class="mx-auto max-w-[1600px] space-y-16 px-4 py-8">
+      <KitFoundations />
       <KitSmoke />
     </main>
   </div>
