@@ -5,6 +5,7 @@ import { kitCalendar } from "./kitCalendar"
 import { kitModeKey, kitModes, type KitMode } from "./mode"
 import KitFoundations from "./sections/KitFoundations.vue"
 import KitActions from "./sections/KitActions.vue"
+import KitAdHoc from "./sections/KitAdHoc.vue"
 import KitAppChrome from "./sections/KitAppChrome.vue"
 import KitAppInputs from "./sections/KitAppInputs.vue"
 import KitCalendar from "./sections/KitCalendar.vue"
@@ -32,7 +33,8 @@ const sections = [
   { id: "calendar", title: "Calendar" },
   { id: "cards", title: "Cards" },
   { id: "chrome", title: "App chrome" },
-  { id: "app-inputs", title: "App inputs" }
+  { id: "app-inputs", title: "App inputs" },
+  { id: "ad-hoc", title: "Ad hoc" }
 ]
 
 const route = useRoute()
@@ -185,6 +187,7 @@ onBeforeUnmount(() => {
       <KitCards />
       <KitAppChrome />
       <KitAppInputs />
+      <KitAdHoc />
     </main>
   </div>
 </template>
