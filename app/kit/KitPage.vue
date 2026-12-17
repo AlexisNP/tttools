@@ -1,5 +1,7 @@
 <script setup lang="ts">
-import { UiToggleGroup, UiToggleGroupItem } from "#components"
+import { PhPalette } from "@phosphor-icons/vue"
+import { UiButton, UiToggleGroup, UiToggleGroupItem } from "#components"
+import KitTokenEditor from "./components/KitTokenEditor.vue"
 import { mirrorForcedStates } from "./forcedStates"
 import { kitCalendar } from "./kitCalendar"
 import { kitModeKey, kitModes, type KitMode } from "./mode"
@@ -50,6 +52,8 @@ const mode = computed<KitMode>({
 provide(kitModeKey, mode)
 
 const { locale, setLocale } = useI18n()
+
+const isEditingTheme = ref(false)
 
 // The app components below read the calendar store, as on a calendar's page
 const { setActiveCalendar } = useCalendar()
@@ -140,6 +144,15 @@ onBeforeUnmount(() => {
       </nav>
 
       <div class="ml-auto flex flex-wrap items-center gap-3">
+        <UiButton
+          size="sm"
+          variant="outline"
+          data-testid="kit-theme-button"
+          :aria-expanded="isEditingTheme"
+          @click="isEditingTheme = !isEditingTheme"
+        >
+          <PhPalette size="16" /> Theme
+        </UiButton>
         <UiToggleGroup
           :model-value="mode"
           type="single"
@@ -189,5 +202,7 @@ onBeforeUnmount(() => {
       <KitAppInputs />
       <KitAdHoc />
     </main>
+
+    <KitTokenEditor v-model:open="isEditingTheme" />
   </div>
 </template>
