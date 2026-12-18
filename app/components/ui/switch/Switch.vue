@@ -8,7 +8,7 @@ import {
   useForwardPropsEmits
 } from "reka-ui"
 import { cn } from "@/lib/utils"
-import { checkedFill, clickable, disabledState, focusRing, uncheckedHover } from "@/lib/interactive"
+import { checkedFill, clickable, disabledState, focusRing } from "@/lib/interactive"
 
 const props = defineProps<SwitchRootProps & { class?: HTMLAttributes["class"] }>()
 
@@ -29,10 +29,11 @@ const forwarded = useForwardPropsEmits(delegatedProps, emits)
     :class="
       cn(
         'peer inline-flex h-6 w-11 shrink-0 items-center rounded-full border-2 border-transparent transition-colors data-[state=unchecked]:bg-input',
+        // The track darkens toward the ink on hover: a kraft track would hide the paper knob
+        'data-[state=unchecked]:hover:bg-muted-foreground',
         clickable,
         focusRing,
         disabledState,
-        uncheckedHover,
         checkedFill,
         props.class
       )

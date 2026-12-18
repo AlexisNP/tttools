@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import {
+  FieldError,
   UiCheckbox,
   UiInput,
   UiLabel,
@@ -23,9 +24,19 @@ import KitThemed from "../components/KitThemed.vue"
 
 const fieldStates = ["placeholder", "filled", "hover", "focus", "disabled"]
 
-/** The plain field, then the three ways forms mark a wrong field today */
+/**
+ * The plain field, the wrong field as UiInput draws it (`aria-invalid`), then the three ways
+ * forms still mark a wrong field by hand
+ */
 const inputRows = [
   { key: "plain", label: "plain", class: "", required: false },
+  {
+    key: "aria-invalid",
+    label: "aria-invalid (fieldInvalid)",
+    class: "",
+    required: false,
+    invalid: true
+  },
   {
     key: "border-destructive",
     label: "border-destructive (SeasonStart.vue:84)",
@@ -62,7 +73,8 @@ const checkStates = [
 
 const selectRows = [
   { key: "placeholder", label: "placeholder" },
-  { key: "value", label: "value" }
+  { key: "value", label: "value" },
+  { key: "invalid", label: "aria-invalid" }
 ]
 
 const tagRows = [
@@ -93,12 +105,31 @@ const sampleCategories = [
           :placeholder="'Month name'"
           :aria-label="`Month name, ${row.label}, ${state}`"
           :required="row.required"
+          :aria-invalid="'invalid' in row ? 'true' : undefined"
           :disabled="has('disabled')"
           :class="row.class"
           class="w-40"
         />
       </template>
     </KitMatrix>
+
+    <div class="space-y-2">
+      <h3 class="text-sm font-semibold">A wrong field with its error (FieldError)</h3>
+      <KitThemed v-slot="{ theme }">
+        <div class="grid max-w-sm gap-2">
+          <UiLabel :for="`kit-error-name-${theme}`">Month name</UiLabel>
+          <UiInput
+            :id="`kit-error-name-${theme}`"
+            model-value="Primo"
+            aria-invalid="true"
+            :aria-describedby="`kit-error-message-${theme}`"
+          />
+          <FieldError :id="`kit-error-message-${theme}`">
+            Another month already has this name.
+          </FieldError>
+        </div>
+      </KitThemed>
+    </div>
 
     <div class="space-y-2">
       <h3 class="text-sm font-semibold">Label</h3>
@@ -149,7 +180,11 @@ const sampleCategories = [
           :model-value="row.key === 'value' ? 'primo' : undefined"
           :disabled="has('disabled')"
         >
-          <UiSelectTrigger class="w-40" :aria-label="`Month, ${row.label}, ${state}`">
+          <UiSelectTrigger
+            class="w-40"
+            :aria-label="`Month, ${row.label}, ${state}`"
+            :aria-invalid="row.key === 'invalid' ? 'true' : undefined"
+          >
             <UiSelectValue placeholder="Pick a month" />
           </UiSelectTrigger>
           <UiSelectContent>

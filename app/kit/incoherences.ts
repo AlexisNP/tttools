@@ -106,9 +106,9 @@ export const INCOHERENCES: Incoherence[] = [
   },
   {
     id: "invalid-border",
-    title: "Wrong fields bordered in three styles, and no invalid state in UiInput",
+    title: "Wrong fields bordered by hand, in three styles",
     detail:
-      "`border-destructive` set by hand, `border-red-600`, `invalid:border-red-600` or `invalid:border-destructive` from the browser's own check, and a `ring-red-600` ring around a whole leap rule.",
+      "`border-destructive` set by hand, `border-red-600`, `invalid:border-red-600` or `invalid:border-destructive` from the browser's own check, and a `ring-red-600` ring around a whole leap rule. These borders also give way to the hover border. UiInput and UiSelectTrigger now draw a wrong field from `aria-invalid` (`fieldInvalid`), hover included: these places should set that instead.",
     places: [
       "app/components/calendar/input/AccordionList.vue:144",
       "app/components/calendar/input/EraDate.vue:77",
@@ -121,14 +121,6 @@ export const INCOHERENCES: Incoherence[] = [
       "app/components/calendar/input/TodaySelect.vue:132",
       "app/components/calendar/input/LeapRules.vue:106"
     ],
-    group: "fields"
-  },
-  {
-    id: "invalid-border-hover",
-    title: "A wrong field loses its red border on hover",
-    detail:
-      "`enabled:hover:border-primary` (`fieldHover`) wins over `border-destructive` and `border-red-600`: the kit's hover column shows green borders on every row.",
-    places: ["app/lib/interactive.ts:47"],
     group: "fields"
   },
   {

@@ -2,7 +2,7 @@
 import type { HTMLAttributes } from "vue"
 import { useVModel } from "@vueuse/core"
 import { cn } from "@/lib/utils"
-import { fieldBase, fieldDisabled, fieldHover, focusRing } from "@/lib/interactive"
+import { fieldBase, fieldDisabled, fieldHover, fieldInvalid, focusRing } from "@/lib/interactive"
 
 const props = defineProps<{
   defaultValue?: string | number
@@ -28,6 +28,7 @@ const modelValue = useVModel(props, "modelValue", emits, {
         'flex h-10 w-full px-3 py-2 file:border-0 file:bg-transparent file:text-sm file:font-medium placeholder:text-muted-foreground',
         fieldBase,
         fieldHover,
+        fieldInvalid,
         focusRing,
         fieldDisabled,
         props.class

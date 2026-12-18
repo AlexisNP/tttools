@@ -38,20 +38,28 @@ export const secondaryHover =
 /** Transparent, kraft on hover, darker kraft when pressed */
 export const ghostHover = "hover:bg-muted hover:text-foreground active:bg-muted-pressed"
 
-/* Fields (text inputs, tags inputs) */
+/* Fields (text inputs, selects, tags inputs) */
 
-/** Field box: same radius as the buttons */
-export const fieldBase = "rounded-md border border-input bg-background text-sm transition-colors"
+/** Field box: the field fill inside a border that keeps 3:1 on the paper */
+export const fieldBase = "rounded-md border border-input bg-field text-sm transition-colors"
 
-/** Green border on hover, not when the field is disabled */
-export const fieldHover = "enabled:hover:border-primary"
+/** Ink border on hover, not when the field is disabled */
+export const fieldHover = "enabled:hover:border-foreground"
+
+/**
+ * A wrong field (`aria-invalid="true"`): a 2px brick edge, drawn as the border plus an inset
+ * ring so the text does not move. Scoped to `enabled:hover:` too, so hovering keeps it.
+ */
+export const fieldInvalid =
+  "aria-invalid:border-destructive aria-invalid:inset-ring-1 aria-invalid:inset-ring-destructive aria-invalid:enabled:hover:border-destructive"
 
 /** Field focus ring when the focused element is inside the box (e.g. tags input) */
 export const fieldFocusWithin =
   "ring-offset-background has-focus-visible:ring-2 has-focus-visible:ring-ring has-focus-visible:ring-offset-2"
 
-/** Disabled fields stay hoverable so the cursor explains why nothing happens */
-export const fieldDisabled = "disabled:cursor-not-allowed disabled:opacity-50"
+/** Disabled fields: kraft and faded ink. They stay hoverable so the cursor explains why nothing happens */
+export const fieldDisabled =
+  "disabled:cursor-not-allowed disabled:border-border disabled:bg-muted disabled:text-muted-foreground"
 
 /* List items (dropdown menu, select, command) */
 
@@ -97,5 +105,5 @@ export const activeFill =
 export const checkedFill =
   "data-[state=checked]:bg-foreground data-[state=checked]:text-background data-[state=checked]:hover:bg-foreground"
 
-/** Unchecked checkbox or switch: kraft on hover */
+/** Unchecked checkbox: kraft on hover */
 export const uncheckedHover = "data-[state=unchecked]:hover:bg-muted"

@@ -35,6 +35,10 @@ export default defineI18nConfig(() => ({
           close: "Close",
           clearDate: "Clear the date"
         },
+        field: {
+          // Starts every field error, so the error does not rest on its colour alone
+          errorPrefix: "Error:"
+        },
         colors: {
           label: "Color",
           selectOne: "Select a color",
@@ -851,6 +855,9 @@ export default defineI18nConfig(() => ({
           edit: "Modifier",
           close: "Fermer",
           clearDate: "Effacer la date"
+        },
+        field: {
+          errorPrefix: "Erreur :"
         },
         colors: {
           label: "Couleur",
