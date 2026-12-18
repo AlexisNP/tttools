@@ -107,3 +107,21 @@ export const checkedFill =
 
 /** Unchecked checkbox: kraft on hover */
 export const uncheckedHover = "data-[state=unchecked]:hover:bg-muted"
+
+/** Current page in a pagination: Reka marks it with `aria-current="page"` */
+export const currentPageFill =
+  "aria-[current=page]:bg-foreground aria-[current=page]:text-background aria-[current=page]:hover:bg-foreground aria-[current=page]:hover:text-background"
+
+/*
+ * Navigation links. NuxtLink sets `aria-current="page"` on the link to the page shown, and the
+ * current link is marked by more than its colour: an underline in the navbar, a rule on the
+ * left in the sidebar.
+ */
+
+/** Navbar link: ink, underlined on hover and when current */
+export const navLink =
+  "rounded-sm text-foreground underline-offset-4 decoration-1 hover:underline aria-[current=page]:underline"
+
+/** Sidebar menu link: faded ink, kraft on hover, the current page in ink with an ink rule */
+export const sidebarLink =
+  "border-l-2 border-transparent text-muted-foreground hover:bg-muted hover:text-foreground active:bg-muted-pressed active:text-foreground aria-[current=page]:border-foreground aria-[current=page]:text-foreground"

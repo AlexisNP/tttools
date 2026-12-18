@@ -17,6 +17,7 @@ import {
   UiPaginationNext,
   UiPaginationPrev
 } from "#components"
+import { currentPageFill } from "@/lib/interactive"
 import KitMatrix from "../components/KitMatrix.vue"
 import KitSection from "../components/KitSection.vue"
 import KitThemed from "../components/KitThemed.vue"
@@ -72,7 +73,6 @@ const pages = [
       <h3 class="text-sm font-semibold">Pagination: {{ label }} of 10</h3>
       <KitThemed stack>
         <UiPagination
-          v-slot="{ page: currentPage }"
           :default-page="page"
           :total="100"
           :items-per-page="10"
@@ -89,10 +89,7 @@ const pages = [
                 :value="item.value"
                 as-child
               >
-                <UiButton
-                  class="size-8 p-0 md:size-10"
-                  :variant="item.value === currentPage ? 'default' : 'outline'"
-                >
+                <UiButton :class="['size-8 p-0 md:size-10', currentPageFill]" variant="outline">
                   {{ item.value }}
                 </UiButton>
               </UiPaginationListItem>

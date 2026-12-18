@@ -24,13 +24,9 @@ const { isLg: isWide } = useScreen()
     :aria-label="$t('ui.sidebarMenu.label')"
     :class="
       cn(
-        [
-          'min-w-32 max-md:hidden relative isolate px-2 py-4 bg-background transition-colors',
-          'grid grid-cols-1 grid-rows-[1fr_auto] justify-between lg:w-48',
-          hasCalendar && 'lg:w-80 lg:min-h-0'
-        ], // Base appearance
-        ['after:opacity-50 after:contrast-125 dark:after:opacity-75'], // After styling
-        ['border-r border-r-border dark:border-r-border'] // Colours
+        'min-w-32 max-md:hidden relative isolate px-2 py-4 bg-card border-r border-border',
+        'grid grid-cols-1 grid-rows-[1fr_auto] justify-between lg:w-48',
+        hasCalendar && 'lg:w-80 lg:min-h-0'
       )
     "
   >
@@ -46,8 +42,10 @@ const { isLg: isWide } = useScreen()
   </nav>
 
   <UiSheet v-model:open="isSidebarOpened">
-    <UiSheetContent side="left" :class="cn('p-2 gap-4', hasCalendar ? '' : '')">
-      <UiSheetHeader />
+    <UiSheetContent side="left" class="gap-4 p-2" :aria-describedby="undefined">
+      <UiSheetHeader>
+        <UiSheetTitle class="sr-only">{{ $t("ui.sidebarMenu.toggle") }}</UiSheetTitle>
+      </UiSheetHeader>
 
       <SidebarMenu />
 

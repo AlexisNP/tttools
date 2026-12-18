@@ -83,6 +83,8 @@ export default defineI18nConfig(() => ({
           submit: "Send link",
           sent: "Link sent! Check your inbox."
         },
+        markHome: "TTTools home",
+        dashboard: "Dashboard",
         sidebarMenu: {
           profile: "Profile",
           projects: "Projects",
@@ -903,6 +905,8 @@ export default defineI18nConfig(() => ({
           submit: "Envoyer le lien",
           sent: "Lien envoyé ! Vérifiez votre boîte mail."
         },
+        markHome: "TTTools, accueil",
+        dashboard: "Tableau de bord",
         sidebarMenu: {
           profile: "Profil",
           projects: "Projets",

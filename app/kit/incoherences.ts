@@ -181,14 +181,6 @@ export const INCOHERENCES: Incoherence[] = [
 
   // Overlays
   {
-    id: "sheet-title",
-    title: "The phone sidebar sheet has no title",
-    detail:
-      "An empty `<UiSheetHeader />` and no `UiSheetTitle` or description: Reka warns on each opening, and screen readers announce an unnamed dialog.",
-    places: ["app/components/global/sidebar/Sidebar.vue:50"],
-    group: "overlays"
-  },
-  {
     id: "trap-focus",
     title: "Dialogs pass an attribute nothing takes",
     detail:
@@ -253,7 +245,7 @@ export const INCOHERENCES: Incoherence[] = [
     title: "The desktop sidebar has no menu",
     detail:
       "`<!-- <SidebarMenu /> -->`: the sidebar holds only the account button, and the menu only shows in the phone sheet.",
-    places: ["app/components/global/sidebar/Sidebar.vue:37"],
+    places: ["app/components/global/sidebar/Sidebar.vue:33"],
     group: "chrome"
   },
 

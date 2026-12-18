@@ -16,7 +16,7 @@ const props = withDefaults(defineProps<PrimitiveProps & { class?: HTMLAttributes
     :as-child="asChild"
     :class="
       cn(
-        'transition-colors rounded-[1px] hover:text-primary-strong focus-visible:text-primary-strong underline-offset-4 hover:underline focus-visible:underline',
+        'transition-colors rounded-sm hover:text-foreground focus-visible:text-foreground underline-offset-4 hover:underline focus-visible:underline',
         focusRing,
         props.class
       )

@@ -517,6 +517,19 @@ describe("sidebar on a calendar's page", () => {
     expect(byTestId("calendar-sidebar")).toBeNull()
   })
 
+  it("names the phone sheet after the button that opens it", async () => {
+    setWindowWidth(375)
+    mounted = await mountSuspended(Sidebar, { route: "/about", attachTo: document.body })
+    useUiStore().openSidebar()
+    await flushPromises()
+
+    const dialog = document.body.querySelector('[role="dialog"]')!
+    const title = document.getElementById(dialog.getAttribute("aria-labelledby")!)
+    expect(title?.textContent?.trim()).toBe("Menu")
+    expect(dialog.hasAttribute("aria-describedby")).toBe(false)
+    useUiStore().closeSidebar()
+  })
+
   it("opens from the calendar's menu on phones", async () => {
     setWindowWidth(375)
     useCalendar().setActiveCalendar(calendar({ shortId: "abc123" }))

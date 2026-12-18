@@ -69,11 +69,7 @@ async function handleLogout() {
           <TransitionGroup name="fade-group" appear>
             <div v-if="user" key="user" class="flex gap-2 items-center min-w-0">
               <!-- Empty alt: the name beside the picture already names the button -->
-              <UiAvatar
-                id="user-avatar"
-                size="sm"
-                class="shrink-0 rounded-sm ring-[.2rem] ring-primary transition-all cursor-pointer"
-              >
+              <UiAvatar id="user-avatar" size="sm" class="shrink-0 rounded-sm ring-1 ring-border">
                 <UiAvatarImage :src="userMeta?.avatar_url" alt="" referrerpolicy="no-referrer" />
                 <UiAvatarFallback>
                   <PhUser size="16" weight="fill" />
@@ -101,13 +97,13 @@ async function handleLogout() {
         :collision-padding="40"
       >
         <template v-if="user">
-          <p class="p-2 text-[.7em] opacity-75">
+          <p class="p-2 text-xs text-muted-foreground">
             {{ $t("ui.greeting", { user: user?.email }) }}
           </p>
         </template>
 
         <template v-else>
-          <p class="p-2 text-[.7em] opacity-75">
+          <p class="p-2 text-xs text-muted-foreground">
             {{ $t("ui.anonymousGreeting") }}
           </p>
         </template>

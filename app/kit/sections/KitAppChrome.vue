@@ -1,9 +1,20 @@
 <script setup lang="ts">
+import { PhLayout } from "@phosphor-icons/vue"
 import { Breadcrumb, Heading, Navbar, Sidebar, SidebarMenu } from "#components"
+import { cn } from "@/lib/utils"
+import { focusRing, navLink, sidebarLink } from "@/lib/interactive"
+import KitMatrix from "../components/KitMatrix.vue"
 import KitSection from "../components/KitSection.vue"
 import KitThemed from "../components/KitThemed.vue"
 
 const levels = ["h0", "h1", "h2", "h3"] as const
+
+/** Static copies of the links: on the kit's own page, no link of the app is the current one */
+const linkRows = [
+  { key: "link", label: "link", current: false },
+  { key: "current", label: "current page", current: true }
+]
+const linkStates = ["default", "hover", "focus"]
 
 const crumbs = [
   { label: "Kit world", to: "/kit" },
@@ -16,7 +27,7 @@ const crumbs = [
   <KitSection
     id="chrome"
     title="App chrome"
-    description="Headings, the page breadcrumb, the public pages' navbar, and the sidebar."
+    description="Headings, the page breadcrumb, the public pages' navbar with the mark, and the sidebar. The current link is underlined in the navbar, and has an ink rule in the sidebar."
   >
     <div class="space-y-2">
       <h3 class="text-sm font-semibold">Heading, at each level</h3>
@@ -38,6 +49,37 @@ const crumbs = [
       <h3 class="text-sm font-semibold">Navbar (the public pages)</h3>
       <KitThemed stack><Navbar /></KitThemed>
     </div>
+
+    <KitMatrix :rows="linkRows" :states="linkStates" caption="Navbar link">
+      <template #default="{ row }">
+        <a
+          href="#chrome"
+          :aria-current="row.current ? 'page' : undefined"
+          :class="cn('block p-1 text-sm', navLink, focusRing)"
+        >
+          Explore
+        </a>
+      </template>
+    </KitMatrix>
+
+    <KitMatrix :rows="linkRows" :states="[...linkStates, 'active']" caption="Sidebar menu link">
+      <template #default="{ row }">
+        <a
+          href="#chrome"
+          :aria-current="row.current ? 'page' : undefined"
+          :class="
+            cn(
+              'flex h-8 w-40 items-center gap-1.5 rounded-r-sm px-2 text-sm',
+              sidebarLink,
+              focusRing
+            )
+          "
+        >
+          <PhLayout :size="18" />
+          Projects
+        </a>
+      </template>
+    </KitMatrix>
 
     <div class="space-y-2">
       <h3 class="text-sm font-semibold">Sidebar, and its menu</h3>

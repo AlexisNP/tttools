@@ -37,7 +37,7 @@ useHead({
 
 <template>
   <div class="h-screen">
-    <NuxtLoadingIndicator color="linear-gradient(to right, var(--primary) 15%, var(--accent))" />
+    <NuxtLoadingIndicator color="var(--primary)" />
 
     <ConfigProvider>
       <NuxtLayout>

@@ -1,50 +1,39 @@
+<script setup lang="ts">
+import { cn } from "@/lib/utils"
+import { focusRing, navLink } from "@/lib/interactive"
+
+const links = [
+  { to: "/", label: "breadcrumbs.home" },
+  { to: "/explore", label: "pages.explore.menuLabel" },
+  { to: "/about", label: "pages.about.menuLabel" }
+]
+</script>
+
 <template>
-  <header role="banner" class="sticky top-0 border-b-1 border-border py-4 px-2 z-50 backdrop-blur">
-    <div class="max-w-4xl mx-auto">
-      <div class="flex items-center justify-between">
-        <div class="md:flex-1 flex justify-start" />
+  <header role="banner" class="sticky top-0 z-50 border-b border-border px-2 py-4 backdrop-blur">
+    <div class="mx-auto flex max-w-4xl items-center justify-between gap-4">
+      <div class="flex justify-start md:flex-1">
+        <Mark to="/" compact :aria-label="$t('ui.markHome')" />
+      </div>
 
-        <nav class="md:flex-1">
-          <menu class="text-sm flex items-center justify-center gap-4">
-            <li>
-              <NuxtLink
-                to="/"
-                class="block p-1 font-medium text-foreground/80 dark:text-foreground/70 underline-offset-4 focus-visible:underline hover:underline dark:hover:text-foreground hover:text-foreground transition-colors"
-                active-class="text-primary-strong dark:text-primary-strong"
-              >
-                {{ $t("breadcrumbs.home") }}
-              </NuxtLink>
-            </li>
-            <li>
-              <NuxtLink
-                to="/explore"
-                class="block p-1 font-medium text-foreground/80 dark:text-foreground/70 underline-offset-4 focus-visible:underline hover:underline dark:hover:text-foreground hover:text-foreground transition-colors"
-                active-class="text-primary-strong dark:text-primary-strong"
-              >
-                {{ $t("pages.explore.menuLabel") }}
-              </NuxtLink>
-            </li>
-            <li>
-              <NuxtLink
-                to="/about"
-                class="block p-1 font-medium text-foreground/80 dark:text-foreground/70 underline-offset-4 focus-visible:underline hover:underline dark:hover:text-foreground hover:text-foreground transition-colors"
-                active-class="text-primary-strong dark:text-primary-strong"
-              >
-                {{ $t("pages.about.menuLabel") }}
-              </NuxtLink>
-            </li>
-          </menu>
-        </nav>
+      <nav class="md:flex-1">
+        <menu class="flex items-center justify-center gap-4 text-sm">
+          <li v-for="link in links" :key="link.to">
+            <NuxtLink :to="link.to" :class="cn('block p-1', navLink, focusRing)">
+              {{ $t(link.label) }}
+            </NuxtLink>
+          </li>
+        </menu>
+      </nav>
 
-        <div class="md:flex-1 flex justify-end">
-          <UserDashboardLink size="xs" />
-        </div>
+      <div class="flex justify-end md:flex-1">
+        <UserDashboardLink size="xs" />
       </div>
     </div>
   </header>
 </template>
 
-<style lang="scss" scoped>
+<style scoped>
 header {
   background-color: color-mix(in srgb, var(--color-background) 75%, transparent);
 }

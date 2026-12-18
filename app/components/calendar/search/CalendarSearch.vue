@@ -25,6 +25,7 @@ import {
 import SearchList from "./lists/SearchList.vue"
 import type { Category } from "@@/models/Category"
 import { cn } from "@/lib/utils"
+import { currentPageFill } from "@/lib/interactive"
 
 // The categories viewers see, as the events searched are (private ones left out in the guest preview)
 const { isAdvancedSearchOpen, allEvents, shownCategories: categories } = storeToRefs(useCalendar())
@@ -397,10 +398,7 @@ function handleCategoryUnselect(e: Category) {
                 :value="item.value"
                 as-child
               >
-                <UiButton
-                  class="size-8 md:size-10 p-0"
-                  :variant="item.value === currentPage ? 'default' : 'outline'"
-                >
+                <UiButton :class="cn('size-8 md:size-10 p-0', currentPageFill)" variant="outline">
                   {{ item.value }}
                 </UiButton>
               </UiPaginationListItem>

@@ -1,43 +1,27 @@
 <script setup lang="ts">
 import { PhLayout } from "@phosphor-icons/vue"
+import { cn } from "@/lib/utils"
+import { focusRing, sidebarLink } from "@/lib/interactive"
 </script>
 
 <template>
   <menu class="min-w-32 flex flex-col gap-0.5">
     <li class="w-full">
-      <UiButton variant="ghost" size="sm" class="h-8 gap-1.5 w-full justify-start" as-child>
-        <NuxtLink to="/my" active-class="active-link" exact-active-class="exact-link">
-          <PhLayout :size="18" />
-
-          <span class="text-[.9em]">
-            {{ $t("ui.sidebarMenu.projects") }}
-          </span>
-        </NuxtLink>
-      </UiButton>
+      <!-- A page inside the section (a calendar, a world) keeps the link in ink, without the rule -->
+      <NuxtLink
+        to="/my"
+        active-class="text-foreground"
+        :class="
+          cn(
+            'flex h-8 w-full items-center gap-1.5 rounded-r-sm px-2 text-sm',
+            sidebarLink,
+            focusRing
+          )
+        "
+      >
+        <PhLayout :size="18" />
+        {{ $t("ui.sidebarMenu.projects") }}
+      </NuxtLink>
     </li>
   </menu>
 </template>
-
-<style lang="scss" scoped>
-/*
-  Scoped (unlayered) CSS beats Tailwind utilities, so the hover is restated here.
-  Section containing the current page: neutral surface, ghost hover.
-*/
-.active-link {
-  color: var(--color-secondary-foreground);
-  background-color: var(--color-secondary);
-
-  &:hover {
-    color: var(--color-primary-foreground);
-    background-color: color-mix(in srgb, var(--color-primary) 70%, transparent);
-  }
-}
-
-/* Current page: solid green, like the active tab */
-.exact-link,
-.exact-link:hover {
-  color: var(--color-primary-foreground);
-  background-color: var(--color-primary);
-  cursor: initial;
-}
-</style>
