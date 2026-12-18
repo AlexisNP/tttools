@@ -22,15 +22,13 @@ export const buttonVariants = cva(
     variants: {
       variant: {
         default: solidHover,
-        destructive: "bg-destructive text-destructive-foreground hover:bg-destructive/90",
+        // Brick outline that fills on hover: a delete is never the loudest thing at rest
+        destructive:
+          "border border-destructive text-destructive hover:bg-destructive hover:text-destructive-foreground active:bg-destructive-pressed active:text-destructive-foreground",
         outline: outlineHover,
-        // Delete actions next to outline buttons: same look, red on hover
-        "outline-destructive":
-          "border border-input hover:bg-destructive hover:border-destructive hover:text-destructive-foreground",
         secondary: secondaryHover,
         ghost: ghostHover,
-        link: "text-primary-strong underline-offset-4 hover:underline",
-        gradient: "text-foreground dark:text-background bg-linear-to-r from-primary from-10% via-primary via-50% to-accent hover:from-primary/70 hover:via-primary/70 hover:to-primary/70"
+        link: "text-primary-strong underline underline-offset-4 hover:text-foreground"
       },
       size: {
         default: "h-10 px-4 py-2",
@@ -38,8 +36,8 @@ export const buttonVariants = cva(
         sm: "h-9 rounded-md px-3 text-sm",
         lg: "h-11 rounded-md px-8",
         icon: "size-10",
-        'icon-sm': "size-9",
-        'icon-xs': "size-8"
+        "icon-sm": "size-9",
+        "icon-xs": "size-8"
       }
     },
     defaultVariants: {

@@ -85,32 +85,6 @@ export const INCOHERENCES: Incoherence[] = [
     group: "tokens"
   },
 
-  // Actions
-  {
-    id: "no-pressed-style",
-    title: "Nothing looks pressed",
-    detail:
-      "Every hover style (`hover:bg-primary/70`, `hover:bg-primary`, `hover:bg-primary/40`) has no `active:` counterpart: the kit's active column always equals the default one.",
-    places: [
-      "app/lib/interactive.ts:26",
-      "app/lib/interactive.ts:29",
-      "app/lib/interactive.ts:32",
-      "app/lib/interactive.ts:35"
-    ],
-    group: "actions"
-  },
-  {
-    id: "gradient-button",
-    title: "A Button variant used once",
-    detail:
-      'The `gradient` variant only serves the quick event dialog\'s trigger (`variant="gradient"`).',
-    places: [
-      "app/components/ui/button/index.ts:33",
-      "app/components/calendar/dialog/QuickCreateEvent.vue:31"
-    ],
-    group: "actions"
-  },
-
   // Fields
   {
     id: "error-text",
@@ -154,7 +128,7 @@ export const INCOHERENCES: Incoherence[] = [
     title: "A wrong field loses its red border on hover",
     detail:
       "`enabled:hover:border-primary` (`fieldHover`) wins over `border-destructive` and `border-red-600`: the kit's hover column shows green borders on every row.",
-    places: ["app/lib/interactive.ts:43"],
+    places: ["app/lib/interactive.ts:47"],
     group: "fields"
   },
   {
@@ -173,14 +147,6 @@ export const INCOHERENCES: Incoherence[] = [
       "app/components/world/form/Update.vue:141",
       "app/components/global/input/Editor.vue:329"
     ],
-    group: "fields"
-  },
-  {
-    id: "disabled-checkbox",
-    title: "An unchecked disabled checkbox almost disappears",
-    detail:
-      "Its only mark is a `border-primary` border, at `disabled:opacity-50` on white in light mode.",
-    places: ["app/components/ui/checkbox/Checkbox.vue:26", "app/lib/interactive.ts:21"],
     group: "fields"
   },
   {
@@ -251,7 +217,7 @@ export const INCOHERENCES: Incoherence[] = [
       "app/components/calendar/dialog/CreateEvent.vue:68",
       "app/components/calendar/dialog/UpdateEvent.vue:27",
       "app/components/calendar/dialog/DeleteEvent.vue:29",
-      "app/components/calendar/dialog/QuickCreateEvent.vue:46",
+      "app/components/calendar/dialog/QuickCreateEvent.vue:44",
       "app/components/calendar/dialog/Delete.vue:64",
       "app/components/world/dialog/Delete.vue:60"
     ],

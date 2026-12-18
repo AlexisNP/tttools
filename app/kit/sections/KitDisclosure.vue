@@ -29,7 +29,7 @@ const eras = ["Age of Dawn", "Age of Kings"]
   <KitSection
     id="disclosure"
     title="Disclosure"
-    description="Tabs (solid green when active) and accordions (the eras, seasons, moons and categories lists)."
+    description="Tabs (ink when active) and accordions (the eras, seasons, moons and categories lists)."
   >
     <div class="space-y-2">
       <h3 class="text-sm font-semibold">Tabs (live)</h3>
@@ -93,7 +93,7 @@ const eras = ["Age of Dawn", "Age of Kings"]
 
     <KitMatrix
       :rows="accordionRows"
-      :states="['default', 'hover', 'focus', 'disabled']"
+      :states="['default', 'hover', 'focus', 'active', 'disabled']"
       caption="Accordion trigger"
     >
       <template #default="{ row, has }">

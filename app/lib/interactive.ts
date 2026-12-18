@@ -1,10 +1,12 @@
 /**
- * Shared class strings for every interactive UI element, derived from the Button styles.
+ * Shared class strings for every interactive UI element, from DESIGN.md's states table.
  *
  * Colour roles:
- * - primary (green): hover tints, and checked / on / active / selected states
- * - accent (amber): keyboard focus ring (via --ring), link hover, "current" markers. Never a large fill
- * - destructive (red): destructive actions only
+ * - primary (sea-green): the main action
+ * - ink (foreground): what is selected (on, active, checked)
+ * - kraft (muted): hover fills of everything that is not the main action
+ * - accent (terracotta): keyboard focus ring (via --ring) and "now". Never a fill behind text
+ * - destructive (brick): destructive actions only
  *
  * Every class must be written out in full here: Tailwind only generates classes it finds
  * literally in the source, so never build them by concatenation.
@@ -13,30 +15,32 @@
 /** Pointer cursor: Tailwind v4 no longer sets it on buttons */
 export const clickable = "cursor-pointer"
 
-/** Keyboard-only focus ring (amber through --ring) */
+/** Keyboard-only focus ring (terracotta through --ring) */
 export const focusRing =
   "ring-offset-background focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
 
 /** Disabled native controls (`disabled` attribute) */
 export const disabledState = "disabled:pointer-events-none disabled:opacity-50"
 
-/* Hover styles, one per Button variant */
+/* Hover and pressed styles, one per Button variant */
 
-/** Solid green, one step toward the ink on hover */
-export const solidHover = "bg-primary text-primary-foreground hover:bg-primary-hover"
+/** Solid sea-green: one step toward the ink on hover, two and 1px lower when pressed */
+export const solidHover =
+  "bg-primary text-primary-foreground hover:bg-primary-hover active:bg-primary-pressed active:translate-y-px"
 
-/** Bordered, fills with green on hover */
-export const outlineHover = "border border-input hover:bg-primary hover:text-primary-foreground"
+/** Ink border, kraft on hover, darker kraft when pressed */
+export const outlineHover = "border border-foreground hover:bg-muted active:bg-muted-pressed"
 
-/** Neutral surface, light green on hover */
-export const secondaryHover = "bg-secondary text-secondary-foreground hover:bg-primary/40"
+/** Kraft fill, darker on hover, 1px lower when pressed */
+export const secondaryHover =
+  "bg-secondary text-secondary-foreground hover:bg-muted-pressed active:translate-y-px"
 
-/** Transparent, green on hover */
-export const ghostHover = "hover:bg-primary-hover hover:text-primary-foreground"
+/** Transparent, kraft on hover, darker kraft when pressed */
+export const ghostHover = "hover:bg-muted hover:text-foreground active:bg-muted-pressed"
 
 /* Fields (text inputs, tags inputs) */
 
-/** Field box: same border and radius as the outline button */
+/** Field box: same radius as the buttons */
 export const fieldBase = "rounded-md border border-input bg-background text-sm transition-colors"
 
 /** Green border on hover, not when the field is disabled */
@@ -59,10 +63,9 @@ export const itemBase =
  * Ghost button hover, applied to the highlighted item.
  * Reka sets `data-highlighted` for both mouse hover and keyboard navigation.
  */
-export const itemHighlight =
-  "data-highlighted:bg-primary-hover data-highlighted:text-primary-foreground"
+export const itemHighlight = "data-highlighted:bg-muted data-highlighted:text-foreground"
 
-/** A destructive item (delete…): red, and filled with red when highlighted, over `itemHighlight` */
+/** A destructive item (delete…): brick, and filled with brick when highlighted, over `itemHighlight` */
 export const itemDestructive =
   "text-destructive data-highlighted:bg-destructive data-highlighted:text-destructive-foreground"
 
@@ -70,30 +73,29 @@ export const itemDestructive =
 export const itemDisabled = "data-disabled:pointer-events-none data-disabled:opacity-50"
 
 /** Trigger of an open menu or submenu: stays highlighted like a hovered ghost button */
-export const ghostOpen =
-  "data-[state=open]:bg-primary-hover data-[state=open]:text-primary-foreground"
+export const ghostOpen = "data-[state=open]:bg-muted data-[state=open]:text-foreground"
 
 /** Current choice in a list of options (paired with a check icon), when not a solid fill */
-export const selectedText = "text-primary-strong"
+export const selectedText = "text-foreground font-medium"
 
 /*
- * Selected states: look like the solid button, hover included.
+ * Selected states: printed in ink, a fact rather than an action. The hover keeps the ink.
  * Reka names the state differently per component, hence one string each.
  * The selected hover is scoped to the state (`data-[state=x]:hover:`) so its higher
- * specificity beats the plain hover tint, whatever the order Tailwind emits them in.
+ * specificity beats the plain hover fill, whatever the order Tailwind emits them in.
  */
 
 /** Toggle, toggle group item */
 export const onFill =
-  "data-[state=on]:bg-primary data-[state=on]:text-primary-foreground data-[state=on]:hover:bg-primary-hover"
+  "data-[state=on]:bg-foreground data-[state=on]:text-background data-[state=on]:hover:bg-foreground data-[state=on]:hover:text-background"
 
 /** Tab trigger */
 export const activeFill =
-  "data-[state=active]:bg-primary data-[state=active]:text-primary-foreground data-[state=active]:hover:bg-primary-hover"
+  "data-[state=active]:bg-foreground data-[state=active]:text-background data-[state=active]:hover:bg-foreground data-[state=active]:hover:text-background"
 
 /** Checkbox, switch */
 export const checkedFill =
-  "data-[state=checked]:bg-primary data-[state=checked]:text-primary-foreground data-[state=checked]:hover:bg-primary-hover"
+  "data-[state=checked]:bg-foreground data-[state=checked]:text-background data-[state=checked]:hover:bg-foreground"
 
-/** Unchecked checkbox or switch: secondary button tint, hinting at the green it will turn */
-export const uncheckedHover = "data-[state=unchecked]:hover:bg-primary/40"
+/** Unchecked checkbox or switch: kraft on hover */
+export const uncheckedHover = "data-[state=unchecked]:hover:bg-muted"

@@ -37,7 +37,14 @@ const forwarded = useForwardPropsEmits(delegatedProps, emits)
 <template>
   <ToggleGroupRoot
     v-bind="forwarded"
-    :class="cn('flex items-center justify-center gap-1', props.class)"
+    :class="
+      cn(
+        'flex items-center justify-center gap-1',
+        // The outline group is one ink-bordered strip, its items borderless inside it
+        props.variant === 'outline' && 'gap-0.5 rounded-md border border-foreground p-0.5',
+        props.class
+      )
+    "
   >
     <slot />
   </ToggleGroupRoot>

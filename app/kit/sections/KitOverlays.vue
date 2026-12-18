@@ -264,7 +264,7 @@ const unusedParts = [
 
           <UiAlertDialog v-model:open="alertOpen">
             <UiAlertDialogTrigger as-child>
-              <UiButton variant="outline-destructive">Alert dialog</UiButton>
+              <UiButton variant="destructive">Alert dialog</UiButton>
             </UiAlertDialogTrigger>
             <UiAlertDialogContent class="min-w-96">
               <UiAlertDialogTitle>Delete this calendar?</UiAlertDialogTitle>

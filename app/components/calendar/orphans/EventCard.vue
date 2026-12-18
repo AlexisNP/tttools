@@ -83,7 +83,7 @@ const reason = computed(() => {
         }}
       </UiButton>
       <UiButton
-        variant="outline-destructive"
+        variant="destructive"
         size="sm"
         class="gap-1.5"
         data-testid="orphan-delete"

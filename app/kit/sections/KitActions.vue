@@ -17,9 +17,7 @@ const buttonVariants: { key: ButtonVariant; label: string }[] = [
   { key: "outline", label: "outline" },
   { key: "ghost", label: "ghost" },
   { key: "link", label: "link" },
-  { key: "destructive", label: "destructive" },
-  { key: "outline-destructive", label: "outline-destructive" },
-  { key: "gradient", label: "gradient (QuickCreateEvent)" }
+  { key: "destructive", label: "destructive" }
 ]
 
 const buttonSizes: { key: ButtonSize; label: string }[] = [
@@ -95,7 +93,7 @@ const toggleSizes = ["sm", "default", "lg"] as const
 
     <KitMatrix
       :rows="[...toggleVariants]"
-      :states="['default', 'on', 'hover', 'on+hover', 'focus', 'disabled', 'on+disabled']"
+      :states="['default', 'on', 'hover', 'on+hover', 'active', 'focus', 'disabled', 'on+disabled']"
       caption="Toggle group item"
       stack
     >

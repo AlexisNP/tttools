@@ -106,7 +106,7 @@ function removeBanner() {
       <UiButton
         v-if="banner.kind !== 'none'"
         type="button"
-        variant="outline-destructive"
+        variant="destructive"
         size="icon"
         class="size-10 shrink-0"
         :aria-label="t('entity.world.banner.remove')"

@@ -1,14 +1,8 @@
 import { type VariantProps, cva } from "class-variance-authority"
-import {
-  clickable,
-  disabledState,
-  focusRing,
-  ghostHover,
-  onFill,
-  outlineHover
-} from "@/lib/interactive"
+import { clickable, disabledState, focusRing, ghostHover, onFill } from "@/lib/interactive"
 
-// Off: ghost (or outline) button. On: solid button.
+// Off: ghost button. On: ink. The outline variant only exists in a ToggleGroup, which draws
+// the strip's border around its items.
 export const toggleVariants = cva(
   [
     "inline-flex items-center justify-center rounded-md text-sm font-medium transition-colors",
@@ -22,7 +16,7 @@ export const toggleVariants = cva(
     variants: {
       variant: {
         default: "bg-transparent",
-        outline: ["bg-transparent", outlineHover]
+        outline: "bg-transparent rounded-sm"
       },
       size: {
         default: "h-10 px-3",

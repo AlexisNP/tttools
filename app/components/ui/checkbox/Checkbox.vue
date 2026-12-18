@@ -23,7 +23,7 @@ const forwarded = useForwardPropsEmits(delegatedProps, emits)
     v-bind="forwarded"
     :class="
       cn(
-        'peer size-4 shrink-0 rounded-sm border border-primary transition-colors',
+        'peer size-4 shrink-0 rounded-sm border border-foreground transition-colors',
         clickable,
         focusRing,
         disabledState,

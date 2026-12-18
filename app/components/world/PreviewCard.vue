@@ -75,7 +75,7 @@ const updatedAt = computed(() => formatDateTime(props.world.updatedAt, locale.va
         <Transition name="fade" appear>
           <UiButton
             size="icon"
-            variant="outline-destructive"
+            variant="destructive"
             class="size-8 border-foreground/25 group-hover:border-foreground/40"
             :aria-label="$t('entity.deleteOne', { entity: world.name })"
             :title="$t('entity.deleteOne', { entity: world.name })"

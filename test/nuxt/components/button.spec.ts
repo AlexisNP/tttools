@@ -16,7 +16,7 @@ describe("UiButton", () => {
       slots: { default: () => "Delete" }
     })
 
-    expect(wrapper.classes()).toContain("bg-destructive")
+    expect(wrapper.classes()).toContain("border-destructive")
   })
 
   it("renders as its child with as-child", async () => {
