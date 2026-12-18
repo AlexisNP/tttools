@@ -181,17 +181,6 @@ export const INCOHERENCES: Incoherence[] = [
 
   // Overlays
   {
-    id: "scrim",
-    title: "Two scrim strengths",
-    detail: "Dialogs darken the page with `bg-black/60`, the sheet with `bg-black/70`.",
-    places: [
-      "app/components/ui/dialog/DialogContent.vue:31",
-      "app/components/ui/alert-dialog/AlertDialogContent.vue:28",
-      "app/components/ui/sheet/SheetOverlay.vue:18"
-    ],
-    group: "overlays"
-  },
-  {
     id: "sheet-title",
     title: "The phone sidebar sheet has no title",
     detail:

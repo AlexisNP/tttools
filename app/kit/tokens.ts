@@ -20,6 +20,7 @@ export const THEME_TOKENS: ThemeToken[] = [
   { name: "--border", group: "Surfaces", kind: "color" },
   { name: "--input", group: "Surfaces", kind: "color" },
   { name: "--field", group: "Surfaces", kind: "color" },
+  { name: "--scrim", group: "Surfaces", kind: "color" },
 
   { name: "--primary", group: "Brand", kind: "color" },
   { name: "--primary-foreground", group: "Brand", kind: "color" },

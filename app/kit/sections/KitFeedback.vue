@@ -1,17 +1,24 @@
 <script setup lang="ts">
 import { UiButton, UiProgress, UiSkeleton } from "#components"
 import { Progress } from "@/components/ui/progress"
-import { toast } from "@/components/ui/toast"
+import { toast, toastVariants } from "@/components/ui/toast"
 import KitSection from "../components/KitSection.vue"
 import KitThemed from "../components/KitThemed.vue"
 
-function showToast(variant: "default" | "destructive" | "success") {
-  const texts = {
-    default: { title: "Calendar copied", description: "The link is in your clipboard." },
-    destructive: { title: "The calendar could not be saved", description: "Try again later." },
-    success: { title: "Event deleted", description: "Market day is gone." }
+const toastTexts = {
+  default: { title: "Calendar copied", description: "The link is in your clipboard." },
+  destructive: { title: "The calendar could not be saved", description: "Try again later." },
+  success: { title: "Event deleted", description: "Market day is gone." },
+  warning: {
+    title: "2 events will be kept as orphans",
+    description: "Their month no longer exists."
   }
-  toast({ ...texts[variant], variant })
+}
+type ToastVariant = keyof typeof toastTexts
+const toastKinds = Object.keys(toastTexts) as ToastVariant[]
+
+function showToast(variant: ToastVariant) {
+  toast({ ...toastTexts[variant], variant })
 }
 
 /** As the calendar import shows its progress (useCalendarImport.ts) */
@@ -48,10 +55,34 @@ function showProgressToast() {
         <UiButton variant="outline" data-testid="kit-toast-success" @click="showToast('success')">
           Success toast
         </UiButton>
+        <UiButton variant="outline" data-testid="kit-toast-warning" @click="showToast('warning')">
+          Warning toast
+        </UiButton>
         <UiButton variant="outline" data-testid="kit-toast-progress" @click="showProgressToast">
           Toast with progress
         </UiButton>
       </div>
+    </div>
+
+    <div class="space-y-2">
+      <h3 class="text-sm font-semibold">
+        Toast variants (static copies, with the toast's classes)
+      </h3>
+      <KitThemed>
+        <div class="grid max-w-md gap-3">
+          <div
+            v-for="kind in toastKinds"
+            :key="kind"
+            :class="toastVariants({ variant: kind })"
+            :data-testid="`kit-toast-static-${kind}`"
+          >
+            <div class="grid gap-1">
+              <p class="text-[.85em] font-semibold">{{ toastTexts[kind].title }}</p>
+              <p class="text-sm">{{ toastTexts[kind].description }}</p>
+            </div>
+          </div>
+        </div>
+      </KitThemed>
     </div>
 
     <div class="space-y-2">

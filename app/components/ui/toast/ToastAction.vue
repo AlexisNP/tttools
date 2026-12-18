@@ -24,8 +24,6 @@ const delegatedProps = computed(() => {
         clickable,
         focusRing,
         disabledState,
-        // On a red toast, green would clash: stay red
-        'group-[.destructive]:border-muted/40 group-[.destructive]:hover:border-destructive/30 group-[.destructive]:hover:bg-destructive group-[.destructive]:hover:text-destructive-foreground group-[.destructive]:focus-visible:ring-destructive',
         props.class
       )
     "

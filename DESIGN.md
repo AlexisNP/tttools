@@ -175,6 +175,8 @@ Rules:
 - **Elevation is for overlays only:** popovers, menus, dialogs and toasts get one warm shadow,
   `0 8px 24px -12px rgb(60 48 36 / 0.35)` in light and `rgb(0 0 0 / 0.6)` in dark. Cards
   never have shadows.
+- **Dialogs and sheets dim the page** with one scrim (`--scrim`): ink at 40% in light, black at
+  60% in dark.
 
 ## Texture and motifs
 

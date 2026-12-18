@@ -60,8 +60,9 @@
   --grain-colour: #5c452b;
   --grain-strength: 0.35;
 
-  /* Only overlays cast a shadow */
+  /* Only overlays cast a shadow; dialogs and sheets also dim the page with the scrim */
   --overlay-shadow: 0 8px 24px -12px rgb(60 48 36 / 0.35);
+  --scrim: rgb(43 38 32 / 0.4);
 
   --radius: 10px;
 }
@@ -122,6 +123,7 @@
   --grain-strength: 0.25;
 
   --overlay-shadow: 0 8px 24px -12px rgb(0 0 0 / 0.6);
+  --scrim: rgb(0 0 0 / 0.6);
 
   --radius: 10px;
 }
@@ -145,6 +147,7 @@
   --color-input: var(--input);
   --color-field: var(--field);
   --color-grid-line: var(--grid-line);
+  --color-scrim: var(--scrim);
 
   --color-primary: var(--primary);
   --color-primary-foreground: var(--primary-foreground);

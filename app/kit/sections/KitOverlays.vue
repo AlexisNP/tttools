@@ -56,6 +56,7 @@ import {
   UiTooltipTrigger
 } from "#components"
 import { itemBase, itemDestructive, itemDisabled, itemHighlight } from "@/lib/interactive"
+import { cn } from "@/lib/utils"
 import KitMatrix from "../components/KitMatrix.vue"
 import KitSection from "../components/KitSection.vue"
 import KitThemed from "../components/KitThemed.vue"
@@ -79,7 +80,10 @@ const dialogOpen = ref(false)
 const alertOpen = ref(false)
 const language = ref("en")
 
-/** Menu items as `UiDropdownMenuItem` renders them; Reka sets the attributes itself */
+/**
+ * Menu items as `UiDropdownMenuItem` renders them: merged with `cn`, as its `class` prop is.
+ * Reka sets the attributes itself.
+ */
 const itemClass = ["px-2 py-1.5 gap-[1ch]", itemBase, itemHighlight, itemDisabled]
 const itemRows = [
   { key: "item", label: "item" },
@@ -216,9 +220,9 @@ const unusedParts = [
       stack
     >
       <template #default="{ row, state }">
-        <div class="w-56 rounded-md border border-popover-border bg-popover p-1">
+        <div class="w-56 rounded-lg border border-popover-border bg-popover p-1">
           <div
-            :class="[itemClass, row.key === 'destructive' && itemDestructive]"
+            :class="cn(itemClass, row.key === 'destructive' && itemDestructive)"
             :data-highlighted="state === 'highlighted' ? '' : undefined"
             :data-disabled="state === 'disabled' ? '' : undefined"
             role="menuitem"

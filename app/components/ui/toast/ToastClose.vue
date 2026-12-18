@@ -24,12 +24,10 @@ const delegatedProps = computed(() => {
     :class="
       cn(
         // Small ghost icon button, shown when hovering the toast
-        'absolute right-2 top-2 rounded-md p-1 text-foreground/50 opacity-0 transition group-hover:opacity-100 focus-visible:opacity-100',
+        'absolute right-2 top-2 rounded-md p-1 text-current opacity-0 transition group-hover:opacity-100 focus-visible:opacity-100',
         clickable,
         focusRing,
         ghostHover,
-        // On a red toast, green would clash: keep the light text colours instead
-        'group-[.destructive]:text-red-300 group-[.destructive]:hover:bg-transparent group-[.destructive]:hover:text-red-50 group-[.destructive]:focus-visible:ring-red-400 group-[.destructive]:focus-visible:ring-offset-red-600',
         props.class
       )
     "
