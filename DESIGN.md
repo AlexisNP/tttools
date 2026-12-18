@@ -118,15 +118,15 @@ Rules:
 
 ## Type
 
-| Role                      | Face                                           | Size / line height   | Notes                                       |
-| ------------------------- | ---------------------------------------------- | -------------------- | ------------------------------------------- |
-| Display (front page only) | Bacasime Antique                               | 62 / 1.02            | letter-spacing −0.02em                      |
-| Page title                | Bacasime Antique                               | 48 / 1.05            |                                             |
-| Section title, month name | Bacasime Antique                               | 24–28 / 1.15         |                                             |
-| Card title                | Bacasime Antique                               | 21–22 / 1.2          |                                             |
-| Body                      | Kozuka Gothic Pr6N (see below), Inter fallback | 15 / 1.6             | forms, details, sidebar                     |
-| Small                     | same sans                                      | 13 / 1.5             | captions, help text, the calendar's toolbar |
-| Label, event tile         | same sans                                      | 12 / 1.4, weight 500 |                                             |
+| Role                      | Face                | Size / line height   | Notes                                       |
+| ------------------------- | ------------------- | -------------------- | ------------------------------------------- |
+| Display (front page only) | Bacasime Antique    | 62 / 1.02            | letter-spacing −0.02em                      |
+| Page title                | Bacasime Antique    | 48 / 1.05            |                                             |
+| Section title, month name | Bacasime Antique    | 24–28 / 1.15         |                                             |
+| Card title                | Bacasime Antique    | 21–22 / 1.2          |                                             |
+| Body                      | Zen Kaku Gothic New | 15 / 1.6             | forms, details, sidebar                     |
+| Small                     | same sans           | 13 / 1.5             | captions, help text, the calendar's toolbar |
+| Label, event tile         | same sans           | 12 / 1.4, weight 500 |                                             |
 
 Rules:
 
@@ -142,15 +142,18 @@ Rules:
 - **Bold inside a sentence** marks the one fact the reader needs, as on the front page: "It is
   the **14th of Brumelune, 1452**". Never one word of a headline in another colour or style.
 
-### The body face
+### The fonts
 
-Kozuka Gothic Pr6N is an Adobe font. It is not on Google Fonts and cannot be self-hosted
-without a licence. Serving it means an Adobe Fonts web project, which needs an Adobe account
-and loads from Adobe's servers on every visit. It is also a large Japanese font, though Adobe
-subsets it. This is open (see [Open decisions](#open-decisions)). The fallback stack stays
-`"Kozuka Gothic Pr6N", "Kozuka Gothic Pro", Inter, system-ui, sans-serif`.
-
-Bacasime Antique is under the SIL Open Font License: self-host the woff2 in `public/fonts/`.
+- **Zen Kaku Gothic New** replaces the tile's Kozuka Gothic, an Adobe font that cannot be
+  self-hosted. It is a Japanese gothic of the same family feel, on Google Fonts under the SIL
+  Open Font License. The app uses weights 400, 500 and 700. Its stack is
+  `"Zen Kaku Gothic New", system-ui, sans-serif`.
+- **Bacasime Antique** has one weight, 400, also under the SIL Open Font License. Its stack is
+  `"Bacasime Antique", Georgia, serif`.
+- Both are self-hosted as woff2 in `public/fonts/`, only the `latin` and `latin-ext` subsets,
+  with their licence files next to them. Nothing loads from Google at run time.
+- The sizes above were set with Kozuka. Zen's Latin letters may read smaller: the kit's type
+  specimen settles the final body size (15 or 16).
 
 ## Shape, space and edges
 
@@ -287,24 +290,22 @@ style, and the rule that avoids each:
 2. **Validate, then roll out.** Each step takes `KIT_SCREENSHOTS=<group>-after` screenshots to
    compare with `.kit-screenshots/before/`. The user checks them in the kit. Pages are touched
    only after that.
-3. **Order:**
+3. **Order** (plan `plans/005-almanac-restyle.md`):
    1. tokens and fonts;
-   2. actions and fields;
-   3. overlays;
-   4. navigation and app chrome;
-   5. event pigments, tiles and the calendar grid;
-   6. cards;
-   7. the front page (ridge, ruler, grain);
-   8. merging the ad-hoc patterns listed in `app/kit/incoherences.ts`.
+   2. actions;
+   3. fields;
+   4. overlays;
+   5. the ridge, the ruler, the grain and the mark, in the kit only;
+   6. navigation and app chrome;
+   7. event pigments, tiles and the calendar grid;
+   8. cards;
+   9. the front page and the explore page;
+   10. and 11. merging the ad-hoc patterns listed in `app/kit/incoherences.ts`.
 4. **The kit's known issues go down, never up.** A restyle step that fixes a `known-issue`
    removes its marker and its `INCOHERENCES` entry.
 
 ## Open decisions
 
-- **Body face:** Kozuka Gothic through an Adobe Fonts web project, or a free face of the same
-  feel, self-hosted. Zen Kaku Gothic New is the closest on Google Fonts, under SIL OFL.
-  Recommendation: decide before the tokens step, since every size above was set with Kozuka's
-  large x-height.
 - **Monospace labels:** this file drops them (see Type). If you miss the notebook feel they
   gave, the middle way is IBM Plex Mono for numbers only (years, durations, date maths), in
   sentence case and without letter-spacing. Recommendation: drop them, and judge in the kit.
