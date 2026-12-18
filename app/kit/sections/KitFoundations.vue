@@ -17,29 +17,31 @@ import KitSection from "../components/KitSection.vue"
 import KitSpecimen from "../components/KitSpecimen.vue"
 import KitSwatches from "../components/KitSwatches.vue"
 import KitThemed from "../components/KitThemed.vue"
-import { RED_TEXT } from "../knownIssues"
 
+/** DESIGN.md's type scale: the sans for text, Bacasime Antique for titles from 21px */
 const textSizes = [
-  { name: "text-2xs", class: "text-2xs" },
-  { name: "text-xs", class: "text-xs" },
-  { name: "text-sm", class: "text-sm" },
-  { name: "text-base", class: "text-base" },
-  { name: "text-lg", class: "text-lg" },
-  { name: "text-xl", class: "text-xl" },
-  { name: "text-2xl", class: "text-2xl" },
-  { name: "text-3xl", class: "text-3xl" },
-  { name: "text-4xl", class: "text-4xl" }
+  { name: "text-2xs", class: "text-2xs", use: "old size, to remove when nothing uses it" },
+  { name: "text-xs", class: "text-xs font-medium", use: "labels, event tiles (12, weight 500)" },
+  { name: "text-caption", class: "text-caption", use: "captions, help text (13)" },
+  { name: "text-sm", class: "text-sm", use: "controls, navigation (14)" },
+  { name: "text-base", class: "text-base", use: "body (15)" },
+  { name: "text-card-title", class: "font-display text-card-title", use: "card title (21)" },
+  { name: "text-section", class: "font-display text-section", use: "section, month name (26)" },
+  { name: "text-title", class: "font-display text-title", use: "page title (48)" },
+  { name: "text-display", class: "font-display text-display", use: "front page only (62)" }
 ]
 
 const weights = [
   { name: "font-normal", class: "font-normal" },
   { name: "font-medium", class: "font-medium" },
-  { name: "font-semibold", class: "font-semibold" },
   { name: "font-bold", class: "font-bold" }
 ]
 
+/** Digits of different widths: they line up only if the face has tabular figures */
+const figures = ["1111", "0000", "1452", "8888"]
+
 const radii = ["rounded-sm", "rounded-md", "rounded-lg", "rounded-xl", "rounded-full"]
-const shadows = ["shadow-xs", "shadow", "shadow-md", "shadow-lg"]
+const shadows = ["shadow-xs", "shadow", "shadow-md", "shadow-lg", "shadow-overlay"]
 
 const icons = [
   PhPlus,
@@ -93,27 +95,44 @@ const richText = `<h1>Heading 1</h1><h2>Heading 2</h2><h3>Heading 3</h3><h4>Head
       <h3 class="text-lg font-semibold">Type</h3>
       <KitThemed>
         <div class="space-y-6">
-          <ul class="space-y-2">
-            <li v-for="size in textSizes" :key="size.name" class="flex items-baseline gap-4">
-              <span class="w-20 shrink-0 font-mono text-2xs text-muted-foreground">
-                {{ size.name }}
+          <ul class="space-y-3">
+            <li
+              v-for="size in textSizes"
+              :key="size.name"
+              class="flex flex-col gap-1 md:flex-row md:items-baseline md:gap-4"
+            >
+              <span class="w-64 shrink-0 font-mono text-2xs text-muted-foreground">
+                {{ size.name }}: {{ size.use }}
               </span>
-              <span :class="size.class" class="truncate">The calendar of the Tenth Age</span>
+              <span :class="size.class" class="min-w-0">The calendar of the Tenth Age</span>
             </li>
           </ul>
+          <p class="max-w-[38rem]">
+            Body text, 15px on a 1.6 line height, kept under about 75 characters a line. It is the
+            <strong>14th of Brumelune, 1452</strong>, and the moon is waxing gibbous on The
+            Shattered Coast. Les accents aussi : « Été, hiver, œuvre, ça. »
+          </p>
           <ul class="flex flex-wrap gap-x-6 gap-y-2">
             <li v-for="weight in weights" :key="weight.name" :class="weight.class">
               {{ weight.name }}
             </li>
           </ul>
+          <div class="flex flex-wrap gap-8" data-testid="kit-figures">
+            <div class="space-y-1">
+              <p class="font-mono text-2xs text-muted-foreground">proportional</p>
+              <p v-for="figure in figures" :key="figure">{{ figure }}</p>
+            </div>
+            <div class="space-y-1">
+              <p class="font-mono text-2xs text-muted-foreground">tabular-nums</p>
+              <p v-for="figure in figures" :key="figure" class="tabular-nums">{{ figure }}</p>
+            </div>
+          </div>
           <ul class="flex flex-wrap gap-x-6 gap-y-2 text-sm">
             <li>foreground</li>
             <li class="text-muted-foreground">muted-foreground</li>
             <li class="text-primary-strong">primary-strong</li>
             <li class="text-accent-strong">accent-strong</li>
-            <li class="text-destructive">
-              <KitSpecimen :known-issue="RED_TEXT">destructive</KitSpecimen>
-            </li>
+            <li class="text-destructive">destructive</li>
           </ul>
           <div class="grid gap-6 md:grid-cols-2">
             <div class="space-y-2">

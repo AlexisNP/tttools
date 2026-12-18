@@ -33,35 +33,6 @@ export type IncoherenceGroup = (typeof INCOHERENCE_GROUPS)[number]
 export const INCOHERENCES: Incoherence[] = [
   // Tokens
   {
-    id: "ring-contrast",
-    title: "The focus ring is too faint in light mode",
-    detail:
-      "`--ring` is `--accent` (amber), 2.08:1 on the light background, under the 3:1 the comment on `--accent` claims.",
-    places: ["app/assets/theme.css:28", "app/assets/theme.css:41"],
-    group: "tokens"
-  },
-  {
-    id: "destructive-contrast",
-    title: "Red text and red fills are under 4.5:1",
-    detail:
-      "`--destructive-foreground` on `--destructive` is 3.28:1 in light mode; `--destructive` text on the background is 3.44:1 (light) and 3.69:1 (dark).",
-    places: ["app/assets/theme.css:33", "app/assets/theme.css:34", "app/assets/theme.css:74"],
-    group: "tokens"
-  },
-  {
-    id: "border-contrast",
-    title: "Field borders barely show",
-    detail:
-      "`--input` and `--border` on the background are 1.23:1 (light), 1.98:1 and 1.69:1 (dark), where a border is the only thing showing a field.",
-    places: [
-      "app/assets/theme.css:15",
-      "app/assets/theme.css:16",
-      "app/assets/theme.css:60",
-      "app/assets/theme.css:61"
-    ],
-    group: "tokens"
-  },
-  {
     id: "no-warning-token",
     title: "No warning colour in the theme",
     detail:
@@ -95,10 +66,7 @@ export const INCOHERENCES: Incoherence[] = [
       "app/components/calendar/event/Details.vue:186",
       "app/components/calendar/event/Details.vue:195",
       "app/components/calendar/event/Details.vue:220",
-      "app/components/calendar/state/monthly/DayTile.vue:98",
       "app/components/calendar/state/monthly/DayTile.vue:113",
-      "app/components/calendar/state/monthly/Layout.vue:198",
-      "app/components/calendar/state/monthly/Layout.vue:205",
       "app/components/calendar/input/LeapRules.vue:105",
       "app/components/calendar/input/MonthList.vue:184",
       "app/components/calendar/input/Weeks.vue:152",
@@ -129,14 +97,6 @@ export const INCOHERENCES: Incoherence[] = [
       "app/lib/interactive.ts:32",
       "app/lib/interactive.ts:35"
     ],
-    group: "actions"
-  },
-  {
-    id: "hover-tint",
-    title: "The same hover is lighter in light mode and darker in dark mode",
-    detail:
-      "Hovers are `bg-primary/70` over the background: over white it pales the green, over black it darkens it.",
-    places: ["app/lib/interactive.ts:26", "app/lib/interactive.ts:35"],
     group: "actions"
   },
   {
@@ -349,14 +309,6 @@ export const INCOHERENCES: Incoherence[] = [
     places: ["app/components/global/sidebar/Sidebar.vue:37"],
     group: "chrome"
   },
-  {
-    id: "heading-h3",
-    title: "Heading's last level breaks its chain",
-    detail:
-      "`h3` uses `v-if=\"level === 'h3'\"` where the other levels use `v-else-if` (harmless today).",
-    places: ["app/components/global/Heading.vue:23"],
-    group: "chrome"
-  },
 
   // Icons
   {
@@ -377,14 +329,6 @@ export const INCOHERENCES: Incoherence[] = [
 
   // Type
   {
-    id: "no-font",
-    title: "No font set",
-    detail:
-      'The theme keeps Tailwind\'s default system font stack: `@import "tailwindcss"` and nothing sets `--font-sans`.',
-    places: ["app/assets/main.css:1"],
-    group: "type"
-  },
-  {
     id: "rich-text-styles",
     title: "Two rich text styles, one of them half broken",
     detail:
@@ -402,27 +346,11 @@ export const INCOHERENCES: Incoherence[] = [
 
   // Accessibility: what axe finds on the kit (`known-issue` on the specimens, see knownIssues.ts)
   {
-    id: "a11y-destructive-fill",
-    title: "Red buttons and badges fail axe's contrast check",
-    detail:
-      "`text-destructive-foreground` on `bg-destructive` (3.28:1 in light mode, 3:1 on hover): the destructive Button, the outline-destructive Button on hover, the destructive Badge. The colours are `destructive-contrast`.",
-    places: [
-      "app/components/ui/button/index.ts:25",
-      "app/components/ui/button/index.ts:29",
-      "app/components/ui/badge/index.ts:14"
-    ],
-    group: "a11y"
-  },
-  {
     id: "a11y-destructive-text",
     title: "Red text fails axe's contrast check",
     detail:
-      "`text-destructive` on the background (3.43:1 light, 3.68:1 dark) in destructive menu items and field errors, and `text-red-500` (3.8:1) in the event forms. The colours are `destructive-contrast`, the styles `error-text`.",
-    places: [
-      "app/lib/interactive.ts:67",
-      "app/components/calendar/input/Categories.vue:78",
-      "app/components/calendar/form/CreateEvent.vue:180"
-    ],
+      "`text-red-500` (3.8:1) in the event forms, where the other field errors use `--destructive`. The styles are `error-text`.",
+    places: ["app/components/calendar/form/CreateEvent.vue:180"],
     group: "a11y"
   },
   {

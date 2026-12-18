@@ -195,14 +195,14 @@ function handleClosing() {
            server render matches -->
       <div
         v-if="isOutsideWeek"
-        class="shrink-0 border-b px-1 py-1 md:py-1.5 text-2xs md:text-xs font-semibold text-center text-slate-500 dark:text-slate-300"
+        class="shrink-0 border-b px-1 py-1 md:py-1.5 text-2xs md:text-xs font-semibold text-center text-muted-foreground"
         data-testid="outside-week-header"
       >
         {{ $t("entity.calendar.months.outsideWeek") }}
       </div>
       <div
         v-else-if="hasWeeks"
-        class="grid shrink-0 border-b text-2xs md:text-xs font-semibold text-center text-slate-500 dark:text-slate-300"
+        class="grid shrink-0 border-b text-2xs md:text-xs font-semibold text-center text-muted-foreground"
         :style="{ gridTemplateColumns: `repeat(${columns}, minmax(0, 1fr))` }"
         data-testid="weekday-header"
       >

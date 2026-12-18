@@ -4,11 +4,8 @@
  * `incoherences.ts` say where the app sets what fails.
  */
 
-export const RED_FILL =
-  "color-contrast: light text on --destructive, 3.3:1 in light mode (a11y-destructive-fill)"
-
 export const RED_TEXT =
-  "color-contrast: red text on the background, 3.4:1 to 3.8:1 (a11y-destructive-text)"
+  "color-contrast: Tailwind's red-500 text on the background, 3.8:1 (a11y-destructive-text)"
 
 export const EVENT_COLOUR =
   "color-contrast: white text on this event colour, under 4.5:1 (event-tile-contrast)"

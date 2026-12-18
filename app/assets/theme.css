@@ -1,86 +1,129 @@
+/* The Field almanac palette: DESIGN.md gives each colour's role and contrast. */
 :root {
-  --background: hsl(0 0% 100%);
-  --foreground: hsl(222.2 84% 4.9%);
+  /* Paper, sheet and kraft */
+  --background: #f4eee2;
+  --foreground: #2b2620;
 
-  --muted: hsl(210 40% 96.1%);
-  --muted-foreground: hsl(215.3 19.3% 34.5%);
+  --muted: #e9e1d1;
+  /* Faded ink: never on a fill darker than kraft, where it drops under 4.5:1 */
+  --muted-foreground: #6b6153;
+  --muted-pressed: #ded4c0;
 
-  --popover: hsl(0 0% 100%);
-  --popover-foreground: hsl(222.2 84% 4.9%);
-  --popover-border: rgb(175, 224, 200);
+  --popover: #fbf7ef;
+  --popover-foreground: #2b2620;
+  --popover-border: #cbbfa8;
 
-  --card: hsl(0 0% 100%);
-  --card-foreground: hsl(222.2 84% 4.9%);
+  --card: #fbf7ef;
+  --card-foreground: #2b2620;
 
-  --border: hsl(214.3 31.8% 91.4%);
-  --input: hsl(214.3 31.8% 91.4%);
+  /* Hairlines are decoration; the borders of controls use --input, 3:1 on paper */
+  --border: #d9cfbc;
+  --input: #8f836e;
+  --field: #fffdf8;
 
-  --primary: rgb(101, 230, 166);
-  --primary-foreground: hsl(222.2 84% 4.9%);
-  /* Green text on the background: the mint primary is too light to read on white */
-  --primary-strong: hsl(150 70% 30%);
+  /* Sea-green: the main action */
+  --primary: #2f5d57;
+  --primary-foreground: #f7f2e8;
+  --primary-strong: #2f5d57;
+  --primary-hover: #244a45;
+  --primary-pressed: #1c3b37;
 
-  --secondary: hsl(210 50% 95%);
-  --secondary-foreground: hsl(222.2 84% 4.9%);
+  --secondary: #e9e1d1;
+  --secondary-foreground: #2b2620;
 
-  /* Amber: rare by design (focus rings, link hover, "current" markers), never a large fill.
-     Dark enough to keep a 3:1 contrast against the white background. */
-  --accent: hsl(37, 100%, 50%);
-  --accent-foreground: hsl(222.2 84% 4.9%);
-  /* Amber text on the background (link hover): 5.5:1 on white */
-  --accent-strong: hsl(26 90% 35%);
+  /* Terracotta means "now": today, the focus ring, the current item. Never a button or a link */
+  --accent: #a4532f;
+  --accent-foreground: #ffffff;
+  --accent-strong: #a4532f;
 
-  --destructive: hsl(0, 100%, 63%);
-  --destructive-foreground: hsl(210 40% 98%);
+  /* Brick: delete and errors, always with words or an icon */
+  --destructive: #9b2c22;
+  --destructive-foreground: #fbf7ef;
+  --destructive-pressed: #7f231b;
 
-  --success: hsl(156 72% 67%);
-  --success-muted: hsl(156 72% 90%);
-  --success-foreground: hsl(222.2 84% 4.9%);
+  --success: #1f5650;
+  --success-muted: #d3e3de;
+  --success-foreground: #1f5650;
 
-  /* Keyboard focus uses the accent, so it stands apart from the green hover states */
+  --warning: #7a5312;
+  --warning-muted: #f1e1bf;
+  --warning-foreground: #7a5312;
+
   --ring: var(--accent);
 
-  --radius: 0.5rem;
+  --grid-line: #e3daca;
+
+  /* Front matter only: never in the calendar, forms or dialogs */
+  --ridge-1: #dce3dc;
+  --ridge-2: #b9cbc4;
+  --ridge-3: #7e9f98;
+  --grain-colour: #5c452b;
+  --grain-strength: 0.35;
+
+  /* Only overlays cast a shadow */
+  --overlay-shadow: 0 8px 24px -12px rgb(60 48 36 / 0.35);
+
+  --radius: 10px;
 }
 
 .dark {
-  --background: hsl(180 0 4.9%);
-  --foreground: hsl(210 40% 98%);
+  --background: #161b1e;
+  --foreground: #ede6d8;
 
-  --muted: hsl(0, 0%, 12%);
-  --muted-foreground: hsl(215 20.2% 65.1%);
+  --muted: #2a3236;
+  --muted-foreground: #a9a397;
+  --muted-pressed: #343e43;
 
-  --popover: hsl(165, 47%, 5%);
-  --popover-foreground: hsl(210 40% 98%);
-  --popover-border: hsl(165, 47%, 20%);
+  --popover: #1f262a;
+  --popover-foreground: #ede6d8;
+  --popover-border: #4a5258;
 
-  --card: hsl(180 0 4.9%);
-  --card-foreground: hsl(210 40% 98%);
+  --card: #1f262a;
+  --card-foreground: #ede6d8;
 
-  --border: hsl(0, 0%, 22.5%);
-  --input: hsl(165, 47%, 20%);
+  --border: #333c41;
+  --input: #7a7468;
+  --field: #161b1e;
 
-  --primary: rgb(101, 230, 166);
-  --primary-foreground: hsl(180 0 4.9%);
-  --primary-strong: var(--primary);
+  /* In dark mode a hover goes lighter: toward the ink, as in light mode */
+  --primary: #8fbdb3;
+  --primary-foreground: #161b1e;
+  --primary-strong: #8fbdb3;
+  --primary-hover: #a6ccc3;
+  --primary-pressed: #bbd9d1;
 
-  --secondary: hsl(0, 0%, 22.5%);
-  --secondary-foreground: hsl(210 40% 98%);
+  --secondary: #2a3236;
+  --secondary-foreground: #ede6d8;
 
-  --accent: hsl(43 96% 56%);
-  --accent-foreground: hsl(180 0 4.9%);
-  --accent-strong: var(--accent);
+  --accent: #e0936b;
+  --accent-foreground: #161b1e;
+  --accent-strong: #e0936b;
 
-  --destructive: hsl(0, 62%, 49%);
-  --destructive-foreground: hsl(210 40% 98%);
+  --destructive: #f08a7a;
+  --destructive-foreground: #161b1e;
+  --destructive-pressed: #f4a497;
 
-  --success: hsl(142 72% 29%);
-  --success-muted: hsl(142 72% 10%);
-  --success-foreground: hsl(210 40% 98%);
+  --success: #c8e6de;
+  --success-muted: #1f3e3a;
+  --success-foreground: #c8e6de;
+
+  --warning: #f3dfae;
+  --warning-muted: #463718;
+  --warning-foreground: #f3dfae;
 
   --ring: var(--accent);
 
-  --radius: 0.5rem;
+  --grid-line: #333c41;
+
+  --ridge-1: #26302f;
+  --ridge-2: #34494a;
+  --ridge-3: #4f7570;
+  --grain-colour: #f2ebdb;
+  --grain-strength: 0.25;
+
+  --overlay-shadow: 0 8px 24px -12px rgb(0 0 0 / 0.6);
+
+  --radius: 10px;
 }
 
 @theme inline {
@@ -89,6 +132,7 @@
 
   --color-muted: var(--muted);
   --color-muted-foreground: var(--muted-foreground);
+  --color-muted-pressed: var(--muted-pressed);
 
   --color-popover: var(--popover);
   --color-popover-foreground: var(--popover-foreground);
@@ -99,10 +143,14 @@
 
   --color-border: var(--border);
   --color-input: var(--input);
+  --color-field: var(--field);
+  --color-grid-line: var(--grid-line);
 
   --color-primary: var(--primary);
   --color-primary-foreground: var(--primary-foreground);
   --color-primary-strong: var(--primary-strong);
+  --color-primary-hover: var(--primary-hover);
+  --color-primary-pressed: var(--primary-pressed);
 
   --color-secondary: var(--secondary);
   --color-secondary-foreground: var(--secondary-foreground);
@@ -113,18 +161,25 @@
 
   --color-destructive: var(--destructive);
   --color-destructive-foreground: var(--destructive-foreground);
+  --color-destructive-pressed: var(--destructive-pressed);
 
   --color-success: var(--success);
   --color-success-muted: var(--success-muted);
   --color-success-foreground: var(--success-foreground);
 
+  --color-warning: var(--warning);
+  --color-warning-muted: var(--warning-muted);
+  --color-warning-foreground: var(--warning-foreground);
+
   --color-ring: var(--ring);
+
+  --shadow-overlay: var(--overlay-shadow);
 }
 
-/* Radius scale derived from --radius (formerly in tailwind.config.js) */
+/* Radius by hierarchy, from --radius (sheets): 4px controls, 10px sheets, 14px front-page bands */
 @theme inline {
-  --radius-sm: calc(var(--radius) - 4px);
-  --radius-md: calc(var(--radius) - 2px);
+  --radius-sm: calc(var(--radius) - 6px);
+  --radius-md: calc(var(--radius) - 6px);
   --radius-lg: var(--radius);
   --radius-xl: calc(var(--radius) + 4px);
 }

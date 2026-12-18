@@ -3,8 +3,45 @@
   --text-2xs--line-height: 0.75rem;
 }
 
+/* Not inline: the utilities read the variables, so the phone sizes below and the kit's editor reach them */
+@theme {
+  --font-sans: "Zen Kaku Gothic New", system-ui, sans-serif;
+  /* Titles only, from 21px up: Bacasime Antique has a single weight */
+  --font-display: "Bacasime Antique", Georgia, serif;
+
+  --text-xs: 0.75rem;
+  --text-xs--line-height: 1.4;
+  --text-caption: 0.8125rem;
+  --text-caption--line-height: 1.5;
+  --text-base: 0.9375rem;
+  --text-base--line-height: 1.6;
+
+  --text-card-title: 1.3125rem;
+  --text-card-title--line-height: 1.2;
+  --text-section: 1.625rem;
+  --text-section--line-height: 1.15;
+  --text-title: 3rem;
+  --text-title--line-height: 1.05;
+  --text-display: 3.875rem;
+  --text-display--line-height: 1.02;
+  --text-display--letter-spacing: -0.02em;
+}
+
+@media (width < 48rem) {
+  :root {
+    --text-section: 1.375rem;
+    --text-title: 2.125rem;
+    --text-display: 2.5rem;
+  }
+}
+
 @layer utilities {
   .flow > * + * {
     margin-top: 1em;
+  }
+
+  /* Never a faked bold or italic of the display face */
+  .font-display {
+    font-synthesis: none;
   }
 }

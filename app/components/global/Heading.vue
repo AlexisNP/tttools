@@ -11,16 +11,16 @@ withDefaults(defineProps<HeadingProps>(), {
 </script>
 
 <template>
-  <h1 v-if="level === 'h0'" class="text-4xl md:text-6xl font-bold flex">
+  <h1 v-if="level === 'h0'" class="flex font-display text-display">
     <slot />
   </h1>
-  <h1 v-else-if="level === 'h1'" class="text-2xl md:text-4xl font-bold flex">
+  <h1 v-else-if="level === 'h1'" class="flex font-display text-title">
     <slot />
   </h1>
-  <h2 v-else-if="level === 'h2'" class="text-xl md:text-2xl font-bold flex">
+  <h2 v-else-if="level === 'h2'" class="flex font-display text-section">
     <slot />
   </h2>
-  <h3 v-if="level === 'h3'" class="text-lg md:text-xl font-bold flex">
+  <h3 v-else-if="level === 'h3'" class="flex font-display text-card-title">
     <slot />
   </h3>
 </template>

@@ -95,7 +95,7 @@ async function handleTileDrop() {
 
 <template>
   <div
-    class="tile relative p-1 text-slate-500 dark:text-slate-300 transition-all"
+    class="tile relative p-1 text-muted-foreground transition-all"
     @drop.prevent="handleTileDrop"
     @dragenter.prevent="emit('drag-enter', date)"
     @dragover.prevent

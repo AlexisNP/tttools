@@ -121,7 +121,7 @@ const groups = INCOHERENCE_GROUPS.map((group) => ({
       <KitThemed>
         <ul class="space-y-3">
           <li v-for="style in errorTexts" :key="style.class">
-            <KitSpecimen :known-issue="RED_TEXT">
+            <KitSpecimen :known-issue="style.class.includes('red-') ? RED_TEXT : undefined">
               <p :class="style.class">The name is already used by another month.</p>
             </KitSpecimen>
             <p class="text-2xs text-muted-foreground">{{ style.class }} · {{ style.source }}</p>

@@ -133,8 +133,10 @@ Rules:
 - **Bacasime Antique has one weight.** Set `font-synthesis: none` so the browser never fakes
   a bold. The tiles asked for 300 and 600 and got fake weights; hierarchy comes from size.
 - **The serif starts at 21 px.** Below that, use the sans.
-- **Numbers that line up are tabular:** day numbers, years, durations and date maths
-  (`font-variant-numeric: tabular-nums`).
+- **Numbers that line up need a fixed width:** day numbers, years, durations and date maths.
+  Zen Kaku Gothic New's Latin subset has no tabular figures (`tabular-nums` changes nothing:
+  "1111" is 24px wide and "0000" 32px at 15px), so align such numbers with a fixed-width box
+  or right alignment instead.
 - **No all-caps, no tracked-out labels and no monospace.** The tiles' IBM Plex Mono capitals
   ("SHARED WITH 5 PLAYERS") become sans 12 px in faded ink, sentence case: "Shared with 5
   players". This is a change from the tile, to be validated in the kit.

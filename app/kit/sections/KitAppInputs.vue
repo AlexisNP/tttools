@@ -17,7 +17,6 @@ import { toFormCategories, type FormCategory } from "~/utils/categoryForm"
 import KitSection from "../components/KitSection.vue"
 import KitSpecimen from "../components/KitSpecimen.vue"
 import KitThemed from "../components/KitThemed.vue"
-import { RED_TEXT } from "../knownIssues"
 
 const { defaultDate } = storeToRefs(useCalendar())
 
@@ -126,7 +125,7 @@ const values = reactive({ page: sampleValues(), dark: sampleValues() })
       <KitThemed>
         <template #default="{ theme }">
           <!-- The same name twice shows the error, in red text -->
-          <KitSpecimen :known-issue="RED_TEXT">
+          <KitSpecimen>
             <CalendarInputCategories v-model="values[theme].categories" class="w-full" />
           </KitSpecimen>
         </template>

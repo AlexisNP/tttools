@@ -57,7 +57,6 @@ import {
 } from "#components"
 import { itemBase, itemDestructive, itemDisabled, itemHighlight } from "@/lib/interactive"
 import KitMatrix from "../components/KitMatrix.vue"
-import { RED_TEXT } from "../knownIssues"
 import KitSection from "../components/KitSection.vue"
 import KitThemed from "../components/KitThemed.vue"
 
@@ -214,7 +213,6 @@ const unusedParts = [
       :rows="itemRows"
       :states="['default', 'highlighted', 'disabled']"
       caption="Menu item (static copy, highlighted forced)"
-      :known-issues="{ 'destructive:default': RED_TEXT }"
       stack
     >
       <template #default="{ row, state }">

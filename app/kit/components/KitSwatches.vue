@@ -3,7 +3,7 @@ import { RING_TOKEN, THEME_TOKENS } from "../tokens"
 import { resolvedValue } from "../color"
 import { useKitRefresh } from "../useKitRefresh"
 
-const groups = ["Surfaces", "Brand", "Status"] as const
+const groups = ["Surfaces", "Brand", "Status", "Motifs"] as const
 const colorTokens = [
   ...THEME_TOKENS.filter((token) => token.kind === "color"),
   { name: RING_TOKEN, group: "Brand" as const, kind: "color" as const }
