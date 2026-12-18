@@ -59,6 +59,19 @@ describe("themeCss", () => {
   it("is empty without overrides", () => {
     expect(themeCss(emptyOverrides())).toBe("")
   })
+
+  it("writes a number such as the grain strength in its own mode's rule", () => {
+    const grain = {
+      ...emptyOverrides(),
+      light: { "--grain-strength": "0.3" },
+      dark: { "--grain-strength": "0.2" }
+    }
+
+    expect(themeCss(grain)).toBe(
+      ":root {\n  --grain-strength: 0.3;\n}\n\n.dark {\n  --grain-strength: 0.2;\n}"
+    )
+    expect(parseOverrides(JSON.stringify(grain))).toEqual(grain)
+  })
 })
 
 describe("parseOverrides", () => {

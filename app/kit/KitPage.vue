@@ -17,6 +17,7 @@ import KitDisclosure from "./sections/KitDisclosure.vue"
 import KitContainers from "./sections/KitContainers.vue"
 import KitFeedback from "./sections/KitFeedback.vue"
 import KitFields from "./sections/KitFields.vue"
+import KitMotifs from "./sections/KitMotifs.vue"
 import KitNavigation from "./sections/KitNavigation.vue"
 import KitOverlays from "./sections/KitOverlays.vue"
 
@@ -24,6 +25,7 @@ useHead({ title: "Design kit" })
 
 const sections = [
   { id: "foundations", title: "Foundations" },
+  { id: "motifs", title: "Motifs" },
   { id: "actions", title: "Actions" },
   { id: "fields", title: "Fields" },
   { id: "disclosure", title: "Disclosure" },
@@ -188,6 +190,7 @@ onBeforeUnmount(() => {
 
     <main class="mx-auto max-w-[1600px] space-y-16 px-4 py-8">
       <KitFoundations />
+      <KitMotifs />
       <KitActions />
       <KitFields />
       <KitDisclosure />

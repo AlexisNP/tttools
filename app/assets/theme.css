@@ -58,7 +58,7 @@
   --ridge-2: #b9cbc4;
   --ridge-3: #7e9f98;
   --grain-colour: #5c452b;
-  --grain-strength: 0.35;
+  --grain-strength: 0.14;
 
   /* Only overlays cast a shadow; dialogs and sheets also dim the page with the scrim */
   --overlay-shadow: 0 8px 24px -12px rgb(60 48 36 / 0.35);
@@ -120,7 +120,7 @@
   --ridge-2: #34494a;
   --ridge-3: #4f7570;
   --grain-colour: #f2ebdb;
-  --grain-strength: 0.25;
+  --grain-strength: 0.1;
 
   --overlay-shadow: 0 8px 24px -12px rgb(0 0 0 / 0.6);
   --scrim: rgb(0 0 0 / 0.6);

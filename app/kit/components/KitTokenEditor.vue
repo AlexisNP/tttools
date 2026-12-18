@@ -29,6 +29,7 @@ const FONT = "--font-sans"
 const modes = ["light", "dark"] as const
 type Mode = (typeof modes)[number]
 const colorTokens = THEME_TOKENS.filter((token) => token.kind === "color").map((t) => t.name)
+const numberTokens = THEME_TOKENS.filter((token) => token.kind === "number").map((t) => t.name)
 
 const { toast } = useToast()
 
@@ -66,6 +67,14 @@ function setColor(mode: Mode, name: string, value: string) {
   invalid.value.delete(key)
   if (colour) overrides.value[mode][name] = colour
   else overrides.value[mode] = without(overrides.value[mode], name)
+}
+
+function numberOf(mode: Mode, name: string): number {
+  return Number.parseFloat(effective(mode, name)) || 0
+}
+
+function setNumber(mode: Mode, name: string, value: string) {
+  overrides.value[mode][name] = value
 }
 
 function resetToken(name: string) {
@@ -138,7 +147,8 @@ onMounted(() => {
 
 // Read again on each opening: the stylesheets change as theme.css is edited
 watch(open, (isOpen) => {
-  if (isOpen) base.value = readThemeValues(document, [...colorTokens, RADIUS, FONT])
+  if (isOpen)
+    base.value = readThemeValues(document, [...colorTokens, ...numberTokens, RADIUS, FONT])
 })
 
 async function copyCss() {
@@ -231,6 +241,41 @@ async function copyCss() {
             </div>
           </li>
         </ul>
+      </section>
+
+      <section v-for="name in numberTokens" :key="name" class="space-y-2">
+        <div class="flex h-6 items-center justify-between">
+          <span class="font-mono text-xs font-semibold">
+            {{ name }}
+            <span v-if="isEdited(name)" class="text-accent-strong">· edited</span>
+          </span>
+          <UiButton
+            v-if="isEdited(name)"
+            size="icon"
+            variant="ghost"
+            class="size-6"
+            :aria-label="`Reset ${name}`"
+            @click="resetToken(name)"
+          >
+            <PhArrowCounterClockwise size="14" />
+          </UiButton>
+        </div>
+        <div class="grid grid-cols-2 gap-2">
+          <label v-for="mode in modes" :key="mode" class="space-y-1 text-xs">
+            <span class="block font-mono">{{ mode }}: {{ numberOf(mode, name) }}</span>
+            <input
+              type="range"
+              min="0"
+              max="1"
+              step="0.01"
+              class="w-full accent-primary"
+              :value="numberOf(mode, name)"
+              :aria-label="`${name}, ${mode} mode`"
+              :data-testid="`kit-token-${mode}${name}`"
+              @input="setNumber(mode, name, ($event.target as HTMLInputElement).value)"
+            />
+          </label>
+        </div>
       </section>
 
       <section class="space-y-2">

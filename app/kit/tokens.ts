@@ -3,7 +3,8 @@
 export interface ThemeToken {
   name: string
   group: "Surfaces" | "Brand" | "Status" | "Motifs" | "Shape" | "Type"
-  kind: "color" | "length" | "font"
+  /** A number is set per mode, like a colour; a length or a font is shared by both modes */
+  kind: "color" | "number" | "length" | "font"
 }
 
 export const THEME_TOKENS: ThemeToken[] = [
@@ -48,6 +49,7 @@ export const THEME_TOKENS: ThemeToken[] = [
   { name: "--ridge-2", group: "Motifs", kind: "color" },
   { name: "--ridge-3", group: "Motifs", kind: "color" },
   { name: "--grain-colour", group: "Motifs", kind: "color" },
+  { name: "--grain-strength", group: "Motifs", kind: "number" },
 
   { name: "--radius", group: "Shape", kind: "length" },
   { name: "--font-sans", group: "Type", kind: "font" },

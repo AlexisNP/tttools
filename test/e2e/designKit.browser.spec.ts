@@ -15,6 +15,7 @@ type Mode = "light" | "dark" | "both"
 /** The sections linked from the kit's top bar */
 const SECTIONS = [
   "foundations",
+  "motifs",
   "actions",
   "fields",
   "disclosure",
