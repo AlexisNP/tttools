@@ -195,14 +195,14 @@ function handleClosing() {
            server render matches -->
       <div
         v-if="isOutsideWeek"
-        class="shrink-0 border-b px-1 py-1 md:py-1.5 text-2xs md:text-xs font-semibold text-center text-muted-foreground"
+        class="shrink-0 border-b border-grid-line px-1 py-1 md:py-1.5 text-2xs md:text-xs font-medium text-center text-muted-foreground"
         data-testid="outside-week-header"
       >
         {{ $t("entity.calendar.months.outsideWeek") }}
       </div>
       <div
         v-else-if="hasWeeks"
-        class="grid shrink-0 border-b text-2xs md:text-xs font-semibold text-center text-muted-foreground"
+        class="grid shrink-0 border-b border-grid-line text-2xs md:text-xs font-medium text-center text-muted-foreground"
         :style="{ gridTemplateColumns: `repeat(${columns}, minmax(0, 1fr))` }"
         data-testid="weekday-header"
       >
@@ -234,7 +234,11 @@ function handleClosing() {
             :key="`layout-month-grid-${day ?? `blank-${column}`}`"
           >
             <!-- Before day 1: the weekdays of the previous month's last days -->
-            <div v-if="day === null" class="blank-tile bg-muted/40" aria-hidden="true" />
+            <div
+              v-if="day === null"
+              class="blank-tile border-grid-line bg-background"
+              aria-hidden="true"
+            />
             <CalendarStateMonthlyDayTile
               v-else
               :date="{

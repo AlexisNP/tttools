@@ -16,9 +16,7 @@ import { rpgColors, type RPGColor } from "@@/models/Color"
 import { moonPhases } from "@@/models/Moon"
 import KitMatrix from "../components/KitMatrix.vue"
 import KitSection from "../components/KitSection.vue"
-import KitSpecimen from "../components/KitSpecimen.vue"
 import KitThemed from "../components/KitThemed.vue"
-import { EVENT_COLOUR, EVENT_HOVER, LOW_CONTRAST_COLOURS } from "../knownIssues"
 
 const { baseEvents, moons, defaultDate } = storeToRefs(useCalendar())
 
@@ -34,21 +32,8 @@ function colourEvent(color: RPGColor | "none"): CalendarEvent {
 }
 
 const tileColours = [...rpgColors, "none"] as const
-const tiles = computed(() =>
-  tileColours.map((color) => {
-    const event = colourEvent(color)
-    return { color, plain: event, hidden: { ...event, hidden: true } }
-  })
-)
+const tileRows = tileColours.map((color) => ({ key: color, label: color }))
 
-const tileRows = ["red", "sky", "black"].map((color) => ({ key: color, label: color }))
-const tileIssues = {
-  "sky:default": EVENT_COLOUR,
-  "sky:hover": EVENT_HOVER,
-  "sky:focus": EVENT_COLOUR,
-  "black:hover": EVENT_HOVER,
-  "red:hover": EVENT_HOVER
-}
 const cardColours: RPGColor[] = ["red", "amber", "emerald", "sky", "violet", "black"]
 const cardRows = [
   { key: "violet", label: "with a category" },
@@ -89,33 +74,17 @@ const detailsOpen = ref(false)
     title="Events"
     description="Event tiles, cards, search callouts, orphaned event cards, the details popover and moons, fed by the kit's calendar (the Gregorian template, with today fixed on 15 June 2026)."
   >
-    <div class="space-y-2">
-      <h3 class="text-sm font-semibold">Event tile, in each colour (plain, then private)</h3>
-      <KitThemed>
-        <div class="grid grid-cols-2 gap-x-4 gap-y-1 sm:grid-cols-4 lg:grid-cols-5">
-          <KitSpecimen
-            v-for="tile in tiles"
-            :key="tile.color"
-            :known-issue="LOW_CONTRAST_COLOURS.includes(tile.color) ? EVENT_COLOUR : undefined"
-          >
-            <div class="grid w-full gap-1">
-              <CalendarEventTile :event="tile.plain" />
-              <CalendarEventTile :event="tile.hidden" />
-            </div>
-          </KitSpecimen>
-        </div>
-      </KitThemed>
-    </div>
-
     <KitMatrix
       :rows="tileRows"
       :states="['default', 'hover', 'focus']"
-      caption="Event tile states"
-      :known-issues="tileIssues"
+      caption="Event tile, in each pigment: plain, then private"
     >
       <template #default="{ row }">
-        <div class="w-32">
-          <CalendarEventTile :event="colourEvent(row.key as RPGColor)" />
+        <div class="grid w-32 gap-1">
+          <CalendarEventTile :event="colourEvent(row.key as RPGColor | 'none')" />
+          <CalendarEventTile
+            :event="{ ...colourEvent(row.key as RPGColor | 'none'), hidden: true }"
+          />
         </div>
       </template>
     </KitMatrix>

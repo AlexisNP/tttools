@@ -309,7 +309,7 @@ function toEvent(direction: "next" | "prev"): void {
             size="16"
             weight="fill"
             class="shrink-0"
-            :class="shown.color ? ['text-(--bg-color)', `element-${shown.color}`] : 'opacity-60'"
+            :class="shown.color ? ['text-(--fg-color)', `element-${shown.color}`] : 'opacity-60'"
             aria-hidden="true"
             data-testid="current-season-leaf"
           />

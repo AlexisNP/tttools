@@ -44,19 +44,21 @@ const isLeapDay = computed(
     class="relative grid place-items-center justify-self-center w-full max-w-9 aspect-square rounded-full border-2 tabular-nums transition-colors after:content-[''] after:absolute after:bottom-0.5 after:left-1/2 after:-translate-x-1/2 after:size-1 after:rounded-full after:transition-colors cursor-pointer"
     :class="
       cn({
-        'text-foreground/75 hover:border-primary hover:text-foreground':
+        'text-muted-foreground hover:border-foreground hover:text-foreground':
           !isDefaultDate && !isSelectedDate,
-        'font-semibold text-foreground bg-secondary hover:border-primary/70':
-          isDefaultDate && !isSelectedDate,
-        'font-semibold text-primary-foreground bg-primary hover:border-primary/70': isSelectedDate,
-        'after:bg-primary': hasAtLeastOneEvent,
-        'after:bg-primary-foreground': hasAtLeastOneEvent && isSelectedDate,
-        'border-transparent': !isLeapDay,
-        'leap-day border-dashed border-muted-foreground/60': isLeapDay
+        'font-medium bg-accent text-accent-foreground hover:border-foreground': isDefaultDate,
+        'font-medium bg-foreground text-background': isSelectedDate && !isDefaultDate,
+        'border-foreground': isSelectedDate,
+        'after:bg-foreground': hasAtLeastOneEvent,
+        'after:bg-background': hasAtLeastOneEvent && isSelectedDate && !isDefaultDate,
+        'after:bg-accent-foreground': hasAtLeastOneEvent && isDefaultDate,
+        'border-transparent': !isLeapDay && !isSelectedDate,
+        'leap-day border-dashed border-muted-foreground': isLeapDay && !isSelectedDate
       })
     "
     :title="isLeapDay ? $t('entity.calendar.months.leapDay') : undefined"
     :aria-pressed="isSelectedDate"
+    :data-events="hasAtLeastOneEvent || undefined"
     :aria-current="isDefaultDate ? 'date' : undefined"
     @click="selectDate(tileDate)"
   >

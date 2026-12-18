@@ -58,7 +58,7 @@ export const INCOHERENCES: Incoherence[] = [
     id: "off-token-greys",
     title: "Greys picked outside the theme",
     detail:
-      "Badges in `bg-gray-300` / `bg-gray-400` with `dark:bg-gray-800`; day labels in `text-slate-500`; today in `dark:bg-slate-700`; panels in `bg-slate-200` with no dark variant; slate hovers on the add card; `border-white` rules; the shortcut key in `bg-slate-100`, light in both modes.",
+      "Badges in `bg-gray-300` / `bg-gray-400` with `dark:bg-gray-800`; panels in `bg-slate-200` with no dark variant; `text-slate-500` and slate hovers on the add card; `border-white` rules; the shortcut key in `bg-slate-100`, light in both modes.",
     places: [
       "app/components/calendar/event/Card.vue:95",
       "app/components/calendar/event/Card.vue:104",
@@ -66,7 +66,6 @@ export const INCOHERENCES: Incoherence[] = [
       "app/components/calendar/event/Details.vue:186",
       "app/components/calendar/event/Details.vue:195",
       "app/components/calendar/event/Details.vue:220",
-      "app/components/calendar/state/monthly/DayTile.vue:113",
       "app/components/calendar/input/LeapRules.vue:105",
       "app/components/calendar/input/MonthList.vue:184",
       "app/components/calendar/input/Weeks.vue:152",
@@ -74,14 +73,6 @@ export const INCOHERENCES: Incoherence[] = [
       "app/components/calendar/search/lists/CharacterCallout.vue:82",
       "app/components/ui/button/Button.vue:30"
     ],
-    group: "tokens"
-  },
-  {
-    id: "root-colour-variables",
-    title: "Hand-written CSS reads colours fixed on the root",
-    detail:
-      "`_colors.css` and scoped styles read Tailwind's variables such as `var(--color-foreground)`, which take their values on the root: a `.dark` element inside a light page does not change them. The app only sets the mode on the root, so nothing shows it; the kit's dark copies declare them again.",
-    places: ["app/assets/_colors.css:128", "app/assets/_colors.css:135"],
     group: "tokens"
   },
 
@@ -186,7 +177,7 @@ export const INCOHERENCES: Incoherence[] = [
     detail:
       '`:trap-focus="true"` is no prop of the dialog contents: it reaches the portal, and Vue warns of an extraneous attribute on every calendar page.',
     places: [
-      "app/components/calendar/state/monthly/Layout.vue:268",
+      "app/components/calendar/state/monthly/Layout.vue:272",
       "app/components/calendar/dialog/CreateEvent.vue:68",
       "app/components/calendar/dialog/UpdateEvent.vue:27",
       "app/components/calendar/dialog/DeleteEvent.vue:29",
@@ -221,22 +212,6 @@ export const INCOHERENCES: Incoherence[] = [
       "app/components/ui/select/index.ts:9"
     ],
     group: "overlays"
-  },
-
-  // Calendar
-  {
-    id: "event-tile-contrast",
-    title: "Some event colours are under 4.5:1",
-    detail:
-      "White text on `--color-green-600` (3.22:1), `--color-emerald-600` (3.65), `--color-teal-600` (3.67), `--color-cyan-600` (3.62) and `--color-sky-600` (4.02).",
-    places: [
-      "app/assets/_colors.css:18",
-      "app/assets/_colors.css:21",
-      "app/assets/_colors.css:24",
-      "app/assets/_colors.css:27",
-      "app/assets/_colors.css:30"
-    ],
-    group: "calendar"
   },
 
   // Chrome
@@ -290,14 +265,6 @@ export const INCOHERENCES: Incoherence[] = [
     detail:
       "`text-red-500` (3.8:1) in the event forms, where the other field errors use `--destructive`. The styles are `error-text`.",
     places: ["app/components/calendar/form/CreateEvent.vue:180"],
-    group: "a11y"
-  },
-  {
-    id: "a11y-event-tile-hover",
-    title: "A hovered event tile loses its contrast",
-    detail:
-      "The hover mixes the page background into the tile (`var(--bg-color) 70%`) and keeps the text colour: white on light sky or stone, 2.7:1 in light mode; dark text on darkened red, 2.7:1 in dark mode.",
-    places: ["app/assets/_colors.css:157", "app/assets/_colors.css:166"],
     group: "a11y"
   },
   {

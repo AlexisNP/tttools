@@ -61,7 +61,7 @@ describe("calendar subnav", () => {
     const leaf = () => wrapper.find('[data-testid="current-season-leaf"]')
     const inline = () => wrapper.find('[data-testid="current-season-inline-text"]')
 
-    expect(leaf().classes()).toEqual(expect.arrayContaining(["element-amber", "text-(--bg-color)"]))
+    expect(leaf().classes()).toEqual(expect.arrayContaining(["element-amber", "text-(--fg-color)"]))
     expect(inline().classes()).toEqual(expect.arrayContaining(["bgc", "element-amber"]))
     expect(wrapper.find('[data-testid="current-season"]').classes().join(" ")).not.toMatch(
       /element-/

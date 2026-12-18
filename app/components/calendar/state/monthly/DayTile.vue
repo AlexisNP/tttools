@@ -95,25 +95,26 @@ async function handleTileDrop() {
 
 <template>
   <div
-    class="tile relative p-1 text-muted-foreground transition-all"
+    class="tile relative border-grid-line bg-card p-1 text-muted-foreground transition-colors"
     @drop.prevent="handleTileDrop"
     @dragenter.prevent="emit('drag-enter', date)"
     @dragover.prevent
   >
     <button
-      class="relative z-10 group block w-full text-2xs md:text-xs text-left cursor-pointer"
+      class="relative z-10 group block w-full text-xs text-left cursor-pointer"
       :aria-pressed="isSelectedDate"
       :aria-current="isDefaultDate ? 'date' : undefined"
       @click="selectDate(date)"
     >
       <span
         aria-hidden="true"
-        class="inline-flex size-6 md:size-7 aspect-square items-center justify-center rounded-full border md:border-2 font-bold transition-colors group-hover:border-primary dark:group-hover:border-primary"
+        class="inline-flex size-6 md:size-7 aspect-square items-center justify-center rounded-full border md:border-2 font-medium transition-colors group-hover:border-foreground"
         :class="{
-          'bg-secondary dark:bg-slate-700': isDefaultDate && !isSelectedDate,
-          'bg-primary text-primary-foreground': isSelectedDate,
-          'border-transparent': !isLeapDay,
-          'leap-day border-dashed border-slate-400 dark:border-slate-500': isLeapDay
+          'bg-accent text-accent-foreground': isDefaultDate,
+          'bg-foreground text-background': isSelectedDate && !isDefaultDate,
+          'border-foreground': isSelectedDate,
+          'border-transparent': !isLeapDay && !isSelectedDate,
+          'leap-day border-dashed border-muted-foreground': isLeapDay && !isSelectedDate
         }"
         :title="isLeapDay ? $t('entity.calendar.months.leapDay') : undefined"
       >
@@ -135,7 +136,7 @@ async function handleTileDrop() {
           size="14"
           weight="fill"
           :class="
-            seasonStart.color ? ['text-(--bg-color)', `element-${seasonStart.color}`] : 'opacity-60'
+            seasonStart.color ? ['text-(--fg-color)', `element-${seasonStart.color}`] : 'opacity-60'
           "
           aria-hidden="true"
         />
@@ -148,7 +149,7 @@ async function handleTileDrop() {
     <!-- Moons -->
     <div
       v-if="moons?.length"
-      class="absolute top-8 inset-x-1 md:top-2 md:left-9 md:right-2 z-10 flex h-2 md:h-3.5 md:mt-0.5 items-center justify-center md:justify-end gap-px opacity-60 pointer-events-none"
+      class="absolute top-8 inset-x-1 md:top-2 md:left-9 md:right-2 z-10 flex h-2 md:h-3.5 md:mt-0.5 items-center justify-center md:justify-end gap-px pointer-events-none"
       :class="{ 'md:gap-1': moons.length <= 6 }"
       data-testid="moons"
     >
@@ -182,7 +183,7 @@ async function handleTileDrop() {
       <LazyCalendarDialogCreateEvent
         v-if="!isReadOnly && isLg"
         :date
-        btn-class="absolute inset-0 w-full h-full cursor-default z-0"
+        btn-class="absolute inset-0 w-full h-full cursor-default z-0 transition-colors hover:bg-muted"
       />
 
       <button
@@ -190,7 +191,7 @@ async function handleTileDrop() {
         type="button"
         tabindex="-1"
         aria-hidden="true"
-        class="absolute inset-0 w-full h-full cursor-default z-0"
+        class="absolute inset-0 w-full h-full cursor-default z-0 transition-colors hover:bg-muted"
         data-testid="day-create-overlay"
         @click="emit('on-open-create-dialog', props.date)"
       />

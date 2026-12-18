@@ -141,9 +141,7 @@ describe("design kit", async () => {
     const { page } = await open(mode)
     const found = await violations(page, {
       include: ["html"],
-      // The calendar is one app component, with no specimen around each tile: its event tiles
-      // are checked in the Events section, where each colour has its own specimen
-      exclude: [["[data-kit-known-issue]"], ['[data-testid="kit-calendar"] .event-button']]
+      exclude: [["[data-kit-known-issue]"]]
     })
     expect(found).toEqual([])
     await page.close()

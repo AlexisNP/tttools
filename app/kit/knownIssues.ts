@@ -7,14 +7,5 @@
 export const RED_TEXT =
   "color-contrast: Tailwind's red-500 text on the background, 3.8:1 (a11y-destructive-text)"
 
-export const EVENT_COLOUR =
-  "color-contrast: white text on this event colour, under 4.5:1 (event-tile-contrast)"
-
-export const EVENT_HOVER =
-  "color-contrast: the hover mixes the background into the tile, 2.7:1 (a11y-event-tile-hover)"
-
 export const PANEL_FIELD =
   "color-contrast: dark text on the dark field in dark mode, 1.1:1 (a11y-panel-fields)"
-
-/** The event colours whose white text is under 4.5:1 */
-export const LOW_CONTRAST_COLOURS = ["green", "emerald", "teal", "cyan", "sky"]

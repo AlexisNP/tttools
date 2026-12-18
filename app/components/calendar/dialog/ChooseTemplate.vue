@@ -251,7 +251,7 @@ function holdWhileCreating(event: Event) {
           >
             <span class="flex items-center gap-2 font-bold pr-6">
               <span
-                class="size-3 shrink-0 rounded-full bg-(--bg-color)"
+                class="size-3 shrink-0 rounded-full border border-(--fg-color) bg-(--bg-color)"
                 :class="`element-${facts.get(template.id)!.color}`"
                 aria-hidden="true"
               />

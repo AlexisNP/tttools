@@ -81,7 +81,7 @@ const isPrivate = computed(() => isPrivateEvent(props.event))
 
     <div class="mb-1 flex gap-x-2 items-center">
       <template v-if="event.location">
-        <p class="w-fit text-xs md:text-sm italic opacity-75 flex items-center gap-1">
+        <p class="w-fit text-xs md:text-sm italic flex items-center gap-1">
           <PhMapPinArea size="16" weight="fill" /> {{ event.location }}
         </p>
       </template>
@@ -112,7 +112,7 @@ const isPrivate = computed(() => isPrivateEvent(props.event))
 
     <div v-if="event.description" class="text-xs md:text-sm">
       <hr class="my-3 md:my-2 border-white opacity-50" />
-      <RichText class="content-editor opacity-75" :html="event.description" />
+      <RichText class="content-editor" :html="event.description" />
     </div>
 
     <div v-if="$slots.actions" class="mt-3 flex flex-wrap gap-2">

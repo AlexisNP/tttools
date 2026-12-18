@@ -145,21 +145,21 @@ function deployDeleteModal() {
 
       <div class="mb-1 space-y-1">
         <template v-if="event.location">
-          <div class="text-sm italic dark:opacity-75 flex items-center gap-1">
+          <div class="text-sm italic flex items-center gap-1">
             <div>
               <PhMapPinArea size="16" weight="fill" />
             </div>
             <p class="max-h-12 overflow-y-auto">{{ event.location }}</p>
           </div>
         </template>
-        <div class="text-sm italic dark:opacity-75 flex items-center gap-1">
+        <div class="text-sm italic flex items-center gap-1">
           <div>
             <PhAlarm size="16" weight="fill" />
           </div>
           <p>{{ dateDifference }}</p>
         </div>
         <template v-if="dateDuration">
-          <div class="text-sm italic dark:opacity-75 flex items-center gap-1">
+          <div class="text-sm italic flex items-center gap-1">
             <div>
               <PhHourglassMedium size="16" weight="fill" />
             </div>
@@ -167,13 +167,13 @@ function deployDeleteModal() {
           </div>
         </template>
         <template v-if="repeatText">
-          <div class="text-sm italic dark:opacity-75 flex items-center gap-1">
+          <div class="text-sm italic flex items-center gap-1">
             <div>
               <PhRepeat size="16" weight="bold" />
             </div>
             <p>
               {{ repeatText }}
-              <span class="not-italic opacity-75 whitespace-nowrap">· {{ occurrenceText }}</span>
+              <span class="not-italic whitespace-nowrap">· {{ occurrenceText }}</span>
             </p>
           </div>
         </template>
@@ -204,7 +204,7 @@ function deployDeleteModal() {
       <template v-if="event.description">
         <hr class="border-border mt-2" />
 
-        <div class="max-h-48 overflow-y-auto mt-2 text-sm opacity-80">
+        <div class="max-h-48 overflow-y-auto mt-2 text-sm">
           <RichText class="content-editor" :html="event.description" />
         </div>
       </template>

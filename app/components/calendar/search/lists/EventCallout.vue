@@ -38,12 +38,12 @@ const repeatText = computed<string | null>(() =>
   <CalendarEventCard as="button" :event @click="$emit('query:date-jump', shown.startDate)">
     <template #date>
       <template v-if="!shown.endDate">
-        <p class="font-semibold text-sm opacity-75">
+        <p class="font-semibold text-sm">
           {{ getFormattedDateTitle(shown.startDate, true) }}
         </p>
       </template>
       <template v-else>
-        <p class="font-semibold text-sm opacity-75">
+        <p class="font-semibold text-sm">
           {{
             $t("entity.calendar.date.fromTo", {
               startDate: getFormattedDateTitle(shown.startDate, true),
@@ -55,19 +55,16 @@ const repeatText = computed<string | null>(() =>
     </template>
 
     <template #meta>
-      <p class="w-fit text-xs md:text-sm italic opacity-75 flex items-center gap-1">
+      <p class="w-fit text-xs md:text-sm italic flex items-center gap-1">
         <PhAlarm size="16" weight="fill" /> {{ dateDifference }}
       </p>
       <template v-if="dateDuration">
-        <p class="w-fit text-xs md:text-sm italic opacity-75 flex items-center gap-1">
+        <p class="w-fit text-xs md:text-sm italic flex items-center gap-1">
           <PhHourglassMedium size="16" weight="fill" />
           {{ $t("entity.calendar.date.while", { duration: dateDuration }) }}
         </p>
       </template>
-      <p
-        v-if="repeatText"
-        class="w-fit text-xs md:text-sm italic opacity-75 flex items-center gap-1"
-      >
+      <p v-if="repeatText" class="w-fit text-xs md:text-sm italic flex items-center gap-1">
         <PhRepeat size="16" weight="bold" /> {{ repeatText }}
       </p>
     </template>
