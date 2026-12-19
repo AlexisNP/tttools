@@ -46,7 +46,7 @@ async function handleEmailLogin() {
         <UiDialogDescription>{{ $t("ui.emailLogin.description") }}</UiDialogDescription>
       </UiDialogHeader>
 
-      <p v-if="sent" class="text-sm text-emerald-600">
+      <p v-if="sent" class="text-sm text-success-foreground">
         {{ $t("ui.emailLogin.sent") }}
       </p>
 

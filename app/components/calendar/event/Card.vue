@@ -91,19 +91,13 @@ const isPrivate = computed(() => isPrivateEvent(props.event))
     <div v-if="event.category || event.secondaryCategories" class="absolute top-3 right-4">
       <ul class="flex gap-1">
         <li v-if="event.category">
-          <UiBadge
-            class="mix-blend-luminosity font-bold bg-gray-300 dark:bg-gray-800 lowercase"
-            variant="secondary"
-          >
+          <UiBadge class="border-current font-bold text-inherit lowercase" variant="outline">
             {{ event.category?.name }}
           </UiBadge>
         </li>
 
         <li v-for="cat in event.secondaryCategories" :key="cat.id">
-          <UiBadge
-            class="mix-blend-luminosity bg-gray-300 dark:bg-gray-800 lowercase"
-            variant="secondary"
-          >
+          <UiBadge class="border-current text-inherit lowercase" variant="outline">
             {{ cat.name }}
           </UiBadge>
         </li>
@@ -111,7 +105,7 @@ const isPrivate = computed(() => isPrivateEvent(props.event))
     </div>
 
     <div v-if="event.description" class="text-xs md:text-sm">
-      <hr class="my-3 md:my-2 border-white opacity-50" />
+      <hr class="my-3 md:my-2 border-current/30" />
       <RichText class="content" :html="event.description" />
     </div>
 

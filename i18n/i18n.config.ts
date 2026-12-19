@@ -10,9 +10,12 @@ export default defineI18nConfig(() => ({
       },
       error: {
         default: {
-          title: "An error occured",
-          descriptionMain: "An error occured while loading the page.",
+          title: "An error occurred",
+          descriptionMain: "An error occurred while loading the page.",
           descriptionSub: "Please try again later or contact the administrator !"
+        },
+        card: {
+          content: "This could not be loaded. Reload the page to try again."
         },
         notFound: {
           title: "Page not found",
@@ -21,7 +24,7 @@ export default defineI18nConfig(() => ({
         },
         unknownServer: {
           title: "Internal server error",
-          descriptionMain: "An error occured while loading the page.",
+          descriptionMain: "An error occurred while loading the page.",
           descriptionSub: "Please try again later or contact the administrator !"
         }
       },
@@ -853,6 +856,9 @@ export default defineI18nConfig(() => ({
           title: "Une erreur est survenue",
           descriptionMain: "Une erreur est survenue lors du chargement de la page.",
           descriptionSub: "Merci de rééssayer plus tard ou de contacter l'administrateur !"
+        },
+        card: {
+          content: "Le chargement a échoué. Rechargez la page pour réessayer."
         },
         notFound: {
           title: "Page introuvable",

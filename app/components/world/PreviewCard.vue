@@ -51,28 +51,28 @@ const stateLabel = computed(() =>
       <div v-if="isCardHovered || isCardFocused" class="flex gap-2 absolute top-4 right-4 z-20">
         <Transition name="fade" appear>
           <UiButton
-            size="icon"
+            size="icon-xs"
             variant="outline"
-            class="size-8 bg-card"
+            class="bg-card"
             :aria-label="$t('entity.editOne', { entity: world.name })"
             :title="$t('entity.editOne', { entity: world.name })"
             data-testid="world-card-edit"
             @click="emit('on-edit')"
           >
-            <PhPencil size="15" weight="fill" />
+            <PhPencil size="16" weight="fill" />
           </UiButton>
         </Transition>
         <Transition name="fade" appear>
           <UiButton
-            size="icon"
+            size="icon-xs"
             variant="destructive"
-            class="size-8 bg-card"
+            class="bg-card"
             :aria-label="$t('entity.deleteOne', { entity: world.name })"
             :title="$t('entity.deleteOne', { entity: world.name })"
             data-testid="world-card-delete"
             @click="emit('on-delete')"
           >
-            <PhTrash size="15" weight="fill" />
+            <PhTrash size="16" weight="fill" />
           </UiButton>
         </Transition>
       </div>

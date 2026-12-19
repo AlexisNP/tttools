@@ -76,7 +76,7 @@ const world: World = {
     </div>
 
     <div class="space-y-2">
-      <h3 class="text-sm font-semibold">Add, error and loading cards</h3>
+      <h3 class="text-sm font-semibold">Add, error (filled, then bare) and loading cards</h3>
       <KitThemed>
         <div class="grid gap-4 sm:grid-cols-3">
           <CardAdd label="New calendar" />
@@ -86,6 +86,8 @@ const world: World = {
             <template #content>{{ $t("entity.calendar.error.cannotFindAny") }}</template>
           </CardError>
           <CardLoading :line-nb="3" />
+          <!-- Without its slots -->
+          <CardError />
         </div>
       </KitThemed>
     </div>

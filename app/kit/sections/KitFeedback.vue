@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { UiButton, UiProgress, UiSkeleton } from "#components"
+import { UiButton, UiProgress, UiSkeleton, WarningNote } from "#components"
 import { Progress } from "@/components/ui/progress"
 import { toast, toastVariants } from "@/components/ui/toast"
 import KitSection from "../components/KitSection.vue"
@@ -39,6 +39,26 @@ function showProgressToast() {
     title="Feedback"
     description="Toasts (bottom right on large screens, at the top on phones), progress bars and loading skeletons."
   >
+    <div class="space-y-2">
+      <h3 class="text-sm font-semibold">Warning note (WarningNote)</h3>
+      <p class="max-w-prose text-xs text-muted-foreground">
+        What a save will do that the person may not expect, in the calendar edit form. Errors stay
+        <code>FieldError</code>, in brick.
+      </p>
+      <KitThemed>
+        <div class="grid max-w-lg gap-2">
+          <WarningNote>Primo holds 3 events: they will be kept, as orphaned events.</WarningNote>
+          <WarningNote>
+            <p>2 events would end up on a day the calendar no longer has:</p>
+            <ul class="list-disc pl-5">
+              <li>Market day</li>
+              <li>The long night</li>
+            </ul>
+          </WarningNote>
+        </div>
+      </KitThemed>
+    </div>
+
     <div class="space-y-2">
       <h3 class="text-sm font-semibold">Toast</h3>
       <div class="flex flex-wrap gap-3">

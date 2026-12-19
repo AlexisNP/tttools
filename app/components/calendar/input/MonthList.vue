@@ -140,13 +140,13 @@ useSortable(monthSortableList, model.value, { animation: 150, handle: ".handle" 
     </div>
     <div class="md:col-span-1">
       <UiButton
-        size="icon"
-        class="rounded-full size-8"
+        size="icon-xs"
+        class="rounded-full"
         :disabled="!validNewMonth"
         :aria-label="$t('entity.calendar.months.add')"
         @click.prevent="addMonthToModel"
       >
-        <PhPlus size="17" />
+        <PhPlus size="16" />
       </UiButton>
     </div>
     <p class="md:col-span-full text-sm text-muted-foreground">
@@ -195,7 +195,7 @@ useSortable(monthSortableList, model.value, { animation: 150, handle: ".handle" 
                     "
                     aria-hidden="true"
                   >
-                    <PhList size="17" />
+                    <PhList size="16" />
                   </span>
                 </div>
                 <div class="md:col-span-3">
@@ -263,12 +263,12 @@ useSortable(monthSortableList, model.value, { animation: 150, handle: ".handle" 
                         <UiButton
                           type="button"
                           variant="ghost"
-                          size="icon"
-                          class="rounded-full size-8"
+                          size="icon-xs"
+                          class="rounded-full"
                           :aria-label="$t('entity.calendar.months.deleteOne', { month: m.name })"
                           @click="removeMonthFromModel(i)"
                         >
-                          <PhTrash size="17" />
+                          <PhTrash size="16" />
                         </UiButton>
                       </UiTooltipTrigger>
                       <UiTooltipContent>

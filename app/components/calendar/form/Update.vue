@@ -15,7 +15,6 @@ import {
   PhListNumbers,
   PhMoon,
   PhTag,
-  PhWarning,
   PhWrench
 } from "@phosphor-icons/vue"
 import type { World } from "@@/models/World"
@@ -541,108 +540,82 @@ function handleFormCancel() {
         <FieldError v-if="isTodayRemoved" data-testid="today-removed">
           {{ t("entity.calendar.eras.todayRemoved") }}
         </FieldError>
-        <p
+        <WarningNote
           v-for="name in removedMonthsWithEvents"
           :key="`removed-${name}`"
-          class="flex items-start gap-2 rounded-md border border-amber-500/60 p-3 text-sm"
           data-testid="month-has-events"
         >
-          <PhWarning size="18" class="shrink-0 text-amber-500" />
           {{ t("entity.calendar.updateDialog.monthHasEvents", { month: name }) }}
-        </p>
-        <div
-          v-if="strandedEvents.length"
-          class="flex items-start gap-2 rounded-md border border-amber-500/60 p-3 text-sm"
-          data-testid="stranded-events"
-        >
-          <PhWarning size="18" class="shrink-0 text-amber-500" />
-          <div>
-            <p>
+        </WarningNote>
+        <WarningNote v-if="strandedEvents.length" data-testid="stranded-events">
+          <p>
+            {{
+              t(
+                "entity.calendar.updateDialog.stranded",
+                { count: strandedEvents.length },
+                strandedEvents.length
+              )
+            }}
+          </p>
+          <ul class="list-disc pl-5">
+            <li
+              v-for="event in strandedEvents.slice(0, STRANDED_LISTED)"
+              :key="`stranded-${event.id}`"
+            >
+              {{ event.title }}
+            </li>
+            <li v-if="strandedEvents.length > STRANDED_LISTED" class="list-none -ml-5">
               {{
-                t(
-                  "entity.calendar.updateDialog.stranded",
-                  { count: strandedEvents.length },
-                  strandedEvents.length
-                )
+                t("entity.calendar.updateDialog.strandedMore", {
+                  count: strandedEvents.length - STRANDED_LISTED
+                })
               }}
-            </p>
-            <ul class="list-disc pl-5">
-              <li
-                v-for="event in strandedEvents.slice(0, STRANDED_LISTED)"
-                :key="`stranded-${event.id}`"
-              >
-                {{ event.title }}
-              </li>
-              <li v-if="strandedEvents.length > STRANDED_LISTED" class="list-none -ml-5">
-                {{
-                  t("entity.calendar.updateDialog.strandedMore", {
-                    count: strandedEvents.length - STRANDED_LISTED
-                  })
-                }}
-              </li>
-            </ul>
-          </div>
-        </div>
-        <div
-          v-if="brokenStrandedEvents.length"
-          class="flex items-start gap-2 rounded-md border border-amber-500/60 p-3 text-sm"
-          data-testid="broken-events"
-        >
-          <PhWarning size="18" class="shrink-0 text-amber-500" />
-          <div>
-            <p>
+            </li>
+          </ul>
+        </WarningNote>
+        <WarningNote v-if="brokenStrandedEvents.length" data-testid="broken-events">
+          <p>
+            {{
+              t(
+                "entity.calendar.updateDialog.broken",
+                { count: brokenStrandedEvents.length },
+                brokenStrandedEvents.length
+              )
+            }}
+          </p>
+          <ul class="list-disc pl-5">
+            <li
+              v-for="event in brokenStrandedEvents.slice(0, STRANDED_LISTED)"
+              :key="`broken-${event.id}`"
+            >
+              {{ event.title }}
+            </li>
+            <li v-if="brokenStrandedEvents.length > STRANDED_LISTED" class="list-none -ml-5">
               {{
-                t(
-                  "entity.calendar.updateDialog.broken",
-                  { count: brokenStrandedEvents.length },
-                  brokenStrandedEvents.length
-                )
+                t("entity.calendar.updateDialog.strandedMore", {
+                  count: brokenStrandedEvents.length - STRANDED_LISTED
+                })
               }}
-            </p>
-            <ul class="list-disc pl-5">
-              <li
-                v-for="event in brokenStrandedEvents.slice(0, STRANDED_LISTED)"
-                :key="`broken-${event.id}`"
-              >
-                {{ event.title }}
-              </li>
-              <li v-if="brokenStrandedEvents.length > STRANDED_LISTED" class="list-none -ml-5">
-                {{
-                  t("entity.calendar.updateDialog.strandedMore", {
-                    count: brokenStrandedEvents.length - STRANDED_LISTED
-                  })
-                }}
-              </li>
-            </ul>
-          </div>
-        </div>
+            </li>
+          </ul>
+        </WarningNote>
         <p v-if="hasOrphansHint" class="text-sm text-muted-foreground" data-testid="orphans-hint">
           {{ t("entity.calendar.updateDialog.orphansHint") }}
         </p>
-        <div
-          v-if="categoriesWithEvents.length"
-          class="flex items-start gap-2 rounded-md border border-amber-500/60 p-3 text-sm"
-          data-testid="category-events"
-        >
-          <PhWarning size="18" class="shrink-0 text-amber-500" />
-          <div>
-            <p>{{ t("entity.calendar.updateDialog.categoryEvents") }}</p>
-            <ul class="list-disc pl-5">
-              <li
-                v-for="{ category, count } in categoriesWithEvents"
-                :key="`deleted-${category.id}`"
-              >
-                {{
-                  t(
-                    "entity.calendar.updateDialog.categoryEventCount",
-                    { category: category.name, count },
-                    count
-                  )
-                }}
-              </li>
-            </ul>
-          </div>
-        </div>
+        <WarningNote v-if="categoriesWithEvents.length" data-testid="category-events">
+          <p>{{ t("entity.calendar.updateDialog.categoryEvents") }}</p>
+          <ul class="list-disc pl-5">
+            <li v-for="{ category, count } in categoriesWithEvents" :key="`deleted-${category.id}`">
+              {{
+                t(
+                  "entity.calendar.updateDialog.categoryEventCount",
+                  { category: category.name, count },
+                  count
+                )
+              }}
+            </li>
+          </ul>
+        </WarningNote>
         <FieldError v-if="hasSaveError" data-testid="save-error">
           {{ t("entity.calendar.updateDialog.saveError") }}
         </FieldError>

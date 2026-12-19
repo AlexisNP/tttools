@@ -129,13 +129,13 @@ useSortable(list, weekdays, { animation: 150, handle: ".handle" })
       />
       <UiButton
         type="button"
-        size="icon"
-        class="rounded-full size-8 shrink-0"
+        size="icon-xs"
+        class="rounded-full shrink-0"
         :disabled="!canAdd"
         :aria-label="t('entity.calendar.weeks.add')"
         @click="addWeekday"
       >
-        <PhPlus size="17" />
+        <PhPlus size="16" />
       </UiButton>
     </div>
 
@@ -154,11 +154,11 @@ useSortable(list, weekdays, { animation: 150, handle: ".handle" })
           <UiButton
             type="button"
             variant="ghost"
-            size="icon"
-            class="handle rounded-full size-8 shrink-0 cursor-grab"
+            size="icon-xs"
+            class="handle rounded-full shrink-0 cursor-grab"
             :aria-label="t('entity.calendar.weeks.move', { weekday: name })"
           >
-            <PhList size="17" />
+            <PhList size="16" />
           </UiButton>
           <span class="w-5 shrink-0 text-sm font-bold text-center">{{ index + 1 }}</span>
           <UiInput
@@ -172,12 +172,12 @@ useSortable(list, weekdays, { animation: 150, handle: ".handle" })
           <UiButton
             type="button"
             variant="ghost"
-            size="icon"
-            class="rounded-full size-8 shrink-0"
+            size="icon-xs"
+            class="rounded-full shrink-0"
             :aria-label="t('entity.calendar.weeks.deleteOne', { weekday: name })"
             @click="removeWeekday(index)"
           >
-            <PhTrash size="17" />
+            <PhTrash size="16" />
           </UiButton>
         </li>
       </ol>

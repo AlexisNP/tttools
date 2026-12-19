@@ -58,7 +58,7 @@ const reason = computed(() => {
     <template #date>
       <p class="font-semibold text-sm" data-testid="orphan-old-date">{{ dates }}</p>
       <p v-if="reason" class="mt-0.5 flex items-start gap-1 text-sm" data-testid="orphan-reason">
-        <PhWarning size="16" class="shrink-0 mt-0.5 text-amber-500" aria-hidden="true" />
+        <PhWarning size="16" class="shrink-0 mt-0.5 text-warning" aria-hidden="true" />
         {{ reason }}
       </p>
     </template>

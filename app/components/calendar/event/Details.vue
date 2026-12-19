@@ -182,19 +182,13 @@ function deployDeleteModal() {
       <template v-if="event.category || event.secondaryCategories">
         <ul class="flex gap-1">
           <li v-if="event.category">
-            <UiBadge
-              class="mix-blend-luminosity font-bold bg-gray-400 dark:bg-gray-800 lowercase"
-              variant="secondary"
-            >
+            <UiBadge class="border-current font-bold text-inherit lowercase" variant="outline">
               {{ event.category?.name }}
             </UiBadge>
           </li>
 
           <li v-for="cat in event.secondaryCategories" :key="cat.id">
-            <UiBadge
-              class="mix-blend-luminosity bg-gray-300 dark:bg-gray-800 lowercase"
-              variant="secondary"
-            >
+            <UiBadge class="border-current text-inherit lowercase" variant="outline">
               {{ cat.name }}
             </UiBadge>
           </li>
@@ -217,7 +211,7 @@ function deployDeleteModal() {
             size="icon"
             variant="outline"
             :aria-label="$t('entity.calendar.event.actions')"
-            class="mix-blend-luminosity bg-gray-300 hover:bg-gray-200 dark:bg-gray-800 dark:hover:bg-gray-600"
+            class="border-current hover:bg-current/10 active:bg-current/20"
           >
             <PhDotsThreeOutlineVertical size="20" weight="fill" />
           </UiButton>

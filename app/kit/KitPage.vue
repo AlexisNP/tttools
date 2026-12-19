@@ -38,7 +38,7 @@ const sections = [
   { id: "cards", title: "Cards" },
   { id: "chrome", title: "App chrome" },
   { id: "app-inputs", title: "App inputs" },
-  { id: "ad-hoc", title: "Ad hoc" }
+  { id: "ad-hoc", title: "Incoherences" }
 ]
 
 const route = useRoute()

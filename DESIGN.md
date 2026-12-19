@@ -308,10 +308,13 @@ style, and the rule that avoids each:
 4. **The kit's known issues go down, never up.** A restyle step that fixes a `known-issue`
    removes its marker and its `INCOHERENCES` entry.
 
-## Open decisions
+## Settled in the kit
 
-- **Monospace labels:** this file drops them (see Type). If you miss the notebook feel they
-  gave, the middle way is IBM Plex Mono for numbers only (years, durations, date maths), in
-  sentence case and without letter-spacing. Recommendation: drop them, and judge in the kit.
-- **Pigments:** the 20 pairs above replace the tile's 8 hand-picked ones. They need one pass in
-  the kit to confirm that neighbouring hues stay apart.
+Both were open when this file was written; the restyle (plan 005) settled them in the kit.
+
+- **Monospace labels: dropped.** Data labels are sans, in sentence case and faded ink (see
+  Type). Monospace is left only where the text is a code: the hex value in the colour picker.
+- **Pigments: kept as the 20 pairs above.** The kit shows every pigment as a plain and a
+  private tile in both modes, with its contrast ratio, and its end-to-end test fails if one
+  drops under 4.5:1. At night the white pigment's private tiles take its tint as their ink
+  (`--private-color`), since its ink is the sheet's own colour.

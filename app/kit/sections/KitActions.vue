@@ -1,6 +1,12 @@
 <script setup lang="ts">
-import { PhCalendarBlank, PhMagnifyingGlass, PhPlus, PhUsers } from "@phosphor-icons/vue"
-import { UiBadge, UiButton, UiToggleGroup, UiToggleGroupItem } from "#components"
+import {
+  PhCalendarBlank,
+  PhLinkBreak,
+  PhMagnifyingGlass,
+  PhPlus,
+  PhUsers
+} from "@phosphor-icons/vue"
+import { CountBadge, UiBadge, UiButton, UiToggleGroup, UiToggleGroupItem } from "#components"
 import type { ButtonVariants } from "@/components/ui/button"
 import type { BadgeVariants } from "@/components/ui/badge"
 import KitMatrix from "../components/KitMatrix.vue"
@@ -20,14 +26,15 @@ const buttonVariants: { key: ButtonVariant; label: string }[] = [
   { key: "destructive", label: "destructive" }
 ]
 
-const buttonSizes: { key: ButtonSize; label: string }[] = [
-  { key: "lg", label: "lg" },
-  { key: "default", label: "default" },
-  { key: "sm", label: "sm" },
-  { key: "xs", label: "xs" },
-  { key: "icon", label: "icon" },
-  { key: "icon-sm", label: "icon-sm" },
-  { key: "icon-xs", label: "icon-xs" }
+/** Icons in controls take three sizes: 24 in lg, 20 at the default size, 16 below */
+const buttonSizes: { key: ButtonSize; label: string; icon: number }[] = [
+  { key: "lg", label: "lg, icon 24", icon: 24 },
+  { key: "default", label: "default, icon 20", icon: 20 },
+  { key: "sm", label: "sm, icon 16", icon: 16 },
+  { key: "xs", label: "xs, icon 16", icon: 16 },
+  { key: "icon", label: "icon, 20", icon: 20 },
+  { key: "icon-sm", label: "icon-sm, 16", icon: 16 },
+  { key: "icon-xs", label: "icon-xs, 16", icon: 16 }
 ]
 
 const badgeVariants: NonNullable<BadgeVariants["variant"]>[] = [
@@ -68,7 +75,7 @@ const toggleSizes = ["sm", "default", "lg"] as const
           :size="row.key"
           :aria-label="row.key.startsWith('icon') ? 'Add' : undefined"
         >
-          <PhPlus size="18" />
+          <PhPlus :size="row.icon" />
           <template v-if="!row.key.startsWith('icon')">Add</template>
         </UiButton>
       </template>
@@ -87,6 +94,33 @@ const toggleSizes = ["sm", "default", "lg"] as const
               {{ variant }}
             </UiBadge>
           </KitSpecimen>
+        </div>
+      </KitThemed>
+    </div>
+
+    <div class="space-y-2">
+      <h3 class="text-sm font-semibold">Count badge, and the search shortcut</h3>
+      <p class="max-w-prose text-xs text-muted-foreground">
+        <code>CountBadge</code> on the orphaned events button, in the warning colours. The search
+        button shows its key (<code>search-slash</code>) in the button's own colour.
+      </p>
+      <KitThemed>
+        <div class="flex flex-wrap items-center gap-6">
+          <UiButton variant="secondary" size="icon" class="relative" aria-label="3 orphaned events">
+            <PhLinkBreak size="20" weight="light" />
+            <CountBadge :count="3" />
+          </UiButton>
+          <UiButton
+            variant="secondary"
+            size="icon"
+            class="relative"
+            aria-label="128 orphaned events"
+          >
+            <PhLinkBreak size="20" weight="light" />
+            <CountBadge :count="128" />
+          </UiButton>
+          <UiButton search-slash>Search</UiButton>
+          <UiButton search-slash variant="outline">Search</UiButton>
         </div>
       </KitThemed>
     </div>

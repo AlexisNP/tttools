@@ -172,12 +172,12 @@ function setMonth(rule: FormLeapRule, value: unknown) {
         <UiButton
           type="button"
           variant="ghost"
-          size="icon"
-          class="ml-auto rounded-full size-8 shrink-0"
+          size="icon-xs"
+          class="ml-auto rounded-full shrink-0"
           :aria-label="t('entity.calendar.leapRules.deleteOne')"
           @click="removeRule(index)"
         >
-          <PhTrash size="17" />
+          <PhTrash size="16" />
         </UiButton>
       </li>
     </ul>
