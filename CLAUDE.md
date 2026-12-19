@@ -66,9 +66,7 @@ codes one step at a time, and reports.
     names it: swap the icons of shadcn-vue components the CLI adds.
   - The event tile component is `CalendarEvent` in `#components`; import it renamed, its name
     clashes with the model type.
-- **Comments:** only where a reader needs one to understand the code: why it is done this way,
-  a constraint or trap the code does not show. If the code already says it, write no comment.
-  Full sentences in plain wording; no stock patterns such as "x, not y".
+- **Comments:** Ask before adding ANY comment about a feature. Comments are not maintainable in the long run and serve as justification for non-repeatable behaviour.
 - **Formatting:** Prettier owns it. Run it on the files you changed only, never on whole
   folders, which reformats untouched files.
 
