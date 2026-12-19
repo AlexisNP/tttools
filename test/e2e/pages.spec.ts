@@ -27,9 +27,11 @@ describe("server-rendered pages", async () => {
   })
 
   it("renders the home page in English and French", async () => {
-    expect(await $fetch<string>("/", inLang("en"))).toContain("Mark the days your stories live in.")
+    expect(await $fetch<string>("/", inLang("en"))).toContain(
+      "Track the passage of time within your worlds."
+    )
     expect(await $fetch<string>("/", inLang("fr"))).not.toContain(
-      "Mark the days your stories live in."
+      "Track the passage of time within your worlds."
     )
   })
 
