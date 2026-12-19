@@ -89,5 +89,19 @@ const world: World = {
         </div>
       </KitThemed>
     </div>
+
+    <div class="space-y-2">
+      <h3 class="text-sm font-semibold">Empty list</h3>
+      <p class="max-w-prose text-xs text-muted-foreground">
+        <code>CardEmpty</code>, as the explore page shows it when no calendar is shared: a sentence
+        that says what to do next, the action under it, the foot ridge.
+      </p>
+      <KitThemed>
+        <CardEmpty class="max-w-xl">
+          <p>{{ $t("pages.explore.empty") }}</p>
+          <UserDashboardLink />
+        </CardEmpty>
+      </KitThemed>
+    </div>
   </KitSection>
 </template>

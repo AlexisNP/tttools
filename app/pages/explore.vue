@@ -16,7 +16,7 @@ const { data: calendars, status } = useLazyAsyncData<{ data: Calendar[] }>(
 </script>
 
 <template>
-  <div class="py-8 px-5 md:px-8">
+  <div class="px-4 py-8 md:px-14">
     <Head>
       <Title>{{ $t("pages.explore.title") }}</Title>
     </Head>
@@ -37,6 +37,11 @@ const { data: calendars, status } = useLazyAsyncData<{ data: Calendar[] }>(
         >
           <LazyCardLoading />
         </div>
+
+        <CardEmpty v-else-if="status === 'success' && !calendars?.data?.length" class="max-w-xl">
+          <p>{{ $t("pages.explore.empty") }}</p>
+          <UserDashboardLink />
+        </CardEmpty>
 
         <template v-else-if="status === 'success' && calendars?.data">
           <ul class="grid grid-cols-1 lg:grid-cols-2 xl:grid-cols-3 gap-2">

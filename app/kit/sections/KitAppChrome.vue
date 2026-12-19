@@ -50,6 +50,15 @@ const crumbs = [
       <KitThemed stack><Navbar /></KitThemed>
     </div>
 
+    <div class="space-y-2">
+      <h3 class="text-sm font-semibold">Footer (the public pages)</h3>
+      <p class="max-w-prose text-xs text-muted-foreground">
+        The foot ridge, fading out to the right, sits on an ink rule; under it one line about the
+        site and the navbar's links.
+      </p>
+      <KitThemed stack><PublicFooter /></KitThemed>
+    </div>
+
     <KitMatrix :rows="linkRows" :states="linkStates" caption="Navbar link">
       <template #default="{ row }">
         <a

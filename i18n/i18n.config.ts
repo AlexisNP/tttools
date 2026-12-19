@@ -799,12 +799,25 @@ export default defineI18nConfig(() => ({
       },
       pages: {
         home: {
-          h1: "A home for your creativity",
-          tagline: "Visualize your fantasy or sci-fi worlds with our interactive calendars"
+          h1: "Mark the days your stories live in.",
+          sample: "It is the {date}, and the moon is waxing gibbous on The Shattered Coast.",
+          sampleDate: "14th of Brumelune, 1452",
+          tagline:
+            "Build the calendar of your setting: its months, weeks, leap years, seasons and moons. Share it with your players and follow your campaign's events through the ages.",
+          explore: "Browse shared calendars",
+          rulerCaption: "A sample timeline of an imagined world",
+          eras: {
+            ash: "Age of ash, year 0",
+            vel: "Founding of Vel, 612",
+            winter: "The long winter, 1103"
+          },
+          today: "Today, 1452"
         },
         explore: {
           menuLabel: "Explore",
-          title: "Explore worlds"
+          title: "Explore worlds",
+          empty:
+            "No calendar is shared yet. Publish one of yours from your projects and it will show here."
         },
         profile: {
           title: "{user} — Projects",
@@ -815,6 +828,10 @@ export default defineI18nConfig(() => ({
           metaTitle: "About this app",
           menuLabel: "About"
         }
+      },
+      footer: {
+        line: "TTTools, calendars for imagined worlds",
+        nav: "Footer links"
       },
       breadcrumbs: {
         home: "Home",
@@ -1635,13 +1652,25 @@ export default defineI18nConfig(() => ({
       },
       pages: {
         home: {
-          h1: "Un espace pour votre créativité",
+          h1: "Notez les jours où vivent vos histoires.",
+          sample: "Nous sommes le {date}, et la lune est gibbeuse croissante sur la Côte Brisée.",
+          sampleDate: "14 Brumelune 1452",
           tagline:
-            "Visualisez vos mondes fantasy ou de science-fiction grâce à nos calendriers interactifs"
+            "Construisez le calendrier de votre univers : ses mois, ses semaines, ses années bissextiles, ses saisons et ses lunes. Partagez-le avec vos joueurs et suivez les événements de votre campagne au fil des âges.",
+          explore: "Parcourir les calendriers partagés",
+          rulerCaption: "Exemple de chronologie d'un monde imaginaire",
+          eras: {
+            ash: "Âge de cendre, an 0",
+            vel: "Fondation de Vel, 612",
+            winter: "Le long hiver, 1103"
+          },
+          today: "Aujourd'hui, 1452"
         },
         explore: {
           menuLabel: "Explorer",
-          title: "Explorer les mondes"
+          title: "Explorer les mondes",
+          empty:
+            "Aucun calendrier n'est encore partagé. Publiez l'un des vôtres depuis vos projets pour qu'il apparaisse ici."
         },
         profile: {
           title: "{user} — Projets",
@@ -1652,6 +1681,10 @@ export default defineI18nConfig(() => ({
           metaTitle: "À propos",
           menuLabel: "À propos"
         }
+      },
+      footer: {
+        line: "TTTools, des calendriers pour mondes imaginaires",
+        nav: "Liens du pied de page"
       },
       breadcrumbs: {
         home: "Accueil",

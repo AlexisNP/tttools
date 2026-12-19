@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import KitSection from "../components/KitSection.vue"
 import KitThemed from "../components/KitThemed.vue"
+import KitPhoneFrame from "../components/KitPhoneFrame.vue"
 
 const eras = [
   { label: "Founding of Vel, 612" },
@@ -25,21 +26,20 @@ const grounds = [
     description="The ridge, the ruler of ages, the grain and the mark. They belong to the front matter only: never in the calendar, the sidebar, forms or dialogs."
   >
     <div class="space-y-2">
-      <h3 class="text-sm font-semibold">Hero band</h3>
+      <h3 class="text-sm font-semibold">Front page band</h3>
       <p class="max-w-prose text-xs text-muted-foreground">
-        The ridge fills a grained paper band with a 14px radius, 600px high (360px below 768px). The
-        ruler sits over its foot.
+        <code>HomeHero</code>: a grained paper band with a 14px radius, 600px high once it is 768px
+        wide. The ridge fills it and the ruler sits over its foot. Narrower, the columns stack, the
+        band grows with its text and the ridge keeps 384px at its foot. It lays itself out on its
+        own width, so the phone frame shows the 375px layout at any window size.
       </p>
       <KitThemed stack>
-        <div
-          data-testid="kit-motif-hero"
-          class="grain relative h-[360px] overflow-hidden rounded-xl border bg-background md:h-[600px]"
-        >
-          <Ridge class="absolute inset-0 -z-2" />
-          <div class="absolute inset-x-6 bottom-6 md:inset-x-12 md:bottom-10">
-            <AgesRuler :eras :today :caption />
-          </div>
-        </div>
+        <HomeHero title-tag="h2" data-testid="kit-motif-hero" />
+      </KitThemed>
+      <KitThemed>
+        <KitPhoneFrame>
+          <HomeHero title-tag="h2" />
+        </KitPhoneFrame>
       </KitThemed>
     </div>
 
@@ -65,8 +65,8 @@ const grounds = [
     <div class="space-y-2">
       <h3 class="text-sm font-semibold">Ruler of ages</h3>
       <p class="max-w-prose text-xs text-muted-foreground">
-        24 ticks, a longer one every 6. Below 640px only the first era and today show; the hidden
-        caption gives the whole span.
+        24 ticks, a longer one every 6. On a ruler narrower than 576px only the first era and today
+        show; the hidden caption gives the whole span.
       </p>
       <KitThemed>
         <AgesRuler data-testid="kit-motif-ruler" :eras :today :caption />
