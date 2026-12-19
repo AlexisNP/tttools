@@ -59,7 +59,8 @@
       margin-top: 0.25em;
     }
 
-    a:not([class]) {
+    /* Links in the text only: the static pages' headings are anchors to themselves */
+    :is(p, li, blockquote) a:not([class]) {
       color: var(--color-primary-strong);
       text-decoration: underline;
       text-underline-offset: 4px;

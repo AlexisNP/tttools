@@ -27,7 +27,7 @@ watch(locale, () => refresh())
     <Title>{{ $t("pages.about.title") }}</Title>
   </Head>
 
-  <div class="overflow-y-auto py-8 px-5 md:px-8 grid gap-4 grid-rows-[auto_1fr]">
+  <div class="overflow-y-auto px-4 py-8 md:px-14 grid gap-4 grid-rows-[auto_1fr]">
     <Heading level="h1">
       {{ $t("pages.about.title") }}
     </Heading>
