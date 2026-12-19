@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { PhLayout } from "@phosphor-icons/vue"
-import { Breadcrumb, Heading, Navbar, Sidebar, SidebarMenu } from "#components"
+import { Breadcrumb, Heading, Navbar, Sidebar, SidebarMenu, ThemeToggle } from "#components"
 import { cn } from "@/lib/utils"
 import { focusRing, navLink, sidebarLink } from "@/lib/interactive"
 import KitMatrix from "../components/KitMatrix.vue"
@@ -16,6 +16,14 @@ const linkRows = [
 ]
 const linkStates = ["default", "hover", "focus"]
 
+const themeRows = [
+  { key: "dark", label: "dark" },
+  { key: "light", label: "light" },
+  { key: "system", label: "system" }
+] as const
+
+const themeSizes = ["icon-xs", "icon-sm", "icon"] as const
+
 const crumbs = [
   { label: "Kit world", to: "/kit" },
   { label: "Gregorian calendar", to: "/kit" },
@@ -27,7 +35,7 @@ const crumbs = [
   <KitSection
     id="chrome"
     title="App chrome"
-    description="Headings, the page breadcrumb, the public pages' navbar with the mark, and the sidebar. The current link is underlined in the navbar, and has an ink rule in the sidebar."
+    description="Headings, the page breadcrumb, the public pages' navbar with the mark and the theme toggle, and the sidebar. The current link is underlined in the navbar, and has an ink rule in the sidebar."
   >
     <div class="space-y-2">
       <h3 class="text-sm font-semibold">Heading, at each level</h3>
@@ -49,6 +57,26 @@ const crumbs = [
       <h3 class="text-sm font-semibold">Navbar (the public pages)</h3>
       <KitThemed stack><Navbar /></KitThemed>
     </div>
+
+    <KitMatrix
+      :rows="[...themeRows]"
+      :states="['default', 'hover', 'focus', 'active']"
+      caption="Theme toggle (rows are the chosen theme; a click moves to the next one)"
+    >
+      <template #default="{ row }">
+        <ThemeToggle :model-value="row.key" />
+      </template>
+    </KitMatrix>
+
+    <KitMatrix
+      :rows="[{ key: 'sizes', label: 'dark' }]"
+      :states="[...themeSizes]"
+      caption="Theme toggle sizes"
+    >
+      <template #default="{ state }">
+        <ThemeToggle model-value="dark" :size="state as (typeof themeSizes)[number]" />
+      </template>
+    </KitMatrix>
 
     <div class="space-y-2">
       <h3 class="text-sm font-semibold">Footer (the public pages)</h3>
