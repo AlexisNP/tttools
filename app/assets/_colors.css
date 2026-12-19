@@ -205,9 +205,16 @@
 .card-color {
   --fg-color: var(--foreground);
   --bg-color: var(--background);
+  /* Private events have no fill: their text and dashed border sit on the sheet itself */
+  --private-color: var(--fg-color);
 
   transition-duration: var(--default-transition-duration);
   transition-timing-function: var(--default-transition-timing-function);
+}
+
+/* At night the white pigment's ink is the sheet's own colour: its tint reads there instead */
+.dark .element-white {
+  --private-color: var(--bg-color);
 }
 
 .event-callout hr,
@@ -234,11 +241,12 @@
 }
 .event-button.is-hidden {
   background-color: transparent;
-  color: var(--fg-color);
-  border: 1px dashed var(--fg-color);
+  color: var(--private-color);
+  border: 1px dashed var(--private-color);
   transition-property: background-color, color, border-color;
 }
 .event-button.is-hidden:is(:hover, :focus-visible) {
+  color: var(--fg-color);
   background-color: color-mix(in oklab, var(--bg-color) 88%, var(--fg-color));
 }
 
@@ -290,7 +298,8 @@ button.event-callout:is(:hover, :focus-visible)::before {
 }
 
 .event-callout.is-hidden {
-  border: 1px dashed var(--fg-color);
+  color: var(--private-color);
+  border: 1px dashed var(--private-color);
   background-color: transparent;
 }
 .event-callout.is-hidden::before {
@@ -299,6 +308,7 @@ button.event-callout:is(:hover, :focus-visible)::before {
   background-color: color-mix(in oklab, var(--fg-color) 35%, var(--bg-color));
 }
 button.event-callout.is-hidden:is(:hover, :focus-visible) {
+  color: var(--fg-color);
   background-color: var(--bg-color);
 }
 button.event-callout.is-hidden:is(:hover, :focus-visible)::before {

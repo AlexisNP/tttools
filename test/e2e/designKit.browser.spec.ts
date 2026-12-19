@@ -137,6 +137,20 @@ describe("design kit", async () => {
     await dark.page.close()
   })
 
+  // Axe misses a private event's text on the sheet: the kit measures it next to each pigment
+  it.each(["light", "dark"] as const)("keeps every pigment readable in %s mode", async (mode) => {
+    const { page } = await open(mode)
+    const ratios = page.getByTestId("kit-event-ratio")
+    await expect
+      .poll(() => ratios.allTextContents())
+      .not.toContainEqual(expect.stringContaining("…"))
+    expect(await ratios.count()).toBe(20)
+    expect(
+      await page.locator('[data-testid="kit-event-ratio"][data-low]').allTextContents()
+    ).toEqual([])
+    await page.close()
+  })
+
   it.each(["light", "dark"] as const)("passes axe in %s mode", async (mode) => {
     const { page } = await open(mode)
     const found = await violations(page, {
