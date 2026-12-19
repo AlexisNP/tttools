@@ -802,11 +802,11 @@ export default defineI18nConfig(() => ({
       },
       pages: {
         home: {
-          h1: "Mark the days your stories live in.",
+          h1: "Track the passage of time within your worlds.",
           sample: "It is the {date}, and the moon is waxing gibbous on The Shattered Coast.",
           sampleDate: "14th of Brumelune, 1452",
           tagline:
-            "Build the calendar of your setting: its months, weeks, leap years, seasons and moons. Share it with your players and follow your campaign's events through the ages.",
+            "Building a tabletop setting ? Writing your own story ? Create your own custom calendar and experience time alongside your characters. Add months, eras, seasons, lunar cycles and share your work with your audience!",
           explore: "Browse shared calendars",
           rulerCaption: "A sample timeline of an imagined world",
           eras: {
@@ -1658,11 +1658,11 @@ export default defineI18nConfig(() => ({
       },
       pages: {
         home: {
-          h1: "Notez les jours où vivent vos histoires.",
+          h1: "Vivez aux rythmes de vos univers.",
           sample: "Nous sommes le {date}, et la lune est gibbeuse croissante sur la Côte Brisée.",
           sampleDate: "14 Brumelune 1452",
           tagline:
-            "Construisez le calendrier de votre univers : ses mois, ses semaines, ses années bissextiles, ses saisons et ses lunes. Partagez-le avec vos joueurs et suivez les événements de votre campagne au fil des âges.",
+            "Vous créez un univers de jeu de rôle ? Vous écrivez une histoire ? Créez votre calendrier personnalisé et vivez le temps aux côtés de vos personnages. Ajoutez les mois, les époques, les saisons, les cycles lunaires et partagez votre travail avec votre public !",
           explore: "Parcourir les calendriers partagés",
           rulerCaption: "Exemple de chronologie d'un monde imaginaire",
           eras: {
