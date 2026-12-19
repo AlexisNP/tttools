@@ -1,4 +1,5 @@
 <script lang="ts" setup>
+import type { ComponentPublicInstance } from "vue"
 import { PhCircleNotch, PhPaintBrush, PhWrench } from "@phosphor-icons/vue"
 import { useToast } from "~/components/ui/toast"
 import { ToastLifetime } from "~/components/ui/toast/use-toast"
@@ -27,7 +28,7 @@ onMounted(() => {
 type FormTabs = "general" | "appearance"
 const activeTab = ref<FormTabs>("general")
 
-const newWorldName = shallowRef<HTMLInputElement>()
+const newWorldName = shallowRef<ComponentPublicInstance>()
 useFocus(newWorldName, { initialValue: true })
 
 const isLoading = ref<boolean>(false)
@@ -130,15 +131,13 @@ function handleFormCancel() {
         </UiTabsList>
 
         <UiTabsContent value="general" class="grid gap-4">
-          <input
+          <InputTitleField
             id="new-world-name"
             ref="newWorldName"
             v-model="worldSkeleton.name"
-            type="text"
             name="new-world-name"
             required
             :placeholder="$t('common.title')"
-            class="w-full -my-1 py-2 -mx-1 px-1 text-xl border-b bg-transparent focus-visible:outline-hidden hover:border-primary focus-visible:border-ring invalid:border-destructive"
             @input="handleNameChange"
           />
 
@@ -173,9 +172,9 @@ function handleFormCancel() {
       </UiTabs>
 
       <div>
-        <p v-if="hasSaveError" class="mt-4 text-sm text-destructive" data-testid="save-error">
+        <FieldError v-if="hasSaveError" class="mt-4" data-testid="save-error">
           {{ $t("entity.world.editDialog.saveError") }}
-        </p>
+        </FieldError>
 
         <footer class="flex justify-end gap-2 mt-6">
           <UiButton type="button" variant="destructive" @click="handleFormCancel">

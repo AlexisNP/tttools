@@ -123,7 +123,7 @@ useSortable(monthSortableList, model.value, { animation: 150, handle: ".handle" 
         type="text"
         name="newMonthName"
         :placeholder="$t('entity.calendar.months.inputName')"
-        :class="cn({ 'border-red-600': monthNameIsTaken })"
+        :aria-invalid="monthNameIsTaken || undefined"
       />
     </div>
     <div class="md:col-span-4">
@@ -136,7 +136,6 @@ useSortable(monthSortableList, model.value, { animation: 150, handle: ".handle" 
         :placeholder="$t('entity.calendar.months.daysNb')"
         min="0"
         step="1"
-        class="invalid:border-red-600"
       />
     </div>
     <div class="md:col-span-1">
@@ -181,7 +180,7 @@ useSortable(monthSortableList, model.value, { animation: 150, handle: ".handle" 
               <li
                 v-for="(m, i) in model"
                 :key="m.name"
-                class="grid md:grid-cols-12 gap-x-4 gap-y-1 md:items-center text-slate-900 bg-slate-200 rounded-md"
+                class="grid md:grid-cols-12 gap-x-4 gap-y-1 md:items-center bg-muted rounded-md p-1"
               >
                 <div
                   class="md:col-span-1 text-right duration-200 ease-out transition transform origin-top-right"
@@ -209,8 +208,8 @@ useSortable(monthSortableList, model.value, { animation: 150, handle: ".handle" 
                   <UiInput
                     :id="`month-days-n${i}`"
                     v-model="m.days"
-                    class="bg-transparent border-none"
-                    :class="{ 'text-red-700': !isValidMonthLength(m) }"
+                    class="h-8"
+                    :aria-invalid="!isValidMonthLength(m) || undefined"
                     type="number"
                     :name="`monthDays-n${i}`"
                     :placeholder="$t('entity.calendar.months.daysNb')"
@@ -225,7 +224,7 @@ useSortable(monthSortableList, model.value, { animation: 150, handle: ".handle" 
                     @update:model-value="(kind) => setKind(m, kind as CalendarMonthKind)"
                   >
                     <UiSelectTrigger
-                      class="h-8 bg-transparent border-none"
+                      class="h-8"
                       :aria-label="$t('entity.calendar.months.kind', { month: m.name })"
                       data-testid="month-kind"
                     >
@@ -290,13 +289,13 @@ useSortable(monthSortableList, model.value, { animation: 150, handle: ".handle" 
           </p>
         </template>
       </div>
-      <p
+      <FieldError
         v-if="model.length && !model.some(isRegularMonth)"
-        class="mt-2 text-sm text-destructive"
+        class="mt-2"
         data-testid="needs-regular-month"
       >
         {{ $t("entity.calendar.months.needsRegular") }}
-      </p>
+      </FieldError>
     </div>
   </div>
 </template>

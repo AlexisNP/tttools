@@ -312,7 +312,7 @@ describe("seasons input", () => {
     ])
 
     expect(wrapper.find('[data-testid="seasons-same-day"]').text()).toBe(
-      "Two seasons start on 1 Primo: one season per day."
+      "Error: Two seasons start on 1 Primo: one season per day."
     )
     expect(wrapper.find('[data-testid="seasons-preview"]').exists()).toBe(false)
 
@@ -326,7 +326,7 @@ describe("seasons input", () => {
 
     const { wrapper } = await mountSeasons(season)
     expect(wrapper.find('[data-testid="seasons-day-out-of-month"]').text()).toBe(
-      "Été starts on day 29, but Secundo has 28 days at most."
+      "Error: Été starts on day 29, but Secundo has 28 days at most."
     )
 
     const { wrapper: leap } = await mountSeasons(season, [

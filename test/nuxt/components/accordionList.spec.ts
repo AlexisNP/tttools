@@ -120,12 +120,15 @@ describe("accordion list", () => {
   })
 
   it("edits names, flags the wrong ones and marks hidden items", async () => {
-    const { state, byTestId } = await mountList([{ name: "Fête", hidden: true }, { name: "" }])
+    const { state, byTestId } = await mountList([{ name: "Fête", hidden: true }, { name: "" }], {
+      errorsId: "list-errors"
+    })
 
     const names = byTestId("category-name")
-    expect(names.map((name) => name.classes().includes("border-destructive"))).toEqual([
-      false,
-      true
+    expect(names.map((name) => name.attributes("aria-invalid"))).toEqual([undefined, "true"])
+    expect(names.map((name) => name.attributes("aria-describedby"))).toEqual([
+      undefined,
+      "list-errors"
     ])
     expect(byTestId("category-hidden-mark").length).toBe(1)
     expect(byTestId("category-hidden-mark")[0]!.attributes("aria-label")).toBe(

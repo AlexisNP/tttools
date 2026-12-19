@@ -1,4 +1,5 @@
 <script lang="ts" setup>
+import type { ComponentPublicInstance } from "vue"
 import { areValidWeekdays, type Calendar } from "@@/models/CalendarConfig"
 import type { CalendarEvent } from "@@/models/CalendarEvent"
 import type { CalendarMonth } from "@@/models/CalendarMonth"
@@ -135,7 +136,7 @@ const tabColumns =
     8: "grid-cols-2 md:grid-cols-4"
   }[tabCount] ?? "grid-cols-2"
 
-const newCalendarName = shallowRef<HTMLInputElement>()
+const newCalendarName = shallowRef<ComponentPublicInstance>()
 useFocus(newCalendarName, { initialValue: true })
 
 /**
@@ -447,15 +448,13 @@ function handleFormCancel() {
           </UiTabsTrigger>
         </UiTabsList>
         <UiTabsContent value="global" class="grid gap-4">
-          <input
+          <InputTitleField
             id="new-calendar-name"
             ref="newCalendarName"
             v-model="calendarSkeleton.name"
-            type="text"
             name="new-calendar-name"
             required
             :placeholder="$t('common.title')"
-            class="w-full py-2 -mx-1 px-1 text-xl border-b bg-transparent focus-visible:outline-hidden hover:border-primary focus-visible:border-ring invalid:border-destructive"
             @input="handleNameChange"
           />
 
@@ -529,31 +528,19 @@ function handleFormCancel() {
       </UiTabs>
 
       <div class="grid gap-2 mt-4">
-        <p
-          v-if="removedTodayMonth"
-          class="flex items-start gap-2 text-sm text-destructive"
-          data-testid="month-has-today"
-        >
-          <PhWarning size="18" class="shrink-0" />
+        <FieldError v-if="removedTodayMonth" data-testid="month-has-today">
           {{ t("entity.calendar.updateDialog.monthHasToday", { month: removedTodayMonth }) }}
-        </p>
-        <p
+        </FieldError>
+        <FieldError
           v-for="name in removedMonthsWithEras"
           :key="`removed-era-${name}`"
-          class="flex items-start gap-2 text-sm text-destructive"
           data-testid="month-has-era"
         >
-          <PhWarning size="18" class="shrink-0" />
           {{ t("entity.calendar.eras.removedMonth", { month: name }) }}
-        </p>
-        <p
-          v-if="isTodayRemoved"
-          class="flex items-start gap-2 text-sm text-destructive"
-          data-testid="today-removed"
-        >
-          <PhWarning size="18" class="shrink-0" />
+        </FieldError>
+        <FieldError v-if="isTodayRemoved" data-testid="today-removed">
           {{ t("entity.calendar.eras.todayRemoved") }}
-        </p>
+        </FieldError>
         <p
           v-for="name in removedMonthsWithEvents"
           :key="`removed-${name}`"
@@ -656,9 +643,9 @@ function handleFormCancel() {
             </ul>
           </div>
         </div>
-        <p v-if="hasSaveError" class="text-sm text-destructive" data-testid="save-error">
+        <FieldError v-if="hasSaveError" data-testid="save-error">
           {{ t("entity.calendar.updateDialog.saveError") }}
-        </p>
+        </FieldError>
       </div>
 
       <footer class="flex justify-end gap-2 mt-6">

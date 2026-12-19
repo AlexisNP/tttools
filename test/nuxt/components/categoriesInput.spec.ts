@@ -161,14 +161,17 @@ describe("categories input", () => {
     const names = () => wrapper.findAll<HTMLInputElement>('[data-testid="category-name"]')
 
     await names()[1]!.setValue(" décès")
-    expect(messages()).toEqual(["décès has the same name as another category."])
-    expect(names()[1]!.classes()).toContain("border-destructive")
-    expect(names()[0]!.classes()).not.toContain("border-destructive")
+    expect(messages()).toEqual(["Error: décès has the same name as another category."])
+    expect(names()[1]!.attributes("aria-invalid")).toBe("true")
+    expect(names()[0]!.attributes("aria-invalid")).toBeUndefined()
+    // The wrong name points to the messages under the list
+    const messagesId = names()[1]!.attributes("aria-describedby")
+    expect(wrapper.get(`[id="${messagesId}"]`).text()).toContain("décès has the same name")
 
     await names()[1]!.setValue("  ")
     expect(messages()).toEqual([])
     expect(wrapper.find('[data-testid="categories-invalid-fields"]').text()).toBe(
-      "Each category needs a name of 64 characters at most."
+      "Error: Each category needs a name of 64 characters at most."
     )
   })
 

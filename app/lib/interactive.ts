@@ -47,11 +47,20 @@ export const fieldBase = "rounded-md border border-input bg-field text-sm transi
 export const fieldHover = "enabled:hover:border-foreground"
 
 /**
- * A wrong field (`aria-invalid="true"`): a 2px brick edge, drawn as the border plus an inset
- * ring so the text does not move. Scoped to `enabled:hover:` too, so hovering keeps it.
+ * A wrong field: a 2px brick edge, drawn as the border plus an inset ring so the text does not
+ * move. Set by `aria-invalid="true"`, or by the browser's own check (`required`, `min`…) once
+ * the person has edited the field and left it (`:user-invalid`). Scoped to `enabled:hover:`
+ * too, so hovering keeps it.
  */
 export const fieldInvalid =
-  "aria-invalid:border-destructive aria-invalid:inset-ring-1 aria-invalid:inset-ring-destructive aria-invalid:enabled:hover:border-destructive"
+  "aria-invalid:border-destructive aria-invalid:inset-ring-1 aria-invalid:inset-ring-destructive aria-invalid:enabled:hover:border-destructive user-invalid:border-destructive user-invalid:inset-ring-1 user-invalid:inset-ring-destructive user-invalid:enabled:hover:border-destructive"
+
+/**
+ * The same edge on a button that opens a picker (a day in a popover): a button takes no
+ * `aria-invalid`, so the form adds this class when the choice is wrong.
+ */
+export const invalidEdge =
+  "border-destructive inset-ring-1 inset-ring-destructive hover:border-destructive"
 
 /** Field focus ring when the focused element is inside the box (e.g. tags input) */
 export const fieldFocusWithin =
@@ -60,6 +69,33 @@ export const fieldFocusWithin =
 /** Disabled fields: kraft and faded ink. They stay hoverable so the cursor explains why nothing happens */
 export const fieldDisabled =
   "disabled:cursor-not-allowed disabled:border-border disabled:bg-muted disabled:text-muted-foreground"
+
+/*
+ * Underlined fields (names and titles at the top of a form, the description editor): no box,
+ * a rule under the text. The rule follows the boxed fields: `--input` at rest, ink on hover,
+ * and a 2px edge when focused (terracotta) or wrong (brick). The second pixel is a shadow, so
+ * the text does not move.
+ */
+
+/** The rule under the text, its hover and its disabled state */
+export const underlineField =
+  "w-full border-0 border-b border-input bg-transparent transition-colors placeholder:text-muted-foreground not-disabled:hover:border-foreground disabled:cursor-not-allowed disabled:border-border disabled:text-muted-foreground"
+
+/** Focused: the rule in the focus colour, 2px */
+export const underlineFocus =
+  "focus-visible:outline-hidden focus-visible:border-ring focus-visible:shadow-[0_1px_0_0_var(--color-ring)] not-disabled:focus-visible:hover:border-ring"
+
+/** The same, for a box whose editable part is inside it (the editor) */
+export const underlineFocusWithin =
+  "has-focus-visible:border-ring has-focus-visible:shadow-[0_1px_0_0_var(--color-ring)] not-disabled:hover:has-focus-visible:border-ring"
+
+/**
+ * Wrong: the rule in brick, 2px, once the field is set `aria-invalid` or once the person has
+ * left a field the browser finds wrong (`:user-invalid`, never on a form just opened). While
+ * the field has the focus, the focus rule shows instead.
+ */
+export const underlineInvalid =
+  "aria-invalid:not-focus-visible:border-destructive aria-invalid:not-focus-visible:shadow-[0_1px_0_0_var(--color-destructive)] user-invalid:not-focus-visible:border-destructive user-invalid:not-focus-visible:shadow-[0_1px_0_0_var(--color-destructive)] aria-invalid:not-focus-visible:not-disabled:hover:border-destructive user-invalid:not-focus-visible:not-disabled:hover:border-destructive"
 
 /* List items (dropdown menu, select, command) */
 
@@ -107,6 +143,10 @@ export const checkedFill =
 
 /** Unchecked checkbox: kraft on hover */
 export const uncheckedHover = "data-[state=unchecked]:hover:bg-muted"
+
+/** Toggle buttons that are plain buttons with `aria-pressed` (the editor's toolbar) */
+export const pressedFill =
+  "aria-pressed:bg-foreground aria-pressed:text-background aria-pressed:hover:bg-foreground aria-pressed:hover:text-background"
 
 /** Current page in a pagination: Reka marks it with `aria-current="page"` */
 export const currentPageFill =

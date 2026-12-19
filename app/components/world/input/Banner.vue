@@ -129,8 +129,8 @@ function removeBanner() {
     </div>
 
     <p class="text-sm text-muted-foreground">{{ t("entity.world.banner.hint") }}</p>
-    <p v-if="error" class="text-sm text-destructive" data-testid="world-banner-error">
+    <FieldError v-if="error" data-testid="world-banner-error">
       {{ t(`entity.world.banner.errors.${error}`) }}
-    </p>
+    </FieldError>
   </div>
 </template>

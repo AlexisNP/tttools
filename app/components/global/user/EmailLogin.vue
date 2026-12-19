@@ -58,9 +58,9 @@ async function handleEmailLogin() {
           autocomplete="email"
           :placeholder="$t('ui.emailLogin.placeholder')"
         />
-        <p v-if="errorMessage" class="text-xs text-destructive">
+        <FieldError v-if="errorMessage">
           {{ errorMessage }}
-        </p>
+        </FieldError>
         <UiButton type="submit" :disabled="sending">
           {{ $t("ui.emailLogin.submit") }}
         </UiButton>

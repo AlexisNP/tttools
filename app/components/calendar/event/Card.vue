@@ -112,7 +112,7 @@ const isPrivate = computed(() => isPrivateEvent(props.event))
 
     <div v-if="event.description" class="text-xs md:text-sm">
       <hr class="my-3 md:my-2 border-white opacity-50" />
-      <RichText class="content-editor" :html="event.description" />
+      <RichText class="content" :html="event.description" />
     </div>
 
     <div v-if="$slots.actions" class="mt-3 flex flex-wrap gap-2">

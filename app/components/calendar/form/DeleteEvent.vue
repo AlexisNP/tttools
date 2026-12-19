@@ -55,10 +55,8 @@ function handleCancel(): void {
 <template>
   <form @submit.prevent="handleAction">
     <div class="grid grid-cols-2 gap-y-4">
-      <div class="text-red-500 ml-8">
-        <span class="text-sm">
-          {{ formErrors.message }}
-        </span>
+      <div class="ml-8">
+        <FieldError v-if="formErrors.message">{{ formErrors.message }}</FieldError>
       </div>
     </div>
 

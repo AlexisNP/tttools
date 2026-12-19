@@ -56,10 +56,10 @@ const icons = [
 const iconSizes = [14, 15, 16, 17, 18, 20, 24]
 const iconWeights = ["regular", "light", "bold", "fill"] as const
 
-const richText = `<h1>Heading 1</h1><h2>Heading 2</h2><h3>Heading 3</h3><h4>Heading 4</h4>
+const richText = `<h2>Heading 2</h2><h3>Heading 3</h3><h4>Heading 4</h4>
 <p>A paragraph with <strong>bold</strong>, <em>italic</em>, <code>code</code> and
 <a href="#foundations">a link</a>.</p>
-<ul><li>A list item</li><li>Another one</li></ul>
+<ul><li>A list item</li><li>Another one</li></ul><ol><li>A first step</li><li>A second</li></ol>
 <blockquote>A quote</blockquote><hr><p>After the rule.</p>`
 </script>
 
@@ -136,14 +136,16 @@ const richText = `<h1>Heading 1</h1><h2>Heading 2</h2><h3>Heading 3</h3><h4>Head
           </ul>
           <div class="grid gap-6 md:grid-cols-2">
             <div class="space-y-2">
-              <p class="font-mono text-2xs text-muted-foreground">.content (static pages: about)</p>
+              <p class="font-mono text-2xs text-muted-foreground">
+                .content on a page (about), body size
+              </p>
               <RichText class="content" :html="richText" />
             </div>
             <div class="space-y-2">
               <p class="font-mono text-2xs text-muted-foreground">
-                RichText .content-editor (descriptions; styled from Editor.vue)
+                .content in a description (event card, text-sm)
               </p>
-              <RichText class="content-editor" :html="richText" />
+              <RichText class="content text-sm" :html="richText" />
             </div>
           </div>
         </div>

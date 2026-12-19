@@ -101,7 +101,7 @@ const values = reactive({ page: sampleValues(), dark: sampleValues() })
           <template #default="{ theme }">
             <div class="grid gap-4 sm:grid-cols-2">
               <InputEditor v-model="values[theme].html" />
-              <RichText class="content-editor" :html="values[theme].html" />
+              <RichText class="content" :html="values[theme].html" />
             </div>
           </template>
         </KitThemed>

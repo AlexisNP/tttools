@@ -38,10 +38,10 @@ export const INCOHERENCES: Incoherence[] = [
     detail:
       "Warnings pick amber by hand: `border-amber-500/60` boxes, `text-amber-500` icons, a `bg-amber-500` count badge.",
     places: [
-      "app/components/calendar/form/Update.vue:560",
-      "app/components/calendar/form/Update.vue:568",
-      "app/components/calendar/form/Update.vue:601",
-      "app/components/calendar/form/Update.vue:637",
+      "app/components/calendar/form/Update.vue:547",
+      "app/components/calendar/form/Update.vue:555",
+      "app/components/calendar/form/Update.vue:588",
+      "app/components/calendar/form/Update.vue:624",
       "app/components/calendar/orphans/EventCard.vue:61",
       "app/components/calendar/OrphansCTA.vue:27"
     ],
@@ -58,7 +58,7 @@ export const INCOHERENCES: Incoherence[] = [
     id: "off-token-greys",
     title: "Greys picked outside the theme",
     detail:
-      "Badges in `bg-gray-300` / `bg-gray-400` with `dark:bg-gray-800`; panels in `bg-slate-200` with no dark variant; `border-white` rules; the shortcut key in `bg-slate-100`, light in both modes.",
+      "Badges in `bg-gray-300` / `bg-gray-400` with `dark:bg-gray-800`; `border-white` rules; the shortcut key in `bg-slate-100`, light in both modes.",
     places: [
       "app/components/calendar/event/Card.vue:95",
       "app/components/calendar/event/Card.vue:104",
@@ -66,78 +66,10 @@ export const INCOHERENCES: Incoherence[] = [
       "app/components/calendar/event/Details.vue:186",
       "app/components/calendar/event/Details.vue:195",
       "app/components/calendar/event/Details.vue:220",
-      "app/components/calendar/input/LeapRules.vue:105",
-      "app/components/calendar/input/MonthList.vue:184",
-      "app/components/calendar/input/Weeks.vue:152",
       "app/components/calendar/search/lists/CharacterCallout.vue:82",
       "app/components/ui/button/Button.vue:30"
     ],
     group: "tokens"
-  },
-
-  // Fields
-  {
-    id: "error-text",
-    title: "Field errors in three styles",
-    detail:
-      "`text-sm text-destructive` in most forms, `text-xs text-destructive` in the sidebar math tab and the login form, `text-red-500` in the event forms.",
-    places: [
-      "app/components/calendar/input/Seasons.vue:147",
-      "app/components/calendar/input/Categories.vue:78",
-      "app/components/calendar/input/LeapRules.vue:196",
-      "app/components/world/input/Banner.vue:132",
-      "app/components/calendar/sidebar/MathTab.vue:151",
-      "app/components/global/user/EmailLogin.vue:61",
-      "app/components/calendar/form/CreateEvent.vue:180",
-      "app/components/calendar/form/UpdateEvent.vue:202",
-      "app/components/calendar/form/DeleteEvent.vue:58"
-    ],
-    group: "fields"
-  },
-  {
-    id: "invalid-border",
-    title: "Wrong fields bordered by hand, in three styles",
-    detail:
-      "`border-destructive` set by hand, `border-red-600`, `invalid:border-red-600` or `invalid:border-destructive` from the browser's own check, and a `ring-red-600` ring around a whole leap rule. These borders also give way to the hover border. UiInput and UiSelectTrigger now draw a wrong field from `aria-invalid` (`fieldInvalid`), hover included: these places should set that instead.",
-    places: [
-      "app/components/calendar/input/AccordionList.vue:144",
-      "app/components/calendar/input/EraDate.vue:77",
-      "app/components/calendar/input/Eras.vue:152",
-      "app/components/calendar/input/SeasonStart.vue:84",
-      "app/components/calendar/input/MonthList.vue:126",
-      "app/components/calendar/input/Weeks.vue:127",
-      "app/components/calendar/input/MonthList.vue:139",
-      "app/components/calendar/input/TodaySelect.vue:91",
-      "app/components/calendar/input/TodaySelect.vue:132",
-      "app/components/calendar/input/LeapRules.vue:106"
-    ],
-    group: "fields"
-  },
-  {
-    id: "underlined-title-field",
-    title: "The underlined title field, copied with drift",
-    detail:
-      "Copies differ in their border (`border-b` / `border-b-[1px]`), padding (`py-1` / `py-2`) and size (`text-sm` / `text-lg` / `text-xl`).",
-    places: [
-      "app/components/calendar/form/CreateEvent.vue:77",
-      "app/components/calendar/form/CreateEvent.vue:146",
-      "app/components/calendar/form/UpdateEvent.vue:94",
-      "app/components/calendar/form/UpdateEvent.vue:167",
-      "app/components/calendar/form/Create.vue:256",
-      "app/components/calendar/form/Update.vue:458",
-      "app/components/world/form/Create.vue:80",
-      "app/components/world/form/Update.vue:141",
-      "app/components/global/input/Editor.vue:329"
-    ],
-    group: "fields"
-  },
-  {
-    id: "editor-toolbar",
-    title: "The rich text toolbar does not wrap",
-    detail:
-      "Its row is `flex gap-1.5`: under about 360 px it overflows onto what is beside or below it (the event form on phones).",
-    places: ["app/components/global/input/Editor.vue:45"],
-    group: "fields"
   },
 
   // Feedback
@@ -232,50 +164,11 @@ export const INCOHERENCES: Incoherence[] = [
     places: [
       "app/components/world/PreviewCard.vue:62",
       "app/components/world/PreviewCard.vue:75",
-      "app/components/calendar/input/LeapRules.vue:170",
-      "app/components/calendar/input/MonthList.vue:150",
+      "app/components/calendar/input/LeapRules.vue:180",
+      "app/components/calendar/input/MonthList.vue:149",
       "app/components/calendar/input/Weeks.vue:138",
       "app/pages/my/worlds/[id].vue:147"
     ],
     group: "icons"
-  },
-
-  // Type
-  {
-    id: "rich-text-styles",
-    title: "Two rich text styles, one of them half broken",
-    detail:
-      "`.content` (`_content.css`) is for static pages, `.content-editor` for descriptions. `.content-editor` lives in an unscoped style of the editor, so it only exists once the editor's code has loaded, and it reads variables defined nowhere: `var(--purple-light)`, `var(--black)`, `var(--white)`, `var(--gray-3)`.",
-    places: [
-      "app/assets/_content.css:1",
-      "app/components/global/input/Editor.vue:336",
-      "app/components/global/input/Editor.vue:392",
-      "app/components/global/input/Editor.vue:394",
-      "app/components/global/input/Editor.vue:402",
-      "app/components/global/input/Editor.vue:416"
-    ],
-    group: "type"
-  },
-
-  // Accessibility: what axe finds on the kit (`known-issue` on the specimens, see knownIssues.ts)
-  {
-    id: "a11y-destructive-text",
-    title: "Red text fails axe's contrast check",
-    detail:
-      "`text-red-500` (3.8:1) in the event forms, where the other field errors use `--destructive`. The styles are `error-text`.",
-    places: ["app/components/calendar/form/CreateEvent.vue:180"],
-    group: "a11y"
-  },
-  {
-    id: "a11y-panel-fields",
-    title: "Fields in the slate panels are unreadable in dark mode",
-    detail:
-      "The panels set `text-slate-900` with no dark variant: their fields inherit it on their own dark background (1.09:1). The panels' colours are `off-token-greys`.",
-    places: [
-      "app/components/calendar/input/LeapRules.vue:105",
-      "app/components/calendar/input/Weeks.vue:152",
-      "app/components/calendar/input/MonthList.vue:184"
-    ],
-    group: "a11y"
   }
 ]

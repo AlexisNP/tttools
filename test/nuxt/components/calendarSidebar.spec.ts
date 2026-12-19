@@ -431,7 +431,7 @@ describe("relative math tab", () => {
     await mountMath()
 
     await typeAmount("1.5")
-    expect(text("error")).toBe("A whole number, up to 1,000,000.")
+    expect(text("error")).toBe("Error: A whole number, up to 1,000,000.")
     expect(field("amount").getAttribute("aria-invalid")).toBe("true")
     expect(byTestId("sidebar-math-result")).toBeNull()
 

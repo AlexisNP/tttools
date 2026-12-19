@@ -82,16 +82,14 @@ function handleCancel() {
           <PhPencilSimpleLine size="20" weight="fill" />
 
           <div class="grow">
-            <input
+            <InputTitleField
               id="new-event-title"
               v-model="eventSkeleton.title"
-              type="text"
               name="new-event-title"
               required
               :placeholder="$t('entity.calendar.event.title')"
               :minlength="3"
               :maxlength="120"
-              class="w-full -my-1 py-1 -mx-1 px-1 text-lg border-b-[1px] bg-transparent focus-visible:outline-hidden hover:border-primary focus-visible:border-ring invalid:border-destructive"
             />
             <div class="mt-2 mb-1 text-xs text-muted-foreground">
               {{ t("entity.calendar.event.patterns.title") }}
@@ -156,15 +154,14 @@ function handleCancel() {
           <PhMapPinArea size="18" weight="fill" />
 
           <div class="grow">
-            <input
+            <InputTitleField
               id="new-event-location"
               v-model="eventSkeleton.location"
-              type="text"
               name="new-event-location"
               :placeholder="$t('entity.calendar.event.addLocation')"
               :minlength="3"
               :maxlength="160"
-              class="w-full -my-1 py-2 px-2 text-sm border-b-[1px] bg-transparent focus-visible:outline-hidden hover:border-primary focus-visible:border-ring invalid:border-destructive"
+              size="line"
             />
 
             <div class="mt-2 mb-1 text-xs text-muted-foreground">
@@ -199,10 +196,8 @@ function handleCancel() {
         </p>
       </div>
 
-      <div class="text-red-500 ml-8">
-        <span class="text-sm">
-          {{ formErrors.message }}
-        </span>
+      <div class="ml-8">
+        <FieldError v-if="formErrors.message">{{ formErrors.message }}</FieldError>
       </div>
     </div>
 

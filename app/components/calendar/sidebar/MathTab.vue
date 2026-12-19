@@ -64,6 +64,7 @@ const shift = computed<DateShift | null>(() => {
 
 /** Only once something is typed: an emptied field is being typed in */
 const hasAmountError = computed(() => !shift.value && operation.value.amount.trim() !== "")
+const amountErrorId = useId()
 
 /** For the units' plural: "1 day", "3 days" */
 const amountCount = computed(() => Math.abs(Number(operation.value.amount)) || 0)
@@ -130,6 +131,7 @@ const max = computed(() => new Intl.NumberFormat(locale.value).format(DATE_SHIFT
           step="1"
           :aria-label="t('entity.calendar.sidebar.amount')"
           :aria-invalid="hasAmountError || undefined"
+          :aria-describedby="hasAmountError ? amountErrorId : undefined"
           data-testid="sidebar-math-amount"
           @update:model-value="setAmount"
         />
@@ -148,9 +150,9 @@ const max = computed(() => new Intl.NumberFormat(locale.value).format(DATE_SHIFT
         </UiSelect>
       </div>
 
-      <p v-if="hasAmountError" class="text-xs text-destructive" data-testid="sidebar-math-error">
+      <FieldError v-if="hasAmountError" :id="amountErrorId" data-testid="sidebar-math-error">
         {{ t("entity.calendar.sidebar.amountError", { max }) }}
-      </p>
+      </FieldError>
     </div>
 
     <template v-if="result">

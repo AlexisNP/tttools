@@ -434,7 +434,7 @@ describe("calendar update form", () => {
 
       await openTab("Seasons")
       expect(wrapper.find('[data-testid="seasons-day-out-of-month"]').text()).toBe(
-        "Hiver starts on day 29, but Secundo has 28 days at most."
+        "Error: Hiver starts on day 29, but Secundo has 28 days at most."
       )
     })
   })

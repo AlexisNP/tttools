@@ -50,19 +50,20 @@ export function leapRuleMonthIndex(rule: FormLeapRule, months: CalendarMonth[]):
   return months.findIndex((m) => sameMonth(m, rule.month))
 }
 
-/** Whether a rule's numbers are in range (they are typed in freely) */
-export function isValidFormLeapRule(rule: FormLeapRule): boolean {
+/** A rule's numbers that are out of range (they are typed in freely) */
+export function invalidLeapRuleFields(rule: FormLeapRule): ("days" | "every" | "year")[] {
   const days = Number(rule.days)
   const every = Number(rule.every)
-  return (
-    Number.isInteger(days) &&
-    days !== 0 &&
-    Math.abs(days) <= LEAP_MAX_DAYS &&
-    Number.isInteger(every) &&
-    every >= 1 &&
-    every <= LEAP_MAX_EVERY &&
-    Number.isInteger(Number(rule.year))
-  )
+  const fields: ("days" | "every" | "year")[] = []
+  if (!Number.isInteger(days) || days === 0 || Math.abs(days) > LEAP_MAX_DAYS) fields.push("days")
+  if (!Number.isInteger(every) || every < 1 || every > LEAP_MAX_EVERY) fields.push("every")
+  if (!Number.isInteger(Number(rule.year))) fields.push("year")
+  return fields
+}
+
+/** Whether a rule's numbers are in range */
+export function isValidFormLeapRule(rule: FormLeapRule): boolean {
+  return invalidLeapRuleFields(rule).length === 0
 }
 
 /**

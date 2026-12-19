@@ -229,7 +229,7 @@ describe("eras input", () => {
     await flushPromises()
     expect(state.eras[1]).toMatchObject({ acronym: "NA", start: { day: 1, year: 6 } })
     expect(wrapper.findAll('[data-testid="eras-issue"]').map((p) => p.text())).toEqual([
-      "Âge des Lunes needs an end: another era starts after it."
+      "Error: Âge des Lunes needs an end: another era starts after it."
     ])
   })
 
@@ -292,17 +292,17 @@ describe("eras input", () => {
     state.eras[1]!.acronym = "al"
     await flushPromises()
     expect(messages()).toEqual([
-      "Nouvel Âge has the same acronym as another era.",
-      "Nouvel Âge starts before the era before it ends."
+      "Error: Nouvel Âge has the same acronym as another era.",
+      "Error: Nouvel Âge starts before the era before it ends."
     ])
 
     state.eras[1]!.start.year = 6
     state.eras[1]!.acronym = "AN"
     state.eras[0]!.end!.year = 2
     await flushPromises()
-    expect(messages()).toEqual(["Âge des Lunes ends before it starts."])
+    expect(messages()).toEqual(["Error: Âge des Lunes ends before it starts."])
     expect(wrapper.findAll('[data-testid="era-date-day"]')[1]!.classes()).toContain(
-      "border-destructive"
+      "inset-ring-destructive"
     )
 
     state.eras[0]!.end!.year = 5
@@ -318,7 +318,7 @@ describe("eras input", () => {
     state.eras[1]!.start = { day: 13, month: state.months[1]!, year: 5 }
     await flushPromises()
     expect(messages()).toEqual([
-      "Nouvel Âge starts on a day removed by the era before, which ends its year early."
+      "Error: Nouvel Âge starts on a day removed by the era before, which ends its year early."
     ])
   })
 
@@ -354,7 +354,7 @@ describe("eras input", () => {
     await wrapper.setProps({ months: state.months.slice(1) })
     await flushPromises()
     expect(wrapper.find('[data-testid="eras-removed-month"]').text()).toBe(
-      "An era starts or ends in Primo: change the era before removing the month."
+      "Error: An era starts or ends in Primo: change the era before removing the month."
     )
     expect(wrapper.find('[data-testid="eras-issue"]').exists()).toBe(false)
   })

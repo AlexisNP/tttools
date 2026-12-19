@@ -5,6 +5,7 @@ import type { RPGDate } from "@@/models/Date"
 import { LEAP_MAX_DAYS, LEAP_MAX_EVERY, LEAP_MAX_RULES, leapRuleIssues } from "@@/models/LeapRule"
 import { calendarFrame, daysInYear, isLeapYear } from "#shared/utils/calendar"
 import {
+  invalidLeapRuleFields,
   isValidFormLeapRule,
   leapRuleMonthIndex,
   toLeapRules,
@@ -82,6 +83,13 @@ const preview = computed(() => {
   return { years, average: Math.round(frame.averageDaysPerYear * 100) / 100 }
 })
 
+/** A wrong number points to the message under the rules */
+function fieldError(rule: FormLeapRule, field: "days" | "every" | "year") {
+  return invalidLeapRuleFields(rule).includes(field)
+    ? { "aria-invalid": true, "aria-describedby": `${id}-invalid` }
+    : {}
+}
+
 /** The month select works with strings: a rule's month as its index in the list */
 function monthValue(rule: FormLeapRule): string {
   return String(leapRuleMonthIndex(rule, props.months))
@@ -102,8 +110,7 @@ function setMonth(rule: FormLeapRule, value: unknown) {
       <li
         v-for="(rule, index) in rules"
         :key="`leap-rule-${index}`"
-        class="flex flex-wrap items-center gap-2 rounded-md bg-slate-200 text-slate-900 p-2"
-        :class="{ 'ring-2 ring-red-600': !isValidFormLeapRule(rule) }"
+        class="flex flex-wrap items-center gap-2 rounded-md bg-muted p-2"
         data-testid="leap-rule"
       >
         <UiSelect
@@ -111,7 +118,7 @@ function setMonth(rule: FormLeapRule, value: unknown) {
           @update:model-value="(value) => setMonth(rule, value)"
         >
           <UiSelectTrigger
-            class="h-8 w-auto min-w-32 bg-transparent"
+            class="h-8 w-auto min-w-32"
             :aria-label="t('entity.calendar.leapRules.month')"
           >
             <UiSelectValue />
@@ -133,8 +140,9 @@ function setMonth(rule: FormLeapRule, value: unknown) {
           step="1"
           :min="-LEAP_MAX_DAYS"
           :max="LEAP_MAX_DAYS"
-          class="h-8 w-20 bg-transparent"
+          class="h-8 w-20"
           :aria-label="t('entity.calendar.leapRules.days')"
+          v-bind="fieldError(rule, 'days')"
           data-testid="leap-rule-days"
         />
         <span class="text-sm">{{ t("entity.calendar.leapRules.daysUnit") }}</span>
@@ -145,8 +153,9 @@ function setMonth(rule: FormLeapRule, value: unknown) {
           step="1"
           min="1"
           :max="LEAP_MAX_EVERY"
-          class="h-8 w-24 bg-transparent"
+          class="h-8 w-24"
           :aria-label="t('entity.calendar.leapRules.every')"
+          v-bind="fieldError(rule, 'every')"
           data-testid="leap-rule-every"
         />
         <span class="text-sm">{{ t("entity.calendar.leapRules.yearsText") }}</span>
@@ -154,8 +163,9 @@ function setMonth(rule: FormLeapRule, value: unknown) {
           v-model="rule.year"
           type="number"
           step="1"
-          class="h-8 w-28 bg-transparent"
+          class="h-8 w-28"
           :aria-label="t('entity.calendar.leapRules.year')"
+          v-bind="fieldError(rule, 'year')"
           data-testid="leap-rule-year"
         />
 
@@ -193,17 +203,16 @@ function setMonth(rule: FormLeapRule, value: unknown) {
     <p v-if="isFull" class="text-sm text-muted-foreground">
       {{ t("entity.calendar.leapRules.full", { max: LEAP_MAX_RULES }) }}
     </p>
-    <p v-if="!allValid" class="text-sm text-destructive" data-testid="leap-rules-invalid">
+    <FieldError v-if="!allValid" :id="`${id}-invalid`" data-testid="leap-rules-invalid">
       {{ t("entity.calendar.leapRules.invalid") }}
-    </p>
-    <p
+    </FieldError>
+    <FieldError
       v-for="name in tooShortMonths"
       :key="`too-short-${name}`"
-      class="text-sm text-destructive"
       data-testid="leap-rules-too-short"
     >
       {{ t("entity.calendar.leapRules.tooShort", { month: name }) }}
-    </p>
+    </FieldError>
 
     <div
       v-if="preview"
