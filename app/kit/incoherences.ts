@@ -58,7 +58,7 @@ export const INCOHERENCES: Incoherence[] = [
     id: "off-token-greys",
     title: "Greys picked outside the theme",
     detail:
-      "Badges in `bg-gray-300` / `bg-gray-400` with `dark:bg-gray-800`; panels in `bg-slate-200` with no dark variant; `text-slate-500` and slate hovers on the add card; `border-white` rules; the shortcut key in `bg-slate-100`, light in both modes.",
+      "Badges in `bg-gray-300` / `bg-gray-400` with `dark:bg-gray-800`; panels in `bg-slate-200` with no dark variant; `border-white` rules; the shortcut key in `bg-slate-100`, light in both modes.",
     places: [
       "app/components/calendar/event/Card.vue:95",
       "app/components/calendar/event/Card.vue:104",
@@ -69,7 +69,6 @@ export const INCOHERENCES: Incoherence[] = [
       "app/components/calendar/input/LeapRules.vue:105",
       "app/components/calendar/input/MonthList.vue:184",
       "app/components/calendar/input/Weeks.vue:152",
-      "app/components/global/card/Add.vue:13",
       "app/components/calendar/search/lists/CharacterCallout.vue:82",
       "app/components/ui/button/Button.vue:30"
     ],
@@ -231,8 +230,8 @@ export const INCOHERENCES: Incoherence[] = [
     detail:
       '14, 15, 16, 17, 18, 20 and 24 px; `size="15"` and `size="17"` only appear a few times.',
     places: [
-      "app/components/world/PreviewCard.vue:72",
-      "app/components/world/PreviewCard.vue:85",
+      "app/components/world/PreviewCard.vue:62",
+      "app/components/world/PreviewCard.vue:75",
       "app/components/calendar/input/LeapRules.vue:170",
       "app/components/calendar/input/MonthList.vue:150",
       "app/components/calendar/input/Weeks.vue:138",

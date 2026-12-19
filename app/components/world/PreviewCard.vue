@@ -1,13 +1,5 @@
 <script lang="ts" setup>
-import {
-  PhArchive,
-  PhFile,
-  PhFileDashed,
-  PhFilePlus,
-  PhPencil,
-  PhPencilSimpleLine,
-  PhTrash
-} from "@phosphor-icons/vue"
+import { PhPencil, PhTrash } from "@phosphor-icons/vue"
 import type { World } from "@@/models/World"
 import { cn } from "@/lib/utils"
 
@@ -21,15 +13,22 @@ const cardRef = ref(null)
 const isCardHovered = useElementHover(cardRef)
 const { focused: isCardFocused } = useFocusWithin(cardRef)
 
-const { locale } = useI18n()
+const { locale, t } = useI18n()
 const createdAt = computed(() => formatDateTime(props.world.createdAt, locale.value))
 const updatedAt = computed(() => formatDateTime(props.world.updatedAt, locale.value))
+
+const contentStates = ["published", "draft", "archived"]
+const stateLabel = computed(() =>
+  props.world.state && contentStates.includes(props.world.state)
+    ? t(`ui.contentState.${props.world.state}`)
+    : ""
+)
 </script>
 
 <template>
   <UiCard
     ref="cardRef"
-    class="w-full h-full flex flex-col"
+    class="grain w-full h-full flex flex-col"
     :link="`/my/worlds/${world.id}`"
     :label="world.name"
     :class="cn(world.color ? `card-color element-${world.color}` : '')"
@@ -37,22 +36,13 @@ const updatedAt = computed(() => formatDateTime(props.world.updatedAt, locale.va
     <!-- Under the card's full-size link (no pointer events): the whole card stays clickable -->
     <WorldBanner v-if="world.bannerPath" :path="world.bannerPath" variant="card" />
 
-    <UiCardHeader class="gap-4" :class="cn({ '-mt-6': world.bannerPath })">
+    <UiCardHeader class="gap-1" :class="cn({ '-mt-6': world.bannerPath })">
       <UiCardTitle>
         {{ world.name }}
       </UiCardTitle>
-      <div v-if="world.state === 'published'" class="flex items-center gap-1 text-sm">
-        <PhFile size="20" weight="fill" />
-        <span>{{ $t("ui.contentState.published") }}</span>
-      </div>
-      <div v-if="world.state === 'draft'" class="flex items-center gap-1 text-sm">
-        <PhFileDashed size="20" weight="fill" />
-        <span>{{ $t("ui.contentState.draft") }}</span>
-      </div>
-      <div v-if="world.state === 'archived'" class="flex items-center gap-1 text-sm">
-        <PhArchive size="20" weight="fill" />
-        <span>{{ $t("ui.contentState.archived") }}</span>
-      </div>
+      <p v-if="stateLabel" class="text-caption text-muted-foreground" data-testid="world-card-meta">
+        {{ stateLabel }}
+      </p>
     </UiCardHeader>
 
     <UiCardContent class="grow">
@@ -63,7 +53,7 @@ const updatedAt = computed(() => formatDateTime(props.world.updatedAt, locale.va
           <UiButton
             size="icon"
             variant="outline"
-            class="size-8 border-foreground/20 group-hover:border-foreground/30"
+            class="size-8 bg-card"
             :aria-label="$t('entity.editOne', { entity: world.name })"
             :title="$t('entity.editOne', { entity: world.name })"
             data-testid="world-card-edit"
@@ -76,7 +66,7 @@ const updatedAt = computed(() => formatDateTime(props.world.updatedAt, locale.va
           <UiButton
             size="icon"
             variant="destructive"
-            class="size-8 border-foreground/25 group-hover:border-foreground/40"
+            class="size-8 bg-card"
             :aria-label="$t('entity.deleteOne', { entity: world.name })"
             :title="$t('entity.deleteOne', { entity: world.name })"
             data-testid="world-card-delete"
@@ -88,19 +78,17 @@ const updatedAt = computed(() => formatDateTime(props.world.updatedAt, locale.va
       </div>
     </UiCardContent>
 
-    <hr />
-
-    <UiCardFooter class="border-t-0">
-      <ul class="grid gap-1 text-sm">
-        <li class="flex gap-1 items-center">
-          <PhFilePlus size="18" />
-          <span>{{ $t("common.createdAt", { createdAt }) }}</span>
-        </li>
-        <li v-if="updatedAt" class="flex gap-1 items-center">
-          <PhPencilSimpleLine size="18" />
-          <span>{{ $t("common.updatedAt", { updatedAt }) }}</span>
-        </li>
-      </ul>
+    <UiCardFooter class="border-inherit text-caption text-muted-foreground">
+      <p>
+        {{ $t("common.createdAt", { createdAt }) }}
+        <template v-if="updatedAt">
+          <br />
+          {{ $t("common.updatedAt", { updatedAt }) }}
+        </template>
+      </p>
     </UiCardFooter>
+
+    <!-- The card's border is 1px inside its radius -->
+    <Ridge variant="foot" class="rounded-b-[calc(var(--radius)-1px)]" />
   </UiCard>
 </template>

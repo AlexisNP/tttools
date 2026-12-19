@@ -19,6 +19,9 @@ const calendar = computed<Calendar>(() => ({
 
 const states = ["published", "draft", "archived"] as const
 
+/** A long French name, to check that titles wrap at 375px */
+const longName = "Chroniques des Royaumes oubliés et de la Côte des Épées, troisième âge"
+
 const world: World = {
   id: -1,
   name: "Kit world",
@@ -34,7 +37,7 @@ const world: World = {
   <KitSection
     id="cards"
     title="Cards"
-    description="Calendar and world previews, as the dashboard and the world pages list them, and the add, error and loading cards."
+    description="Calendar and world previews, as the dashboard and the world pages list them, and the add, error and loading cards. Cards are flat grained sheets; a linked card underlines its title on hover."
   >
     <div class="space-y-2">
       <h3 class="text-sm font-semibold">Calendar preview card</h3>
@@ -52,6 +55,7 @@ const world: World = {
             show-actions
           />
           <CalendarPreviewCard :calendar="{ ...calendar, color: undefined }" />
+          <CalendarPreviewCard :calendar="{ ...calendar, name: longName }" />
         </div>
       </KitThemed>
     </div>
@@ -66,6 +70,7 @@ const world: World = {
         <div class="grid gap-4 sm:grid-cols-2">
           <WorldPreviewCard :world="world" />
           <WorldPreviewCard :world="{ ...world, color: undefined, state: 'draft' }" />
+          <WorldPreviewCard :world="{ ...world, name: longName, color: 'emerald' }" />
         </div>
       </KitThemed>
     </div>
