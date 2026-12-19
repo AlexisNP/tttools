@@ -52,10 +52,6 @@ useHead({
 </template>
 
 <style lang="scss" scoped>
-.wrapper > * {
-  height: 100%;
-}
-
 .has-sidebar {
   position: relative;
   isolation: isolate;
