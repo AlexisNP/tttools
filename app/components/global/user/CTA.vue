@@ -5,14 +5,14 @@ import {
   PhCheckCircle,
   PhEnvelope,
   PhUser,
-  PhLaptop,
   PhMoon,
   PhPalette,
   PhSignIn,
   PhSignOut,
   PhSun,
   PhTranslate,
-  PhUserCircle
+  PhUserCircle,
+  PhBrowser
 } from "@phosphor-icons/vue"
 import { ghostOpen, selectedText } from "@/lib/interactive"
 
@@ -149,7 +149,7 @@ async function handleLogout() {
                 @select.prevent="$colorMode.preference = 'system'"
               >
                 <PhCheckCircle v-if="$colorMode.preference === 'system'" size="20" weight="fill" />
-                <PhLaptop v-else size="20" />
+                <PhBrowser v-else size="20" />
 
                 <span>
                   {{ $t("ui.system") }}
