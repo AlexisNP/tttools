@@ -65,7 +65,7 @@ function handleDragEnd() {
   <button
     ref="buttonRef"
     type="button"
-    class="event-button text-2xs md:text-xs font-medium h-6 px-1.25 md:px-2 block w-full text-left rounded-sm transition-opacity cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ring"
+    class="event-button text-2xs md:text-xs font-medium h-6 px-1.25 md:px-2 block w-full text-left rounded-sm transition-opacity cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ring grain"
     :draggable="event.endDate || event.repeat ? 'false' : 'true'"
     aria-haspopup="dialog"
     :aria-expanded="isDetailsOpen"

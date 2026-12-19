@@ -111,7 +111,7 @@ function deployDeleteModal() {
   <!-- No wider than the screen less the collision padding (12.5px a side): wider, it would
   overflow phones, as the padding keeps it from the left edge -->
   <UiPopoverContent
-    class="max-w-[calc(100vw-25px)] w-96 event-popover"
+    class="max-w-[calc(100vw-25px)] w-96 event-popover grain"
     :align="'center'"
     :align-offset="isLg ? 50 : 25"
     :side-offset="8"

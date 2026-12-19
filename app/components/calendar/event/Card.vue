@@ -26,7 +26,7 @@ const isPrivate = computed(() => isPrivateEvent(props.event))
   <component
     :is="as"
     :type="as === 'button' ? 'button' : undefined"
-    class="event-callout group relative block w-full text-left py-2 px-3 md:py-3 md:px-4 transition-colors"
+    class="event-callout group relative block w-full text-left py-2 px-3 md:py-3 md:px-4 transition-colors grain"
     :class="
       cn(event.category ? `element-${event.category.color}` : '', {
         'pt-4 is-hidden': isPrivate,

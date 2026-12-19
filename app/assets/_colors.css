@@ -274,7 +274,7 @@
   }
 }
 /* The pigment's rule on the left edge */
-.event-callout::before {
+.event-callout::after {
   display: block;
   content: "";
   position: absolute;
@@ -293,7 +293,7 @@
 button.event-callout:is(:hover, :focus-visible) {
   background-color: color-mix(in oklab, var(--bg-color) 88%, var(--fg-color));
 }
-button.event-callout:is(:hover, :focus-visible)::before {
+button.event-callout:is(:hover, :focus-visible)::after {
   background-color: var(--fg-color);
 }
 
@@ -302,7 +302,7 @@ button.event-callout:is(:hover, :focus-visible)::before {
   border: 1px dashed var(--private-color);
   background-color: transparent;
 }
-.event-callout.is-hidden::before {
+.event-callout.is-hidden::after {
   inset-block: -1px;
   height: calc(100% + 2px);
   background-color: color-mix(in oklab, var(--fg-color) 35%, var(--bg-color));
@@ -311,7 +311,7 @@ button.event-callout.is-hidden:is(:hover, :focus-visible) {
   color: var(--fg-color);
   background-color: var(--bg-color);
 }
-button.event-callout.is-hidden:is(:hover, :focus-visible)::before {
+button.event-callout.is-hidden:is(:hover, :focus-visible)::after {
   background-color: color-mix(in oklab, var(--fg-color) 60%, var(--bg-color));
 }
 
