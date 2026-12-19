@@ -208,12 +208,12 @@ function deployDeleteModal() {
       <UiPopover v-model:open="commandMenuOpened">
         <UiPopoverTrigger as-child>
           <UiButton
-            size="icon"
+            size="icon-xs"
             variant="outline"
             :aria-label="$t('entity.calendar.event.actions')"
-            class="border-current hover:bg-current/10 active:bg-current/20"
+            class="border-current/30 hover:bg-current/15 active:bg-current/30"
           >
-            <PhDotsThreeOutlineVertical size="20" weight="fill" />
+            <PhDotsThreeOutlineVertical size="14" weight="fill" />
           </UiButton>
         </UiPopoverTrigger>
         <UiPopoverContent class="w-fit p-0" align="start" side="right" :collision-padding="20">
