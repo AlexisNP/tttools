@@ -1,10 +1,6 @@
 <script lang="ts" setup>
 import type { Calendar } from "@@/models/CalendarConfig"
 
-definePageMeta({
-  layout: "public"
-})
-
 // const { data: availableCalendars, status: calendarStatus } = useLazyFetch<{ data: Calendar[] }>("/api/calendars/query", { key: "explore-calendars", query: { full: true } })
 const { data: calendars, status } = useLazyAsyncData<{ data: Calendar[] }>(
   "explore-calendars",

@@ -2,10 +2,6 @@
 useHead({
   titleTemplate: null
 })
-
-definePageMeta({
-  layout: "public"
-})
 </script>
 
 <template>

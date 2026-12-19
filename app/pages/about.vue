@@ -3,14 +3,6 @@ import { PhCircleNotch } from "@phosphor-icons/vue"
 
 const { locale } = useI18n()
 
-definePageMeta({
-  layout: "public"
-})
-
-// Goes through a server route rather than queryCollection: a client-side
-// queryCollection would load Nuxt Content's in-browser SQLite (~1 MB).
-// Refetch explicitly on a real locale change: a reactive useFetch query refetched
-// mid-hydration here (the spinner replaced the server-rendered content).
 const {
   data: page,
   refresh,

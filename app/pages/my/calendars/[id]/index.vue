@@ -4,7 +4,8 @@ import { PhArrowBendDoubleUpLeft, PhCalendarX, PhCircleNotch } from "@phosphor-i
 definePageMeta({
   middleware: ["auth-guard"],
   // The sidebar shows the calendar's date tools; the route's id is its database id
-  calendarSidebar: "id"
+  calendarSidebar: "id",
+  layout: "sidebar"
 })
 
 const route = useRoute()
