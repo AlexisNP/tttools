@@ -1,9 +1,18 @@
 <script setup lang="ts">
 import { PhLayout } from "@phosphor-icons/vue"
-import { Breadcrumb, Heading, Navbar, Sidebar, SidebarMenu, ThemeToggle } from "#components"
+import {
+  Breadcrumb,
+  Heading,
+  Navbar,
+  NavbarMenuButton,
+  Sidebar,
+  SidebarMenu,
+  ThemeToggle
+} from "#components"
 import { cn } from "@/lib/utils"
 import { focusRing, navLink, sidebarLink } from "@/lib/interactive"
 import KitMatrix from "../components/KitMatrix.vue"
+import KitPhoneFrame from "../components/KitPhoneFrame.vue"
 import KitSection from "../components/KitSection.vue"
 import KitThemed from "../components/KitThemed.vue"
 
@@ -22,6 +31,11 @@ const themeRows = [
   { key: "system", label: "system" }
 ] as const
 
+const menuButtonRows = [
+  { key: "closed", label: "closed" },
+  { key: "open", label: "open" }
+]
+
 const themeSizes = ["icon-xs", "icon-sm", "icon"] as const
 
 const crumbs = [
@@ -35,7 +49,7 @@ const crumbs = [
   <KitSection
     id="chrome"
     title="App chrome"
-    description="Headings, the page breadcrumb, the public pages' navbar with the mark and the theme toggle, and the sidebar. The current link is underlined in the navbar, and has an ink rule in the sidebar."
+    description="Headings, the page breadcrumb, the public pages' navbar with the mark, the theme toggle and, on phones, its menu, and the sidebar. The current link is underlined in the navbar, and has an ink rule in the sidebar."
   >
     <div class="space-y-2">
       <h3 class="text-sm font-semibold">Heading, at each level</h3>
@@ -57,6 +71,41 @@ const crumbs = [
       <h3 class="text-sm font-semibold">Navbar (the public pages)</h3>
       <KitThemed stack><Navbar /></KitThemed>
     </div>
+
+    <div class="space-y-2">
+      <h3 class="text-sm font-semibold">Navbar on a phone (below 768 px), closed and open</h3>
+      <p class="max-w-prose text-xs text-muted-foreground">
+        The links and the dashboard button move into a panel that covers the page under the navbar.
+        The burger turns into a cross while it is open.
+      </p>
+      <KitThemed>
+        <div class="flex flex-wrap items-start gap-6">
+          <KitPhoneFrame>
+            <div class="overflow-hidden rounded-lg border">
+              <Navbar />
+            </div>
+          </KitPhoneFrame>
+          <KitPhoneFrame>
+            <div
+              class="relative h-[420px] overflow-hidden rounded-lg border"
+              style="--navbar-viewport: 420px"
+            >
+              <Navbar :open="true" />
+            </div>
+          </KitPhoneFrame>
+        </div>
+      </KitThemed>
+    </div>
+
+    <KitMatrix
+      :rows="menuButtonRows"
+      :states="['default', 'hover', 'focus', 'active']"
+      caption="Navbar menu button"
+    >
+      <template #default="{ row }">
+        <NavbarMenuButton :open="row.key === 'open'" />
+      </template>
+    </KitMatrix>
 
     <KitMatrix
       :rows="[...themeRows]"

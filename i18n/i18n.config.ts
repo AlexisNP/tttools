@@ -87,6 +87,11 @@ export default defineI18nConfig(() => ({
           sent: "Link sent! Check your inbox."
         },
         markHome: "TTTools home",
+        navbar: {
+          openMenu: "Open the menu",
+          closeMenu: "Close the menu",
+          menu: "Menu"
+        },
         dashboard: "Dashboard",
         sidebarMenu: {
           profile: "Profile",
@@ -929,6 +934,11 @@ export default defineI18nConfig(() => ({
           sent: "Lien envoyé ! Vérifiez votre boîte mail."
         },
         markHome: "TTTools, accueil",
+        navbar: {
+          openMenu: "Ouvrir le menu",
+          closeMenu: "Fermer le menu",
+          menu: "Menu"
+        },
         dashboard: "Tableau de bord",
         sidebarMenu: {
           profile: "Profil",
