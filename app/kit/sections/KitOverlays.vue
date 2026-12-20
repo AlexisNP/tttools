@@ -11,6 +11,7 @@ import {
   PhTrash
 } from "@phosphor-icons/vue"
 import {
+  ColumnFilter,
   UiAlertDialog,
   UiAlertDialogContent,
   UiAlertDialogDescription,
@@ -93,6 +94,33 @@ const itemRows = [
 const categories = ["Feasts", "Wars", "Births", "Deaths"]
 const selectedCategories = ref<string[]>(["Wars"])
 
+const typeGroup = {
+  key: "types",
+  heading: "Types",
+  options: [
+    { value: "world", label: "Worlds" },
+    { value: "calendar", label: "Calendars" },
+    { value: "event", label: "Events" }
+  ]
+}
+const reasonGroup = {
+  key: "reasons",
+  heading: "Reasons",
+  options: [
+    { value: "spam", label: "Spam or advertising" },
+    { value: "hateful", label: "Hateful or harassing" },
+    { value: "copyright", label: "Someone else's work" },
+    { value: "other", label: "Something else" }
+  ]
+}
+const filteredTypes = ref<string[]>([])
+const filteredReasons = ref<string[]>(["spam"])
+const phoneFilter = ref<string[]>([])
+const funnelRows = [
+  { key: "empty", label: "nothing chosen", chosen: [] as string[] },
+  { key: "filtered", label: "a value chosen", chosen: ["event"] }
+]
+
 /** Parts of the primitives no screen of the app uses: left out of the kit */
 const unusedParts = [
   "UiCommandDialog",
@@ -118,7 +146,7 @@ const unusedParts = [
   <KitSection
     id="overlays"
     title="Overlays"
-    description="Dialogs, sheet, popover, tooltip, menu and command. Overlays open at the end of the page, so they follow the page's mode (the light one in Both)."
+    description="Dialogs, sheet, popover, tooltip, menu, command and the column filter. Overlays open at the end of the page, so they follow the page's mode (the light one in Both)."
   >
     <div class="space-y-3">
       <div class="flex items-center gap-2">
@@ -333,6 +361,79 @@ const unusedParts = [
         </div>
       </KitThemed>
     </div>
+
+    <div class="space-y-2">
+      <h3 class="text-sm font-semibold">Column filter (ColumnFilter, live)</h3>
+      <p class="max-w-prose text-xs text-muted-foreground">
+        A funnel after a column's label opens the inline command in a popover; several values can be
+        chosen. The funnel is filled in ink while a value is chosen. On phones, where the table is a
+        list of cards, one "Filter" button opens every group.
+      </p>
+      <KitThemed>
+        <div class="flex flex-wrap items-start gap-8">
+          <table class="text-left text-xs text-muted-foreground">
+            <thead>
+              <tr>
+                <th scope="col" class="px-4 py-2 font-medium">Reported item</th>
+                <th scope="col" class="px-4 py-2 font-medium">
+                  <span class="inline-flex items-center gap-1">
+                    Type
+                    <ColumnFilter
+                      v-model="filteredTypes"
+                      label="Filter by type"
+                      placeholder="Search a type"
+                      empty="No type found."
+                      :groups="[typeGroup]"
+                    />
+                  </span>
+                </th>
+                <th scope="col" class="px-4 py-2 font-medium">
+                  <span class="inline-flex items-center gap-1">
+                    Reasons
+                    <ColumnFilter
+                      v-model="filteredReasons"
+                      label="Filter by reason"
+                      placeholder="Search a reason"
+                      empty="No reason found."
+                      :groups="[reasonGroup]"
+                    />
+                  </span>
+                </th>
+              </tr>
+            </thead>
+          </table>
+          <div class="flex w-[343px] items-center justify-between gap-3">
+            <p class="text-sm text-muted-foreground">7 open reports on 4 items</p>
+            <ColumnFilter
+              v-model="phoneFilter"
+              variant="button"
+              align="end"
+              label="Filter the reports"
+              text="Filter"
+              placeholder="Search a type or a reason"
+              empty="Nothing found."
+              :groups="[typeGroup, reasonGroup]"
+            />
+          </div>
+        </div>
+      </KitThemed>
+    </div>
+
+    <KitMatrix
+      :rows="funnelRows"
+      :states="['default', 'hover', 'focus']"
+      caption="Column filter funnel"
+    >
+      <template #default="{ row, state, theme }">
+        <ColumnFilter
+          :model-value="row.chosen"
+          :label="`Filter by type, ${row.label}, ${state}, ${theme}`"
+          placeholder="Search a type"
+          empty="No type found."
+          :groups="[typeGroup]"
+        />
+      </template>
+    </KitMatrix>
 
     <p class="max-w-prose text-xs text-muted-foreground">
       <PhCaretRight size="12" class="inline" aria-hidden="true" />

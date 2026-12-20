@@ -805,6 +805,17 @@ export default defineI18nConfig(() => ({
           namePlural: "Characters"
         }
       },
+      admin: {
+        title: "Moderation",
+        sectionsLabel: "Moderation pages",
+        sections: {
+          overview: "Overview",
+          reports: "Reports",
+          validation: "Validation",
+          hidden: "Taken down",
+          history: "History"
+        }
+      },
       report: {
         title: {
           event: "Report this event",
@@ -1737,6 +1748,17 @@ export default defineI18nConfig(() => ({
         character: {
           nameSingular: "Personnage",
           namePlural: "Personnages"
+        }
+      },
+      admin: {
+        title: "Modération",
+        sectionsLabel: "Pages de modération",
+        sections: {
+          overview: "Vue d'ensemble",
+          reports: "Signalements",
+          validation: "Validation",
+          hidden: "Retirés",
+          history: "Historique"
         }
       },
       report: {

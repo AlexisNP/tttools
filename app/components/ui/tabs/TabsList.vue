@@ -2,6 +2,7 @@
 import { type HTMLAttributes, computed } from "vue"
 import { TabsList, type TabsListProps } from "reka-ui"
 import { cn } from "@/lib/utils"
+import { tabList } from "@/lib/interactive"
 
 const props = defineProps<TabsListProps & { class?: HTMLAttributes["class"] }>()
 
@@ -13,15 +14,7 @@ const delegatedProps = computed(() => {
 </script>
 
 <template>
-  <TabsList
-    v-bind="delegatedProps"
-    :class="
-      cn(
-        'inline-flex h-10 items-center justify-center gap-0.5 rounded-md border border-foreground p-0.5 text-foreground',
-        props.class
-      )
-    "
-  >
+  <TabsList v-bind="delegatedProps" :class="cn(tabList, props.class)">
     <slot />
   </TabsList>
 </template>

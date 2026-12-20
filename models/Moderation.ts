@@ -50,6 +50,14 @@ export interface ContentReport {
 
 export type OwnReport = Pick<ContentReport, "reason" | "createdAt">
 
+export interface ModerationSummary {
+  openReports: number
+  openReportItems: number
+  waitingForReview: number
+  reviewRequests: number
+  hidden: number
+}
+
 export interface ModerationHistoryLine {
   id: number
   action: ModerationAction | "request_review"
