@@ -35,6 +35,9 @@ create table public.calendar_events (
   repeat            jsonb,
   orphaned          boolean not null default false,
   removed_months    jsonb,
+  moderation_hidden_at timestamptz,
+  moderation_note   text,
+  review_requested_at timestamptz,
   created_at        timestamptz default now(),
   updated_at        timestamptz,
   calendar_id       bigint references public.calendars on delete cascade not null
@@ -55,6 +58,8 @@ alter table public.calendar_events
     (description IS NULL OR char_length(description) <= 1200) AND
     (location IS NULL OR char_length(location) <= 160)
   );
+alter table public.calendar_events add constraint calendar_events_moderation_note_check
+  check (moderation_note is null or char_length(moderation_note) <= 4000);
 
 -- Shape of a repeat rule (dates inside are checked against the calendar by the API).
 -- CASE keeps the casts behind the type checks: a malformed rule fails the check instead of erroring.
@@ -138,7 +143,7 @@ create policy "Allow anon access to non-hidden events in published calendars" on
     for select
     to authenticated, anon
     using (
-        not hidden and exists (
+        not hidden and moderation_hidden_at is null and exists (
             select 1
             from public.calendars
             where calendars.id = calendar_events.calendar_id

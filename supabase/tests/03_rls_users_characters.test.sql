@@ -7,6 +7,11 @@ begin
   perform set_config('request.jwt.claims', json_build_object('sub', uid, 'role', 'authenticated')::text, true);
   execute 'set local role authenticated';
 end $$;
+create function pg_temp.as_role(uid uuid, user_role text) returns void language plpgsql as $$
+begin
+  perform set_config('request.jwt.claims', json_build_object('sub', uid, 'role', 'authenticated', 'user_role', user_role)::text, true);
+  execute 'set local role authenticated';
+end $$;
 create function pg_temp.as_anon() returns void language plpgsql as $$
 begin
   perform set_config('request.jwt.claims', '{"role": "anon"}', true);
@@ -20,7 +25,8 @@ end $$;
 
 insert into auth.users (id, email) values
   ('00000000-0000-0000-0000-00000000c001', 'gm@test.local'),
-  ('00000000-0000-0000-0000-00000000c002', 'other@test.local');
+  ('00000000-0000-0000-0000-00000000c002', 'other@test.local'),
+  ('00000000-0000-0000-0000-00000000c003', 'moderator@test.local');
 insert into public.worlds (id, name, gm_id, state) values
   (9601, 'Published world', '00000000-0000-0000-0000-00000000c001', 'published'),
   (9602, 'Draft world', '00000000-0000-0000-0000-00000000c001', 'draft'),
@@ -31,14 +37,22 @@ insert into public.characters (id, name, birth, world_id) values
 
 -- Users ------------------------------------------------------------------------
 select pg_temp.as_anon();
-select ok((select count(*) from public.users where id = '00000000-0000-0000-0000-00000000c001') = 1,
-  'profiles are public');
+select is_empty($$ select id from public.users where id::text like '00000000-0000-0000-0000-00000000c00%' $$,
+  'visitors read no profile');
 
 select pg_temp.as_user('00000000-0000-0000-0000-00000000c002');
+select results_eq($$ select id from public.users where id::text like '00000000-0000-0000-0000-00000000c00%' $$,
+  array['00000000-0000-0000-0000-00000000c002'::uuid], 'users read their own profile only');
 select results_eq($$ with u as (update public.users set username = 'renamed' where id = '00000000-0000-0000-0000-00000000c001' returning 1) select count(*)::int from u $$,
   array[0], 'users cannot rename someone else');
 select results_eq($$ with u as (update public.users set username = 'me' where id = '00000000-0000-0000-0000-00000000c002' returning 1) select count(*)::int from u $$,
   array[1], 'users can rename themselves');
+
+select pg_temp.as_role('00000000-0000-0000-0000-00000000c003', 'moderator');
+select results_eq($$ select id from public.users where id::text like '00000000-0000-0000-0000-00000000c00%' order by id $$,
+  array['00000000-0000-0000-0000-00000000c001'::uuid, '00000000-0000-0000-0000-00000000c002', '00000000-0000-0000-0000-00000000c003'],
+  'moderators read every profile');
+select pg_temp.as_user('00000000-0000-0000-0000-00000000c002');
 
 -- Roles and permissions: only the auth hook reads them --------------------------------
 select throws_ok('select * from public.user_roles', '42501', null,

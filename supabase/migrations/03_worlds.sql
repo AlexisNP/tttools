@@ -11,6 +11,9 @@ create table public.worlds (
   color           app_colors default 'emerald',
   banner_path     text,
   state           world_state default 'draft',
+  moderation_hidden_at timestamptz,
+  moderation_note text,
+  review_requested_at timestamptz,
   created_at      timestamptz default now(),
   updated_at      timestamptz,
   gm_id           uuid references public.users on delete cascade
@@ -22,6 +25,8 @@ comment on column public.worlds.banner_path is
 -- another world's image
 alter table public.worlds add constraint worlds_banner_path_check
   check (banner_path is null or (split_part(banner_path, '/', 1) = id::text and char_length(banner_path) <= 128));
+alter table public.worlds add constraint worlds_moderation_note_check
+  check (moderation_note is null or char_length(moderation_note) <= 4000);
 create trigger handle_updated_at before update on public.worlds
   for each row execute procedure moddatetime (updated_at);
 
@@ -46,7 +51,7 @@ alter publication supabase_realtime add table worlds;
 create policy "Allow public access to published worlds" on public.worlds
     for select
     to authenticated, anon
-    using (state = 'published');
+    using (state = 'published' and moderation_hidden_at is null);
 create policy "Allow GMs to see their worlds" on public.worlds for select using ( ( auth.uid() = gm_id ) );
 create policy "Allow GMs to create worlds" on public.worlds for insert with check ( auth.uid() = gm_id );
 create policy "Allow GMs to edit their worlds" on public.worlds for update using ( auth.uid() = gm_id );

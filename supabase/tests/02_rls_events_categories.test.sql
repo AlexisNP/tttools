@@ -39,13 +39,13 @@ insert into public.calendar_events (id, title, start_date, calendar_id, hidden, 
 
 -- Events -----------------------------------------------------------------------
 select pg_temp.as_anon();
-select results_eq('select id from public.calendar_events where id >= 9500 order by id', array[9501::bigint, 9504::bigint],
+select results_eq('select id from public.calendar_events where id between 9500 and 9599 order by id', array[9501::bigint, 9504::bigint],
   'visitors see visible events of published calendars only, not those of hidden categories');
 select results_eq($$ select c.id from public.calendar_events e join public.calendar_event_categories c on c.id = e.category where e.id = 9504 $$,
   array[9401::bigint], 'visitors see the category of a visible event');
 
 select pg_temp.as_user('00000000-0000-0000-0000-00000000b002');
-select results_eq('select id from public.calendar_events where id >= 9500 order by id', array[9501::bigint, 9504::bigint],
+select results_eq('select id from public.calendar_events where id between 9500 and 9599 order by id', array[9501::bigint, 9504::bigint],
   'other users do not see hidden events, events of hidden categories nor draft calendars');
 select throws_ok(
   $$ insert into public.calendar_events (title, start_date, calendar_id) values ('Spam', '{"day":1,"month":0,"year":1}', 9301) $$,
@@ -56,7 +56,7 @@ select results_eq($$ with d as (delete from public.calendar_events where id = 95
   array[0], 'other users cannot delete events');
 
 select pg_temp.as_user('00000000-0000-0000-0000-00000000b001');
-select results_eq('select id from public.calendar_events where id >= 9500 order by id',
+select results_eq('select id from public.calendar_events where id between 9500 and 9599 order by id',
   array[9501::bigint, 9502::bigint, 9503::bigint, 9504::bigint, 9505::bigint],
   'the GM sees hidden events, events of hidden categories and draft calendars');
 select lives_ok(
