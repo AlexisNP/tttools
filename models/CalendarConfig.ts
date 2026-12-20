@@ -30,6 +30,7 @@ import {
   type EraIssue
 } from "./Era"
 import type { World } from "./World"
+import type { Moderation } from "./Moderation"
 import type { ContentState } from "./Entity"
 import type { RPGColor } from "./Color"
 import {
@@ -89,6 +90,7 @@ export interface Calendar extends CalendarConfig {
   state: ContentState
   color?: RPGColor
   world?: World
+  moderation?: Moderation
   createdAt?: string
   updatedAt?: string
 }

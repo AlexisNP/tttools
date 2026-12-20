@@ -31,6 +31,12 @@ codes one step at a time, and reports.
   functions in `app/stores/calendar/` (structure, eras, seasons, display, dates, view, events,
   eventEditing, dialogs) and fills them in `setActiveCalendar`. New store code goes in the part it
   belongs to, whose argument is typed as `Pick<…>` of the parts it reads.
+- **Layers:** the moderation feature's pages, endpoints, middleware, composables, components
+  and form helpers live in `layers/moderation/` (alias `#layers/moderation`). Models,
+  migrations, i18n, kit sections and tests stay in the root. The root overrides a layer file of
+  the same name, so layer files are prefixed `Moderation` or sit under a `moderation/` folder.
+  Inside the layer, `~/` and `@/` point at the root app: import the layer's own files
+  relatively or with `#layers/moderation`.
 - **Forms:** helpers in `app/utils/<thing>Form.ts` (`toForm*`, `to*`, `isValidForm*`,
   `areValidForm*`). List inputs (eras, seasons, moons, categories) use
   `CalendarInputAccordionList`: it owns the "New …" field, the items' keys, headers and open
@@ -60,8 +66,9 @@ codes one step at a time, and reports.
   - `data-testid` on what tests target, `aria-label` on icon-only buttons.
   - Must work at 375px wide.
   - Accent colours follow `app/lib/interactive.ts`.
-  - A new UI component, variant or state goes into the design kit (`app/kit/sections/`);
-    `/kit` in dev.
+  - A new reusable UI component, variant, state or style goes into the design kit
+    (`app/kit/sections/`); `/kit` in dev. A feature's own components (the moderation
+    dialog, dashboard pieces) do not.
   - Icons come from `@phosphor-icons/vue`. Lucide is not installed, though `components.json` still
     names it: swap the icons of shadcn-vue components the CLI adds.
   - The event tile component is `CalendarEvent` in `#components`; import it renamed, its name
