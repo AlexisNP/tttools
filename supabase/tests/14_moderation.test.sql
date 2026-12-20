@@ -320,5 +320,20 @@ select pg_temp.as_user('00000000-0000-0000-0000-00000000e002');
 select throws_ok($$ insert into public.content_reports (target, target_id, reason) values ('world', 9841, 'spam') $$,
   '54000', 'report_limit', 'ten reports a day at most');
 
+-- The moderation field ---------------------------------------------------------------------
+select pg_temp.as_user('00000000-0000-0000-0000-00000000e002');
+select is((select public.moderation(c) from public.calendars c where id = 9811), null,
+  'other users do not get a calendar''s moderation state');
+select is((select public.moderation(e) from public.calendar_events e where id = 9862), null,
+  'events without moderation have none');
+select pg_temp.as_user('00000000-0000-0000-0000-00000000e001');
+select is((select public.moderation(c) ->> 'reviewStatus' from public.calendars c where id = 9811), 'approved',
+  'owners get their calendar''s moderation state');
+select is((select public.moderation(e) ->> 'note' from public.calendar_events e where id = 9831), '<p>Spam</p>',
+  'owners get the note on their hidden event');
+select pg_temp.as_user('00000000-0000-0000-0000-00000000e003', 'moderator');
+select isnt((select public.moderation(e) from public.calendar_events e where id = 9831), null,
+  'moderators get it too');
+
 select * from finish();
 rollback;

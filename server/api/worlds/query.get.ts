@@ -20,6 +20,7 @@ export default defineEventHandler(async (event) => {
       color,
       today,
       state,
+      moderation,
       months:calendar_months (${MONTH_FIELDS}),
       weekdays,
       weekStart:week_start,

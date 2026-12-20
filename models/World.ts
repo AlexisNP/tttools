@@ -14,7 +14,7 @@ export interface World {
   calendars?: Calendar[]
   gmId?: string
   state?: ContentState
-  moderation?: Moderation
+  moderation?: Moderation | null
   createdAt?: string
   updatedAt?: string
 }

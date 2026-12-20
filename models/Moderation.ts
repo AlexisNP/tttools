@@ -23,6 +23,9 @@ export type ReviewStatus = (typeof REVIEW_STATUSES)[number]
 
 export const MODERATOR_ROLES = ["moderator", "admin", "sa"] as const
 
+export const REPORT_STATUSES = ["open", "resolved", "dismissed"] as const
+export type ReportStatus = (typeof REPORT_STATUSES)[number]
+
 export const REPORT_DETAILS_MAX = 1000
 export const MODERATION_NOTE_MAX = 500
 export const MODERATION_NOTE_HTML_MAX = 4000
@@ -35,6 +38,25 @@ export interface Moderation {
   reviewRequestedAt?: string | null
 }
 
+export interface ContentReport {
+  id: number
+  target: ReportTarget
+  targetId: number
+  reason: ReportReason
+  details: string | null
+  status: ReportStatus
+  createdAt: string
+}
+
+export interface ModerationHistoryLine {
+  id: number
+  action: ModerationAction | "request_review"
+  target: ReportTarget
+  targetId: number
+  note: string | null
+  createdAt: string
+}
+
 export const reportSchema = z.object({
   target: z.enum(REPORT_TARGETS),
   targetId: z.number().int().positive(),
@@ -42,6 +64,12 @@ export const reportSchema = z.object({
   details: z.string().trim().optional()
 })
 export type Report = z.infer<typeof reportSchema>
+
+export const reviewRequestSchema = z.object({
+  target: z.enum(REPORT_TARGETS),
+  targetId: z.number().int().positive()
+})
+export type ReviewRequest = z.infer<typeof reviewRequestSchema>
 
 export interface ReportIssue {
   code: "details_required" | "too_long"

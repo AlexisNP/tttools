@@ -90,7 +90,7 @@ export interface Calendar extends CalendarConfig {
   state: ContentState
   color?: RPGColor
   world?: World
-  moderation?: Moderation
+  moderation?: Moderation | null
   createdAt?: string
   updatedAt?: string
 }

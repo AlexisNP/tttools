@@ -64,7 +64,7 @@ export interface CalendarEvent {
    * month. The deleted month's name is kept here, so that the GM still sees the old date.
    */
   removedMonths?: RemovedMonths | null
-  moderation?: Moderation
+  moderation?: Moderation | null
 }
 
 /**

@@ -6,7 +6,8 @@ const querySchema = z.object({
   id: z.coerce.number().positive().int().optional(),
   shortId: z.string().optional(),
   worldId: z.coerce.number().positive().int().optional(),
-  full: z.coerce.boolean().optional()
+  full: z.coerce.boolean().optional(),
+  listed: z.coerce.boolean().optional()
 })
 
 export default defineEventHandler(async (event) => {
@@ -26,6 +27,7 @@ export default defineEventHandler(async (event) => {
     eras,
     state,
     color,
+    moderation,
     createdAt:created_at,
     updatedAt:updated_at,
     eventNb:calendar_events(count),
@@ -50,6 +52,7 @@ export default defineEventHandler(async (event) => {
     eras,
     state,
     color,
+    moderation,
     createdAt:created_at,
     updatedAt:updated_at,
     events:calendar_events (${EVENT_FIELDS}),
@@ -92,6 +95,10 @@ export default defineEventHandler(async (event) => {
 
   if (query.worldId) {
     output = output.eq("world_id", query.worldId)
+  }
+
+  if (query.listed) {
+    output = output.eq("state", "published").eq("review_status", "approved")
   }
 
   const result = await output.overrideTypes<Calendar[], { merge: false }>()

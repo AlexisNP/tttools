@@ -48,6 +48,7 @@ codes one step at a time, and reports.
   `createError` in a handler. Validation errors are 401 with `data.errors[{ path, code, message }]`,
   in French: `invalidBodyError` for a body that fails its schema, `schemaIssues` passed to
   `validationError` for bad route params, `validationError(issues, message)` for other checks.
+  A caller who may not use a route (signed out, not a moderator) gets 403 `forbiddenError`.
   Other errors are 500 (`unknownError`, with a message when it says more). Select columns through
   shared constants (`MONTH_FIELDS`, `EVENT_FIELDS`, `CATEGORY_FIELDS`).
 - **Supabase:**

@@ -11,7 +11,8 @@ export const WORLD_FIELDS = `
   state,
   createdAt:created_at,
   updatedAt:updated_at,
-  gmId:gm_id
+  gmId:gm_id,
+  moderation
 `
 
 const BANNER_ISSUE_MESSAGES: Record<WorldBannerIssue["code"], string> = {

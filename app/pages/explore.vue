@@ -6,7 +6,7 @@ const { data: calendars, status } = useLazyAsyncData<{ data: Calendar[] }>(
   "explore-calendars",
   () => {
     // No `full`: preview cards don't need every event and category of every calendar
-    return $fetch("/api/calendars/query")
+    return $fetch("/api/calendars/query", { query: { listed: true } })
   }
 )
 </script>
