@@ -23,7 +23,7 @@ const grounds = [
   <KitSection
     id="motifs"
     title="Motifs"
-    description="The ridge, the ruler of ages, the grain and the mark. They belong to the front matter only: never in the calendar, the sidebar, forms or dialogs."
+    description="The ridge, the ruler of ages, the grain and the mark. They belong to the front matter only: never in the calendar, the sidebar, forms or dialogs, except the grain of callouts."
   >
     <div class="space-y-2">
       <h3 class="text-sm font-semibold">Front page band</h3>
@@ -77,7 +77,9 @@ const grounds = [
       <h3 class="text-sm font-semibold">Grain</h3>
       <p class="max-w-prose text-xs text-muted-foreground">
         The <code>grain</code> class. Its strength is <code>--grain-strength</code>, set per mode in
-        the theme editor. Never under a field, an event tile or the calendar.
+        the theme editor. Never under a field, an event tile or the calendar. Callouts
+        (<code>WarningNote</code>) and the moderators' card of reported content carry it wherever
+        they sit, dialogs and forms included.
       </p>
       <KitThemed>
         <div class="grid gap-4 sm:grid-cols-3">

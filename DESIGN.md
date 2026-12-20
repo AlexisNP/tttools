@@ -57,6 +57,7 @@ surface named in the last column.
 | `--accent-strong`          | Terracotta text                                   | `#A4532F`             | `#E0936B`             | 4.7 / 7.1 on paper                     |
 | `--destructive`            | Brick: delete, errors                             | `#9B2C22`             | `#F08A7A`             | 6.5 / 7.1 on paper                     |
 | `--destructive-foreground` | Text on brick                                     | `#FBF7EF`             | `#161B1E`             | 7.1 / 7.1                              |
+| `--destructive-muted`      | Brick tint: error callouts, brick text on it      | `#F3D9D3`             | `#4A2621`             | 5.6 / 5.4 with brick text              |
 | `--success` (new pair)     | Done, saved                                       | `#D3E3DE` / `#1F5650` | `#1F3E3A` / `#C8E6DE` | tint / ink                             |
 | `--warning` (new pair)     | Will be kept as orphans, unsaved                  | `#F1E1BF` / `#7A5312` | `#463718` / `#F3DFAE` | tint / ink                             |
 
@@ -181,7 +182,7 @@ Rules:
 ## Texture and motifs
 
 These belong to the front matter only. None of them goes in the calendar grid, the sidebar,
-forms or dialogs.
+forms or dialogs, except the grain of callouts (below).
 
 **Grain:**
 
@@ -189,6 +190,8 @@ forms or dialogs.
 - It is a texture, not a pattern: about ±8/255 of brightness, like the kraft photo.
 - Where it goes: the page ground, the front-page bands, and the grained cards (world,
   calendar and template cards on the home and explore pages).
+- Callouts (`WarningNote`, both tones) and the moderators' card of reported content carry it
+  wherever they sit, dialogs and forms included.
 - Never under a field, an event tile or the calendar.
 - It is drawn once as a small noise tile, not as an SVG filter per element.
 - A tweak in the kit's theme editor sets its strength.

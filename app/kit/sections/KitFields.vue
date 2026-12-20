@@ -16,7 +16,8 @@ import {
   UiTagsInputInput,
   UiTagsInputItem,
   UiTagsInputItemDelete,
-  UiTagsInputItemText
+  UiTagsInputItemText,
+  UiTextarea
 } from "#components"
 import KitMatrix from "../components/KitMatrix.vue"
 import KitSection from "../components/KitSection.vue"
@@ -76,7 +77,7 @@ const sampleCategories = [
   <KitSection
     id="fields"
     title="Fields"
-    description="Inputs, labels, checkboxes, switches, selects and tags inputs."
+    description="Inputs, text areas, labels, checkboxes, switches, selects and tags inputs."
   >
     <KitMatrix :rows="inputRows" :states="fieldStates" caption="Input" stack>
       <template #default="{ row, state, has }">
@@ -87,6 +88,19 @@ const sampleCategories = [
           :aria-invalid="row.invalid ? 'true' : undefined"
           :disabled="has('disabled')"
           class="w-40"
+        />
+      </template>
+    </KitMatrix>
+
+    <KitMatrix :rows="inputRows" :states="fieldStates" caption="Text area (UiTextarea)" stack>
+      <template #default="{ row, state, has }">
+        <UiTextarea
+          :model-value="state === 'placeholder' ? '' : 'Ads for a dice shop in every event.'"
+          placeholder="Details"
+          :aria-label="`Details, ${row.label}, ${state}`"
+          :aria-invalid="row.invalid ? 'true' : undefined"
+          :disabled="has('disabled')"
+          class="w-56"
         />
       </template>
     </KitMatrix>

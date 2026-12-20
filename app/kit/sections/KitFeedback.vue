@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { UiButton, UiProgress, UiSkeleton, WarningNote } from "#components"
+import { PhFlag } from "@phosphor-icons/vue"
+import { UiButton, UiLabel, UiProgress, UiSkeleton, UiTextarea, WarningNote } from "#components"
 import { Progress } from "@/components/ui/progress"
 import { toast, toastVariants } from "@/components/ui/toast"
 import KitSection from "../components/KitSection.vue"
@@ -40,12 +41,15 @@ function showProgressToast() {
     description="Toasts (bottom right on large screens, at the top on phones), progress bars and loading skeletons."
   >
     <div class="space-y-2">
-      <h3 class="text-sm font-semibold">Warning note (WarningNote)</h3>
+      <h3 class="text-sm font-semibold">Callout (WarningNote)</h3>
       <p class="max-w-prose text-xs text-muted-foreground">
-        What a save will do that the person may not expect, in the calendar edit form. Errors stay
-        <code>FieldError</code>, in brick.
+        On the paper grain, wherever it sits. The <code>warning</code> tone (the default): what a
+        save will do that the person may not expect, in the calendar edit form. The
+        <code>destructive</code> tone: an error that needs explaining, under its field, which points
+        at it with <code>aria-describedby</code>; short field errors stay <code>FieldError</code>.
+        The <code>icon</code> slot replaces the icon.
       </p>
-      <KitThemed>
+      <KitThemed v-slot="{ theme }">
         <div class="grid max-w-lg gap-2">
           <WarningNote>Primo holds 3 events: they will be kept, as orphaned events.</WarningNote>
           <WarningNote>
@@ -54,6 +58,26 @@ function showProgressToast() {
               <li>Market day</li>
               <li>The long night</li>
             </ul>
+          </WarningNote>
+          <div class="grid gap-1.5">
+            <UiLabel :for="`kit-callout-details-${theme}`">Details</UiLabel>
+            <UiTextarea
+              :id="`kit-callout-details-${theme}`"
+              aria-invalid="true"
+              :aria-describedby="`kit-callout-error-${theme}`"
+            />
+            <WarningNote
+              :id="`kit-callout-error-${theme}`"
+              tone="destructive"
+              data-testid="kit-callout-destructive"
+            >
+              Say what is wrong when you pick “Something else”.
+            </WarningNote>
+          </div>
+          <WarningNote data-testid="kit-callout-icon">
+            <template #icon><PhFlag size="16" weight="bold" /></template>
+            This world was reported twice for someone else's work.
+            <a href="#feedback" class="font-semibold underline">See the reports</a>
           </WarningNote>
         </div>
       </KitThemed>
