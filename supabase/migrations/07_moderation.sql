@@ -416,7 +416,10 @@ begin
   end if;
 
   select * into item from public.moderation_item(item_target, item_id);
-  if not found then
+  if not found and (chosen_action <> 'dismiss' or not exists (
+    select 1 from public.content_reports r
+    where r.target = item_target and r.target_id = item_id and r.status = 'open'
+  )) then
     raise exception 'target_not_found' using errcode = 'P0002';
   end if;
 

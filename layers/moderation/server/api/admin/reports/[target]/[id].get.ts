@@ -27,7 +27,13 @@ const ITEM_FIELDS = {
     ${EVENT_FIELDS},
     createdAt:created_at,
     updatedAt:updated_at,
-    calendar:calendars (id, shortId:short_id, name, world:worlds (id, name, gmId:gm_id, ${OWNER}))
+    calendar:calendars (
+      id,
+      shortId:short_id,
+      name,
+      months:calendar_months (name, position),
+      world:worlds (id, name, gmId:gm_id, ${OWNER})
+    )
   `
 }
 const ITEM_TABLES = { world: "worlds", calendar: "calendars", event: "calendar_events" } as const

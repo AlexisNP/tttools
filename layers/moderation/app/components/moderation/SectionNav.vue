@@ -1,0 +1,39 @@
+<script setup lang="ts">
+import { cn } from "@/lib/utils"
+import { tabList, tabTrigger } from "@/lib/interactive"
+import {
+  MODERATION_SECTIONS,
+  MODERATION_SECTION_PATHS,
+  moderationSection,
+  moderationSectionCount
+} from "../../utils/moderationSections"
+
+const route = useRoute()
+const { data } = useModerationSummary()
+
+const current = computed(() => moderationSection(route.path))
+</script>
+
+<template>
+  <nav
+    :aria-label="$t('admin.sectionsNav')"
+    :class="cn(tabList, 'flex max-w-full justify-start self-start overflow-x-auto md:w-fit')"
+    data-testid="moderation-sections"
+  >
+    <NuxtLink
+      v-for="section in MODERATION_SECTIONS"
+      :key="section"
+      :to="MODERATION_SECTION_PATHS[section]"
+      :aria-current="current === section ? 'page' : undefined"
+      :class="cn(tabTrigger, 'flex-none')"
+      :data-testid="`moderation-section-${section}`"
+    >
+      {{ $t(`admin.sections.${section}`) }}
+      <CountBadge
+        v-if="moderationSectionCount(section, data)"
+        :count="moderationSectionCount(section, data)!"
+        inline
+      />
+    </NuxtLink>
+  </nav>
+</template>

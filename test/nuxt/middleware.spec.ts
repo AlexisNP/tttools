@@ -5,6 +5,7 @@ import type { RouteLocationNormalized } from "vue-router"
 import authGuard from "~/middleware/authGuard"
 import resetMenu from "~/middleware/resetMenu"
 import sidebar from "~/middleware/sidebar.global"
+import moderator from "#layers/moderation/app/middleware/moderator"
 import { claims, GM_ID } from "./fixtures"
 import { setWindowWidth } from "./helpers"
 
@@ -31,6 +32,23 @@ describe("authGuard middleware", () => {
     user.value = claims(GM_ID)
 
     expect(await run(authGuard)).toBeUndefined()
+  })
+})
+
+describe("moderator middleware", () => {
+  it("shows the not-found page to visitors and other users", async () => {
+    const visitor = await run(moderator)
+    expect(visitor).toMatchObject({ statusCode: 404, fatal: true })
+
+    user.value = claims(GM_ID)
+    expect(await run(moderator)).toMatchObject({ statusCode: 404 })
+  })
+
+  it("lets moderators, admins and super admins through", async () => {
+    for (const role of ["moderator", "admin", "sa"]) {
+      user.value = { ...claims(GM_ID), user_role: role }
+      expect(await run(moderator)).toBeUndefined()
+    }
   })
 })
 

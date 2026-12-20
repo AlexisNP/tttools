@@ -171,6 +171,12 @@ export const tabTrigger = [
  * left in the sidebar.
  */
 
+/** Link inside a sentence: sea-green and underlined, as in rich text, ink on hover */
+export const textLink = [
+  "rounded-sm text-primary-strong underline underline-offset-4 hover:text-foreground",
+  focusRing
+].join(" ")
+
 /** Navbar link: ink, underlined on hover and when current */
 export const navLink =
   "rounded-sm text-foreground underline-offset-4 decoration-1 hover:underline aria-[current=page]:underline"

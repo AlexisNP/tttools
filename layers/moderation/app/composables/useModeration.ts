@@ -1,4 +1,10 @@
-import type { OwnReport, Report, ReportTarget } from "@@/models/Moderation"
+import type {
+  ModerationHistoryLine,
+  ModerationRequest,
+  OwnReport,
+  Report,
+  ReportTarget
+} from "@@/models/Moderation"
 
 export interface ReportItem {
   target: ReportTarget
@@ -31,5 +37,9 @@ export function useModeration() {
     return $fetch("/api/reports/create", { method: "POST", body: report })
   }
 
-  return { reportItem, reportOpen, openReport, closeReport, fetchOwnReport, sendReport }
+  function moderate(request: ModerationRequest) {
+    return $fetch<ModerationHistoryLine>("/api/admin/moderate", { method: "POST", body: request })
+  }
+
+  return { reportItem, reportOpen, openReport, closeReport, fetchOwnReport, sendReport, moderate }
 }

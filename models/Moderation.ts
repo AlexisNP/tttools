@@ -1,4 +1,6 @@
 import { z } from "zod"
+import type { Category } from "./Category"
+import type { RPGDate } from "./Date"
 
 export const REPORT_TARGETS = ["world", "calendar", "event"] as const
 export type ReportTarget = (typeof REPORT_TARGETS)[number]
@@ -65,6 +67,107 @@ export interface ModerationHistoryLine {
   targetId: number
   note: string | null
   createdAt: string
+}
+
+export interface ReasonCount {
+  reason: ReportReason
+  count: number
+}
+
+export interface AdminPage<T> {
+  items: T[]
+  total: number
+  page: number
+  pageSize: number
+}
+
+export interface ReportedItem {
+  target: ReportTarget
+  targetId: number
+  title: string
+  deleted: boolean
+  calendar: { id: number; shortId: string; name: string } | null
+  world: { id: number; name: string } | null
+  reportCount: number
+  reasons: ReasonCount[]
+  status: ReportStatus
+  waitingSince: string
+  lastReportedAt: string
+}
+
+export interface ReportedItemsPage extends AdminPage<ReportedItem> {
+  reportCount: number
+}
+
+export interface ModerationHistoryEntry extends ModerationHistoryLine {
+  actor: { username: string | null } | null
+  world: { id: number; name: string } | null
+  calendar: { id: number; shortId: string; name: string } | null
+  event: { id: number; title: string } | null
+}
+
+export interface ReportSnapshot {
+  name?: string
+  title?: string
+  description?: string | null
+  location?: string | null
+  wiki?: string | null
+  world?: string | null
+}
+
+export interface ReportOnItem extends ContentReport {
+  snapshot: ReportSnapshot
+  resolvedAt: string | null
+  reporter: { username: string | null } | null
+}
+
+export interface ItemOwner {
+  username: string | null
+}
+
+export interface ReportDetailWorld {
+  id: number
+  name: string
+  description?: string | null
+  gmId: string
+  owner: ItemOwner | null
+  moderation?: Moderation | null
+  updatedAt?: string
+}
+
+export interface ReportDetailCalendar {
+  id: number
+  shortId: string
+  name: string
+  updatedAt?: string
+  moderation?: Moderation | null
+  months?: { name: string; position: number }[]
+  world: Omit<ReportDetailWorld, "moderation"> | null
+}
+
+export interface ReportDetailEvent {
+  id: number
+  title: string
+  description?: string | null
+  location?: string | null
+  wiki?: string | null
+  startDate: RPGDate
+  endDate?: RPGDate | null
+  category?: Category | null
+  secondaryCategories?: Category[]
+  moderation?: Moderation | null
+  updatedAt?: string
+  calendar: ReportDetailCalendar | null
+}
+
+export type ReportDetailItem = ReportDetailWorld | ReportDetailCalendar | ReportDetailEvent
+
+export interface ReportDetail {
+  target: ReportTarget
+  targetId: number
+  item: ReportDetailItem | null
+  reports: ReportOnItem[]
+  history: (ModerationHistoryLine & { actor: { username: string | null } | null })[]
 }
 
 export const reportSchema = z.object({

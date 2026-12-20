@@ -5,6 +5,7 @@ import { serverSupabaseUser } from "#supabase/server"
 import {
   canModerate,
   type ModerationIssue,
+  type ReasonCount,
   type ReportIssue,
   type ReportReason
 } from "@@/models/Moderation"
@@ -69,11 +70,6 @@ export function waitingForReviewQuery(
     .eq("world.state", "published")
     .is("world.moderation_hidden_at", null)
     .or("review_status.eq.pending,and(review_status.eq.approved,edited_since_review.is.true)")
-}
-
-export interface ReasonCount {
-  reason: ReportReason
-  count: number
 }
 
 export function countReasons(reasons: ReportReason[]): ReasonCount[] {

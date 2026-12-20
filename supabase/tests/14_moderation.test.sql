@@ -286,6 +286,23 @@ select lives_ok($$ select public.moderate('event', 9862, 'dismiss') $$, 'moderat
 select results_eq($$ select r.status::text, e.moderation_hidden_at from public.content_reports r join public.calendar_events e on e.id = r.target_id where r.target = 'event' and r.target_id = 9862 $$,
   $$ values ('dismissed', null::timestamptz) $$, 'a dismissal leaves the event as it was');
 
+select pg_temp.as_admin();
+insert into public.calendar_events (id, title, start_date, calendar_id) values
+  (9865, 'Deleted after its report', '{"day":1,"month":0,"year":1}', 9851);
+select pg_temp.as_user('00000000-0000-0000-0000-00000000e004');
+insert into public.content_reports (target, target_id, reason) values ('event', 9865, 'spam');
+select pg_temp.as_admin();
+delete from public.calendar_events where id = 9865;
+select pg_temp.as_user('00000000-0000-0000-0000-00000000e003', 'moderator');
+select throws_ok($$ select public.moderate('event', 9865, 'hide', '<p>Gone</p>') $$,
+  'P0002', 'target_not_found', 'a deleted item cannot be hidden');
+select lives_ok($$ select public.moderate('event', 9865, 'dismiss') $$,
+  'the reports on a deleted item can be dismissed');
+select results_eq($$ select status::text, event_id from public.content_reports where target = 'event' and target_id = 9865 $$,
+  $$ values ('dismissed', null::bigint) $$, 'they are closed');
+select throws_ok($$ select public.moderate('event', 9865, 'dismiss') $$,
+  'P0002', 'target_not_found', 'a deleted item without open reports is not found');
+
 -- request_review() -------------------------------------------------------------------------
 select public.moderate('calendar', 9851, 'hide', '<p>Hidden</p>');
 

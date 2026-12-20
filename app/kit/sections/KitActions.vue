@@ -9,6 +9,7 @@ import {
 import { CountBadge, UiBadge, UiButton, UiToggleGroup, UiToggleGroupItem } from "#components"
 import type { ButtonVariants } from "@/components/ui/button"
 import type { BadgeVariants } from "@/components/ui/badge"
+import { textLink } from "@/lib/interactive"
 import KitMatrix from "../components/KitMatrix.vue"
 import KitSection from "../components/KitSection.vue"
 import KitSpecimen from "../components/KitSpecimen.vue"
@@ -45,6 +46,8 @@ const badgeVariants: NonNullable<BadgeVariants["variant"]>[] = [
   "warning"
 ]
 
+const textLinkRows = [{ key: "textLink", label: "textLink" }]
+
 const toggleVariants = [
   { key: "default", label: "default" },
   { key: "outline", label: "outline" }
@@ -62,6 +65,14 @@ const toggleSizes = ["sm", "default", "lg"] as const
     <KitMatrix :rows="buttonVariants" caption="Button variants">
       <template #default="{ row, has }">
         <UiButton :variant="row.key" :disabled="has('disabled')">Save</UiButton>
+      </template>
+    </KitMatrix>
+
+    <KitMatrix :rows="textLinkRows" :states="['default', 'hover', 'focus']" caption="Text link">
+      <template #default>
+        <p class="text-sm">
+          An event of the calendar <a href="#actions" :class="textLink">Annales de Vel</a>.
+        </p>
       </template>
     </KitMatrix>
 
