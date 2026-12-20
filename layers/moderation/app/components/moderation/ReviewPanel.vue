@@ -1,86 +1,28 @@
 <script setup lang="ts">
 import { PhCircleNotch, PhEye, PhEyeSlash } from "@phosphor-icons/vue"
-import {
-  MODERATION_NOTE_MAX,
-  moderationIssues,
-  richTextLength,
-  type ModerationAction,
-  type ModerationIssue,
-  type ReportDetail
-} from "@@/models/Moderation"
-import type { APIError } from "@@/models/Errors"
-import { useToast } from "~/components/ui/toast"
-import { ToastLifetime } from "~/components/ui/toast/use-toast"
+import { MODERATION_NOTE_MAX, type ModerationAction, type ReportDetail } from "@@/models/Moderation"
 import { textLink } from "@/lib/interactive"
 import { detailCalendar } from "../../utils/reportDetail"
 
 const { detail } = defineProps<{ detail: ReportDetail }>()
 const emit = defineEmits<{ done: [action: ModerationAction] }>()
 
-const NOTE_CODES: ModerationIssue["code"][] = ["note_required", "too_long"]
-
 const { t, locale } = useI18n()
-const { toast } = useToast()
-const { moderate } = useModeration()
-
-const note = ref("")
-const editorKey = ref(0)
-const sending = ref<ModerationAction | null>(null)
-const noteIssue = ref<ModerationIssue["code"] | null>(null)
+const {
+  note,
+  editorKey,
+  sending,
+  noteIssue,
+  noteLength,
+  decide: send
+} = useModerationDecision((action) => emit("done", action))
 
 const openCount = computed(() => detail.reports.filter((r) => r.status === "open").length)
 const hiddenAt = computed(() => detail.item?.moderation?.hiddenAt ?? null)
-const noteLength = computed(() => richTextLength(note.value))
 const calendar = computed(() => (detail.target === "event" ? detailCalendar(detail) : null))
 
-watch(note, () => {
-  if (noteIssue.value === "note_required" && noteLength.value > 0) noteIssue.value = null
-  if (noteIssue.value === "too_long" && noteLength.value <= MODERATION_NOTE_MAX) {
-    noteIssue.value = null
-  }
-})
-
-async function decide(action: ModerationAction) {
-  if (sending.value) return
-  const request = { target: detail.target, targetId: detail.targetId, action, note: note.value }
-  const issue = moderationIssues(request).find((i) => i.field === "note")
-  noteIssue.value = issue?.code ?? null
-  if (issue) return
-
-  sending.value = action
-  const { error } = await tryCatch(
-    moderate({ ...request, note: noteLength.value ? note.value : undefined })
-  )
-  sending.value = null
-
-  if (!error) {
-    note.value = ""
-    editorKey.value++
-    toast({
-      title: t(`admin.detail.done.${action}`),
-      variant: "success",
-      duration: ToastLifetime.SHORT
-    })
-    emit("done", action)
-    return
-  }
-
-  const refusal = (error as { data?: APIError }).data
-  const code = refusal?.statusCode === 401 ? refusal.data?.errors?.[0]?.code : undefined
-  if (code && (NOTE_CODES as string[]).includes(code)) {
-    noteIssue.value = code as ModerationIssue["code"]
-    return
-  }
-  toast({
-    title: t("admin.detail.errors.title"),
-    description: t(
-      code === "target_not_found"
-        ? "admin.detail.errors.target_not_found"
-        : "admin.detail.errors.unknown"
-    ),
-    variant: "destructive",
-    duration: ToastLifetime.MEDIUM
-  })
+function decide(action: ModerationAction) {
+  return send(detail.target, detail.targetId, action)
 }
 </script>
 

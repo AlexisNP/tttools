@@ -903,6 +903,105 @@ export default defineI18nConfig(() => ({
           },
           empty: "No report here."
         },
+        days: {
+          today: "Today",
+          yesterday: "Yesterday"
+        },
+        validation: {
+          intro:
+            "Published calendars reach their players at once. They appear on Explore only once approved here.",
+          requests: "Review requests, {count}",
+          noRequests: "No owner is waiting for a new review.",
+          requestColumns: {
+            item: "Item",
+            why: "Why it was hidden",
+            request: "Request"
+          },
+          hiddenBy: "Hidden by {name} on {date}.",
+          hiddenOn: "Hidden on {date}.",
+          rejectedBy: "Not listed by {name} on {date}.",
+          rejectedOn: "Not listed on {date}.",
+          edited: "Edited since then",
+          waiting: "Waiting for review, {count}",
+          noWaiting: "No calendar is waiting for review.",
+          waitingColumns: {
+            calendar: "Calendar",
+            world: "World and owner",
+            published: "Published",
+            events: "Public events",
+            notes: "Notes"
+          },
+          worldBy: "{world}, by {owner}",
+          notes: {
+            world: "World reported {times}",
+            calendar: "Calendar reported {times}",
+            events: "no event reported | 1 event reported | {count} events reported",
+            edited: "Edited since review"
+          },
+          context: {
+            world: "World of {owner}",
+            calendar: "Calendar of the world {world}",
+            event: "Event in {calendar}"
+          }
+        },
+        calendar: {
+          published: "Published {when} by {owner}.",
+          world: "Its world",
+          reported: {
+            world: "This world was reported {times}: {reasons}.",
+            calendar: "This calendar was reported {times}: {reasons}.",
+            events:
+              "no event of this calendar is reported | 1 event of this calendar is reported. | {count} events of this calendar are reported."
+          },
+          seeReports: "See the reports",
+          theCalendar: "The calendar",
+          months: "no month | 1 month | {count} months",
+          weeks: "weeks of {count} days",
+          seasons: "no season | 1 season | {count} seasons",
+          moons: "no moon | 1 moon | {count} moons",
+          eras: "no era | 1 era | {count} eras",
+          today: "Today in this world is {date}.",
+          open: "Open it as a visitor sees it",
+          events: "Latest public events",
+          noEvents: "No public event yet.",
+          approve: "Approve and list on Explore",
+          approveHint:
+            "Approves its world too. Later edits keep it listed; the queue shows “Edited since review”.",
+          approved: "Listed on Explore since {date}.",
+          editedSinceReview: "Edited since its review.",
+          rejected: "Not listed since {date}.",
+          noteHint: "Needed for the two actions below. {count} of {max} characters.",
+          reject: "Don't list it",
+          explain:
+            "Not listed: its link still works for its players. Hidden: only its owner sees it."
+        },
+        hidden: {
+          intro:
+            "Hidden from everyone but their owner. Restoring puts an item back as it was before.",
+          table: "Hidden items",
+          columns: {
+            item: "Item",
+            note: "Note to the owner",
+            hidden: "Hidden",
+            action: "Action"
+          },
+          context: {
+            world:
+              "World of {owner}, without calendar | World of {owner}, with its calendar | World of {owner}, with its {count} calendars",
+            calendar: "Calendar of the world {world}",
+            event: "Event in {calendar}"
+          },
+          by: "{date}, by {name}",
+          requested: "Review requested {when}",
+          restore: "Restore",
+          restoreLabel: "Restore {name}",
+          noNote: "No note.",
+          empty: "Nothing is hidden."
+        },
+        historyPage: {
+          older: "Show older actions",
+          empty: "Nothing was decided yet."
+        },
         detail: {
           intro: {
             event: "An event of the calendar {calendar}, in the world {world}, owned by {owner}.",
@@ -973,7 +1072,9 @@ export default defineI18nConfig(() => ({
           done: {
             hide: "Hidden. The owner reads your note.",
             restore: "Restored.",
-            dismiss: "Reports dismissed."
+            dismiss: "Reports dismissed.",
+            approve: "Approved and listed on Explore.",
+            reject: "Not listed. The owner reads your note."
           },
           errors: {
             title: "The decision was not saved",
@@ -2017,6 +2118,105 @@ export default defineI18nConfig(() => ({
           },
           empty: "Aucun signalement ici."
         },
+        days: {
+          today: "Aujourd'hui",
+          yesterday: "Hier"
+        },
+        validation: {
+          intro:
+            "Les calendriers publiés sont visibles de leurs joueurs tout de suite. Ils n'apparaissent dans Explorer qu'une fois approuvés ici.",
+          requests: "Demandes de vérification, {count}",
+          noRequests: "Aucun propriétaire n'attend de nouvelle vérification.",
+          requestColumns: {
+            item: "Contenu",
+            why: "Pourquoi il a été masqué",
+            request: "Demande"
+          },
+          hiddenBy: "Masqué par {name} le {date}.",
+          hiddenOn: "Masqué le {date}.",
+          rejectedBy: "Non listé par {name} le {date}.",
+          rejectedOn: "Non listé le {date}.",
+          edited: "Modifié depuis",
+          waiting: "En attente de vérification, {count}",
+          noWaiting: "Aucun calendrier n'attend de vérification.",
+          waitingColumns: {
+            calendar: "Calendrier",
+            world: "Monde et propriétaire",
+            published: "Publié",
+            events: "Événements publics",
+            notes: "Remarques"
+          },
+          worldBy: "{world}, de {owner}",
+          notes: {
+            world: "Monde signalé {times}",
+            calendar: "Calendrier signalé {times}",
+            events: "aucun événement signalé | 1 événement signalé | {count} événements signalés",
+            edited: "Modifié depuis la vérification"
+          },
+          context: {
+            world: "Monde de {owner}",
+            calendar: "Calendrier du monde {world}",
+            event: "Événement de {calendar}"
+          }
+        },
+        calendar: {
+          published: "Publié {when} par {owner}.",
+          world: "Son monde",
+          reported: {
+            world: "Ce monde a été signalé {times} : {reasons}.",
+            calendar: "Ce calendrier a été signalé {times} : {reasons}.",
+            events:
+              "aucun événement de ce calendrier n'est signalé | 1 événement de ce calendrier est signalé. | {count} événements de ce calendrier sont signalés."
+          },
+          seeReports: "Voir les signalements",
+          theCalendar: "Le calendrier",
+          months: "aucun mois | 1 mois | {count} mois",
+          weeks: "des semaines de {count} jours",
+          seasons: "aucune saison | 1 saison | {count} saisons",
+          moons: "aucune lune | 1 lune | {count} lunes",
+          eras: "aucune ère | 1 ère | {count} ères",
+          today: "Aujourd'hui, dans ce monde, nous sommes le {date}.",
+          open: "L'ouvrir comme un visiteur le voit",
+          events: "Derniers événements publics",
+          noEvents: "Aucun événement public pour l'instant.",
+          approve: "Approuver et lister dans Explorer",
+          approveHint:
+            "Approuve aussi son monde. Les modifications suivantes le gardent listé ; la file affiche « Modifié depuis la vérification ».",
+          approved: "Listé dans Explorer depuis le {date}.",
+          editedSinceReview: "Modifié depuis sa vérification.",
+          rejected: "Non listé depuis le {date}.",
+          noteHint: "Nécessaire pour les deux actions ci-dessous. {count} caractères sur {max}.",
+          reject: "Ne pas le lister",
+          explain:
+            "Non listé : son lien marche toujours pour ses joueurs. Masqué : seul son propriétaire le voit."
+        },
+        hidden: {
+          intro:
+            "Masqués pour tous sauf leur propriétaire. Rétablir remet un contenu tel qu'il était avant.",
+          table: "Contenus masqués",
+          columns: {
+            item: "Contenu",
+            note: "Note au propriétaire",
+            hidden: "Masqué",
+            action: "Action"
+          },
+          context: {
+            world:
+              "Monde de {owner}, sans calendrier | Monde de {owner}, avec son calendrier | Monde de {owner}, avec ses {count} calendriers",
+            calendar: "Calendrier du monde {world}",
+            event: "Événement de {calendar}"
+          },
+          by: "{date}, par {name}",
+          requested: "Vérification demandée {when}",
+          restore: "Rétablir",
+          restoreLabel: "Rétablir {name}",
+          noNote: "Aucune note.",
+          empty: "Rien n'est masqué."
+        },
+        historyPage: {
+          older: "Afficher les actions plus anciennes",
+          empty: "Rien n'a encore été décidé."
+        },
         detail: {
           intro: {
             event:
@@ -2088,7 +2288,9 @@ export default defineI18nConfig(() => ({
           done: {
             hide: "Masqué. Le propriétaire lit votre note.",
             restore: "Rétabli.",
-            dismiss: "Signalements classés."
+            dismiss: "Signalements classés.",
+            approve: "Approuvé et listé dans Explorer.",
+            reject: "Non listé. Le propriétaire lit votre note."
           },
           errors: {
             title: "La décision n'a pas été enregistrée",

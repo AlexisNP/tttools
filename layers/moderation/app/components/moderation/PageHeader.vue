@@ -22,5 +22,6 @@ const root = computed<BreadcrumbItem>(() => ({ label: t("admin.title"), to: "/ad
     <Heading level="h1" class="max-w-4xl" data-testid="moderation-title">{{ title }}</Heading>
     <slot />
     <ModerationSectionNav v-if="sections" />
+    <slot name="after" />
   </header>
 </template>

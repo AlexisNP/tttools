@@ -1,5 +1,7 @@
 import { z } from "zod"
 import type { Category } from "./Category"
+import type { CalendarEvent } from "./CalendarEvent"
+import type { CalendarMonth } from "./CalendarMonth"
 import type { RPGDate } from "./Date"
 
 export const REPORT_TARGETS = ["world", "calendar", "event"] as const
@@ -158,6 +160,84 @@ export interface ReportDetailEvent {
   moderation?: Moderation | null
   updatedAt?: string
   calendar: ReportDetailCalendar | null
+}
+
+export interface ItemContext {
+  id: number
+  name: string
+}
+
+export interface ReviewRequestItem {
+  target: ReportTarget
+  targetId: number
+  title: string
+  calendar: (ItemContext & { shortId: string; world: ItemContext | null }) | null
+  world: ItemContext | null
+  moderation: Moderation
+  decidedBy: string | null
+  editedSinceDecision: boolean
+}
+
+export interface WaitingCalendar {
+  id: number
+  shortId: string
+  name: string
+  createdAt: string
+  updatedAt: string | null
+  reviewStatus: "pending" | "approved"
+  reviewedAt: string | null
+  editedSinceReview: boolean
+  eventNb: number
+  world: ItemContext & { owner: ItemOwner | null }
+  openReports: { world: number; calendar: number; events: number }
+}
+
+export interface ValidationQueue {
+  requests: ReviewRequestItem[]
+  waiting: AdminPage<WaitingCalendar>
+}
+
+export interface HiddenItem {
+  target: ReportTarget
+  targetId: number
+  title: string
+  shortId: string | null
+  owner: string | null
+  calendarNb: number | null
+  calendar: (ItemContext & { shortId: string; world: ItemContext | null }) | null
+  world: ItemContext | null
+  moderation: Moderation
+  hiddenBy: string | null
+}
+
+export interface CalendarUnderReview {
+  id: number
+  shortId: string
+  name: string
+  today: RPGDate
+  months: CalendarMonth[]
+  weekdays: string[] | null
+  seasons: unknown[] | null
+  eras: unknown[] | null
+  moonNb: { count: number }[]
+  createdAt: string
+  updatedAt: string
+  moderation: Moderation | null
+  editedSinceReview: boolean
+  world: {
+    id: number
+    name: string
+    description: string | null
+    bannerPath: string | null
+    moderation: Moderation | null
+    owner: ItemOwner | null
+  } | null
+}
+
+export interface CalendarReview {
+  calendar: CalendarUnderReview | null
+  events: CalendarEvent[]
+  openReports: { world: ReasonCount[]; calendar: ReasonCount[]; events: number } | null
 }
 
 export type ReportDetailItem = ReportDetailWorld | ReportDetailCalendar | ReportDetailEvent
