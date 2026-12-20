@@ -5,6 +5,8 @@ import {
   UiCheckbox,
   UiInput,
   UiLabel,
+  UiRadioGroup,
+  UiRadioGroupItem,
   UiSelect,
   UiSelectContent,
   UiSelectGroup,
@@ -41,6 +43,7 @@ const titleRows = [
 
 const checkRows = [
   { key: "checkbox", label: "Checkbox" },
+  { key: "radio", label: "Radio group item" },
   { key: "switch", label: "Switch" }
 ]
 const checkStates = [
@@ -171,7 +174,7 @@ const sampleCategories = [
       </KitThemed>
     </div>
 
-    <KitMatrix :rows="checkRows" :states="checkStates" caption="Checkbox and switch" stack>
+    <KitMatrix :rows="checkRows" :states="checkStates" caption="Checkbox, radio and switch" stack>
       <template #default="{ row, state, has, theme }">
         <div class="flex items-center gap-2">
           <UiCheckbox
@@ -180,13 +183,27 @@ const sampleCategories = [
             :model-value="has('checked')"
             :disabled="has('disabled')"
           />
+          <UiRadioGroup
+            v-else-if="row.key === 'radio'"
+            :model-value="has('checked') ? 'spam' : undefined"
+            :disabled="has('disabled')"
+            :aria-label="`Reason, ${state}`"
+          >
+            <div class="flex items-center gap-2">
+              <UiRadioGroupItem :id="`kit-radio-${state}-${theme}`" value="spam" />
+              <UiLabel :for="`kit-radio-${state}-${theme}`">Spam or advertising</UiLabel>
+            </div>
+          </UiRadioGroup>
           <UiSwitch
             v-else
             :id="`kit-switch-${state}-${theme}`"
             :model-value="has('checked')"
             :disabled="has('disabled')"
           />
-          <UiLabel :for="`kit-${row.key === 'checkbox' ? 'check' : 'switch'}-${state}-${theme}`">
+          <UiLabel
+            v-if="row.key !== 'radio'"
+            :for="`kit-${row.key === 'checkbox' ? 'check' : 'switch'}-${state}-${theme}`"
+          >
             Private
           </UiLabel>
         </div>

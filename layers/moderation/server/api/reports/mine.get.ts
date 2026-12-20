@@ -1,31 +1,33 @@
 import { serverSupabaseClient, serverSupabaseUser } from "#supabase/server"
 import { z } from "zod"
-import { REPORT_TARGETS } from "@@/models/Moderation"
+import { REPORT_TARGETS, type OwnReport } from "@@/models/Moderation"
 
 const querySchema = z.object({
   target: z.enum(REPORT_TARGETS),
   targetId: z.coerce.number().int().positive()
 })
 
-export default defineEventHandler(async (event) => {
+export default defineEventHandler(async (event): Promise<{ report: OwnReport | null }> => {
   const { data: query, error: queryError } = await getValidatedQuery(event, querySchema.safeParse)
   if (queryError) {
     throw validationError(schemaIssues(queryError), "Le contenu demandé est mal renseigné.")
   }
 
   const user = await serverSupabaseUser(event)
-  if (!user) return { reported: false }
+  if (!user) return { report: null }
 
   const client = await serverSupabaseClient(event)
   const { data, error } = await client
     .from("content_reports")
-    .select("id")
+    .select("reason, createdAt:created_at")
     .eq("target", query.target)
     .eq("target_id", query.targetId)
     .eq("reporter_id", user.sub)
     .eq("status", "open")
+    .order("created_at", { ascending: false })
     .limit(1)
+    .overrideTypes<OwnReport[], { merge: false }>()
 
   if (error) throw unknownError()
-  return { reported: data.length > 0 }
+  return { report: data[0] ?? null }
 })

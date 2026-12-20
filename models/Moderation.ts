@@ -48,6 +48,8 @@ export interface ContentReport {
   createdAt: string
 }
 
+export type OwnReport = Pick<ContentReport, "reason" | "createdAt">
+
 export interface ModerationHistoryLine {
   id: number
   action: ModerationAction | "request_review"

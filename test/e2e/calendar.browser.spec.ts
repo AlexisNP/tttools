@@ -107,7 +107,8 @@ describe("calendar in a browser, as a visitor (seed calendar)", async () => {
       const details = page.getByRole("dialog").first()
 
       await expect.poll(() => details.isVisible()).toBe(true)
-      expect(await details.locator("menu button").count()).toBe(0)
+      expect(await details.getByRole("button", { name: "Event actions" }).count()).toBe(0)
+      expect(await details.getByRole("button", { name: "Report the event" }).count()).toBe(1)
       await page.keyboard.press("Escape")
     })
   }

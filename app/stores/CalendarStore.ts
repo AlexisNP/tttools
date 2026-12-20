@@ -53,6 +53,7 @@ export const useCalendar = defineStore("calendar", () => {
       isPublic: calendarData.state === "published" && calendarData.world?.state === "published",
       today: calendarData.today,
       gmId: calendarData.world?.gmId,
+      worldId: calendarData.world?.id,
       worldName: calendarData.world?.name
     }
 

@@ -12,6 +12,7 @@ mockNuxtImport("useSupabaseUser", () => () => user)
 let mounted: { unmount: () => void } | undefined
 
 afterEach(() => {
+  useModeration().closeReport()
   useCalendar().closeEventDetails()
   mounted?.unmount()
   mounted = undefined
@@ -43,5 +44,28 @@ describe("event details", () => {
     const popover = await openDetails(OTHER_USER_ID)
 
     expect(popover.querySelector('button[aria-label="Event actions"]')).toBeNull()
+  })
+
+  it("lets visitors report the event, in place of the GM's menu", async () => {
+    const popover = await openDetails(OTHER_USER_ID)
+
+    const flag = popover.querySelector<HTMLElement>('button[aria-label="Report the event"]')!
+    flag.click()
+    await vi.waitFor(() => expect(useCalendar().isEventDetailsOpen).toBe(false))
+
+    const event = useCalendar().baseEvents[0]!
+    expect(useModeration().reportItem.value).toEqual({
+      target: "event",
+      targetId: event.id,
+      name: event.title,
+      calendarName: "Test calendar"
+    })
+    expect(useModeration().reportOpen.value).toBe(true)
+  })
+
+  it("never offers the GM to report their own event", async () => {
+    const popover = await openDetails(GM_ID)
+
+    expect(popover.querySelector('button[aria-label="Report the event"]')).toBeNull()
   })
 })

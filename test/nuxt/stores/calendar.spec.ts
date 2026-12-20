@@ -38,6 +38,7 @@ describe("setActiveCalendar", () => {
       name: "Test calendar",
       isPublic: true,
       gmId: GM_ID,
+      worldId: 7,
       worldName: "Test world"
     })
     expect(store.sortedMonths.map((m) => m.name)).toEqual(["Primo", "Secundo", "Tertio"])

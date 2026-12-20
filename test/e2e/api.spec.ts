@@ -2273,7 +2273,7 @@ describe("API", async () => {
     })
 
     it("lets a user report an event, and tells them they did", async () => {
-      expect(await reported(other, "event", eventId)).toEqual({ reported: false })
+      expect(await reported(other, "event", eventId)).toEqual({ report: null })
 
       const res = await report(other, {
         target: "event",
@@ -2290,9 +2290,11 @@ describe("API", async () => {
         status: "open"
       })
 
-      expect(await reported(other, "event", eventId)).toEqual({ reported: true })
-      expect(await reported(reporter, "event", eventId)).toEqual({ reported: false })
-      expect(await reported(null, "event", eventId)).toEqual({ reported: false })
+      expect(await reported(other, "event", eventId)).toEqual({
+        report: { reason: "spam", createdAt: res.body.createdAt }
+      })
+      expect(await reported(reporter, "event", eventId)).toEqual({ report: null })
+      expect(await reported(null, "event", eventId)).toEqual({ report: null })
     })
 
     it("refuses a second open report on the same item", async () => {

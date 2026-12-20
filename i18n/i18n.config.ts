@@ -805,6 +805,79 @@ export default defineI18nConfig(() => ({
           namePlural: "Characters"
         }
       },
+      report: {
+        title: {
+          event: "Report this event",
+          calendar: "Report this calendar",
+          world: "Report this world"
+        },
+        eventIn: "{name}, in {calendar}",
+        loading: "Loading",
+        reason: "What is wrong with it?",
+        reasons: {
+          spam: "Spam or advertising",
+          hateful: "Hateful or harassing",
+          sexual: "Sexual content",
+          violent: "Violent content",
+          illegal: "Illegal content",
+          copyright: "Someone else's work",
+          personal_data: "Personal data",
+          other: "Something else"
+        },
+        reasonsInline: {
+          spam: "spam or advertising",
+          hateful: "hateful or harassing content",
+          sexual: "sexual content",
+          violent: "violent content",
+          illegal: "illegal content",
+          copyright: "someone else's work",
+          personal_data: "personal data",
+          other: "another reason"
+        },
+        details: "Details, if you want",
+        detailsHint: "Needed when you pick “Something else”.",
+        issues: {
+          details_required: "Tell us what is wrong and we'll review the content.",
+          too_long: "Keep the details under 1000 characters."
+        },
+        anonymous: "The owner is not told who reported it.",
+        send: "Send the report",
+        sent: {
+          title: "Report sent",
+          text: "Thank you. A moderator will look at it."
+        },
+        errors: {
+          title: "The report was not sent",
+          report_target_not_found: "This content no longer exists or is no longer public.",
+          report_own_content: "You cannot report your own content.",
+          unknown: "Something went wrong. Try again in a moment."
+        },
+        already: {
+          title: {
+            event: "You already reported this event",
+            calendar: "You already reported this calendar",
+            world: "You already reported this world"
+          },
+          when: "You reported it on {date}, for {reason}.",
+          text: "A moderator will look at it; there is no need to send it again."
+        },
+        signedOut: {
+          title: "Sign in to report",
+          text: "Reports come from signed-in people, so we can stop anyone who floods them. You can also write to us at the address of the {notice}.",
+          signIn: "Sign in"
+        },
+        limit: {
+          title: "That's 10 reports today",
+          text: "You can send more tomorrow. If this one cannot wait, write to us at the address of the {notice}."
+        },
+        legalNotice: "legal notice",
+        entry: {
+          title: "Something wrong here?",
+          calendar: "Report the calendar",
+          world: "Report its world",
+          event: "Report the event"
+        }
+      },
       pages: {
         home: {
           h1: "Track the passage of time within your worlds.",
@@ -1664,6 +1737,79 @@ export default defineI18nConfig(() => ({
         character: {
           nameSingular: "Personnage",
           namePlural: "Personnages"
+        }
+      },
+      report: {
+        title: {
+          event: "Signaler cet évènement",
+          calendar: "Signaler ce calendrier",
+          world: "Signaler ce monde"
+        },
+        eventIn: "{name}, dans {calendar}",
+        loading: "Chargement",
+        reason: "Quel est le problème ?",
+        reasons: {
+          spam: "Spam ou publicité",
+          hateful: "Haineux ou harcelant",
+          sexual: "Contenu sexuel",
+          violent: "Contenu violent",
+          illegal: "Contenu illégal",
+          copyright: "L'œuvre de quelqu'un d'autre",
+          personal_data: "Données personnelles",
+          other: "Autre chose"
+        },
+        reasonsInline: {
+          spam: "spam ou publicité",
+          hateful: "contenu haineux ou harcelant",
+          sexual: "contenu sexuel",
+          violent: "contenu violent",
+          illegal: "contenu illégal",
+          copyright: "l'œuvre de quelqu'un d'autre",
+          personal_data: "données personnelles",
+          other: "une autre raison"
+        },
+        details: "Précisions, si vous le souhaitez",
+        detailsHint: "Obligatoires si vous choisissez « Autre chose ».",
+        issues: {
+          details_required: "Dites-nous ce qui ne va pas, et nous examinerons le contenu.",
+          too_long: "Les précisions doivent faire 1000 caractères au plus."
+        },
+        anonymous: "Le propriétaire ne sait pas qui l'a signalé.",
+        send: "Envoyer le signalement",
+        sent: {
+          title: "Signalement envoyé",
+          text: "Merci. Un modérateur va l'examiner."
+        },
+        errors: {
+          title: "Le signalement n'a pas été envoyé",
+          report_target_not_found: "Ce contenu n'existe plus ou n'est plus public.",
+          report_own_content: "Vous ne pouvez pas signaler votre propre contenu.",
+          unknown: "Une erreur est survenue. Réessayez dans un moment."
+        },
+        already: {
+          title: {
+            event: "Vous avez déjà signalé cet évènement",
+            calendar: "Vous avez déjà signalé ce calendrier",
+            world: "Vous avez déjà signalé ce monde"
+          },
+          when: "Vous l'avez signalé le {date}, pour {reason}.",
+          text: "Un modérateur va l'examiner : inutile de l'envoyer à nouveau."
+        },
+        signedOut: {
+          title: "Connectez-vous pour signaler",
+          text: "Les signalements viennent de personnes connectées, pour que nous puissions arrêter qui en abuse. Vous pouvez aussi nous écrire à l'adresse des {notice}.",
+          signIn: "Se connecter"
+        },
+        limit: {
+          title: "10 signalements aujourd'hui",
+          text: "Vous pourrez en envoyer d'autres demain. Si celui-ci ne peut pas attendre, écrivez-nous à l'adresse des {notice}."
+        },
+        legalNotice: "mentions légales",
+        entry: {
+          title: "Un problème ici ?",
+          calendar: "Signaler le calendrier",
+          world: "Signaler son monde",
+          event: "Signaler l'évènement"
         }
       },
       pages: {

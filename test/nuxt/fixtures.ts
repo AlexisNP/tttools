@@ -51,6 +51,6 @@ export const calendar = (overrides: Partial<Calendar> = {}): Calendar => ({
   ],
   events: events(),
   categories: categories(),
-  world: { name: "Test world", gmId: GM_ID, state: "published" },
+  world: { id: 7, name: "Test world", gmId: GM_ID, state: "published" },
   ...overrides
 })
