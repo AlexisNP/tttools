@@ -1,0 +1,9 @@
+<template>
+  <div class="h-full grid md:grid-cols-[auto_1fr] bg-background transition-colors">
+    <Sidebar />
+
+    <main class="wrapper max-h-screen transition-all overflow-y-auto">
+      <slot />
+    </main>
+  </div>
+</template>

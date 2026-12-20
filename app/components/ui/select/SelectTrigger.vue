@@ -2,7 +2,14 @@
 import { type HTMLAttributes, computed } from "vue"
 import { SelectIcon, SelectTrigger, type SelectTriggerProps, useForwardProps } from "reka-ui"
 import { cn } from "@/lib/utils"
-import { clickable, disabledState, focusRing, outlineHover } from "@/lib/interactive"
+import {
+  clickable,
+  fieldBase,
+  fieldDisabled,
+  fieldHover,
+  fieldInvalid,
+  focusRing
+} from "@/lib/interactive"
 import { PhCaretDown } from "@phosphor-icons/vue"
 
 const props = defineProps<SelectTriggerProps & { class?: HTMLAttributes["class"] }>()
@@ -21,12 +28,14 @@ const forwardedProps = useForwardProps(delegatedProps)
     v-bind="forwardedProps"
     :class="
       cn(
-        // A select trigger is a button: it looks and behaves like the outline button
-        'flex gap-1 h-10 w-full items-center justify-between rounded-md bg-background px-3 py-2 text-sm transition-colors',
-        outlineHover,
+        // A select is a field: it looks like the text inputs next to it
+        'flex gap-1 h-10 w-full items-center justify-between px-3 py-2',
+        fieldBase,
+        fieldHover,
+        fieldInvalid,
         clickable,
         focusRing,
-        disabledState,
+        fieldDisabled,
         props.class
       )
     "

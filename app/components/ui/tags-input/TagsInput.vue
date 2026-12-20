@@ -29,7 +29,7 @@ const forwarded = useForwardPropsEmits(delegatedProps, emits)
         'flex flex-wrap gap-2 items-center px-3 py-2',
         fieldBase,
         // The root is a div, so `enabled:` from fieldHover never matches here
-        'hover:border-primary',
+        'hover:border-foreground',
         fieldFocusWithin,
         props.class
       )

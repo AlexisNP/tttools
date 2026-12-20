@@ -25,6 +25,7 @@ import {
 import SearchList from "./lists/SearchList.vue"
 import type { Category } from "@@/models/Category"
 import { cn } from "@/lib/utils"
+import { currentPageFill } from "@/lib/interactive"
 
 // The categories viewers see, as the events searched are (private ones left out in the guest preview)
 const { isAdvancedSearchOpen, allEvents, shownCategories: categories } = storeToRefs(useCalendar())
@@ -303,7 +304,7 @@ function handleCategoryUnselect(e: Category) {
                 <ComboboxPortal :to="'#searchForm'">
                   <UiCommandList
                     position="popper"
-                    class="w-(--reka-popper-anchor-width) rounded-md mt-2 border bg-popover text-popover-foreground shadow-md outline-hidden data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 data-[state=closed]:zoom-out-95 data-[state=open]:zoom-in-95 data-[side=bottom]:slide-in-from-top-2 data-[side=left]:slide-in-from-right-2 data-[side=right]:slide-in-from-left-2 data-[side=top]:slide-in-from-bottom-2 z-50"
+                    class="w-(--reka-popper-anchor-width) rounded-lg mt-2 border border-popover-border bg-popover text-popover-foreground shadow-overlay outline-hidden duration-120 data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 data-[state=closed]:zoom-out-98 data-[state=open]:zoom-in-98 z-50"
                   >
                     <UiCommandEmpty />
                     <UiCommandGroup>
@@ -397,10 +398,7 @@ function handleCategoryUnselect(e: Category) {
                 :value="item.value"
                 as-child
               >
-                <UiButton
-                  class="size-8 md:size-10 p-0"
-                  :variant="item.value === currentPage ? 'default' : 'outline'"
-                >
+                <UiButton :class="cn('size-8 md:size-10 p-0', currentPageFill)" variant="outline">
                   {{ item.value }}
                 </UiButton>
               </UiPaginationListItem>

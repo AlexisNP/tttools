@@ -431,7 +431,7 @@ describe("relative math tab", () => {
     await mountMath()
 
     await typeAmount("1.5")
-    expect(text("error")).toBe("A whole number, up to 1,000,000.")
+    expect(text("error")).toBe("Error: A whole number, up to 1,000,000.")
     expect(field("amount").getAttribute("aria-invalid")).toBe("true")
     expect(byTestId("sidebar-math-result")).toBeNull()
 
@@ -515,6 +515,19 @@ describe("sidebar on a calendar's page", () => {
 
     expect(document.body.querySelector("nav")!.classList).not.toContain("lg:w-80")
     expect(byTestId("calendar-sidebar")).toBeNull()
+  })
+
+  it("names the phone sheet after the button that opens it", async () => {
+    setWindowWidth(375)
+    mounted = await mountSuspended(Sidebar, { route: "/about", attachTo: document.body })
+    useUiStore().openSidebar()
+    await flushPromises()
+
+    const dialog = document.body.querySelector('[role="dialog"]')!
+    const title = document.getElementById(dialog.getAttribute("aria-labelledby")!)
+    expect(title?.textContent?.trim()).toBe("Menu")
+    expect(dialog.hasAttribute("aria-describedby")).toBe(false)
+    useUiStore().closeSidebar()
   })
 
   it("opens from the calendar's menu on phones", async () => {

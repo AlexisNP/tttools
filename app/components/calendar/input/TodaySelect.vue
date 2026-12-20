@@ -88,7 +88,6 @@ const todayMonthName = computed(() => props.availableMonths[model.value.month]?.
         min="1"
         :max="todayMonthDays || undefined"
         step="1"
-        class="invalid:border-red-600"
       />
 
       <UiDropdownMenu>
@@ -129,15 +128,14 @@ const todayMonthName = computed(() => props.availableMonths[model.value.month]?.
         name="newMonthCurrentYear"
         :placeholder="$t('entity.calendar.years.nameSingular')"
         step="1"
-        class="invalid:border-red-600"
       />
     </div>
 
     <p v-if="todayEraYear" class="text-sm text-muted-foreground" data-testid="today-era-year">
       {{ t("entity.calendar.eras.yearIs", { year: todayEraYear }) }}
     </p>
-    <p v-if="isRemoved" class="text-sm text-destructive" data-testid="today-removed">
+    <FieldError v-if="isRemoved" data-testid="today-removed">
       {{ t("entity.calendar.eras.todayRemoved") }}
-    </p>
+    </FieldError>
   </div>
 </template>

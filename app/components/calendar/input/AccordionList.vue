@@ -1,6 +1,5 @@
 <script lang="ts" setup generic="T extends { name: string; hidden?: boolean }">
 import { PhEyeClosed, PhPlus, PhTrash } from "@phosphor-icons/vue"
-import { cn } from "@/lib/utils"
 
 /**
  * A list the calendar forms edit (eras, seasons, moons, event categories): a field to name a
@@ -28,6 +27,8 @@ const props = defineProps<{
   create: (name: string) => T | undefined
   /** Whether an item's name is shown as wrong */
   nameInvalid: (item: T, index: number) => boolean
+  /** The id of the messages under the list, which a wrong name points to */
+  errorsId?: string
   /** Prevents adding, besides a full list or an empty name */
   addDisabled?: boolean
 }>()
@@ -141,7 +142,9 @@ function nameOf(item: T): string {
               type="text"
               :maxlength="nameMax"
               class="h-9"
-              :class="cn({ 'border-destructive': nameInvalid(item, index), 'pr-9': item.hidden })"
+              :class="{ 'pr-9': item.hidden }"
+              :aria-invalid="nameInvalid(item, index) || undefined"
+              :aria-describedby="nameInvalid(item, index) ? errorsId : undefined"
               :placeholder="label('namePlaceholder')"
               :aria-label="label('name')"
               :data-testid="`${kind}-name`"

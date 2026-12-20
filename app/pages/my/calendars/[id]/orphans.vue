@@ -9,7 +9,8 @@ import type { BreadcrumbItem } from "~/components/global/Breadcrumb.vue"
 
 // The regular sidebar: the calendar's date tools have nothing to work on here
 definePageMeta({
-  middleware: ["auth-guard"]
+  middleware: ["auth-guard"],
+  layout: "sidebar"
 })
 
 const { t } = useI18n()

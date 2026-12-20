@@ -1,68 +1,112 @@
-.content {
-  > * + * {
-    margin-top: 0.5em;
-
-    @variant md {
-      margin-top: 0.75rem;
+/*
+ * Rich text: the static pages (about) and the descriptions written with the editor, both as
+ * they are written (the editor's own text area carries the class too). In the components
+ * layer, so a utility on the container (a text size) still wins.
+ *
+ * Headings take the display face only from the card title size (21px) up, as everywhere else:
+ * h2 is a card title, h3 and h4 stay in the text face, bold.
+ */
+@layer components {
+  .content {
+    > * + * {
+      margin-top: 0.5em;
     }
-  }
 
-  h1 {
-    font-size: var(--text-3xl);
-    font-weight: var(--font-weight-bold);
-
-    @variant md {
-      font-size: var(--text-4xl);
+    h2,
+    h3,
+    h4 {
+      text-wrap: pretty;
     }
-  }
-  h2 {
-    font-size: var(--text-xl);
-    font-weight: var(--font-weight-bold);
 
-    @variant md {
-      font-size: var(--text-2xl);
+    * + :is(h2, h3, h4) {
+      margin-top: 1em;
     }
-  }
-  h3 {
-    font-size: var(--text-lg);
-    font-weight: var(--font-weight-bold);
 
-    @variant md {
-      font-size: var(--text-xl);
+    h2 {
+      font-family: var(--font-display);
+      font-synthesis: none;
+      font-size: var(--text-card-title);
+      line-height: var(--text-card-title--line-height);
     }
-  }
-  h4 {
-    font-size: var(--text-md);
-    font-weight: var(--font-weight-bold);
 
-    @variant md {
-      font-size: var(--text-lg);
+    h3 {
+      font-size: 1.125em;
+      font-weight: 700;
+      line-height: 1.3;
     }
-  }
 
-  p,
-  ul,
-  ol {
-    font-size: var(--text-sm);
-  }
+    h4 {
+      font-size: 1em;
+      font-weight: 700;
+      line-height: 1.4;
+    }
 
-  /* Normal link */
-  p a:not([class]) {
-    color: var(--color-primary-strong);
-    text-underline-offset: 0.25rem;
+    ul,
+    ol {
+      padding-inline-start: 1.5rem;
+    }
 
-    &:hover {
-      color: var(--color-accent-strong);
+    ul {
+      list-style-type: square;
+    }
+
+    ol {
+      list-style-type: decimal;
+    }
+
+    li > p + p,
+    li + li {
+      margin-top: 0.25em;
+    }
+
+    /* Links in the text only: the static pages' headings are anchors to themselves */
+    :is(p, li, blockquote) a:not([class]) {
+      color: var(--color-primary-strong);
       text-decoration: underline;
+      text-underline-offset: 4px;
+
+      &:hover {
+        color: var(--color-foreground);
+      }
+    }
+
+    blockquote {
+      border-left: 2px solid var(--color-foreground);
+      padding-left: 1rem;
+      color: var(--color-muted-foreground);
+    }
+
+    code {
+      border-radius: calc(var(--radius) - 6px);
+      background-color: var(--color-muted);
+      padding: 0.1em 0.3em;
+      font-size: 0.9em;
+    }
+
+    pre {
+      overflow-x: auto;
+      border-radius: calc(var(--radius) - 6px);
+      background-color: var(--color-muted);
+      padding: 0.75rem 1rem;
+
+      code {
+        background: none;
+        padding: 0;
+      }
+    }
+
+    hr {
+      margin-block: 2rem;
+      border-top: 1px solid var(--color-border);
     }
   }
 
-  ul {
-    list-style-type: square;
-    padding-inline-start: 1.5rem;
-  }
-
-  hr {
-    margin-block: 2rem;
+  /* The editor's text area: a few lines tall, then it scrolls */
+  .tiptap {
+    min-height: 7rem;
+    max-height: 12rem;
+    overflow-y: auto;
+    padding-block: 0.75rem;
+    outline: none;
   }
 }

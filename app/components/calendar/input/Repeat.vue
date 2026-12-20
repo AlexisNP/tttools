@@ -194,7 +194,7 @@ const preview = computed<string | null>(() => {
       </template>
     </div>
 
-    <p v-for="issue in issues" :key="issue" class="ml-8 text-sm text-destructive">{{ issue }}</p>
+    <FieldError v-for="issue in issues" :key="issue" class="ml-8">{{ issue }}</FieldError>
     <p v-if="preview" class="ml-8 text-xs opacity-60">
       {{ t("entity.calendar.event.repeat.form.preview", { dates: preview }) }}
     </p>

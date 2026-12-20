@@ -27,8 +27,12 @@ describe("server-rendered pages", async () => {
   })
 
   it("renders the home page in English and French", async () => {
-    expect(await $fetch<string>("/", inLang("en"))).toContain("A home for your creativity")
-    expect(await $fetch<string>("/", inLang("fr"))).not.toContain("A home for your creativity")
+    expect(await $fetch<string>("/", inLang("en"))).toContain(
+      "Track the passage of time within your worlds."
+    )
+    expect(await $fetch<string>("/", inLang("fr"))).not.toContain(
+      "Track the passage of time within your worlds."
+    )
   })
 
   it("sets the page language on <html>, per language", async () => {

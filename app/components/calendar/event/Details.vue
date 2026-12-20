@@ -111,7 +111,7 @@ function deployDeleteModal() {
   <!-- No wider than the screen less the collision padding (12.5px a side): wider, it would
   overflow phones, as the padding keeps it from the left edge -->
   <UiPopoverContent
-    class="max-w-[calc(100vw-25px)] w-96 event-popover"
+    class="max-w-[calc(100vw-25px)] w-96 event-popover grain"
     :align="'center'"
     :align-offset="isLg ? 50 : 25"
     :side-offset="8"
@@ -145,21 +145,21 @@ function deployDeleteModal() {
 
       <div class="mb-1 space-y-1">
         <template v-if="event.location">
-          <div class="text-sm italic dark:opacity-75 flex items-center gap-1">
+          <div class="text-sm italic flex items-center gap-1">
             <div>
               <PhMapPinArea size="16" weight="fill" />
             </div>
             <p class="max-h-12 overflow-y-auto">{{ event.location }}</p>
           </div>
         </template>
-        <div class="text-sm italic dark:opacity-75 flex items-center gap-1">
+        <div class="text-sm italic flex items-center gap-1">
           <div>
             <PhAlarm size="16" weight="fill" />
           </div>
           <p>{{ dateDifference }}</p>
         </div>
         <template v-if="dateDuration">
-          <div class="text-sm italic dark:opacity-75 flex items-center gap-1">
+          <div class="text-sm italic flex items-center gap-1">
             <div>
               <PhHourglassMedium size="16" weight="fill" />
             </div>
@@ -167,13 +167,13 @@ function deployDeleteModal() {
           </div>
         </template>
         <template v-if="repeatText">
-          <div class="text-sm italic dark:opacity-75 flex items-center gap-1">
+          <div class="text-sm italic flex items-center gap-1">
             <div>
               <PhRepeat size="16" weight="bold" />
             </div>
             <p>
               {{ repeatText }}
-              <span class="not-italic opacity-75 whitespace-nowrap">· {{ occurrenceText }}</span>
+              <span class="not-italic whitespace-nowrap">· {{ occurrenceText }}</span>
             </p>
           </div>
         </template>
@@ -182,19 +182,13 @@ function deployDeleteModal() {
       <template v-if="event.category || event.secondaryCategories">
         <ul class="flex gap-1">
           <li v-if="event.category">
-            <UiBadge
-              class="mix-blend-luminosity font-bold bg-gray-400 dark:bg-gray-800 lowercase"
-              variant="secondary"
-            >
+            <UiBadge class="border-current font-bold text-inherit lowercase" variant="outline">
               {{ event.category?.name }}
             </UiBadge>
           </li>
 
           <li v-for="cat in event.secondaryCategories" :key="cat.id">
-            <UiBadge
-              class="mix-blend-luminosity bg-gray-300 dark:bg-gray-800 lowercase"
-              variant="secondary"
-            >
+            <UiBadge class="border-current text-inherit lowercase" variant="outline">
               {{ cat.name }}
             </UiBadge>
           </li>
@@ -204,8 +198,8 @@ function deployDeleteModal() {
       <template v-if="event.description">
         <hr class="border-border mt-2" />
 
-        <div class="max-h-48 overflow-y-auto mt-2 text-sm opacity-80">
-          <RichText class="content-editor" :html="event.description" />
+        <div class="max-h-48 overflow-y-auto mt-2 text-sm">
+          <RichText class="content" :html="event.description" />
         </div>
       </template>
     </div>
@@ -214,12 +208,12 @@ function deployDeleteModal() {
       <UiPopover v-model:open="commandMenuOpened">
         <UiPopoverTrigger as-child>
           <UiButton
-            size="icon"
+            size="icon-xs"
             variant="outline"
             :aria-label="$t('entity.calendar.event.actions')"
-            class="mix-blend-luminosity bg-gray-300 hover:bg-gray-200 dark:bg-gray-800 dark:hover:bg-gray-600"
+            class="border-current/30 hover:bg-current/15 active:bg-current/30"
           >
-            <PhDotsThreeOutlineVertical size="20" weight="fill" />
+            <PhDotsThreeOutlineVertical size="14" weight="fill" />
           </UiButton>
         </UiPopoverTrigger>
         <UiPopoverContent class="w-fit p-0" align="start" side="right" :collision-padding="20">

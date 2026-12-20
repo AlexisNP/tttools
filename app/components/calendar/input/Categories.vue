@@ -14,6 +14,7 @@ import {
 const categories = defineModel<FormCategory[]>({ required: true })
 
 const { t } = useI18n()
+const errorsId = useId()
 
 /** A public category, in a colour no other category has yet */
 function newCategory(name: string): FormCategory {
@@ -54,6 +55,7 @@ const hasInvalidFields = computed(() => !categories.value.every(isValidFormCateg
       :name-max="CATEGORY_NAME_MAX"
       :create="newCategory"
       :name-invalid="hasNameIssue"
+      :errors-id="errorsId"
     >
       <div class="sm:col-span-2 flex items-center gap-3">
         <UiSwitch :id="`${id}-hidden`" v-model="category.hidden" data-testid="category-hidden" />
@@ -73,20 +75,18 @@ const hasInvalidFields = computed(() => !categories.value.every(isValidFormCateg
       </div>
     </CalendarInputAccordionList>
 
-    <p
-      v-if="hasInvalidFields"
-      class="text-sm text-destructive"
-      data-testid="categories-invalid-fields"
-    >
-      {{ t("entity.category.form.invalidFields", { max: CATEGORY_NAME_MAX }) }}
-    </p>
-    <p
-      v-for="(message, index) in issueMessages"
-      :key="`issue-${index}`"
-      class="text-sm text-destructive"
-      data-testid="categories-issue"
-    >
-      {{ message }}
-    </p>
+    <!-- Every wrong name points here: the messages say which rule it breaks -->
+    <div :id="errorsId" class="grid gap-2 empty:hidden">
+      <FieldError v-if="hasInvalidFields" data-testid="categories-invalid-fields">
+        {{ t("entity.category.form.invalidFields", { max: CATEGORY_NAME_MAX }) }}
+      </FieldError>
+      <FieldError
+        v-for="(message, index) in issueMessages"
+        :key="`issue-${index}`"
+        data-testid="categories-issue"
+      >
+        {{ message }}
+      </FieldError>
+    </div>
   </div>
 </template>

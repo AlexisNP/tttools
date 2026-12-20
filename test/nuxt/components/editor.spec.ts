@@ -65,13 +65,13 @@ describe("editor toolbar", () => {
     await vi.waitFor(() => expect(button("Bold").getAttribute("aria-pressed")).toBe("true"))
     for (const name of ["Heading 2", "Heading 3", "Heading 4"]) {
       expect(button(name).getAttribute("aria-pressed")).toBe("false")
-      expect(button(name).classList).not.toContain("bg-primary")
     }
 
     button("Heading 3").click()
     await vi.waitFor(() => expect(button("Heading 3").getAttribute("aria-pressed")).toBe("true"))
-    expect(button("Heading 3").classList).toContain("bg-primary")
     expect(button("Heading 2").getAttribute("aria-pressed")).toBe("false")
-    expect(button("Heading 2").classList).not.toContain("bg-primary")
+    // Pressed buttons print in ink, as every selected state, from `aria-pressed`
+    expect(button("Heading 3").classList).toContain("aria-pressed:bg-foreground")
+    expect(button("Heading 3").classList).not.toContain("bg-primary")
   })
 })

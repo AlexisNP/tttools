@@ -1,6 +1,5 @@
 <script lang="ts" setup>
 import type { PrimitiveProps } from "reka-ui"
-import type { HTMLAttributes } from "vue"
 import type { ButtonVariants } from "@/components/ui/button"
 
 const { auth } = useSupabaseClient()
@@ -33,7 +32,9 @@ async function handleGoogleLogin() {
 
 <template>
   <UiButton v-if="user" :size as-child>
-    <NuxtLink to="/my"> Dashboard </NuxtLink>
+    <NuxtLink to="/my">{{ $t("ui.dashboard") }}</NuxtLink>
   </UiButton>
-  <UiButton v-else :size @click="handleGoogleLogin"> Log in </UiButton>
+  <UiButton v-else :size @click="handleGoogleLogin">
+    {{ $t("ui.sidebarMenu.login") }}
+  </UiButton>
 </template>

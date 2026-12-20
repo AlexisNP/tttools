@@ -4,7 +4,7 @@ import { isRegularMonth, type CalendarMonth } from "@@/models/CalendarMonth"
 import { eraCalendar } from "@@/models/Era"
 import type { LeapRule } from "@@/models/LeapRule"
 import { cn } from "~/lib/utils"
-import { clickable, focusRing, ghostHover, solidHover } from "~/lib/interactive"
+import { clickable, focusRing, ghostHover, invalidEdge, solidHover } from "~/lib/interactive"
 import { eraMonthIndex, type FormEraDate } from "~/utils/eraForm"
 
 /**
@@ -74,7 +74,7 @@ function pick(day: number) {
           type="button"
           variant="outline"
           class="h-9 min-w-0 flex-1 justify-between font-normal"
-          :class="cn({ 'border-destructive': invalid })"
+          :class="cn({ [invalidEdge]: invalid })"
           :aria-label="`${label}: ${dayLabel}`"
           data-testid="era-date-day"
         >

@@ -216,11 +216,10 @@ describe("repeated events, in the month view", async () => {
   it("marks every occurrence's days in the year view", async () => {
     await showView(page, "year")
 
-    // Day buttons with the event dot (after:bg-primary, or after:bg-primary-foreground on the
-    // selected day), as "month day"
+    // Day buttons with the event dot, as "month day"
     const marked = () =>
       page.evaluate(() =>
-        [...document.querySelectorAll('button[class*="after:bg-primary"]')].map((b) =>
+        [...document.querySelectorAll("button[data-events]")].map((b) =>
           [
             b.parentElement?.previousElementSibling?.textContent?.trim(),
             b.querySelector('[aria-hidden="true"]')?.textContent?.trim()

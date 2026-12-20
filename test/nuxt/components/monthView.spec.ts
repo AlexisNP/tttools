@@ -146,9 +146,11 @@ describe("month view, after the calendar's today changed", () => {
   it("marks the new today", async () => {
     const { store, root } = await mount(calendar())
     const today = () =>
-      [...root.querySelectorAll<HTMLElement>(".tile button > span")]
-        .filter((span) => span.classList.contains("bg-secondary"))
-        .map((span) => span.textContent!.trim())
+      [
+        ...root.querySelectorAll<HTMLElement>(
+          '.tile button[aria-current="date"] > span:first-child'
+        )
+      ].map((span) => span.textContent!.trim())
     store.selectDate({ day: 1, month: 1, year: 5 })
     await nextTick()
     expect(today()).toEqual(["10"])
@@ -250,7 +252,7 @@ describe("month view with seasons", () => {
     expect(seasonMarks(root)).toEqual([["15", "Hiver starts"]])
     const leaf = root.querySelector('[data-testid="season-start"] svg')!
     expect([...leaf.classList]).toEqual(
-      expect.arrayContaining(["element-sky", "text-(--bg-color)"])
+      expect.arrayContaining(["element-sky", "text-(--fg-color)"])
     )
 
     // Winter carries on: nothing starts in Primo

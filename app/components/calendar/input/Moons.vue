@@ -39,6 +39,7 @@ const props = defineProps<{
 const moons = defineModel<FormMoon[]>({ required: true })
 
 const { t } = useI18n()
+const errorsId = useId()
 
 /** A public moon, in colours no other moon has yet */
 const newMoon = (name: string) => newFormMoon(name, moons.value)
@@ -104,6 +105,7 @@ function formatDate(date: RPGDate): string {
       :name-max="MOON_NAME_MAX"
       :create="newMoon"
       :name-invalid="hasNameIssue"
+      :errors-id="errorsId"
     >
       <UiLabel :for="`${id}-cycle`">
         {{ t("entity.calendar.moons.cycle") }}
@@ -235,21 +237,23 @@ function formatDate(date: RPGDate): string {
       </div>
     </CalendarInputAccordionList>
 
-    <p v-if="hasInvalidFields" class="text-sm text-destructive" data-testid="moons-invalid-fields">
-      {{
-        t("entity.calendar.moons.invalidFields", {
-          max: MOON_NAME_MAX,
-          cycleMax: MOON_CYCLE_MAX
-        })
-      }}
-    </p>
-    <p
-      v-for="(message, index) in issueMessages"
-      :key="`issue-${index}`"
-      class="text-sm text-destructive"
-      data-testid="moons-issue"
-    >
-      {{ message }}
-    </p>
+    <!-- Every wrong name points here: the messages say which rule it breaks -->
+    <div :id="errorsId" class="grid gap-2 empty:hidden">
+      <FieldError v-if="hasInvalidFields" data-testid="moons-invalid-fields">
+        {{
+          t("entity.calendar.moons.invalidFields", {
+            max: MOON_NAME_MAX,
+            cycleMax: MOON_CYCLE_MAX
+          })
+        }}
+      </FieldError>
+      <FieldError
+        v-for="(message, index) in issueMessages"
+        :key="`issue-${index}`"
+        data-testid="moons-issue"
+      >
+        {{ message }}
+      </FieldError>
+    </div>
   </div>
 </template>

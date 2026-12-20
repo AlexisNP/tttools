@@ -81,7 +81,7 @@ describe("banner input", () => {
 
     expect(updates).toEqual([])
     expect(wrapper.get('[data-testid="world-banner-error"]').text()).toBe(
-      "The banner must be 3 MB at most."
+      "Error: The banner must be 3 MB at most."
     )
   })
 
@@ -93,7 +93,7 @@ describe("banner input", () => {
 
     expect(updates).toEqual([])
     expect(wrapper.get('[data-testid="world-banner-error"]').text()).toBe(
-      "This file is not an image the browser can read."
+      "Error: This file is not an image the browser can read."
     )
   })
 
@@ -256,7 +256,9 @@ describe("world edit form", () => {
 
     await submit(wrapper)
 
-    expect(wrapper.get('[data-testid="save-error"]').text()).toBe("The world could not be saved.")
+    expect(wrapper.get('[data-testid="save-error"]').text()).toBe(
+      "Error: The world could not be saved."
+    )
     expect(wrapper.emitted("on-close")).toBeUndefined()
   })
 })

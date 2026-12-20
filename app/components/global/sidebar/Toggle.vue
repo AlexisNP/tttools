@@ -10,7 +10,7 @@ const { isSidebarOpened } = storeToRefs(useUiStore())
   <UiButton
     size="icon"
     variant="outline"
-    class="size-7 border-border"
+    class="size-7"
     :aria-label="$t('ui.sidebarMenu.toggle')"
     :aria-expanded="isSidebarOpened"
     @click="toggleSidebar()"

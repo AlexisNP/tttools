@@ -175,9 +175,9 @@ describe("moons input", () => {
     const names = () => wrapper.findAll<HTMLInputElement>('[data-testid="moon-name"]')
 
     await names()[1]!.setValue(" semetos")
-    expect(messages()).toEqual(["semetos has the same name as another moon."])
-    expect(names()[1]!.classes()).toContain("border-destructive")
-    expect(names()[0]!.classes()).not.toContain("border-destructive")
+    expect(messages()).toEqual(["Error: semetos has the same name as another moon."])
+    expect(names()[1]!.attributes("aria-invalid")).toBe("true")
+    expect(names()[0]!.attributes("aria-invalid")).toBeUndefined()
   })
 
   it("stops adding at 12 moons", async () => {

@@ -23,12 +23,7 @@ const label = computed(() => t("entity.calendar.orphans.open", { count: count.va
         >
           <NuxtLink :to="`/my/calendars/${activeCalendar.id}/orphans`">
             <PhLinkBreak size="20" weight="light" />
-            <span
-              class="absolute -top-1.5 -right-1.5 grid place-items-center min-w-5 h-5 px-1 rounded-full bg-amber-500 text-black text-xs font-bold tabular-nums"
-              aria-hidden="true"
-            >
-              {{ count }}
-            </span>
+            <CountBadge :count />
           </NuxtLink>
         </UiButton>
       </UiTooltipTrigger>

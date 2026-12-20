@@ -1,4 +1,5 @@
 <script lang="ts" setup>
+import type { ComponentPublicInstance } from "vue"
 import type { RPGDate } from "@@/models/Date"
 import {
   PhAlarm,
@@ -22,7 +23,7 @@ const props = defineProps<{
 const { eventSkeleton } = storeToRefs(useCalendar())
 const { submitSkeleton, cancelLatestRequest } = useCalendar()
 
-const newEventTitle = shallowRef<HTMLInputElement>()
+const newEventTitle = shallowRef<ComponentPublicInstance>()
 useFocus(newEventTitle, { initialValue: true })
 
 const isLoading = ref(false)
@@ -64,17 +65,15 @@ function handleCancel() {
   <form @submit.prevent="handleSubmit">
     <div class="grid grid-cols-2 gap-y-3">
       <div class="col-span-2 pl-8">
-        <input
+        <InputTitleField
           id="new-event-title"
           ref="newEventTitle"
           v-model="eventSkeleton.title"
-          type="text"
           name="new-event-title"
           required
           :placeholder="$t('entity.calendar.event.title')"
           :maxlength="120"
           pattern="([A-Za-zÀ-ÖØ-öø-ÿ0-9\s\&\-\~]+){3,120}"
-          class="w-full -my-1 py-1 -mx-1 px-1 text-lg border-b bg-transparent focus-visible:outline-hidden hover:border-primary focus-visible:border-ring invalid:border-destructive"
         />
         <div class="mt-2 mb-1 text-xs text-muted-foreground">
           {{ t("entity.calendar.event.patterns.title") }}
@@ -135,15 +134,14 @@ function handleCancel() {
           <PhMapPinArea size="18" weight="fill" />
 
           <div class="grow">
-            <input
+            <InputTitleField
               id="new-event-location"
               v-model="eventSkeleton.location"
-              type="text"
               name="new-event-location"
               :placeholder="$t('entity.calendar.event.addLocation')"
               :maxlength="160"
               pattern="([A-Za-zÀ-ÖØ-öø-ÿ0-9\s\&\-\~]+){3,160}"
-              class="w-full -my-1 py-2 px-2 text-sm border-b bg-transparent focus-visible:outline-hidden hover:border-primary focus-visible:border-ring invalid:border-destructive"
+              size="line"
             />
             <div class="mt-2 mb-1 text-xs text-muted-foreground">
               {{ t("entity.calendar.event.patterns.location") }}
@@ -177,10 +175,8 @@ function handleCancel() {
         </p>
       </div>
 
-      <div class="text-red-500 pl-8">
-        <span class="text-sm">
-          {{ formErrors.message }}
-        </span>
+      <div class="pl-8">
+        <FieldError v-if="formErrors.message">{{ formErrors.message }}</FieldError>
       </div>
 
       <div class="flex gap-2 justify-end">

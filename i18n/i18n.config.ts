@@ -10,9 +10,12 @@ export default defineI18nConfig(() => ({
       },
       error: {
         default: {
-          title: "An error occured",
-          descriptionMain: "An error occured while loading the page.",
+          title: "An error occurred",
+          descriptionMain: "An error occurred while loading the page.",
           descriptionSub: "Please try again later or contact the administrator !"
+        },
+        card: {
+          content: "This could not be loaded. Reload the page to try again."
         },
         notFound: {
           title: "Page not found",
@@ -21,7 +24,7 @@ export default defineI18nConfig(() => ({
         },
         unknownServer: {
           title: "Internal server error",
-          descriptionMain: "An error occured while loading the page.",
+          descriptionMain: "An error occurred while loading the page.",
           descriptionSub: "Please try again later or contact the administrator !"
         }
       },
@@ -34,6 +37,10 @@ export default defineI18nConfig(() => ({
           edit: "Edit",
           close: "Close",
           clearDate: "Clear the date"
+        },
+        field: {
+          // Starts every field error, so the error does not rest on its colour alone
+          errorPrefix: "Error:"
         },
         colors: {
           label: "Color",
@@ -79,6 +86,13 @@ export default defineI18nConfig(() => ({
           submit: "Send link",
           sent: "Link sent! Check your inbox."
         },
+        markHome: "TTTools home",
+        navbar: {
+          openMenu: "Open the menu",
+          closeMenu: "Close the menu",
+          menu: "Menu"
+        },
+        dashboard: "Dashboard",
         sidebarMenu: {
           profile: "Profile",
           projects: "Projects",
@@ -793,12 +807,25 @@ export default defineI18nConfig(() => ({
       },
       pages: {
         home: {
-          h1: "A home for your creativity",
-          tagline: "Visualize your fantasy or sci-fi worlds with our interactive calendars"
+          h1: "Track the passage of time within your worlds.",
+          sample: "It is the {date}, and the moon is waxing gibbous on The Shattered Coast.",
+          sampleDate: "14th of Brumelune, 1452",
+          tagline:
+            "Building a tabletop setting ? Writing your own story ? Create your own custom calendar and experience time alongside your characters. Add months, eras, seasons, lunar cycles and share your work with your audience!",
+          explore: "Browse shared calendars",
+          rulerCaption: "A sample timeline of an imagined world",
+          eras: {
+            ash: "Age of ash, year 0",
+            vel: "Founding of Vel, 612",
+            winter: "The long winter, 1103"
+          },
+          today: "Today, 1452"
         },
         explore: {
           menuLabel: "Explore",
-          title: "Explore worlds"
+          title: "Explore worlds",
+          empty:
+            "No calendar is shared yet. Publish one of yours from your projects and it will show here."
         },
         profile: {
           title: "{user} — Projects",
@@ -809,6 +836,10 @@ export default defineI18nConfig(() => ({
           metaTitle: "About this app",
           menuLabel: "About"
         }
+      },
+      footer: {
+        line: "TTTools, calendars for imagined worlds",
+        nav: "Footer links"
       },
       breadcrumbs: {
         home: "Home",
@@ -831,6 +862,9 @@ export default defineI18nConfig(() => ({
           descriptionMain: "Une erreur est survenue lors du chargement de la page.",
           descriptionSub: "Merci de rééssayer plus tard ou de contacter l'administrateur !"
         },
+        card: {
+          content: "Le chargement a échoué. Rechargez la page pour réessayer."
+        },
         notFound: {
           title: "Page introuvable",
           descriptionMain: "La page que vous cherchez n'existe pas.",
@@ -851,6 +885,9 @@ export default defineI18nConfig(() => ({
           edit: "Modifier",
           close: "Fermer",
           clearDate: "Effacer la date"
+        },
+        field: {
+          errorPrefix: "Erreur :"
         },
         colors: {
           label: "Couleur",
@@ -896,6 +933,13 @@ export default defineI18nConfig(() => ({
           submit: "Envoyer le lien",
           sent: "Lien envoyé ! Vérifiez votre boîte mail."
         },
+        markHome: "TTTools, accueil",
+        navbar: {
+          openMenu: "Ouvrir le menu",
+          closeMenu: "Fermer le menu",
+          menu: "Menu"
+        },
+        dashboard: "Tableau de bord",
         sidebarMenu: {
           profile: "Profil",
           projects: "Projets",
@@ -1624,13 +1668,25 @@ export default defineI18nConfig(() => ({
       },
       pages: {
         home: {
-          h1: "Un espace pour votre créativité",
+          h1: "Vivez aux rythmes de vos univers.",
+          sample: "Nous sommes le {date}, et la lune est gibbeuse croissante sur la Côte Brisée.",
+          sampleDate: "14 Brumelune 1452",
           tagline:
-            "Visualisez vos mondes fantasy ou de science-fiction grâce à nos calendriers interactifs"
+            "Vous créez un univers de jeu de rôle ? Vous écrivez une histoire ? Créez votre calendrier personnalisé et vivez le temps aux côtés de vos personnages. Ajoutez les mois, les époques, les saisons, les cycles lunaires et partagez votre travail avec votre public !",
+          explore: "Parcourir les calendriers partagés",
+          rulerCaption: "Exemple de chronologie d'un monde imaginaire",
+          eras: {
+            ash: "Âge de cendre, an 0",
+            vel: "Fondation de Vel, 612",
+            winter: "Le long hiver, 1103"
+          },
+          today: "Aujourd'hui, 1452"
         },
         explore: {
           menuLabel: "Explorer",
-          title: "Explorer les mondes"
+          title: "Explorer les mondes",
+          empty:
+            "Aucun calendrier n'est encore partagé. Publiez l'un des vôtres depuis vos projets pour qu'il apparaisse ici."
         },
         profile: {
           title: "{user} — Projets",
@@ -1641,6 +1697,10 @@ export default defineI18nConfig(() => ({
           metaTitle: "À propos",
           menuLabel: "À propos"
         }
+      },
+      footer: {
+        line: "TTTools, des calendriers pour mondes imaginaires",
+        nav: "Liens du pied de page"
       },
       breadcrumbs: {
         home: "Accueil",

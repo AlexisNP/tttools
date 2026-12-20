@@ -1,3 +1,4 @@
+@import "./_fonts.css";
 @import "tailwindcss";
 @import "tw-animate-css";
 
@@ -25,6 +26,7 @@
 @import "./_colors.css" layer(utilities);
 
 @import "./_content.css";
+@import "./_texture.css";
 
 /*
   The default border color has changed to `currentcolor` in Tailwind CSS v4,
@@ -47,6 +49,8 @@
 body {
   color: var(--color-foreground);
   background-color: var(--color-background);
+  font-size: var(--text-base);
+  line-height: var(--text-base--line-height);
 }
 
 .fade-enter-active,
@@ -76,4 +80,16 @@ body {
 
 .fade-group-leave-active {
   position: absolute;
+}
+
+/* Motion only ever answers an action, and none of it is needed to understand the page */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  ::before,
+  ::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
 }

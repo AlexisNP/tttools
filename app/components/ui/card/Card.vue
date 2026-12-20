@@ -1,7 +1,9 @@
 <script setup lang="ts">
 import type { HTMLAttributes } from "vue"
 import { cn } from "@/lib/utils"
+import { focusRing } from "@/lib/interactive"
 
+/** A card that is a link or a button underlines its title on hover (see CardTitle) */
 const props = defineProps<{
   class?: HTMLAttributes["class"]
   link?: string
@@ -17,11 +19,9 @@ const emit = defineEmits(["on-click"])
   <div
     :class="
       cn(
-        'rounded-lg border bg-card text-card-foreground shadow-xs transition-all isolate',
-        props.class,
-        {
-          'relative hover:-translate-y-[.2rem]': props.link || props.hasClick
-        }
+        'rounded-lg border border-border bg-card text-card-foreground isolate',
+        { 'group/card relative': props.link || props.hasClick },
+        props.class
       )
     "
   >
@@ -29,13 +29,13 @@ const emit = defineEmits(["on-click"])
       v-if="props.link"
       :to="props.link"
       :aria-label="props.label"
-      class="rounded-lg focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 absolute inset-0 z-10 cursor-pointer"
+      :class="cn('absolute inset-0 z-10 cursor-pointer rounded-lg', focusRing)"
     />
     <button
       v-if="props.hasClick"
       type="button"
       :aria-label="props.label"
-      class="rounded-lg focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 absolute inset-0 z-10 cursor-pointer"
+      :class="cn('absolute inset-0 z-10 cursor-pointer rounded-lg', focusRing)"
       @click="emit('on-click')"
     />
 

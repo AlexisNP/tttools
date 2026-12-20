@@ -124,18 +124,18 @@ useSortable(list, weekdays, { animation: 150, handle: ".handle" })
         maxlength="64"
         :disabled="isFull"
         :placeholder="t('entity.calendar.weeks.inputName')"
-        :class="{ 'border-red-600': newNameIsTaken }"
+        :aria-invalid="newNameIsTaken || undefined"
         @keydown.enter.prevent="addWeekday"
       />
       <UiButton
         type="button"
-        size="icon"
-        class="rounded-full size-8 shrink-0"
+        size="icon-xs"
+        class="rounded-full shrink-0"
         :disabled="!canAdd"
         :aria-label="t('entity.calendar.weeks.add')"
         @click="addWeekday"
       >
-        <PhPlus size="17" />
+        <PhPlus size="16" />
       </UiButton>
     </div>
 
@@ -149,35 +149,35 @@ useSortable(list, weekdays, { animation: 150, handle: ".handle" })
         <li
           v-for="(name, index) in weekdays"
           :key="`weekday-${index}`"
-          class="flex p-1 gap-2 items-center text-slate-900 bg-slate-200 rounded-md pr-1"
+          class="flex p-1 gap-2 items-center bg-muted rounded-md"
         >
           <UiButton
             type="button"
             variant="ghost"
-            size="icon"
-            class="handle rounded-full size-8 shrink-0 cursor-grab"
+            size="icon-xs"
+            class="handle rounded-full shrink-0 cursor-grab"
             :aria-label="t('entity.calendar.weeks.move', { weekday: name })"
           >
-            <PhList size="17" />
+            <PhList size="16" />
           </UiButton>
           <span class="w-5 shrink-0 text-sm font-bold text-center">{{ index + 1 }}</span>
           <UiInput
             v-model="weekdays[index]"
             type="text"
             maxlength="64"
-            class="h-8 bg-transparent border-none font-bold"
-            :class="{ 'text-red-700': isInvalidName(name, index) }"
+            class="h-8 font-bold"
+            :aria-invalid="isInvalidName(name, index) || undefined"
             :aria-label="t('entity.calendar.weeks.rename', { weekday: name })"
           />
           <UiButton
             type="button"
             variant="ghost"
-            size="icon"
-            class="rounded-full size-8 shrink-0"
+            size="icon-xs"
+            class="rounded-full shrink-0"
             :aria-label="t('entity.calendar.weeks.deleteOne', { weekday: name })"
             @click="removeWeekday(index)"
           >
-            <PhTrash size="17" />
+            <PhTrash size="16" />
           </UiButton>
         </li>
       </ol>
@@ -187,9 +187,9 @@ useSortable(list, weekdays, { animation: 150, handle: ".handle" })
       </p>
     </div>
 
-    <p v-if="weekLength > 0 && weekLength < WEEK_MIN_DAYS" class="text-sm text-destructive">
+    <FieldError v-if="weekLength > 0 && weekLength < WEEK_MIN_DAYS">
       {{ t("entity.calendar.weeks.tooShort", { min: WEEK_MIN_DAYS }) }}
-    </p>
+    </FieldError>
     <p v-else-if="isFull" class="text-sm text-muted-foreground">
       {{ t("entity.calendar.weeks.full", { max: WEEK_MAX_DAYS }) }}
     </p>

@@ -1,4 +1,5 @@
 <script lang="ts" setup>
+import type { ComponentPublicInstance } from "vue"
 import { PhCircleNotch } from "@phosphor-icons/vue"
 import type { World } from "@@/models/World"
 
@@ -17,7 +18,7 @@ onMounted(() => {
   worldSkeleton.value = { ...defaultWorld }
 })
 
-const newWorldName = shallowRef<HTMLInputElement>()
+const newWorldName = shallowRef<ComponentPublicInstance>()
 useFocus(newWorldName, { initialValue: true })
 
 const isLoading = ref<boolean>(false)
@@ -69,15 +70,13 @@ function handleFormCancel() {
   <template v-if="worldSkeleton">
     <form class="h-full grid grid-rows-[1fr_auto]" @submit.prevent="handleSubmit">
       <div class="grid gap-4">
-        <input
+        <InputTitleField
           id="new-world-name"
           ref="newWorldName"
           v-model="worldSkeleton.name"
-          type="text"
           name="new-world-name"
           required
           :placeholder="$t('common.title')"
-          class="w-full -my-1 py-2 -mx-1 px-1 text-xl border-b-[1px] bg-transparent focus-visible:outline-hidden hover:border-primary focus-visible:border-ring invalid:border-destructive"
           @input="handleNameChange"
         />
 

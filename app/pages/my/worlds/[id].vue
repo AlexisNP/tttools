@@ -139,12 +139,12 @@ function hideEditModal() {
               </div>
 
               <UiButton
-                size="icon"
-                class="rounded-full size-8"
+                size="icon-xs"
+                class="rounded-full"
                 :aria-label="$t('entity.world.editSingle')"
                 disabled
               >
-                <PhPencil size="17" weight="fill" />
+                <PhPencil size="16" weight="fill" />
               </UiButton>
             </div>
 
@@ -211,12 +211,12 @@ function hideEditModal() {
                 <UiTooltip>
                   <UiTooltipTrigger as-child>
                     <UiButton
-                      size="icon"
-                      class="rounded-full size-8"
+                      size="icon-xs"
+                      class="rounded-full"
                       :aria-label="$t('entity.world.editSingle')"
                       @click="deployEditModal"
                     >
-                      <PhPencil size="17" weight="fill" />
+                      <PhPencil size="16" weight="fill" />
                     </UiButton>
                   </UiTooltipTrigger>
                   <UiTooltipContent :side-offset="12" side="right">
@@ -228,7 +228,7 @@ function hideEditModal() {
               </UiTooltipProvider>
             </div>
 
-            <RichText class="content-editor max-sm:text-sm" :html="world.data.description" />
+            <RichText class="content max-sm:text-sm" :html="world.data.description" />
           </div>
         </Spacing>
       </header>

@@ -1,64 +1,129 @@
 :root {
-  --event-red-foreground: var(--color-slate-900);
-  --event-red-background: var(--color-red-500);
+  /* Event pigments (DESIGN.md): a pale tint, and an ink of the same hue for its text */
+  --event-red-background: #f9d6d2;
+  --event-red-foreground: #72302d;
 
-  --event-orange-foreground: var(--color-slate-900);
-  --event-orange-background: var(--color-orange-500);
+  --event-orange-background: #f7d8ca;
+  --event-orange-foreground: #703513;
 
-  --event-amber-foreground: var(--color-slate-900);
-  --event-amber-background: var(--color-amber-500);
+  --event-amber-background: #f1dcc3;
+  --event-amber-foreground: #663d00;
 
-  --event-yellow-foreground: var(--color-slate-900);
-  --event-yellow-background: var(--color-yellow-500);
+  --event-yellow-background: #e8e0c2;
+  --event-yellow-foreground: #584600;
 
-  --event-lime-foreground: var(--color-slate-900);
-  --event-lime-background: var(--color-lime-500);
+  --event-lime-background: #d9e5c8;
+  --event-lime-foreground: #3c5009;
 
-  --event-green-foreground: var(--color-white);
-  --event-green-background: var(--color-green-600);
+  --event-green-background: #cfe7d1;
+  --event-green-foreground: #1b5528;
 
-  --event-emerald-foreground: var(--color-white);
-  --event-emerald-background: var(--color-emerald-600);
+  --event-emerald-background: #c9e9d8;
+  --event-emerald-foreground: #005738;
 
-  --event-teal-foreground: var(--color-white);
-  --event-teal-background: var(--color-teal-600);
+  --event-teal-background: #c3e9e3;
+  --event-teal-foreground: #00574e;
 
-  --event-cyan-foreground: var(--color-white);
-  --event-cyan-background: var(--color-cyan-600);
+  --event-cyan-background: #c2e8ee;
+  --event-cyan-foreground: #005464;
 
-  --event-sky-foreground: var(--color-white);
-  --event-sky-background: var(--color-sky-600);
+  --event-sky-background: #c7e5f7;
+  --event-sky-foreground: #004e73;
 
-  --event-blue-foreground: var(--color-white);
-  --event-blue-background: var(--color-blue-600);
+  --event-blue-background: #d1e0fb;
+  --event-blue-foreground: #2a467a;
 
-  --event-indigo-foreground: var(--color-white);
-  --event-indigo-background: var(--color-indigo-600);
+  --event-indigo-background: #daddfb;
+  --event-indigo-foreground: #3f4079;
 
-  --event-violet-foreground: var(--color-white);
-  --event-violet-background: var(--color-violet-600);
+  --event-violet-background: #e1dbf8;
+  --event-violet-foreground: #4c3b75;
 
-  --event-purple-foreground: var(--color-white);
-  --event-purple-background: var(--color-purple-600);
+  --event-purple-background: #e8d9f4;
+  --event-purple-foreground: #57376d;
 
-  --event-fuchsia-foreground: var(--color-white);
-  --event-fuchsia-background: var(--color-fuchsia-700);
+  --event-fuchsia-background: #f0d7ed;
+  --event-fuchsia-foreground: #633360;
 
-  --event-pink-foreground: var(--color-white);
-  --event-pink-background: var(--color-pink-700);
+  --event-pink-background: #f7d5e1;
+  --event-pink-foreground: #6e2f4a;
 
-  --event-rose-foreground: var(--color-white);
-  --event-rose-background: var(--color-pink-700);
+  --event-rose-background: #f9d5d8;
+  --event-rose-foreground: #712f3a;
 
-  --event-black-foreground: var(--color-white);
-  --event-black-background: var(--color-stone-500);
+  --event-black-background: #d5d0cc;
+  --event-black-foreground: #322c28;
 
-  --event-white-foreground: var(--color-slate-900);
-  --event-white-background: var(--color-lime-100);
+  --event-white-background: #fffdf8;
+  --event-white-foreground: #2b2620;
 
-  /* Events without a category: a neutral grey, readable on light and dark backgrounds */
-  --event-none-foreground: var(--color-slate-900);
-  --event-none-background: var(--color-slate-400);
+  /* Events without a category */
+  --event-none-background: #dfdedb;
+  --event-none-foreground: #504d47;
+}
+
+.dark {
+  /* The same pigments at night: a deep tint and a pale ink */
+  --event-red-background: #4a2c2a;
+  --event-red-foreground: #fed2cd;
+
+  --event-orange-background: #492e21;
+  --event-orange-foreground: #fbd5c2;
+
+  --event-amber-background: #44311a;
+  --event-amber-foreground: #f3d9ba;
+
+  --event-yellow-background: #3d3519;
+  --event-yellow-foreground: #e8deb9;
+
+  --event-lime-background: #30391f;
+  --event-lime-foreground: #d6e4c1;
+
+  --event-green-background: #253c28;
+  --event-green-foreground: #c9e8cc;
+
+  --event-emerald-background: #1e3d2f;
+  --event-emerald-foreground: #c1e9d5;
+
+  --event-teal-background: #153d38;
+  --event-teal-foreground: #bae9e2;
+
+  --event-cyan-background: #143c42;
+  --event-cyan-foreground: #b9e8f0;
+
+  --event-sky-background: #1c3949;
+  --event-sky-foreground: #bfe4fb;
+
+  --event-blue-background: #29354d;
+  --event-blue-foreground: #ccdfff;
+
+  --event-indigo-background: #31334c;
+  --event-indigo-foreground: #d7dbff;
+
+  --event-violet-background: #37314a;
+  --event-violet-foreground: #e0d8fd;
+
+  --event-purple-background: #3c2f47;
+  --event-purple-foreground: #e8d5f7;
+
+  --event-fuchsia-background: #432d40;
+  --event-fuchsia-foreground: #f2d3ee;
+
+  --event-pink-background: #482c36;
+  --event-pink-foreground: #fad1e0;
+
+  --event-rose-background: #4a2c2f;
+  --event-rose-foreground: #fdd1d5;
+
+  --event-black-background: #4c4742;
+  --event-black-foreground: #efeae6;
+
+  --event-white-background: #e1ded7;
+  --event-white-foreground: #161b1e;
+
+  /* Events without a category */
+  --event-none-background: #2f2d2a;
+  --event-none-foreground: #d4d0cb;
 }
 
 @theme inline {
@@ -128,15 +193,28 @@
   background: color-mix(in srgb, var(--color-primary), var(--color-foreground) 20%);
 }
 
+/*
+ * Pigmented elements read `--fg-color` (the ink) and `--bg-color` (the tint) from their
+ * `.element-<colour>` class. These rules read the theme's own variables (`--foreground`, not
+ * Tailwind's `--color-foreground`): those are set again under `.dark`, so a dark element inside
+ * a light page takes its dark values.
+ */
 .event-button,
 .event-popover,
 .event-callout,
 .card-color {
-  --fg-color: var(--color-foreground);
-  --bg-color: var(--color-background);
+  --fg-color: var(--foreground);
+  --bg-color: var(--background);
+  /* Private events have no fill: their text and dashed border sit on the sheet itself */
+  --private-color: var(--fg-color);
 
   transition-duration: var(--default-transition-duration);
   transition-timing-function: var(--default-transition-timing-function);
+}
+
+/* At night the white pigment's ink is the sheet's own colour: its tint reads there instead */
+.dark .element-white {
+  --private-color: var(--bg-color);
 }
 
 .event-callout hr,
@@ -146,6 +224,7 @@
   transition-timing-function: var(--default-transition-timing-function);
 }
 
+/* Event tiles. The hover darkens the tint toward its ink, which keeps the text readable. */
 .event-button {
   color: var(--fg-color);
   background-color: var(--bg-color);
@@ -154,41 +233,48 @@
 }
 .event-button:hover {
   text-decoration: underline;
-  background-color: color-mix(in srgb, var(--bg-color) 70%, var(--color-background));
+  background-color: color-mix(in oklab, var(--bg-color) 88%, var(--fg-color));
+}
+/* The white tint is the sheet's own colour: a border shows its edge */
+.event-button.element-white:not(.is-hidden) {
+  border: 1px solid var(--input);
 }
 .event-button.is-hidden {
   background-color: transparent;
-  color: var(--color-foreground);
-  border: 1px dashed var(--bg-color);
+  color: var(--private-color);
+  border: 1px dashed var(--private-color);
   transition-property: background-color, color, border-color;
 }
 .event-button.is-hidden:is(:hover, :focus-visible) {
-  background-color: color-mix(in srgb, var(--bg-color) 70%, var(--color-background));
   color: var(--fg-color);
+  background-color: color-mix(in oklab, var(--bg-color) 88%, var(--fg-color));
 }
 
 .event-popover {
-  background-color: color-mix(in srgb, var(--bg-color) 10%, var(--color-background));
-  border-color: color-mix(in srgb, var(--bg-color) 50%, var(--color-background));
+  color: var(--fg-color);
+  background-color: var(--bg-color);
+  border-color: color-mix(in oklab, var(--fg-color) 25%, var(--bg-color));
   transition-property: background-color, color;
 
   hr {
-    border-color: var(--bg-color);
+    border-color: color-mix(in oklab, var(--fg-color) 25%, var(--bg-color));
   }
 }
 
 .event-callout {
   position: relative;
-  background-color: color-mix(in srgb, var(--bg-color) 10%, var(--color-background));
+  color: var(--fg-color);
+  background-color: var(--bg-color);
   border-top-right-radius: 0.2rem;
   border-bottom-right-radius: 0.2rem;
   transition-property: background-color, color;
 
   hr {
-    border-color: var(--bg-color);
+    border-color: color-mix(in oklab, var(--fg-color) 25%, var(--bg-color));
   }
 }
-.event-callout::before {
+/* The pigment's rule on the left edge */
+.event-callout::after {
   display: block;
   content: "";
   position: absolute;
@@ -196,7 +282,7 @@
   inset-block: 0;
   left: -0.5rem;
   width: 0.5rem;
-  background-color: color-mix(in srgb, var(--bg-color) 70%, var(--color-background));
+  background-color: color-mix(in oklab, var(--fg-color) 60%, var(--bg-color));
   border-top-left-radius: 0.2rem;
   border-bottom-left-radius: 0.2rem;
   transition-property: background-color;
@@ -205,45 +291,49 @@
 }
 /* Only a clickable card lights up: a card holding its own buttons (an article) does not */
 button.event-callout:is(:hover, :focus-visible) {
-  background-color: color-mix(in srgb, var(--bg-color) 30%, var(--color-background));
+  background-color: color-mix(in oklab, var(--bg-color) 88%, var(--fg-color));
 }
-button.event-callout:is(:hover, :focus-visible)::before {
-  background-color: color-mix(in srgb, var(--bg-color) 90%, var(--color-background));
+button.event-callout:is(:hover, :focus-visible)::after {
+  background-color: var(--fg-color);
 }
 
 .event-callout.is-hidden {
-  border: 1px dashed var(--bg-color);
+  color: var(--private-color);
+  border: 1px dashed var(--private-color);
   background-color: transparent;
 }
-.event-callout.is-hidden::before {
-  inset-block: -2px;
-  height: calc(100% + 3px);
-  background-color: color-mix(in srgb, var(--bg-color) 40%, var(--color-background));
+.event-callout.is-hidden::after {
+  inset-block: -1px;
+  height: calc(100% + 2px);
+  background-color: color-mix(in oklab, var(--fg-color) 35%, var(--bg-color));
 }
 button.event-callout.is-hidden:is(:hover, :focus-visible) {
-  background-color: color-mix(in srgb, var(--bg-color) 5%, var(--color-background));
+  color: var(--fg-color);
+  background-color: var(--bg-color);
 }
-button.event-callout.is-hidden:is(:hover, :focus-visible)::before {
-  background-color: color-mix(in srgb, var(--bg-color) 50%, var(--color-background));
+button.event-callout.is-hidden:is(:hover, :focus-visible)::after {
+  background-color: color-mix(in oklab, var(--fg-color) 60%, var(--bg-color));
 }
 
 .card-color {
-  border-color: color-mix(in srgb, var(--bg-color) 30%, var(--color-background));
-  background-color: color-mix(in srgb, var(--bg-color) 10%, var(--color-background));
+  color: var(--fg-color);
+  border-color: color-mix(in oklab, var(--fg-color) 25%, var(--bg-color));
+  background-color: var(--bg-color);
 
   hr {
-    border-color: color-mix(in srgb, var(--bg-color) 30%, var(--color-background));
+    border-color: color-mix(in oklab, var(--fg-color) 25%, var(--bg-color));
   }
 }
 .card-color:is(:hover, :focus-visible) {
-  border-color: color-mix(in srgb, var(--bg-color) 40%, var(--color-background));
-  background-color: color-mix(in srgb, var(--bg-color) 20%, var(--color-background));
+  border-color: color-mix(in oklab, var(--fg-color) 40%, var(--bg-color));
+  background-color: color-mix(in oklab, var(--bg-color) 92%, var(--fg-color));
 
   hr {
-    border-color: color-mix(in srgb, var(--bg-color) 40%, var(--color-background));
+    border-color: color-mix(in oklab, var(--fg-color) 40%, var(--bg-color));
   }
 }
 
+/* A colour swatch before a label: the tint, edged in its ink so that the hue shows */
 .bgc {
   display: flex;
   align-items: center;
@@ -258,86 +348,86 @@ button.event-callout.is-hidden:is(:hover, :focus-visible)::before {
   margin-right: 0.5em;
   border-radius: 0.25rem;
   background-color: var(--bg-color);
-  border: 1px solid transparent;
+  border: 1px solid var(--fg-color);
 }
 
 .element-red {
-  --fg-color: var(--color-event-red-foreground);
-  --bg-color: var(--color-event-red-background);
+  --fg-color: var(--event-red-foreground);
+  --bg-color: var(--event-red-background);
 }
 .element-orange {
-  --fg-color: var(--color-event-orange-foreground);
-  --bg-color: var(--color-event-orange-background);
+  --fg-color: var(--event-orange-foreground);
+  --bg-color: var(--event-orange-background);
 }
 .element-amber {
-  --fg-color: var(--color-event-amber-foreground);
-  --bg-color: var(--color-event-amber-background);
+  --fg-color: var(--event-amber-foreground);
+  --bg-color: var(--event-amber-background);
 }
 .element-yellow {
-  --fg-color: var(--color-event-yellow-foreground);
-  --bg-color: var(--color-event-yellow-background);
+  --fg-color: var(--event-yellow-foreground);
+  --bg-color: var(--event-yellow-background);
 }
 .element-lime {
-  --fg-color: var(--color-event-lime-foreground);
-  --bg-color: var(--color-event-lime-background);
+  --fg-color: var(--event-lime-foreground);
+  --bg-color: var(--event-lime-background);
 }
 .element-green {
-  --fg-color: var(--color-event-green-foreground);
-  --bg-color: var(--color-event-green-background);
+  --fg-color: var(--event-green-foreground);
+  --bg-color: var(--event-green-background);
 }
 .element-emerald {
-  --fg-color: var(--color-event-emerald-foreground);
-  --bg-color: var(--color-event-emerald-background);
+  --fg-color: var(--event-emerald-foreground);
+  --bg-color: var(--event-emerald-background);
 }
 .element-teal {
-  --fg-color: var(--color-event-teal-foreground);
-  --bg-color: var(--color-event-teal-background);
+  --fg-color: var(--event-teal-foreground);
+  --bg-color: var(--event-teal-background);
 }
 .element-cyan {
-  --fg-color: var(--color-event-cyan-foreground);
-  --bg-color: var(--color-event-cyan-background);
+  --fg-color: var(--event-cyan-foreground);
+  --bg-color: var(--event-cyan-background);
 }
 .element-sky {
-  --fg-color: var(--color-event-sky-foreground);
-  --bg-color: var(--color-event-sky-background);
+  --fg-color: var(--event-sky-foreground);
+  --bg-color: var(--event-sky-background);
 }
 .element-blue {
-  --fg-color: var(--color-event-blue-foreground);
-  --bg-color: var(--color-event-blue-background);
+  --fg-color: var(--event-blue-foreground);
+  --bg-color: var(--event-blue-background);
 }
 .element-indigo {
-  --fg-color: var(--color-event-indigo-foreground);
-  --bg-color: var(--color-event-indigo-background);
+  --fg-color: var(--event-indigo-foreground);
+  --bg-color: var(--event-indigo-background);
 }
 .element-violet {
-  --fg-color: var(--color-event-violet-foreground);
-  --bg-color: var(--color-event-violet-background);
+  --fg-color: var(--event-violet-foreground);
+  --bg-color: var(--event-violet-background);
 }
 .element-purple {
-  --fg-color: var(--color-event-purple-foreground);
-  --bg-color: var(--color-event-purple-background);
+  --fg-color: var(--event-purple-foreground);
+  --bg-color: var(--event-purple-background);
 }
 .element-fuchsia {
-  --fg-color: var(--color-event-fuchsia-foreground);
-  --bg-color: var(--color-event-fuchsia-background);
+  --fg-color: var(--event-fuchsia-foreground);
+  --bg-color: var(--event-fuchsia-background);
 }
 .element-pink {
-  --fg-color: var(--color-event-pink-foreground);
-  --bg-color: var(--color-event-pink-background);
+  --fg-color: var(--event-pink-foreground);
+  --bg-color: var(--event-pink-background);
 }
 .element-rose {
-  --fg-color: var(--color-event-rose-foreground);
-  --bg-color: var(--color-event-rose-background);
+  --fg-color: var(--event-rose-foreground);
+  --bg-color: var(--event-rose-background);
 }
 .element-black {
-  --fg-color: var(--color-event-black-foreground);
-  --bg-color: var(--color-event-black-background);
+  --fg-color: var(--event-black-foreground);
+  --bg-color: var(--event-black-background);
 }
 .element-white {
-  --fg-color: var(--color-event-white-foreground);
-  --bg-color: var(--color-event-white-background);
+  --fg-color: var(--event-white-foreground);
+  --bg-color: var(--event-white-background);
 }
 .element-none {
-  --fg-color: var(--color-event-none-foreground);
-  --bg-color: var(--color-event-none-background);
+  --fg-color: var(--event-none-foreground);
+  --bg-color: var(--event-none-background);
 }

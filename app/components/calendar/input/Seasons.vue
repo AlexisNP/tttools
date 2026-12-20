@@ -28,6 +28,7 @@ const props = defineProps<{
 }>()
 
 const { t } = useI18n()
+const errorsId = useId()
 
 /** The most days each month gets, leap days included */
 const longestDays = computed(() => longestMonthDays(props.months, props.leapRules ?? []))
@@ -124,6 +125,7 @@ function takenBy(index: number) {
       :name-max="SEASON_NAME_MAX"
       :create="newSeason"
       :name-invalid="isInvalidName"
+      :errors-id="errorsId"
     >
       <UiLabel :for="`${id}-start`">
         {{ t("entity.calendar.seasons.startsOn") }}
@@ -144,25 +146,26 @@ function takenBy(index: number) {
       <InputColor :id="`${id}-color`" v-model="season.color" theme="subtle" clearable />
     </CalendarInputAccordionList>
 
-    <p v-if="hasInvalidName" class="text-sm text-destructive" data-testid="seasons-invalid-name">
-      {{ t("entity.calendar.seasons.invalidName", { max: SEASON_NAME_MAX }) }}
-    </p>
-    <p
-      v-for="date in sharedDays"
-      :key="`same-day-${date}`"
-      class="text-sm text-destructive"
-      data-testid="seasons-same-day"
-    >
-      {{ t("entity.calendar.seasons.sameDay", { date }) }}
-    </p>
-    <p
-      v-for="(item, index) in daysOutOfMonth"
-      :key="`out-of-month-${index}`"
-      class="text-sm text-destructive"
-      data-testid="seasons-day-out-of-month"
-    >
-      {{ t("entity.calendar.seasons.dayOutOfMonth", item) }}
-    </p>
+    <!-- Every wrong name points here: the messages say which rule it breaks -->
+    <div :id="errorsId" class="grid gap-2 empty:hidden">
+      <FieldError v-if="hasInvalidName" data-testid="seasons-invalid-name">
+        {{ t("entity.calendar.seasons.invalidName", { max: SEASON_NAME_MAX }) }}
+      </FieldError>
+      <FieldError
+        v-for="date in sharedDays"
+        :key="`same-day-${date}`"
+        data-testid="seasons-same-day"
+      >
+        {{ t("entity.calendar.seasons.sameDay", { date }) }}
+      </FieldError>
+      <FieldError
+        v-for="(item, index) in daysOutOfMonth"
+        :key="`out-of-month-${index}`"
+        data-testid="seasons-day-out-of-month"
+      >
+        {{ t("entity.calendar.seasons.dayOutOfMonth", item) }}
+      </FieldError>
+    </div>
 
     <div
       v-if="preview.length"

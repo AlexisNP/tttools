@@ -46,7 +46,7 @@ async function handleEmailLogin() {
         <UiDialogDescription>{{ $t("ui.emailLogin.description") }}</UiDialogDescription>
       </UiDialogHeader>
 
-      <p v-if="sent" class="text-sm text-emerald-600">
+      <p v-if="sent" class="text-sm text-success-foreground">
         {{ $t("ui.emailLogin.sent") }}
       </p>
 
@@ -58,9 +58,9 @@ async function handleEmailLogin() {
           autocomplete="email"
           :placeholder="$t('ui.emailLogin.placeholder')"
         />
-        <p v-if="errorMessage" class="text-xs text-destructive">
+        <FieldError v-if="errorMessage">
           {{ errorMessage }}
-        </p>
+        </FieldError>
         <UiButton type="submit" :disabled="sending">
           {{ $t("ui.emailLogin.submit") }}
         </UiButton>

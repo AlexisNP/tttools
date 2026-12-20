@@ -19,7 +19,7 @@ const eraTitle = computed(() => {
 
 <template>
   <div class="grid md:flex md:gap-2 items-center">
-    <h1 class="md:text-lg lg:text-2xl max-md:leading-tight font-bold" :title="eraTitle">
+    <h1 class="font-display text-xl max-md:leading-tight lg:text-section" :title="eraTitle">
       {{ mainDateTitle }}
     </h1>
   </div>

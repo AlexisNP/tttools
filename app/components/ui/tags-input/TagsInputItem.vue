@@ -23,7 +23,7 @@ const forwardedProps = useForwardProps(delegatedProps)
       cn(
         'flex h-6 items-center rounded transition-colors',
         secondaryHover,
-        // Selected with the arrow keys: same amber ring as keyboard focus
+        // Selected with the arrow keys: same ring as keyboard focus
         'ring-offset-background data-[state=active]:ring-2 data-[state=active]:ring-ring data-[state=active]:ring-offset-2',
         props.class
       )

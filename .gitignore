@@ -35,3 +35,6 @@ coverage
 .claude/
 .agents/
 plans/
+
+# Design kit screenshots
+.kit-screenshots/

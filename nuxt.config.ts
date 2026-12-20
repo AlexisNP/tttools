@@ -17,6 +17,28 @@ export default defineNuxtConfig({
 
   css: ["@/assets/main.css"],
 
+  app: {
+    head: {
+      // The two faces every page shows first; the other weights and subsets load when used
+      link: [
+        {
+          rel: "preload",
+          as: "font",
+          type: "font/woff2",
+          crossorigin: "",
+          href: "/fonts/zen-kaku-gothic-new-400-latin.woff2"
+        },
+        {
+          rel: "preload",
+          as: "font",
+          type: "font/woff2",
+          crossorigin: "",
+          href: "/fonts/bacasime-antique-400-latin.woff2"
+        }
+      ]
+    }
+  },
+
   vite: {
     plugins: [tailwindcss()]
   },
@@ -48,7 +70,7 @@ export default defineNuxtConfig({
     redirectOptions: {
       login: "/",
       callback: "/my/",
-      exclude: ["/calendars(/*)?", "/explore(/*)?", "/about(/*)?"]
+      exclude: ["/calendars(/*)?", "/explore(/*)?", "/about(/*)?", "/kit(/*)?"]
     }
   },
 
@@ -59,8 +81,8 @@ export default defineNuxtConfig({
 
   colorMode: {
     classSuffix: "",
-    preference: "dark",
-    fallback: "dark"
+    preference: "system",
+    fallback: "light"
   },
 
   eslint: {},

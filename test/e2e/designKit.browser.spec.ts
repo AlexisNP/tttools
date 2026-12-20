@@ -1,0 +1,184 @@
+import { mkdirSync } from "node:fs"
+import { resolve } from "node:path"
+import { describe, expect, inject, it } from "vitest"
+import { createPage, setup, url } from "@nuxt/test-utils/e2e"
+import { violations, waitForCalm } from "./helpers/a11y"
+
+/**
+ * The design kit page (`/kit`, built in because global-setup builds with DESIGN_KIT=1). It
+ * shows every UI component in every state, so axe runs on all of them at once here.
+ */
+
+type Page = Awaited<ReturnType<typeof createPage>>
+type Mode = "light" | "dark" | "both"
+
+/** The sections linked from the kit's top bar */
+const SECTIONS = [
+  "foundations",
+  "motifs",
+  "actions",
+  "fields",
+  "disclosure",
+  "overlays",
+  "navigation",
+  "feedback",
+  "containers",
+  "events",
+  "calendar",
+  "cards",
+  "chrome",
+  "app-inputs",
+  "ad-hoc"
+]
+
+/** Where `KIT_SCREENSHOTS=<label>` puts its pictures */
+const SCREENSHOTS = resolve(import.meta.dirname, "../../.kit-screenshots")
+
+/**
+ * Cancels the animations that never end (the skeletons' pulse), which `waitForCalm` would wait
+ * for forever. Skeletons hold no text, so axe loses nothing, and screenshots stop flickering.
+ */
+async function stopLoops(page: Page) {
+  await page.evaluate(() => {
+    for (const animation of document.getAnimations()) {
+      if (animation.effect?.getTiming().iterations === Infinity) animation.cancel()
+    }
+  })
+}
+
+describe("design kit", async () => {
+  await setup({ host: inject("e2eHost"), browser: true })
+
+  async function open(mode: Mode, viewport = { width: 1440, height: 900 }) {
+    const page = await createPage(undefined, { viewport })
+    page.setDefaultTimeout(15_000)
+    await page.context().addCookies([{ name: "tttools_lang", value: "en", url: url("/") }])
+
+    const errors: string[] = []
+    const writes: string[] = []
+    page.on("pageerror", (error) => errors.push(`pageerror: ${error.message}`))
+    page.on("console", (message) => {
+      if (message.type() === "error") errors.push(`console: ${message.text()}`)
+    })
+    page.on("request", (request) => {
+      if (["POST", "PATCH", "PUT", "DELETE"].includes(request.method())) {
+        writes.push(`${request.method()} ${request.url()}`)
+      }
+    })
+
+    const response = await page.goto(url(`/kit?mode=${mode}`), { waitUntil: "hydration" })
+    // The kit forces its colour mode once Nuxt is ready
+    await page.waitForFunction(
+      (dark) => document.documentElement.classList.contains("dark") === dark,
+      mode === "dark"
+    )
+    await stopLoops(page)
+    return { page, response, errors, writes }
+  }
+
+  it("loads every section without errors or writes", async () => {
+    const { page, response, errors, writes } = await open("both")
+
+    expect(response?.status()).toBe(200)
+    for (const id of SECTIONS) {
+      await expect(page.getByTestId(`kit-section-${id}`).count()).resolves.toBe(1)
+    }
+    const mirrored = await page.getByTestId("kit").getAttribute("data-kit-mirrored")
+    expect(Number(mirrored)).toBeGreaterThan(0)
+
+    await waitForCalm(page)
+    expect(errors).toEqual([])
+    expect(writes).toEqual([])
+    await page.close()
+  })
+
+  it("forces the hover and focus states in the Button matrix", async () => {
+    const { page } = await open("light")
+    // Tailwind wraps hover styles in `@media (hover: hover)`, which headless Chromium may
+    // report as unmet: the forced hover copies of those rules would then never apply
+    const cdp = await page.context().newCDPSession(page)
+    await cdp.send("Emulation.setEmulatedMedia", {
+      features: [{ name: "hover", value: "hover" }]
+    })
+
+    const outline = page
+      .getByTestId("kit-section-actions")
+      .locator('[data-kit-theme="page"] table')
+      .first()
+      .locator("tbody tr")
+      .nth(2)
+    await expect(outline.locator("th").textContent()).resolves.toBe("outline")
+    const style = (cell: number) =>
+      outline
+        .locator("td")
+        .nth(cell)
+        .locator("button")
+        .evaluate((button) => {
+          const { backgroundColor, boxShadow } = getComputedStyle(button)
+          return { backgroundColor, boxShadow }
+        })
+
+    const [normal, hover, focus] = [await style(0), await style(1), await style(2)]
+    expect(hover.backgroundColor).not.toBe(normal.backgroundColor)
+    expect(normal.boxShadow).toBe("none")
+    expect(focus.boxShadow).not.toBe("none")
+    await page.close()
+  })
+
+  it("shows dark copies in both mode, and a dark page in dark mode", async () => {
+    const both = await open("both")
+    expect(await both.page.locator('[data-kit-theme="dark"].dark').count()).toBeGreaterThan(0)
+    expect(await both.page.locator("html.dark").count()).toBe(0)
+    await both.page.close()
+
+    const dark = await open("dark")
+    expect(await dark.page.locator("html.dark").count()).toBe(1)
+    expect(await dark.page.locator('[data-kit-theme="dark"]').count()).toBe(0)
+    await dark.page.close()
+  })
+
+  // Axe misses a private event's text on the sheet: the kit measures it next to each pigment
+  it.each(["light", "dark"] as const)("keeps every pigment readable in %s mode", async (mode) => {
+    const { page } = await open(mode)
+    const ratios = page.getByTestId("kit-event-ratio")
+    await expect
+      .poll(() => ratios.allTextContents())
+      .not.toContainEqual(expect.stringContaining("…"))
+    expect(await ratios.count()).toBe(20)
+    expect(
+      await page.locator('[data-testid="kit-event-ratio"][data-low]').allTextContents()
+    ).toEqual([])
+    await page.close()
+  })
+
+  it.each(["light", "dark"] as const)("passes axe in %s mode", async (mode) => {
+    const { page } = await open(mode)
+    const found = await violations(page, {
+      include: ["html"],
+      exclude: [["[data-kit-known-issue]"]]
+    })
+    expect(found).toEqual([])
+    await page.close()
+  })
+
+  it.skipIf(!process.env.KIT_SCREENSHOTS)(
+    "takes screenshots",
+    async () => {
+      const folder = resolve(SCREENSHOTS, process.env.KIT_SCREENSHOTS!)
+      mkdirSync(folder, { recursive: true })
+
+      for (const width of [1440, 375]) {
+        for (const mode of ["light", "dark", "both"] as const) {
+          const { page } = await open(mode, { width, height: 900 })
+          await waitForCalm(page)
+          await page.screenshot({
+            path: resolve(folder, `kit-${mode}-${width}.png`),
+            fullPage: true
+          })
+          await page.close()
+        }
+      }
+    },
+    300_000
+  )
+})

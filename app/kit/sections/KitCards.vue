@@ -1,0 +1,109 @@
+<script setup lang="ts">
+import { CalendarPreviewCard, CardAdd, CardError, CardLoading, WorldPreviewCard } from "#components"
+import type { Calendar } from "@@/models/CalendarConfig"
+import type { World } from "@@/models/World"
+import { kitCalendar } from "../kitCalendar"
+import KitSection from "../components/KitSection.vue"
+import KitThemed from "../components/KitThemed.vue"
+
+const { locale } = useI18n()
+const user = useSupabaseUser()
+
+/** The kit's calendar as the lists load it, with an event count */
+const calendar = computed<Calendar>(() => ({
+  ...kitCalendar(locale.value as "en" | "fr"),
+  eventNb: [{ count: 42 }],
+  createdAt: "2026-05-02T12:00:00Z",
+  updatedAt: "2026-06-14T12:00:00Z"
+}))
+
+const states = ["published", "draft", "archived"] as const
+
+/** A long French name, to check that titles wrap at 375px */
+const longName = "Chroniques des Royaumes oubliés et de la Côte des Épées, troisième âge"
+
+const world: World = {
+  id: -1,
+  name: "Kit world",
+  description: "<p>A world to try the app's components on.</p>",
+  color: "violet",
+  state: "published",
+  createdAt: "2026-05-01T12:00:00Z",
+  updatedAt: "2026-06-14T12:00:00Z"
+}
+</script>
+
+<template>
+  <KitSection
+    id="cards"
+    title="Cards"
+    description="Calendar and world previews, as the dashboard and the world pages list them, and the add, error and loading cards. Cards are flat grained sheets; a linked card underlines its title on hover."
+  >
+    <div class="space-y-2">
+      <h3 class="text-sm font-semibold">Calendar preview card</h3>
+      <p class="max-w-prose text-xs text-muted-foreground">
+        The actions menu shows only to the calendar's GM: on the cards with actions, the kit makes
+        you its GM when you are logged in.
+      </p>
+      <KitThemed>
+        <div class="grid gap-4 sm:grid-cols-2">
+          <CalendarPreviewCard
+            v-for="state in states"
+            :key="state"
+            :calendar="{ ...calendar, state }"
+            :gm-id="user?.sub"
+            show-actions
+          />
+          <CalendarPreviewCard :calendar="{ ...calendar, color: undefined }" />
+          <CalendarPreviewCard :calendar="{ ...calendar, name: longName }" />
+        </div>
+      </KitThemed>
+    </div>
+
+    <div class="space-y-2">
+      <h3 class="text-sm font-semibold">World preview card (without a banner)</h3>
+      <p class="max-w-prose text-xs text-muted-foreground">
+        Its edit and delete buttons show on hover or focus. A banner needs a stored file, so the kit
+        has none.
+      </p>
+      <KitThemed>
+        <div class="grid gap-4 sm:grid-cols-2">
+          <WorldPreviewCard :world="world" />
+          <WorldPreviewCard :world="{ ...world, color: undefined, state: 'draft' }" />
+          <WorldPreviewCard :world="{ ...world, name: longName, color: 'emerald' }" />
+        </div>
+      </KitThemed>
+    </div>
+
+    <div class="space-y-2">
+      <h3 class="text-sm font-semibold">Add, error (filled, then bare) and loading cards</h3>
+      <KitThemed>
+        <div class="grid gap-4 sm:grid-cols-3">
+          <CardAdd label="New calendar" />
+          <!-- Filled as the world page fills it -->
+          <CardError>
+            <template #title>{{ $t("error.default.title") }}</template>
+            <template #content>{{ $t("entity.calendar.error.cannotFindAny") }}</template>
+          </CardError>
+          <CardLoading :line-nb="3" />
+          <!-- Without its slots -->
+          <CardError />
+        </div>
+      </KitThemed>
+    </div>
+
+    <div class="space-y-2">
+      <h3 class="text-sm font-semibold">Empty list</h3>
+      <p class="max-w-prose text-xs text-muted-foreground">
+        <code>CardEmpty</code>, as the explore page shows it when no calendar is shared: a sentence
+        that says what to do next, the action under it, the foot ridge.
+      </p>
+      <KitThemed>
+        <CardEmpty class="max-w-xl">
+          <p>{{ $t("pages.explore.empty") }}</p>
+          <UserDashboardLink />
+        </CardEmpty>
+      </KitThemed>
+    </div>
+  </KitSection>
+</template>

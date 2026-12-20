@@ -15,13 +15,11 @@ const label = (tile: Element) => {
 }
 
 /** Month block name + day number of each highlighted (selected) day in the year grid */
-const highlighted = (root: Element) => [...root.querySelectorAll("button.bg-primary")].map(label)
+const highlighted = (root: Element) =>
+  [...root.querySelectorAll('button[aria-pressed="true"]')].map(label)
 
 /** Days marked as having an event */
-const withEvents = (root: Element) =>
-  [...root.querySelectorAll("button.after\\:bg-primary, button.after\\:bg-primary-foreground")].map(
-    label
-  )
+const withEvents = (root: Element) => [...root.querySelectorAll("button[data-events]")].map(label)
 
 /** Each month block: its name, weekday initials, blank cells before day 1 and grid columns */
 const blocks = (root: Element) =>

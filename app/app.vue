@@ -37,7 +37,7 @@ useHead({
 
 <template>
   <div class="h-screen">
-    <NuxtLoadingIndicator color="linear-gradient(to right, var(--primary) 15%, var(--accent))" />
+    <NuxtLoadingIndicator color="var(--primary)" />
 
     <ConfigProvider>
       <NuxtLayout>
@@ -52,10 +52,6 @@ useHead({
 </template>
 
 <style lang="scss" scoped>
-.wrapper > * {
-  height: 100%;
-}
-
 .has-sidebar {
   position: relative;
   isolation: isolate;

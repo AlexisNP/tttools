@@ -106,7 +106,7 @@ function removeBanner() {
       <UiButton
         v-if="banner.kind !== 'none'"
         type="button"
-        variant="outline-destructive"
+        variant="destructive"
         size="icon"
         class="size-10 shrink-0"
         :aria-label="t('entity.world.banner.remove')"
@@ -129,8 +129,8 @@ function removeBanner() {
     </div>
 
     <p class="text-sm text-muted-foreground">{{ t("entity.world.banner.hint") }}</p>
-    <p v-if="error" class="text-sm text-destructive" data-testid="world-banner-error">
+    <FieldError v-if="error" data-testid="world-banner-error">
       {{ t(`entity.world.banner.errors.${error}`) }}
-    </p>
+    </FieldError>
   </div>
 </template>

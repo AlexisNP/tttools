@@ -4,7 +4,8 @@ import type { Calendar } from "@@/models/CalendarConfig"
 
 // The sidebar shows the calendar's date tools; the route's id is its public id
 definePageMeta({
-  calendarSidebar: "shortId"
+  calendarSidebar: "shortId",
+  layout: "sidebar"
 })
 
 const route = useRoute()

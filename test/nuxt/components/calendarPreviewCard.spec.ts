@@ -147,3 +147,17 @@ describe("calendar card menu", () => {
     expect(downloads).toEqual([])
   })
 })
+
+describe("calendar card's metadata", () => {
+  afterEach(() => mounted?.unmount())
+
+  it("says its state and its number of events in one phrase", async () => {
+    await mountCard(listed({ state: "published" }), false)
+    expect(item("meta").textContent!.trim()).toBe("Published, 5 available events")
+  })
+
+  it("leaves out a state it does not know", async () => {
+    await mountCard(listed({ state: undefined as never, eventNb: [{ count: 1 }] }), false)
+    expect(item("meta").textContent!.trim()).toBe("1 available event")
+  })
+})

@@ -148,7 +148,7 @@ function toEvent(direction: "next" | "prev"): void {
               <UiButton
                 variant="outline"
                 size="icon-sm"
-                class="rounded-t-sm rounded-b-none border-b-0 max-md:size-8"
+                class="rounded-t-sm rounded-b-none border-b-0 max-md:size-8 border-grid-line"
                 :aria-label="t('entity.calendar.event.prevEvent')"
                 data-testid="subnav-prev-event"
                 @click="toEvent('prev')"
@@ -169,7 +169,7 @@ function toEvent(direction: "next" | "prev"): void {
               <UiButton
                 variant="outline"
                 size="icon-sm"
-                class="rounded-t-sm rounded-b-none border-b-0 max-md:size-8"
+                class="rounded-t-sm rounded-b-none border-b-0 max-md:size-8 border-grid-line"
                 :aria-label="activeDirectionLabels.pastFar"
                 data-testid="subnav-past-far"
                 @click="toPastFar()"
@@ -190,7 +190,7 @@ function toEvent(direction: "next" | "prev"): void {
               <UiButton
                 variant="outline"
                 size="icon-sm"
-                class="rounded-t-sm rounded-b-none border-b-0 max-md:size-8"
+                class="rounded-t-sm rounded-b-none border-b-0 max-md:size-8 border-grid-line"
                 :aria-label="activeDirectionLabels.pastNear"
                 data-testid="subnav-past-near"
                 @click="toPastNear()"
@@ -211,7 +211,7 @@ function toEvent(direction: "next" | "prev"): void {
               <UiButton
                 variant="outline"
                 size="icon-sm"
-                class="rounded-t-sm rounded-b-none border-b-0 max-md:size-8"
+                class="rounded-t-sm rounded-b-none border-b-0 max-md:size-8 border-grid-line"
                 :aria-label="activeDirectionLabels.futureNear"
                 data-testid="subnav-future-near"
                 @click="toFutureNear()"
@@ -232,7 +232,7 @@ function toEvent(direction: "next" | "prev"): void {
               <UiButton
                 variant="outline"
                 size="icon-sm"
-                class="rounded-t-sm rounded-b-none border-b-0 max-md:size-8"
+                class="rounded-t-sm rounded-b-none border-b-0 max-md:size-8 border-grid-line"
                 :aria-label="activeDirectionLabels.futureFar"
                 data-testid="subnav-future-far"
                 @click="toFutureFar()"
@@ -253,7 +253,7 @@ function toEvent(direction: "next" | "prev"): void {
               <UiButton
                 variant="outline"
                 size="icon-sm"
-                class="rounded-t-sm rounded-b-none border-b-0 max-md:size-8"
+                class="rounded-t-sm rounded-b-none border-b-0 max-md:size-8 border-grid-line"
                 :aria-label="t('entity.calendar.event.nextEvent')"
                 data-testid="subnav-next-event"
                 @click="toEvent('next')"
@@ -309,7 +309,7 @@ function toEvent(direction: "next" | "prev"): void {
             size="16"
             weight="fill"
             class="shrink-0"
-            :class="shown.color ? ['text-(--bg-color)', `element-${shown.color}`] : 'opacity-60'"
+            :class="shown.color ? ['text-(--fg-color)', `element-${shown.color}`] : 'opacity-60'"
             aria-hidden="true"
             data-testid="current-season-leaf"
           />

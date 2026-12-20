@@ -1,6 +1,5 @@
 <script lang="ts" setup>
 import { PhX } from "@phosphor-icons/vue"
-import { cn } from "@/lib/utils"
 import type { CalendarMonth } from "@@/models/CalendarMonth"
 import type { RPGDate } from "@@/models/Date"
 import type { LeapRule } from "@@/models/LeapRule"
@@ -39,6 +38,7 @@ const props = defineProps<{
 }>()
 
 const { t } = useI18n()
+const errorsId = useId()
 
 /** An era starting the day after the last one, with its name's initials as acronym */
 function newEra(name: string): FormEra | undefined {
@@ -53,6 +53,8 @@ function newEra(name: string): FormEra | undefined {
 }
 
 const isUnnamed = (era: FormEra) => !era.name.trim()
+const acronymInvalid = (era: FormEra, index: number) =>
+  !era.acronym.trim() || hasIssue(index, "acronym")
 
 /** Gives an era an end: its start's day, a year later */
 function addEnd(era: FormEra) {
@@ -138,6 +140,7 @@ const preview = computed(() => {
       :name-max="ERA_NAME_MAX"
       :create="newEra"
       :name-invalid="isUnnamed"
+      :errors-id="errorsId"
       :add-disabled="!months.length"
     >
       <UiLabel :for="`${id}-acronym`">
@@ -149,7 +152,8 @@ const preview = computed(() => {
         type="text"
         :maxlength="ERA_ACRONYM_MAX"
         class="h-9 w-24"
-        :class="cn({ 'border-destructive': !era.acronym.trim() || hasIssue(index, 'acronym') })"
+        :aria-invalid="acronymInvalid(era, index) || undefined"
+        :aria-describedby="acronymInvalid(era, index) ? errorsId : undefined"
         data-testid="era-acronym"
       />
 
@@ -233,25 +237,26 @@ const preview = computed(() => {
       </div>
     </CalendarInputAccordionList>
 
-    <p v-if="hasInvalidFields" class="text-sm text-destructive" data-testid="eras-invalid-fields">
-      {{ t("entity.calendar.eras.invalidFields") }}
-    </p>
-    <p
-      v-for="month in removedMonths"
-      :key="`removed-${month}`"
-      class="text-sm text-destructive"
-      data-testid="eras-removed-month"
-    >
-      {{ t("entity.calendar.eras.removedMonth", { month }) }}
-    </p>
-    <p
-      v-for="(message, index) in issueMessages"
-      :key="`issue-${index}`"
-      class="text-sm text-destructive"
-      data-testid="eras-issue"
-    >
-      {{ message }}
-    </p>
+    <!-- Every wrong name points here: the messages say which rule it breaks -->
+    <div :id="errorsId" class="grid gap-2 empty:hidden">
+      <FieldError v-if="hasInvalidFields" data-testid="eras-invalid-fields">
+        {{ t("entity.calendar.eras.invalidFields") }}
+      </FieldError>
+      <FieldError
+        v-for="month in removedMonths"
+        :key="`removed-${month}`"
+        data-testid="eras-removed-month"
+      >
+        {{ t("entity.calendar.eras.removedMonth", { month }) }}
+      </FieldError>
+      <FieldError
+        v-for="(message, index) in issueMessages"
+        :key="`issue-${index}`"
+        data-testid="eras-issue"
+      >
+        {{ message }}
+      </FieldError>
+    </div>
 
     <div
       v-if="preview.length"

@@ -20,8 +20,8 @@ const forwardedProps = useForwardProps(delegatedProps)
     v-bind="forwardedProps"
     :class="
       cn(
-        // Inactive: ghost button. Active: solid button.
-        'inline-flex items-center justify-center whitespace-nowrap rounded-sm px-3 py-1.5 text-sm font-medium transition-colors data-[state=active]:shadow-xs',
+        // Inactive: ghost button. Active: ink.
+        'inline-flex items-center justify-center whitespace-nowrap rounded-sm px-3 py-1.5 text-sm font-medium transition-colors',
         clickable,
         focusRing,
         disabledState,

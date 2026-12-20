@@ -156,7 +156,7 @@ describe("TodaySelect", () => {
       const { wrapper } = await mountSelect({ day: 20, month: 1, year: 5 }, { eras })
 
       expect(wrapper.find('[data-testid="today-removed"]').text()).toBe(
-        "Today falls on a day an era removes by ending its year early."
+        "Error: Today falls on a day an era removes by ending its year early."
       )
     })
   })

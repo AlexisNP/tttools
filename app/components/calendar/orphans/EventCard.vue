@@ -56,15 +56,15 @@ const reason = computed(() => {
 <template>
   <CalendarEventCard as="article" :event :data-testid="`orphan-${event.id}`">
     <template #date>
-      <p class="font-semibold text-sm opacity-75" data-testid="orphan-old-date">{{ dates }}</p>
+      <p class="font-semibold text-sm" data-testid="orphan-old-date">{{ dates }}</p>
       <p v-if="reason" class="mt-0.5 flex items-start gap-1 text-sm" data-testid="orphan-reason">
-        <PhWarning size="16" class="shrink-0 mt-0.5 text-amber-500" aria-hidden="true" />
+        <PhWarning size="16" class="shrink-0 mt-0.5 text-warning" aria-hidden="true" />
         {{ reason }}
       </p>
     </template>
 
     <template v-if="event.repeat" #meta>
-      <p class="w-fit text-xs md:text-sm italic opacity-75 flex items-center gap-1">
+      <p class="w-fit text-xs md:text-sm italic flex items-center gap-1">
         <PhRepeat size="16" weight="bold" /> {{ describeRule(event.repeat) }}
       </p>
     </template>
@@ -83,7 +83,7 @@ const reason = computed(() => {
         }}
       </UiButton>
       <UiButton
-        variant="outline-destructive"
+        variant="destructive"
         size="sm"
         class="gap-1.5"
         data-testid="orphan-delete"

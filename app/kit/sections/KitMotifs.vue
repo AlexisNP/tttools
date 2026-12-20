@@ -1,0 +1,106 @@
+<script setup lang="ts">
+import KitSection from "../components/KitSection.vue"
+import KitThemed from "../components/KitThemed.vue"
+import KitPhoneFrame from "../components/KitPhoneFrame.vue"
+
+const eras = [
+  { label: "Founding of Vel, 612" },
+  { label: "The Long Winter, 890" },
+  { label: "Second Kingdom, 1104" },
+  { label: "The Sundering, 1320" }
+]
+const today = "Today, 1452"
+const caption = "From the founding of Vel in 612 to today, 1452"
+
+const grounds = [
+  { name: "Paper", class: "bg-background" },
+  { name: "Sheet", class: "rounded-lg border bg-card" },
+  { name: "Kraft band", class: "rounded-xl bg-muted" }
+]
+</script>
+
+<template>
+  <KitSection
+    id="motifs"
+    title="Motifs"
+    description="The ridge, the ruler of ages, the grain and the mark. They belong to the front matter only: never in the calendar, the sidebar, forms or dialogs."
+  >
+    <div class="space-y-2">
+      <h3 class="text-sm font-semibold">Front page band</h3>
+      <p class="max-w-prose text-xs text-muted-foreground">
+        <code>HomeHero</code>: a grained paper band with a 14px radius, 600px high once it is 768px
+        wide. The ridge fills it and the ruler sits over its foot. Narrower, the columns stack, the
+        band grows with its text and the ridge keeps 384px at its foot. It lays itself out on its
+        own width, so the phone frame shows the 375px layout at any window size.
+      </p>
+      <KitThemed stack>
+        <HomeHero title-tag="h2" data-testid="kit-motif-hero" />
+      </KitThemed>
+      <KitThemed>
+        <KitPhoneFrame>
+          <HomeHero title-tag="h2" />
+        </KitPhoneFrame>
+      </KitThemed>
+    </div>
+
+    <div class="space-y-2">
+      <h3 class="text-sm font-semibold">Foot ridge</h3>
+      <p class="max-w-prose text-xs text-muted-foreground">
+        At the foot of a world card, 72px high, under the card's content.
+      </p>
+      <KitThemed>
+        <div
+          data-testid="kit-motif-foot"
+          class="grain max-w-sm overflow-hidden rounded-lg border bg-card text-card-foreground"
+        >
+          <div class="space-y-1 p-6">
+            <Heading level="h3">Vel and the Northern Reaches</Heading>
+            <p class="text-caption text-muted-foreground">3 calendars, 128 events</p>
+          </div>
+          <Ridge variant="foot" />
+        </div>
+      </KitThemed>
+    </div>
+
+    <div class="space-y-2">
+      <h3 class="text-sm font-semibold">Ruler of ages</h3>
+      <p class="max-w-prose text-xs text-muted-foreground">
+        24 ticks, a longer one every 6. On a ruler narrower than 576px only the first era and today
+        show; the hidden caption gives the whole span.
+      </p>
+      <KitThemed>
+        <AgesRuler data-testid="kit-motif-ruler" :eras :today :caption />
+      </KitThemed>
+    </div>
+
+    <div class="space-y-2">
+      <h3 class="text-sm font-semibold">Grain</h3>
+      <p class="max-w-prose text-xs text-muted-foreground">
+        The <code>grain</code> class. Its strength is <code>--grain-strength</code>, set per mode in
+        the theme editor. Never under a field, an event tile or the calendar.
+      </p>
+      <KitThemed>
+        <div class="grid gap-4 sm:grid-cols-3">
+          <div
+            v-for="ground in grounds"
+            :key="ground.name"
+            :data-testid="`kit-motif-grain-${ground.name.toLowerCase().replace(' ', '-')}`"
+            :class="['grain flex h-40 items-end p-4 text-sm', ground.class]"
+          >
+            {{ ground.name }}
+          </div>
+        </div>
+      </KitThemed>
+    </div>
+
+    <div class="space-y-2">
+      <h3 class="text-sm font-semibold">Mark</h3>
+      <KitThemed>
+        <div class="flex flex-wrap items-center gap-8">
+          <Mark />
+          <Mark to="/" />
+        </div>
+      </KitThemed>
+    </div>
+  </KitSection>
+</template>

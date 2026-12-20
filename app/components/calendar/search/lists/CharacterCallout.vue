@@ -79,7 +79,7 @@ console.log(props.character.birth)
         </li>
       </menu>
 
-      <hr v-if="character.description" class="border-white opacity-25" />
+      <hr v-if="character.description" class="border-border" />
 
       <div v-if="character.description" class="text-sm">
         <span class="opacity-75">

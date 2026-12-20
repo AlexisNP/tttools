@@ -1,0 +1,135 @@
+<script setup lang="ts">
+import {
+  CalendarInputCategories,
+  CalendarInputRPGDate,
+  ClientOnly,
+  InputColor,
+  InputContentState,
+  InputEditor,
+  InputHexColor,
+  RichText,
+  UiLabel
+} from "#components"
+import type { RPGColor } from "@@/models/Color"
+import type { RPGDate } from "@@/models/Date"
+import type { ContentState } from "@@/models/Entity"
+import { toFormCategories, type FormCategory } from "~/utils/categoryForm"
+import KitSection from "../components/KitSection.vue"
+import KitSpecimen from "../components/KitSpecimen.vue"
+import KitThemed from "../components/KitThemed.vue"
+
+const { defaultDate } = storeToRefs(useCalendar())
+
+const sampleHtml =
+  "<p>The <strong>market</strong> opens at dawn, in the <em>main square</em>.</p><ul><li>Bread</li><li>Cheese</li></ul>"
+
+/** One set of values per copy, so that the light and dark copies can be tried apart */
+function sampleValues() {
+  return {
+    color: "violet" as RPGColor | undefined,
+    subtleColor: "teal" as RPGColor | undefined,
+    clearableColor: undefined as RPGColor | undefined,
+    hex: "#7c3aed",
+    state: "draft" as ContentState,
+    date: { ...defaultDate.value } as RPGDate | null,
+    emptyDate: null as RPGDate | null,
+    html: sampleHtml,
+    // Two with the same name, so that the list shows its issue
+    categories: toFormCategories([
+      { name: "Feasts", color: "amber", hidden: false },
+      { name: "GM notes", color: "black", hidden: true },
+      { name: "feasts", color: "rose", hidden: false }
+    ]) as FormCategory[]
+  }
+}
+const values = reactive({ page: sampleValues(), dark: sampleValues() })
+</script>
+
+<template>
+  <KitSection
+    id="app-inputs"
+    title="App inputs"
+    description="The app's own inputs: colours, publication state, rich text, calendar dates and event categories."
+  >
+    <div class="space-y-2">
+      <h3 class="text-sm font-semibold">Colour, state and hex colour</h3>
+      <KitThemed>
+        <template #default="{ theme }">
+          <div class="grid gap-4 sm:grid-cols-2">
+            <div class="grid gap-1.5">
+              <UiLabel :for="`kit-color-${theme}`">App colour (normal)</UiLabel>
+              <InputColor :id="`kit-color-${theme}`" v-model="values[theme].color" />
+            </div>
+            <div class="grid gap-1.5">
+              <UiLabel :for="`kit-color-subtle-${theme}`">App colour (subtle)</UiLabel>
+              <InputColor
+                :id="`kit-color-subtle-${theme}`"
+                v-model="values[theme].subtleColor"
+                theme="subtle"
+              />
+            </div>
+            <div class="grid gap-1.5">
+              <UiLabel :for="`kit-color-clearable-${theme}`">App colour (clearable, none)</UiLabel>
+              <InputColor
+                :id="`kit-color-clearable-${theme}`"
+                v-model="values[theme].clearableColor"
+                clearable
+              />
+            </div>
+            <div class="grid gap-1.5">
+              <UiLabel :for="`kit-state-${theme}`">Publication state</UiLabel>
+              <InputContentState :id="`kit-state-${theme}`" v-model="values[theme].state" />
+            </div>
+            <div class="grid gap-1.5">
+              <UiLabel :for="`kit-hex-${theme}`">Any colour (the moons')</UiLabel>
+              <InputHexColor
+                :id="`kit-hex-${theme}`"
+                v-model="values[theme].hex"
+                label="Moon colour"
+              />
+            </div>
+          </div>
+        </template>
+      </KitThemed>
+    </div>
+
+    <div class="space-y-2">
+      <h3 class="text-sm font-semibold">Rich text editor, and the same text as shown</h3>
+      <!-- Tiptap only runs in the browser -->
+      <ClientOnly>
+        <KitThemed stack>
+          <template #default="{ theme }">
+            <div class="grid gap-4 sm:grid-cols-2">
+              <InputEditor v-model="values[theme].html" />
+              <RichText class="content" :html="values[theme].html" />
+            </div>
+          </template>
+        </KitThemed>
+      </ClientOnly>
+    </div>
+
+    <div class="space-y-2">
+      <h3 class="text-sm font-semibold">Calendar date (set, then empty)</h3>
+      <KitThemed>
+        <template #default="{ theme }">
+          <div class="flex flex-wrap gap-4">
+            <CalendarInputRPGDate v-model="values[theme].date" />
+            <CalendarInputRPGDate v-model="values[theme].emptyDate" placeholder="Pick a date" />
+          </div>
+        </template>
+      </KitThemed>
+    </div>
+
+    <div class="space-y-2">
+      <h3 class="text-sm font-semibold">Event categories (one private, two with the same name)</h3>
+      <KitThemed>
+        <template #default="{ theme }">
+          <!-- The same name twice shows the error, in red text -->
+          <KitSpecimen>
+            <CalendarInputCategories v-model="values[theme].categories" class="w-full" />
+          </KitSpecimen>
+        </template>
+      </KitThemed>
+    </div>
+  </KitSection>
+</template>

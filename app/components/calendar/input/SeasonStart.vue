@@ -2,7 +2,7 @@
 import { PhCaretDown } from "@phosphor-icons/vue"
 import { isRegularMonth, type CalendarMonth } from "@@/models/CalendarMonth"
 import { cn } from "~/lib/utils"
-import { clickable, focusRing, ghostHover, solidHover } from "~/lib/interactive"
+import { clickable, focusRing, ghostHover, invalidEdge, solidHover } from "~/lib/interactive"
 
 /**
  * Where a season starts: a day of a month, shown as "21 Jalen". The panel lists the months,
@@ -81,7 +81,7 @@ function dayTitle(dayNumber: number): string | undefined {
         type="button"
         variant="outline"
         class="h-9 w-full justify-between font-normal"
-        :class="cn({ 'border-destructive': invalid })"
+        :class="cn({ [invalidEdge]: invalid })"
         :aria-label="`${t('entity.calendar.seasons.startDay')}: ${label}`"
         data-testid="season-start-day"
       >

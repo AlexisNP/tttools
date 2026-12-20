@@ -1,4 +1,5 @@
 <script lang="ts" setup>
+import type { ComponentPublicInstance } from "vue"
 import { areValidWeekdays, type Calendar } from "@@/models/CalendarConfig"
 import {
   PhAlarm,
@@ -68,7 +69,7 @@ type FormTabs =
   "global" | "months" | "seasons" | "eras" | "leapDays" | "today" | "weeks" | "moons" | "categories"
 const activeTab = ref<FormTabs>("global")
 
-const newCalendarName = shallowRef<HTMLInputElement>()
+const newCalendarName = shallowRef<ComponentPublicInstance>()
 useFocus(newCalendarName, { initialValue: true })
 
 /**
@@ -245,15 +246,13 @@ function handleFormCancel() {
           </UiTabsTrigger>
         </UiTabsList>
         <UiTabsContent value="global" class="grid gap-4">
-          <input
+          <InputTitleField
             id="new-calendar-name"
             ref="newCalendarName"
             v-model="calendarSkeleton.name"
-            type="text"
             name="new-calendar-name"
             required
             :placeholder="$t('common.title')"
-            class="w-full py-2 -mx-1 px-1 text-xl border-b bg-transparent focus-visible:outline-hidden hover:border-primary focus-visible:border-ring invalid:border-destructive"
             @input="handleNameChange"
           />
 

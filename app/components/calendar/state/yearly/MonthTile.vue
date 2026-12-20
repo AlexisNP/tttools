@@ -39,10 +39,7 @@ const initial = (name: string) => Array.from(name)[0] ?? ""
 
 <template>
   <section data-testid="year-month">
-    <h2
-      class="px-1 text-sm md:text-base font-semibold truncate"
-      :class="{ 'mb-2': !extraDaysLabel }"
-    >
+    <h2 class="px-1 font-display text-card-title truncate" :class="{ 'mb-2': !extraDaysLabel }">
       {{ month.name }}
     </h2>
     <p
@@ -60,7 +57,7 @@ const initial = (name: string) => Array.from(name)[0] ?? ""
         <abbr
           v-for="(name, index) in weekdays"
           :key="`weekday-${index}`"
-          class="pb-1 text-center text-2xs md:text-xs font-semibold text-muted-foreground no-underline"
+          class="pb-1 text-center text-2xs md:text-xs font-medium text-muted-foreground no-underline"
           :title="name"
         >
           {{ initial(name) }}

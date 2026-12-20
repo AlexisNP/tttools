@@ -26,7 +26,7 @@ const isPrivate = computed(() => isPrivateEvent(props.event))
   <component
     :is="as"
     :type="as === 'button' ? 'button' : undefined"
-    class="event-callout group relative block w-full text-left py-2 px-3 md:py-3 md:px-4 transition-colors"
+    class="event-callout group relative block w-full text-left py-2 px-3 md:py-3 md:px-4 transition-colors grain"
     :class="
       cn(event.category ? `element-${event.category.color}` : '', {
         'pt-4 is-hidden': isPrivate,
@@ -81,7 +81,7 @@ const isPrivate = computed(() => isPrivateEvent(props.event))
 
     <div class="mb-1 flex gap-x-2 items-center">
       <template v-if="event.location">
-        <p class="w-fit text-xs md:text-sm italic opacity-75 flex items-center gap-1">
+        <p class="w-fit text-xs md:text-sm italic flex items-center gap-1">
           <PhMapPinArea size="16" weight="fill" /> {{ event.location }}
         </p>
       </template>
@@ -91,19 +91,13 @@ const isPrivate = computed(() => isPrivateEvent(props.event))
     <div v-if="event.category || event.secondaryCategories" class="absolute top-3 right-4">
       <ul class="flex gap-1">
         <li v-if="event.category">
-          <UiBadge
-            class="mix-blend-luminosity font-bold bg-gray-300 dark:bg-gray-800 lowercase"
-            variant="secondary"
-          >
+          <UiBadge class="border-current font-bold text-inherit lowercase" variant="outline">
             {{ event.category?.name }}
           </UiBadge>
         </li>
 
         <li v-for="cat in event.secondaryCategories" :key="cat.id">
-          <UiBadge
-            class="mix-blend-luminosity bg-gray-300 dark:bg-gray-800 lowercase"
-            variant="secondary"
-          >
+          <UiBadge class="border-current text-inherit lowercase" variant="outline">
             {{ cat.name }}
           </UiBadge>
         </li>
@@ -111,8 +105,8 @@ const isPrivate = computed(() => isPrivateEvent(props.event))
     </div>
 
     <div v-if="event.description" class="text-xs md:text-sm">
-      <hr class="my-3 md:my-2 border-white opacity-50" />
-      <RichText class="content-editor opacity-75" :html="event.description" />
+      <hr class="my-3 md:my-2 border-current/30" />
+      <RichText class="content" :html="event.description" />
     </div>
 
     <div v-if="$slots.actions" class="mt-3 flex flex-wrap gap-2">
