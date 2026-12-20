@@ -2,8 +2,8 @@
  * MODERATION
  * Who moderates, the guard on the moderation columns of worlds, calendars and events, what
  * moderators may read and update, content reports, the moderation history, and the
- * moderate() and request_review() functions, and the `moderation` field the API reads (for
- * owners and moderators only).
+ * moderate() and request_review() functions, and the fields the API reads: `moderation` (for
+ * owners and moderators only) and `edited_since_review`.
  */
 
 insert into public.role_permissions (role, permission) values
@@ -236,7 +236,7 @@ $$;
 create trigger prepare_content_report before insert on public.content_reports
   for each row execute procedure public.prepare_content_report();
 
-create policy "Allow moderators to read published or reported worlds" on public.worlds
+create policy "Allow moderators to read published, reported or moderated worlds" on public.worlds
   for select
   to authenticated
   using (
@@ -248,10 +248,12 @@ create policy "Allow moderators to read published or reported worlds" on public.
         from public.content_reports r
         where r.target = 'world' and r.target_id = worlds.id
       )
+      or moderation_hidden_at is not null
+      or review_requested_at is not null
     )
   );
 
-create policy "Allow moderators to read published or reported calendars" on public.calendars
+create policy "Allow moderators to read published, reported or moderated calendars" on public.calendars
   for select
   to authenticated
   using (
@@ -271,10 +273,12 @@ create policy "Allow moderators to read published or reported calendars" on publ
         from public.content_reports r
         where r.target = 'calendar' and r.target_id = calendars.id
       )
+      or moderation_hidden_at is not null
+      or review_requested_at is not null
     )
   );
 
-create policy "Allow moderators to read public or reported events" on public.calendar_events
+create policy "Allow moderators to read public, reported or moderated events" on public.calendar_events
   for select
   to authenticated
   using (
@@ -302,6 +306,8 @@ create policy "Allow moderators to read public or reported events" on public.cal
         from public.content_reports r
         where r.target = 'event' and r.target_id = calendar_events.id
       )
+      or moderation_hidden_at is not null
+      or review_requested_at is not null
     )
   );
 
@@ -562,4 +568,24 @@ as $$
         'reviewRequestedAt', $1.review_requested_at
       )
   end
+$$;
+
+create function public.edited_since_review(public.calendars)
+returns boolean
+language sql
+stable
+security invoker
+set search_path = ''
+as $$
+  select $1.reviewed_at is not null and (
+    coalesce($1.updated_at > $1.reviewed_at, false)
+    or exists (
+      select 1 from public.worlds w
+      where w.id = $1.world_id and w.updated_at > $1.reviewed_at
+    )
+    or exists (
+      select 1 from public.calendar_events e
+      where e.calendar_id = $1.id and greatest(e.created_at, e.updated_at) > $1.reviewed_at
+    )
+  )
 $$;

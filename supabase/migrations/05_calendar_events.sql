@@ -60,6 +60,8 @@ alter table public.calendar_events
   );
 alter table public.calendar_events add constraint calendar_events_moderation_note_check
   check (moderation_note is null or char_length(moderation_note) <= 4000);
+create trigger handle_updated_at before update on public.calendar_events
+  for each row execute procedure moddatetime (updated_at);
 
 -- Shape of a repeat rule (dates inside are checked against the calendar by the API).
 -- CASE keeps the casts behind the type checks: a malformed rule fails the check instead of erroring.

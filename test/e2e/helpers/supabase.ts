@@ -40,8 +40,8 @@ export interface TestUser {
   cookies: { name: string; value: string }[]
 }
 
-/** Creates a confirmed account and signs it in */
-export async function createUser(name = "Test User"): Promise<TestUser> {
+/** Creates a confirmed account, with `role` if given (the JWT carries it), and signs it in */
+export async function createUser(name = "Test User", role?: string): Promise<TestUser> {
   const email = `e2e-${uid()}@example.com`
   const password = randomBytes(12).toString("base64url")
 
@@ -52,6 +52,14 @@ export async function createUser(name = "Test User"): Promise<TestUser> {
     user_metadata: { full_name: name }
   })
   if (error) throw error
+
+  if (role) {
+    const { error: roleError } = await admin
+      .from("user_roles")
+      .update({ role })
+      .eq("user_id", data.user.id)
+    if (roleError) throw roleError
+  }
 
   const { data: signIn, error: signInError } = await anonClient().auth.signInWithPassword({
     email,

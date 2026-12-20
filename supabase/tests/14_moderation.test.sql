@@ -335,5 +335,26 @@ select pg_temp.as_user('00000000-0000-0000-0000-00000000e003', 'moderator');
 select isnt((select public.moderation(e) from public.calendar_events e where id = 9831), null,
   'moderators get it too');
 
+-- What the dashboard reads -----------------------------------------------------------------
+select pg_temp.as_user('00000000-0000-0000-0000-00000000e001');
+update public.calendar_events set title = 'Renamed' where id = 9862;
+select isnt((select updated_at from public.calendar_events where id = 9862), null, 'an event edit sets updated_at');
+
+select pg_temp.as_admin();
+update public.calendars set reviewed_at = now() + interval '1 hour' where id = 9851;
+select is((select public.edited_since_review(c) from public.calendars c where id = 9851), false,
+  'a calendar not edited since its review');
+insert into public.calendar_events (title, start_date, calendar_id, created_at) values
+  ('Later', '{"day":1,"month":0,"year":1}', 9851, now() + interval '2 hours');
+select is((select public.edited_since_review(c) from public.calendars c where id = 9851), true,
+  'an event added after the review counts as an edit');
+select is((select public.edited_since_review(c) from public.calendars c where id = 9814), false,
+  'a calendar never reviewed was not edited since');
+
+update public.calendars set moderation_hidden_at = now() where id = 9814;
+select pg_temp.as_user('00000000-0000-0000-0000-00000000e003', 'moderator');
+select results_eq('select id from public.calendars where id = 9814', array[9814::bigint],
+  'moderators still read a hidden calendar its owner made a draft');
+
 select * from finish();
 rollback;
