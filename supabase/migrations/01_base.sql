@@ -13,3 +13,7 @@ create type public.app_colors as enum ('red', 'orange', 'amber', 'yellow', 'lime
 create type public.world_state as enum ('published', 'draft', 'archived');
 create type public.calendar_state as enum ('published', 'draft', 'archived');
 create type public.review_status as enum ('pending', 'approved', 'rejected');
+create type public.report_target as enum ('world', 'calendar', 'event');
+create type public.report_reason as enum ('spam', 'hateful', 'sexual', 'violent', 'illegal', 'copyright', 'personal_data', 'other');
+create type public.report_status as enum ('open', 'resolved', 'dismissed');
+create type public.moderation_action as enum ('approve', 'reject', 'hide', 'restore', 'dismiss', 'request_review');

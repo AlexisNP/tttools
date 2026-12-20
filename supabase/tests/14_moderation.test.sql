@@ -1,4 +1,5 @@
--- Moderation: who moderates, what hidden content hides, the guard on the moderation columns.
+-- Moderation: who moderates, what hidden content hides, the guard on the moderation columns,
+-- reports, moderate() and request_review().
 begin;
 select no_plan();
 
@@ -21,7 +22,8 @@ end $$;
 insert into auth.users (id, email) values
   ('00000000-0000-0000-0000-00000000e001', 'gm@test.local'),
   ('00000000-0000-0000-0000-00000000e002', 'other@test.local'),
-  ('00000000-0000-0000-0000-00000000e003', 'moderator@test.local');
+  ('00000000-0000-0000-0000-00000000e003', 'moderator@test.local'),
+  ('00000000-0000-0000-0000-00000000e004', 'reporter@test.local');
 insert into public.worlds (id, name, gm_id, state, moderation_hidden_at, moderation_note) values
   (9801, 'Published world', '00000000-0000-0000-0000-00000000e001', 'published', null, null),
   (9802, 'Hidden world', '00000000-0000-0000-0000-00000000e001', 'published', now(), '<p>Spam</p>'),
@@ -164,6 +166,159 @@ select results_eq($$ with u as (update public.calendars set moderation_hidden_at
   array[0], 'moderators cannot hide a draft');
 select throws_ok($$ update public.calendars set moderation_note = repeat('x', 4001) where id = 9811 $$,
   '23514', null, 'notes are limited to 4000 characters');
+
+-- Reports ----------------------------------------------------------------------------------
+select pg_temp.as_admin();
+insert into public.worlds (id, name, description, gm_id, state) values
+  (9841, 'Reported world', 'A world', '00000000-0000-0000-0000-00000000e001', 'published');
+insert into public.calendars (id, name, world_id, today, state) values
+  (9851, 'Reported calendar', 9841, '{"day":1,"month":0,"year":1}', 'published'),
+  (9852, 'Draft calendar', 9841, '{"day":1,"month":0,"year":1}', 'draft');
+insert into public.calendar_events (id, title, description, location, wiki, start_date, calendar_id) values
+  (9861, 'Spam event', '<p>Buy now</p>', 'Market', 'https://example.com', '{"day":1,"month":0,"year":1}', 9851),
+  (9862, 'Fine event', null, null, null, '{"day":1,"month":0,"year":1}', 9851),
+  (9863, 'Another event', null, null, null, '{"day":1,"month":0,"year":1}', 9851),
+  (9864, 'Draft event', null, null, null, '{"day":1,"month":0,"year":1}', 9852);
+
+select policies_are('public', 'content_reports', array[
+  'Allow users to report content',
+  'Allow users to read their reports',
+  'Allow moderators to read reports',
+  'Allow moderators to update reports'
+], 'reports have exactly the expected policies');
+select policies_are('public', 'moderation_actions', array[
+  'Allow moderators to read the history',
+  'Allow owners to read the history of their content',
+  'Allow moderators to write the history',
+  'Allow owners to log their review requests'
+], 'the history has exactly the expected policies');
+
+select pg_temp.as_anon();
+select throws_ok($$ insert into public.content_reports (target, target_id, reason) values ('event', 9861, 'spam') $$,
+  '42501', null, 'visitors cannot report');
+
+select pg_temp.as_user('00000000-0000-0000-0000-00000000e002');
+select lives_ok(
+  $$ insert into public.content_reports (target, target_id, reason, status, snapshot) values ('event', 9861, 'spam', 'resolved', '{}') $$,
+  'users can report an event they see');
+select results_eq(
+  $$ select status::text, world_id, calendar_id, event_id, reporter_id, snapshot from public.content_reports where target = 'event' and target_id = 9861 $$,
+  $$ values ('open', 9841::bigint, 9851::bigint, 9861::bigint, '00000000-0000-0000-0000-00000000e002'::uuid,
+    '{"title": "Spam event", "description": "<p>Buy now</p>", "location": "Market", "wiki": "https://example.com"}'::jsonb) $$,
+  'a report is open, points to the event, its calendar and its world, and keeps what the reporter saw');
+select throws_ok($$ insert into public.content_reports (target, target_id, reason) values ('event', 9861, 'hateful') $$,
+  '23505', null, 'one open report per user and item');
+select lives_ok($$ insert into public.content_reports (target, target_id, reason) values ('calendar', 9851, 'copyright') $$,
+  'users can report a calendar');
+select is((select snapshot from public.content_reports where target = 'calendar' and target_id = 9851),
+  '{"name": "Reported calendar", "world": "Reported world"}'::jsonb, 'a calendar report keeps its name and its world''s');
+select throws_ok($$ insert into public.content_reports (target, target_id, reason) values ('calendar', 9852, 'spam') $$,
+  'P0002', 'report_target_not_found', 'users cannot report what they cannot see');
+select throws_ok($$ insert into public.content_reports (target, target_id, reason, details) values ('world', 9841, 'other', '   ') $$,
+  '23514', null, '"other" needs details');
+select throws_ok($$ insert into public.content_reports (target, target_id, reason, details) values ('world', 9841, 'spam', repeat('x', 1001)) $$,
+  '23514', null, 'details are limited to 1000 characters');
+select results_eq($$ with u as (update public.content_reports set status = 'dismissed' returning 1) select count(*)::int from u $$,
+  array[0], 'reporters cannot close their reports');
+select throws_ok($$ update public.content_reports set reason = 'other' $$,
+  '42501', null, 'nobody changes what was reported');
+
+select pg_temp.as_user('00000000-0000-0000-0000-00000000e001');
+select throws_ok($$ insert into public.content_reports (target, target_id, reason) values ('event', 9862, 'spam') $$,
+  '42501', 'report_own_content', 'owners cannot report their own content');
+select is_empty($$ select id from public.content_reports where target_id between 9840 and 9869 $$,
+  'owners do not see the reports on their content');
+
+select pg_temp.as_user('00000000-0000-0000-0000-00000000e004');
+select is_empty($$ select id from public.content_reports where target_id between 9840 and 9869 $$,
+  'users do not see the reports of others');
+
+-- Moderators read reported content even when it is no longer public
+select pg_temp.as_user('00000000-0000-0000-0000-00000000e001');
+update public.calendar_events set hidden = true where id in (9861, 9863);
+select pg_temp.as_user('00000000-0000-0000-0000-00000000e003', 'moderator');
+select results_eq('select id from public.calendar_events where id between 9860 and 9869 order by id',
+  array[9861::bigint, 9862], 'moderators see a reported event made private, but not other private events');
+select results_eq($$ select count(*)::int from public.content_reports where target_id between 9840 and 9869 $$,
+  array[2], 'moderators read every report');
+
+-- moderate() -------------------------------------------------------------------------------
+select pg_temp.as_user('00000000-0000-0000-0000-00000000e001');
+select throws_ok($$ select public.moderate('event', 9862, 'hide', 'Mine') $$,
+  '42501', 'moderation_only', 'owners cannot moderate');
+
+select pg_temp.as_user('00000000-0000-0000-0000-00000000e003', 'moderator');
+select throws_ok($$ select public.moderate('world', 9841, 'approve') $$,
+  '22023', 'action_not_allowed', 'only calendars are approved');
+select throws_ok($$ select public.moderate('event', 9861, 'request_review') $$,
+  '22023', 'action_not_allowed', 'moderators do not request reviews');
+select throws_ok($$ select public.moderate('event', 9861, 'hide', '  ') $$,
+  '22023', 'note_required', 'hiding needs a note');
+select throws_ok($$ select public.moderate('calendar', 9852, 'hide', 'Draft') $$,
+  'P0002', 'target_not_found', 'moderators cannot act on drafts nobody reported');
+
+select is((public.moderate('event', 9861, 'hide', '<p>Spam</p>')).action::text, 'hide', 'moderators can hide an event');
+select results_eq($$ select moderation_hidden_at is not null, moderation_note from public.calendar_events where id = 9861 $$,
+  $$ values (true, '<p>Spam</p>') $$, 'the event is hidden with the note');
+select results_eq($$ select status::text, resolved_by from public.content_reports where target = 'event' and target_id = 9861 $$,
+  $$ values ('resolved', '00000000-0000-0000-0000-00000000e003'::uuid) $$, 'its reports are resolved');
+select results_eq(
+  $$ select world_id, calendar_id, event_id, note, actor_id from public.moderation_actions where target = 'event' and target_id = 9861 $$,
+  $$ values (9841::bigint, 9851::bigint, 9861::bigint, '<p>Spam</p>', '00000000-0000-0000-0000-00000000e003'::uuid) $$,
+  'the history keeps the action');
+
+select lives_ok($$ select public.moderate('calendar', 9851, 'reject', '<p>Not a calendar</p>') $$, 'moderators can reject a calendar');
+select results_eq($$ select review_status::text, moderation_note, reviewed_by from public.calendars where id = 9851 $$,
+  $$ values ('rejected', '<p>Not a calendar</p>', '00000000-0000-0000-0000-00000000e003'::uuid) $$, 'the calendar is rejected with the note');
+select is((select status::text from public.content_reports where target = 'calendar' and target_id = 9851), 'resolved',
+  'a decision resolves the reports on the calendar');
+select lives_ok($$ select public.moderate('calendar', 9851, 'approve') $$, 'moderators can approve a calendar');
+select results_eq($$ select review_status::text, moderation_note from public.calendars where id = 9851 $$,
+  $$ values ('approved', null::text) $$, 'an approval clears the rejection note');
+select lives_ok($$ select public.moderate('event', 9861, 'restore') $$, 'moderators can restore an event');
+select results_eq($$ select moderation_hidden_at, moderation_note from public.calendar_events where id = 9861 $$,
+  $$ values (null::timestamptz, null::text) $$, 'a restored event has no note');
+
+select pg_temp.as_user('00000000-0000-0000-0000-00000000e004');
+insert into public.content_reports (target, target_id, reason) values ('event', 9862, 'violent');
+select pg_temp.as_user('00000000-0000-0000-0000-00000000e003', 'moderator');
+select lives_ok($$ select public.moderate('event', 9862, 'dismiss') $$, 'moderators can dismiss reports');
+select results_eq($$ select r.status::text, e.moderation_hidden_at from public.content_reports r join public.calendar_events e on e.id = r.target_id where r.target = 'event' and r.target_id = 9862 $$,
+  $$ values ('dismissed', null::timestamptz) $$, 'a dismissal leaves the event as it was');
+
+-- request_review() -------------------------------------------------------------------------
+select public.moderate('calendar', 9851, 'hide', '<p>Hidden</p>');
+
+select pg_temp.as_user('00000000-0000-0000-0000-00000000e002');
+select throws_ok($$ select public.request_review('calendar', 9851) $$,
+  'P0002', 'target_not_found', 'only the owner asks for a review');
+
+select pg_temp.as_user('00000000-0000-0000-0000-00000000e001');
+select throws_ok($$ select public.request_review('event', 9862) $$,
+  '22023', 'review_not_needed', 'no review for content neither hidden nor rejected');
+select is((public.request_review('calendar', 9851)).action::text, 'request_review', 'the owner can ask for a review');
+select isnt((select review_requested_at from public.calendars where id = 9851), null, 'the request is on the calendar');
+select throws_ok($$ select public.request_review('calendar', 9851) $$,
+  '22023', 'review_already_requested', 'the owner asks once');
+select results_eq($$ select action::text from public.moderation_actions where target = 'calendar' and target_id = 9851 order by id $$,
+  array['reject', 'approve', 'hide', 'request_review'], 'owners read the history of their content');
+
+select pg_temp.as_user('00000000-0000-0000-0000-00000000e002');
+select is_empty($$ select id from public.moderation_actions where world_id = 9841 $$, 'others do not read it');
+select throws_ok($$ insert into public.moderation_actions (action, target, target_id, world_id) values ('request_review', 'world', 9841, 9841) $$,
+  '42501', null, 'others cannot write it');
+
+select pg_temp.as_user('00000000-0000-0000-0000-00000000e003', 'moderator');
+select lives_ok($$ select public.moderate('calendar', 9851, 'restore') $$, 'a moderator answers');
+select is((select review_requested_at from public.calendars where id = 9851), null, 'the answer clears the request');
+
+-- The daily limit
+select pg_temp.as_admin();
+insert into public.content_reports (target, target_id, reason, status, reporter_id)
+select 'world', 9841, 'spam', 'resolved', '00000000-0000-0000-0000-00000000e002' from generate_series(1, 8);
+select pg_temp.as_user('00000000-0000-0000-0000-00000000e002');
+select throws_ok($$ insert into public.content_reports (target, target_id, reason) values ('world', 9841, 'spam') $$,
+  '54000', 'report_limit', 'ten reports a day at most');
 
 select * from finish();
 rollback;
