@@ -1,0 +1,29 @@
+export interface AccountDeletion {
+  requestedAt: string
+  dueAt: string
+}
+
+export interface AccountCounts {
+  worlds: number
+  calendars: number
+  events: number
+  characters: number
+  banners: number
+}
+
+export interface AccountOverview extends AccountCounts {
+  deletionDays: number
+  deletion: AccountDeletion | null
+}
+
+export interface AccountExportWorld {
+  id: number
+  name: string
+  banner_path: string | null
+  calendars: { id: number; name: string }[]
+}
+
+export interface AccountExport {
+  account: { email: string | null }
+  worlds: AccountExportWorld[]
+}
