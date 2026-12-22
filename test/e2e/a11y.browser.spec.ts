@@ -31,6 +31,7 @@ describe("accessibility", async () => {
   let moderator: TestUser
   let reporter: TestUser
   let leaver: TestUser
+  let banned: TestUser
   let reportedId: number
 
   beforeAll(async () => {
@@ -41,12 +42,20 @@ describe("accessibility", async () => {
     shortId = calendar.short_id
     const reported = await createEvent(calendar.id, "Market day", { day: 3, month: 1, year: 5 })
     reportedId = reported.id
-    ;[moderator, reporter, leaver] = await Promise.all([
+    ;[moderator, reporter, leaver, banned] = await Promise.all([
       createUser("A11y moderator", "moderator"),
       createUser("A11y reporter"),
-      createUser("A11y leaver")
+      createUser("A11y leaver"),
+      createUser("A11y banned")
     ])
     await reportContent(reporter, "event", reportedId)
+    const { error } = await admin.from("account_bans").insert({
+      user_id: banned.id,
+      reasons: ["insults", "harassment"],
+      note: "<p>Three events insult a player.</p>",
+      expires_at: new Date(Date.now() + 7 * 86_400_000).toISOString()
+    })
+    if (error) throw error
     await admin.from("profiles").update({ name: "A11y author" }).eq("user_id", gm.id)
     // An orphan: the header has its button, and the orphaned events page a card
     await createEvent(
@@ -58,7 +67,7 @@ describe("accessibility", async () => {
   })
   afterAll(async () => {
     await clearModeration(worldId)
-    await Promise.all([gm, moderator, reporter, leaver].map(deleteUser))
+    await Promise.all([gm, moderator, reporter, leaver, banned].map(deleteUser))
   })
 
   async function open(
@@ -126,6 +135,14 @@ describe("accessibility", async () => {
       await page.close()
     })
 
+    it("passes on the account page of someone banned", async () => {
+      const page = await open(viewport, banned)
+      await page.goto(url("/my/account"), { waitUntil: "hydration" })
+      await page.getByTestId("account-banned").waitFor()
+      expect(await violations(page)).toEqual([])
+      await page.close()
+    })
+
     it("passes on the moderators' pages", async () => {
       const page = await open(viewport, moderator)
 
@@ -133,7 +150,9 @@ describe("accessibility", async () => {
         "/admin",
         "/admin/reports",
         `/admin/reports/event/${reportedId}`,
+        "/admin/accounts",
         `/admin/accounts/${gm.id}`,
+        `/admin/accounts/${banned.id}`,
         "/admin/validation",
         `/admin/calendars/${calendarId}`,
         "/admin/hidden",
