@@ -1,7 +1,8 @@
 /**
  * Public profiles, precise report reasons and reports on accounts, for databases created before
  * 2026-12-22: the profiles table, with one row for each existing account, the new reasons, the
- * account as a target of reports and of the moderation history, and moderate_account().
+ * account as a target of reports and of the moderation history, and moderate_account(),
+ * where moderators cannot decide about their own account.
  * Same definitions as supabase/migrations/01_base.sql, 02_users_and_roles.sql, 03_worlds.sql,
  * 07_moderation.sql and 08_accounts.sql.
  * Safe to run more than once, as the postgres user, with psql, after
@@ -184,6 +185,16 @@ begin
 end;
 $$;
 
+drop policy if exists "Allow moderators to update reports" on public.content_reports;
+create policy "Allow moderators to update reports" on public.content_reports
+  for update
+  to authenticated
+  using (
+    (select public.can_moderate())
+    and (target <> 'account' or owner_id is distinct from (select auth.uid()))
+  )
+  with check ( (select public.can_moderate()) );
+
 create or replace function public.moderate_account(
   account uuid,
   chosen_action public.moderation_action,
@@ -203,6 +214,9 @@ begin
   end if;
   if chosen_action not in ('dismiss', 'remove_name') then
     raise exception 'action_not_allowed' using errcode = '22023';
+  end if;
+  if account = auth.uid() then
+    raise exception 'own_account' using errcode = '22023';
   end if;
   select p.name into removed from public.profiles p where p.user_id = account;
   if not found then

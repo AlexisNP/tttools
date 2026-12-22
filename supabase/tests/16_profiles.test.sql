@@ -199,6 +199,25 @@ select is((select status::text from public.content_reports where target = 'accou
   'dismissed', 'the report is dismissed');
 select is(pg_temp.names(), 'a001 Wren Dale, a002 -, a003 -', 'dismissing leaves the name');
 
+-- One's own account --------------------------------------------------------------------------
+select pg_temp.as_user('00000000-0000-0000-0000-00000000a003', 'moderator');
+update public.profiles set name = 'Judge' where user_id = auth.uid();
+select pg_temp.as_user('00000000-0000-0000-0000-00000000a002');
+insert into public.content_reports (target, owner_id, reason) values ('account', '00000000-0000-0000-0000-00000000a003', 'insults');
+select pg_temp.as_user('00000000-0000-0000-0000-00000000a003', 'moderator');
+select throws_ok(
+  format('select public.moderate_account(auth.uid(), %L)', refused),
+  '22023', 'own_account', format('moderators do not %s for themselves', refused)
+) from unnest(array['dismiss', 'remove_name']) refused;
+select is_empty(
+  $$ update public.content_reports set status = 'dismissed' where target = 'account' and owner_id = auth.uid() returning id $$,
+  'nor by writing to the reports');
+select pg_temp.as_user('00000000-0000-0000-0000-00000000a002', 'moderator');
+select is((public.moderate_account('00000000-0000-0000-0000-00000000a003', 'dismiss')).owner_id,
+  '00000000-0000-0000-0000-00000000a003'::uuid, 'another moderator decides about a moderator');
+select pg_temp.as_user('00000000-0000-0000-0000-00000000a003', 'moderator');
+update public.profiles set name = null where user_id = auth.uid();
+
 -- A closed account ---------------------------------------------------------------------------
 select pg_temp.as_user('00000000-0000-0000-0000-00000000a001');
 insert into public.account_deletions default values;

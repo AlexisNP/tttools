@@ -1,19 +1,27 @@
 import { beforeAll, describe, expect, it, vi } from "vitest"
 import {
   ACCOUNT_DECISIONS,
+  BAN_DAYS,
+  BAN_DAYS_MAX,
+  BAN_REASONS,
   MODERATION_NOTE_HTML_MAX,
   MODERATION_NOTE_MAX,
   REASON_GROUPS,
   REPORT_DETAILS_MAX,
   REPORT_REASONS,
   accountDecisionSchema,
+  banIssues,
+  banSchema,
+  canBanForGood,
   canModerate,
   moderationIssues,
   moderationSchema,
   personName,
   reportIssues,
   reportSchema,
-  richTextLength
+  richTextLength,
+  unbanIssues,
+  unbanSchema
 } from "@@/models/Moderation"
 
 const ACCOUNT_ID = "3f0c2a4e-8a51-4c0e-9a5d-0d9a7c1b2e3f"
@@ -245,6 +253,77 @@ describe("moderationIssues", () => {
         note: "a".repeat(MODERATION_NOTE_MAX + 1)
       })
     ).toEqual([{ code: "too_long", field: "note" }])
+  })
+})
+
+describe("banSchema", () => {
+  const ban = { accountId: ACCOUNT_ID, reasons: ["insults", "transphobia"], days: 7 }
+  const accepts = (overrides: object) => banSchema.safeParse({ ...ban, ...overrides }).success
+
+  it("accepts every reason of a report but “other”", () => {
+    expect([...BAN_REASONS, "other"].sort()).toEqual([...REPORT_REASONS].sort())
+    expect(accepts({ reasons: [...BAN_REASONS] })).toBe(true)
+    expect(accepts({ reasons: ["other"] })).toBe(false)
+    expect(accepts({ reasons: ["rude"] })).toBe(false)
+  })
+
+  it("accepts the durations offered, up to the limit", () => {
+    for (const days of BAN_DAYS) expect(accepts({ days })).toBe(true)
+    expect(accepts({ days: BAN_DAYS_MAX })).toBe(true)
+    for (const days of [0, -1, 1.5, BAN_DAYS_MAX + 1, "7"]) expect(accepts({ days })).toBe(false)
+  })
+
+  it("never takes a missing duration for a definitive ban", () => {
+    expect(accepts({ days: null })).toBe(true)
+    expect(accepts({ days: undefined })).toBe(false)
+  })
+
+  it("names the account by its uuid", () => {
+    expect(accepts({ accountId: 4 })).toBe(false)
+    expect(unbanSchema.safeParse({ accountId: ACCOUNT_ID }).success).toBe(true)
+    expect(unbanSchema.safeParse({ accountId: 4 }).success).toBe(false)
+  })
+})
+
+describe("banIssues", () => {
+  const note = "<p>Three events insult a player.</p>"
+  const noteRequired = { code: "note_required", field: "note" }
+  const tooLong = { code: "too_long", field: "note" }
+
+  it("asks for a reason", () => {
+    const reasonRequired = { code: "reason_required", field: "reasons" }
+
+    expect(banIssues({ reasons: [], note })).toEqual([reasonRequired])
+    expect(banIssues({ reasons: [] })).toEqual([reasonRequired, noteRequired])
+  })
+
+  it("asks for a note, except for spam alone", () => {
+    expect(banIssues({ reasons: ["insults"], note })).toEqual([])
+    expect(banIssues({ reasons: ["insults"] })).toEqual([noteRequired])
+    expect(banIssues({ reasons: ["insults"], note: "<p></p>" })).toEqual([noteRequired])
+    expect(banIssues({ reasons: ["spam", "insults"] })).toEqual([noteRequired])
+    expect(banIssues({ reasons: ["spam"] })).toEqual([])
+  })
+
+  it("refuses a note over the text or the HTML limit, to lift a ban too", () => {
+    const long = "a".repeat(MODERATION_NOTE_MAX + 1)
+    const heavy = `<p>${"<b></b>".repeat(MODERATION_NOTE_HTML_MAX / 7)}a</p>`
+
+    expect(banIssues({ reasons: ["spam"], note: long })).toEqual([tooLong])
+    expect(banIssues({ reasons: ["insults"], note: heavy })).toEqual([tooLong])
+    expect(unbanIssues({ note: long })).toEqual([tooLong])
+    expect(unbanIssues({ note })).toEqual([])
+    expect(unbanIssues({})).toEqual([])
+  })
+})
+
+describe("canBanForGood", () => {
+  it("is for admins and super admins", () => {
+    expect(canBanForGood("sa")).toBe(true)
+    expect(canBanForGood("admin")).toBe(true)
+    expect(canBanForGood("moderator")).toBe(false)
+    expect(canBanForGood("user")).toBe(false)
+    expect(canBanForGood(null)).toBe(false)
   })
 })
 

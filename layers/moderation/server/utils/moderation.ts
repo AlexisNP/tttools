@@ -288,6 +288,7 @@ export function reviewRequestDatabaseError(error: PostgrestError) {
 }
 
 const MODERATION_ISSUE_MESSAGES: Record<ModerationIssue["code"], string> = {
+  reason_required: "Choisissez au moins un motif.",
   note_required: "Écrivez une note pour le propriétaire.",
   too_long: "La note doit faire 500 caractères au plus.",
   action_not_allowed: "Seuls les calendriers peuvent être approuvés ou refusés."
@@ -329,7 +330,8 @@ export function moderateDatabaseError(error: PostgrestError) {
 const ACCOUNT_DATABASE_ISSUES: Record<string, string> = {
   account_not_found: "Ce compte n'existe pas.",
   no_public_name: "Ce compte n'a pas de nom public.",
-  no_open_report: "Aucun signalement n'est ouvert sur ce compte."
+  no_open_report: "Aucun signalement n'est ouvert sur ce compte.",
+  own_account: "Un autre modérateur doit décider pour votre compte."
 }
 
 export function accountDatabaseError(error: PostgrestError) {

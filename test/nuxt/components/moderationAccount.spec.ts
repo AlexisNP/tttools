@@ -94,6 +94,8 @@ const full = (): AccountDetail => ({
       target: "account",
       targetId: null,
       note: "Crude <b>name</b>",
+      banReasons: null,
+      banExpiresAt: null,
       createdAt: new Date().toISOString(),
       actor: { username: "Morgane" },
       owner: { id: ACCOUNT_ID, username: "vel@example.org", profile: { name: "velmaster" } },
@@ -107,6 +109,8 @@ const full = (): AccountDetail => ({
       target: "calendar",
       targetId: 4,
       note: "<p>Remove the <b>link</b>.</p>",
+      banReasons: null,
+      banExpiresAt: null,
       createdAt: new Date().toISOString(),
       actor: { username: "Morgane" },
       owner: { id: ACCOUNT_ID, username: "vel@example.org" },
@@ -237,6 +241,16 @@ describe("account page of the dashboard", () => {
       { accountId: ACCOUNT_ID, action: "dismiss" },
       { accountId: ACCOUNT_ID, action: "remove_name" }
     ])
+  })
+
+  it("leaves the decision about one's own account to another moderator", async () => {
+    user.value = { ...claims(ACCOUNT_ID), user_role: "moderator" }
+    await openPage()
+
+    expect(text(byTestId("account-panel"))).toContain(
+      "This is your account. Another moderator has to decide about it."
+    )
+    expect(byTestId("account-panel")!.querySelector("button")).toBeNull()
   })
 
   it.each([

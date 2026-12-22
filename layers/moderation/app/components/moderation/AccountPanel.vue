@@ -6,9 +6,11 @@ const { detail } = defineProps<{ detail: AccountDetail }>()
 const emit = defineEmits<{ done: [] }>()
 
 const { t } = useI18n()
+const user = useSupabaseUser()
 const { sending, decideAccount } = useModerationDecision(() => emit("done"))
 
 const account = computed(() => detail.account)
+const isOwn = computed(() => user.value?.sub === account.value.id)
 const name = computed(
   () =>
     personName({ username: account.value.username, profile: { name: account.value.name } }) ??
@@ -32,7 +34,11 @@ const lastDecision = computed(
       <ModerationOtherDecision :decision="lastDecision" :name />
     </div>
 
-    <div v-if="hasOpenReport" class="grid gap-2">
+    <p v-if="isOwn" class="text-muted-foreground" data-testid="account-own">
+      {{ t("admin.account.own") }}
+    </p>
+
+    <div v-if="!isOwn && hasOpenReport" class="grid gap-2">
       <UiButton
         variant="outline"
         class="gap-2"
@@ -49,7 +55,7 @@ const lastDecision = computed(
       </p>
     </div>
 
-    <div v-if="account.name" class="grid gap-2">
+    <div v-if="!isOwn && account.name" class="grid gap-2">
       <UiButton
         variant="outline"
         class="gap-2"
@@ -67,7 +73,7 @@ const lastDecision = computed(
       </p>
     </div>
 
-    <p v-if="!hasOpenReport && !account.name" class="text-muted-foreground">
+    <p v-if="!isOwn && !hasOpenReport && !account.name" class="text-muted-foreground">
       {{ t("admin.account.nothing") }}
     </p>
   </aside>

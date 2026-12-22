@@ -12,7 +12,7 @@ import { useToast } from "~/components/ui/toast"
 import { ToastLifetime } from "~/components/ui/toast/use-toast"
 
 const NOTE_CODES: ModerationIssue["code"][] = ["note_required", "too_long"]
-const ACCOUNT_CODES = ["account_not_found", "no_public_name", "no_open_report"]
+const ACCOUNT_CODES = ["account_not_found", "no_public_name", "no_open_report", "own_account"]
 
 export function useModerationDecision(onDone: () => unknown) {
   const { t } = useI18n()

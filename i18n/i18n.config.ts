@@ -935,6 +935,11 @@ export default defineI18nConfig(() => ({
           restore: "{actor} restored {item}.",
           dismiss: "{actor} dismissed the reports on {item}.",
           remove_name: "{actor} removed the public name of the account “{name}”.",
+          ban: {
+            until: "{actor} banned {item} until {date}, for {reasons}.",
+            definitive: "{actor} banned {item} for good, for {reasons}."
+          },
+          unban: "{actor} lifted the ban on {item}.",
           request_review: "The owner of {item} asked for a new review."
         },
         context: {
@@ -1111,6 +1116,7 @@ export default defineI18nConfig(() => ({
           removeNameReports: "The reports on the account close as resolved.",
           nameWas: "The name was “{name}”.",
           nothing: "There is nothing to decide.",
+          own: "This is your account. Another moderator has to decide about it.",
           done: {
             dismiss: "Reports dismissed.",
             remove_name: "Public name removed."
@@ -1118,7 +1124,8 @@ export default defineI18nConfig(() => ({
           errors: {
             account_not_found: "This account no longer exists.",
             no_public_name: "This account no longer has a public name.",
-            no_open_report: "No report is open on this account any more."
+            no_open_report: "No report is open on this account any more.",
+            own_account: "Another moderator has to decide about your account."
           }
         },
         detail: {
@@ -2376,6 +2383,11 @@ export default defineI18nConfig(() => ({
           restore: "{actor} a rétabli {item}.",
           dismiss: "{actor} a classé les signalements sur {item}.",
           remove_name: "{actor} a retiré le nom public du compte « {name} ».",
+          ban: {
+            until: "{actor} a banni {item} jusqu'au {date}. Motifs\u00a0: {reasons}.",
+            definitive: "{actor} a banni {item} définitivement. Motifs\u00a0: {reasons}."
+          },
+          unban: "{actor} a débanni {item}.",
           request_review: "Le propriétaire de {item} a demandé une nouvelle vérification."
         },
         context: {
@@ -2554,6 +2566,7 @@ export default defineI18nConfig(() => ({
           removeNameReports: "Les signalements sur le compte sont clos comme résolus.",
           nameWas: "Le nom était «\u00a0{name}\u00a0».",
           nothing: "Il n'y a rien à décider.",
+          own: "C'est votre compte. Un autre modérateur doit en décider.",
           done: {
             dismiss: "Signalements classés.",
             remove_name: "Nom public retiré."
@@ -2561,7 +2574,8 @@ export default defineI18nConfig(() => ({
           errors: {
             account_not_found: "Ce compte n'existe plus.",
             no_public_name: "Ce compte n'a plus de nom public.",
-            no_open_report: "Plus aucun signalement n'est ouvert sur ce compte."
+            no_open_report: "Plus aucun signalement n'est ouvert sur ce compte.",
+            own_account: "Un autre modérateur doit décider pour votre compte."
           }
         },
         detail: {

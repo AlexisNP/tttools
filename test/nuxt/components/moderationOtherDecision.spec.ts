@@ -24,6 +24,8 @@ const decision = (
   target: "event",
   targetId: 9,
   note: null,
+  banReasons: null,
+  banExpiresAt: null,
   createdAt: new Date().toISOString(),
   actor
 })

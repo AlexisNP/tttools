@@ -360,7 +360,10 @@ create policy "Allow moderators to read reports" on public.content_reports
 create policy "Allow moderators to update reports" on public.content_reports
   for update
   to authenticated
-  using ( (select public.can_moderate()) )
+  using (
+    (select public.can_moderate())
+    and (target <> 'account' or owner_id is distinct from (select auth.uid()))
+  )
   with check ( (select public.can_moderate()) );
 
 create policy "Allow moderators to read the history" on public.moderation_actions
@@ -523,6 +526,9 @@ begin
   end if;
   if chosen_action not in ('dismiss', 'remove_name') then
     raise exception 'action_not_allowed' using errcode = '22023';
+  end if;
+  if account = auth.uid() then
+    raise exception 'own_account' using errcode = '22023';
   end if;
   select p.name into removed from public.profiles p where p.user_id = account;
   if not found then

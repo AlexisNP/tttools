@@ -378,6 +378,18 @@ describe("profiles API", async () => {
     expect((await profile(null, author.id)).body.name).toBe(authorName)
   })
 
+  it("leaves the decision about a moderator to another one", async () => {
+    expect((await rename(moderator, `Judge ${uid()}`)).status).toBe(200)
+    expect((await report(nobody, moderator.id)).status).toBe(200)
+
+    for (const action of ["dismiss", "remove_name"]) {
+      const refused = await decide(moderator.id, action)
+      expect(refused.status).toBe(401)
+      expect(refused.body.data.errors).toEqual(issue("own_account", ["accountId"]))
+    }
+    expect((await account(moderator.id)).body.reports[0].status).toBe("open")
+  })
+
   it("shows no profile once the account is closed, to its owner and moderators neither", async () => {
     expect((await call(author, "POST", "/api/account/deletion")).status).toBe(200)
     for (const user of [null, author, moderator]) {

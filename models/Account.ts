@@ -1,5 +1,7 @@
 import type { OwnProfile } from "./Profile"
 
+export const SUPPORT_EMAIL = "rpg@alexcreates.fr"
+
 export interface AccountDeletion {
   requestedAt: string
   dueAt: string

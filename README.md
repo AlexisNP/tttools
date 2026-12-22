@@ -53,6 +53,8 @@ where user_id = (select id from auth.users where email = 'someone@example.com');
 
 The role is in the session's token, so they have to sign out and in again. To take it back, set the role to `user`: it can keep working for up to an hour, until their token expires.
 
+Nobody decides about their own account: when a moderator's or an admin's account is reported, someone else with one of these roles has to close the report.
+
 ### Local services
 
 The Supabase ports are moved to 544xx so they don't clash with other local Supabase projects.

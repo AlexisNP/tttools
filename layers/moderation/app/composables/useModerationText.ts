@@ -67,13 +67,24 @@ export function useModerationText() {
   }
 
   function actionSentence(
-    entry: Pick<ModerationHistoryEntry, "action" | "target" | "actor">,
+    entry: Pick<
+      ModerationHistoryEntry,
+      "action" | "target" | "actor" | "banReasons" | "banExpiresAt"
+    >,
     name: string | null | undefined
   ): string {
-    return t(`admin.history.${entry.action}`, {
+    const params = {
       actor: entry.actor?.username || t("admin.history.someone"),
       item: itemName(entry.target, name),
       name
+    }
+    if (entry.action !== "ban") return t(`admin.history.${entry.action}`, params)
+
+    const reasons = (entry.banReasons ?? []).map((reason) => t(`report.reasonsInline.${reason}`))
+    return t(`admin.history.ban.${entry.banExpiresAt ? "until" : "definitive"}`, {
+      ...params,
+      date: formatFullDay(entry.banExpiresAt, locale.value),
+      reasons: new Intl.ListFormat(locale.value, { type: "conjunction" }).format(reasons)
     })
   }
 

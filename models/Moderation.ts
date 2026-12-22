@@ -34,10 +34,25 @@ export type ModerationAction = (typeof MODERATION_ACTIONS)[number]
 export const ACCOUNT_DECISIONS = ["dismiss", "remove_name"] as const
 export type AccountDecision = (typeof ACCOUNT_DECISIONS)[number]
 
+export const ACCOUNT_ACTIONS = ["ban", "unban"] as const
+export type AccountAction = (typeof ACCOUNT_ACTIONS)[number]
+
+export const BAN_REASONS = [
+  ...REASON_GROUPS.respect,
+  ...REASON_GROUPS.hate,
+  ...REASON_GROUPS.content,
+  ...REASON_GROUPS.spam
+] as const
+export type BanReason = (typeof BAN_REASONS)[number]
+
+export const BAN_DAYS = [1, 7, 30, 90] as const
+export const BAN_DAYS_MAX = 90
+
 export const REVIEW_STATUSES = ["pending", "approved", "rejected"] as const
 export type ReviewStatus = (typeof REVIEW_STATUSES)[number]
 
 export const MODERATOR_ROLES = ["moderator", "admin", "sa"] as const
+export const DEFINITIVE_BAN_ROLES = ["admin", "sa"] as const
 
 export const REPORT_STATUSES = ["open", "resolved", "dismissed"] as const
 export type ReportStatus = (typeof REPORT_STATUSES)[number]
@@ -82,11 +97,27 @@ export interface ModerationSummary {
 
 export interface ModerationHistoryLine {
   id: number
-  action: ModerationAction | AccountDecision | "request_review"
+  action: ModerationAction | AccountDecision | AccountAction | "request_review"
   target: ReportTarget
   targetId: number | null
   note: string | null
+  banReasons: BanReason[] | null
+  banExpiresAt: string | null
   createdAt: string
+}
+
+export interface AccountBan {
+  reasons: BanReason[]
+  note: string | null
+  expiresAt: string | null
+  createdAt: string
+}
+
+export interface ModeratedAccount {
+  id: string
+  username: string | null
+  name: string | null
+  ban: AccountBan | null
 }
 
 export interface ModerationDecision extends ModerationHistoryLine {
@@ -321,6 +352,17 @@ export const accountDecisionSchema = z.object({
 })
 export type AccountDecisionRequest = z.infer<typeof accountDecisionSchema>
 
+export const banSchema = z.object({
+  accountId: z.uuid(),
+  reasons: z.array(z.enum(BAN_REASONS)),
+  days: z.number().int().min(1).max(BAN_DAYS_MAX).nullable(),
+  note: z.string().optional()
+})
+export type BanRequest = z.infer<typeof banSchema>
+
+export const unbanSchema = z.object({ accountId: z.uuid(), note: z.string().optional() })
+export type UnbanRequest = z.infer<typeof unbanSchema>
+
 export interface ReportIssue {
   code: "details_required" | "too_long"
   field: "details"
@@ -342,8 +384,8 @@ export const moderationSchema = z.object({
 export type ModerationRequest = z.infer<typeof moderationSchema>
 
 export interface ModerationIssue {
-  code: "note_required" | "too_long" | "action_not_allowed"
-  field: "note" | "action"
+  code: "reason_required" | "note_required" | "too_long" | "action_not_allowed"
+  field: "reasons" | "note" | "action"
 }
 
 const HTML_ENTITIES: Record<string, string> = {
@@ -368,6 +410,14 @@ export function richTextLength(html: string | null | undefined): number {
   return text.trim().length
 }
 
+function noteIssues(note: string | undefined, required: boolean): ModerationIssue[] {
+  const length = richTextLength(note)
+  if (required && length === 0) return [{ code: "note_required", field: "note" }]
+  if (length > MODERATION_NOTE_MAX || (note?.length ?? 0) > MODERATION_NOTE_HTML_MAX)
+    return [{ code: "too_long", field: "note" }]
+  return []
+}
+
 export function moderationIssues(
   request: Pick<ModerationRequest, "target" | "action" | "note">
 ): ModerationIssue[] {
@@ -379,17 +429,29 @@ export function moderationIssues(
   )
     issues.push({ code: "action_not_allowed", field: "action" })
 
-  const length = richTextLength(request.note)
-  if ((request.action === "hide" || request.action === "reject") && length === 0)
-    issues.push({ code: "note_required", field: "note" })
-  else if (length > MODERATION_NOTE_MAX || (request.note?.length ?? 0) > MODERATION_NOTE_HTML_MAX)
-    issues.push({ code: "too_long", field: "note" })
+  const noteRequired = request.action === "hide" || request.action === "reject"
+  return [...issues, ...noteIssues(request.note, noteRequired)]
+}
 
-  return issues
+export function banIssues({
+  reasons,
+  note
+}: Pick<BanRequest, "reasons" | "note">): ModerationIssue[] {
+  const isSpamOnly = reasons.length > 0 && reasons.every((reason) => reason === "spam")
+  const issues = noteIssues(note, !isSpamOnly)
+  return reasons.length ? issues : [{ code: "reason_required", field: "reasons" }, ...issues]
+}
+
+export function unbanIssues({ note }: Pick<UnbanRequest, "note">): ModerationIssue[] {
+  return noteIssues(note, false)
 }
 
 export function canModerate(role: string | null | undefined): boolean {
   return (MODERATOR_ROLES as readonly string[]).includes(role ?? "")
+}
+
+export function canBanForGood(role: string | null | undefined): boolean {
+  return (DEFINITIVE_BAN_ROLES as readonly string[]).includes(role ?? "")
 }
 
 export function personName(person: Person | null | undefined): string | null {

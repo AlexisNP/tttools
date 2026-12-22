@@ -60,6 +60,8 @@ const historyEntry = (id: number, action: ModerationHistoryEntry["action"]) => (
   target: "event" as const,
   targetId: 9,
   note: null,
+  banReasons: null,
+  banExpiresAt: null,
   createdAt: new Date().toISOString(),
   actor: { username: "Morgane" },
   owner: null,
