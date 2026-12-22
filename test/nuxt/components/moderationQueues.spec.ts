@@ -13,6 +13,7 @@ import HiddenPage from "#layers/moderation/app/pages/admin/hidden.vue"
 import HistoryPage from "#layers/moderation/app/pages/admin/history.vue"
 import CalendarPage from "#layers/moderation/app/pages/admin/calendars/[id].vue"
 import { claims, OTHER_USER_ID } from "../fixtures"
+import { allByTestId, byTestId, text } from "../helpers"
 
 const { user } = await vi.hoisted(async () => {
   const { ref } = await import("vue")
@@ -22,12 +23,8 @@ mockNuxtImport("useSupabaseUser", () => () => user)
 
 let mounted: { unmount: () => void } | undefined
 
-const byTestId = (id: string) => document.body.querySelector<HTMLElement>(`[data-testid="${id}"]`)
-const allByTestId = (id: string) => [...document.body.querySelectorAll(`[data-testid="${id}"]`)]
-const text = (element: Element | null | undefined) =>
-  element?.textContent?.replace(/\s+/g, " ").trim() ?? ""
-
 const DAY = 86_400_000
+const OWNER_ID = "00000000-0000-4000-8000-00000000a001"
 const ago = (ms: number) => new Date(Date.now() - ms).toISOString()
 
 beforeEach(() => {
@@ -49,6 +46,25 @@ afterEach(() => {
 })
 
 describe("validation page", () => {
+  it("goes to the last page of each list from past the end", async () => {
+    const queries: Record<string, unknown>[] = []
+    registerEndpoint("/api/admin/validation", (event) => {
+      const { page, editedPage } = getQuery(event)
+      queries.push({ page, editedPage })
+      return {
+        requests: [],
+        waiting: { items: [], total: 45, page: Number(page), pageSize: 20 },
+        edited: { items: [], total: 0, page: Number(editedPage), pageSize: 20 }
+      }
+    })
+    mounted = await mountSuspended(ValidationPage, {
+      route: "/admin/validation?page=9&editedPage=4",
+      attachTo: document.body
+    })
+    await vi.waitFor(() => expect(queries.at(-1)).toEqual({ page: "3", editedPage: "1" }))
+    expect(useRoute().query).toEqual({ page: "3" })
+  })
+
   it("lists the review requests and the calendars waiting for review", async () => {
     const queue: ValidationQueue = {
       requests: [
@@ -187,6 +203,32 @@ describe("taken down page", () => {
     )
   })
 
+  it("goes back a page once the last item of a page is restored", async () => {
+    let restored = false
+    registerEndpoint("/api/admin/hidden", (event) => {
+      const page = Number(getQuery(event).page)
+      const items = page === 1 || !restored ? [hidden] : []
+      return { items, total: restored ? 20 : 21, page, pageSize: 20 }
+    })
+    registerEndpoint("/api/admin/moderate", {
+      method: "POST",
+      handler: () => {
+        restored = true
+        return { id: 1, action: "restore", target: "world", targetId: 4, note: null }
+      }
+    })
+    mounted = await mountSuspended(HiddenPage, {
+      route: "/admin/hidden?page=2",
+      attachTo: document.body
+    })
+    await vi.waitFor(() => expect(allByTestId("hidden-item")).toHaveLength(1))
+    byTestId("hidden-restore")!.click()
+
+    await vi.waitFor(() => expect(useRoute().query.page).toBeUndefined())
+    await vi.waitFor(() => expect(allByTestId("hidden-item")).toHaveLength(1))
+    expect(byTestId("hidden-empty")).toBeNull()
+  })
+
   it("says when nothing is hidden", async () => {
     registerEndpoint("/api/admin/hidden", () => ({ items: [], total: 0, page: 1, pageSize: 20 }))
     mounted = await mountSuspended(HiddenPage, { route: "/admin/hidden", attachTo: document.body })
@@ -205,11 +247,94 @@ describe("history page", () => {
     target: "event",
     targetId: id,
     note,
+    banReasons: null,
+    banExpiresAt: null,
+    removedName: null,
     createdAt,
     actor: { username: "Morgane" },
+    owner: null,
     world: null,
     calendar: null,
     event: { id, title: `Event ${id}` }
+  })
+
+  it("names an account by its public name, or its e-mail address without one", async () => {
+    const account = (id: number, owner: ModerationHistoryEntry["owner"]) => ({
+      ...entry(id, "2026-01-02T10:00:00Z"),
+      action: "remove_name" as const,
+      target: "account" as const,
+      targetId: null,
+      note: null,
+      removedName: "Crude <b>name</b>",
+      owner,
+      event: null
+    })
+    registerEndpoint("/api/admin/history", () => ({
+      items: [
+        account(2, { id: OWNER_ID, username: "river@example.org", profile: { name: null } }),
+        account(1, { username: "wren@example.org", profile: { name: "Wren Dale" } })
+      ],
+      total: 2,
+      page: 1,
+      pageSize: 20
+    }))
+    const history = await mountSuspended(HistoryPage, { attachTo: document.body })
+    mounted = history
+
+    expect(history.text()).toContain(
+      "Morgane removed the public name of the account “river@example.org”."
+    )
+    expect(history.text()).toContain("Morgane removed the public name of the account “Wren Dale”.")
+    expect(allByTestId("see-account").map((link) => link.getAttribute("href"))).toEqual([
+      `/admin/accounts/${OWNER_ID}`
+    ])
+    expect(text(byTestId("removed-name"))).toBe("The name was “Crude <b>name</b>”.")
+  })
+
+  it("tells how long an account is banned, and why, with a link to it", async () => {
+    const decision = (id: number, overrides: Partial<ModerationHistoryEntry>) => ({
+      ...entry(id, "2026-01-02T10:00:00Z"),
+      target: "account" as const,
+      targetId: null,
+      owner: { id: OWNER_ID, username: "vel@example.org", profile: { name: "ashgrove" } },
+      event: null,
+      ...overrides
+    })
+    registerEndpoint("/api/admin/history", () => ({
+      items: [
+        decision(4, { action: "unban" }),
+        decision(3, { action: "ban", banReasons: ["spam"] }),
+        decision(2, {
+          action: "ban",
+          banReasons: ["insults"],
+          banExpiresAt: "2026-01-03T10:00:00Z",
+          note: "<p>Insults in <b>two</b> calendars.</p>"
+        }),
+        decision(1, {
+          action: "ban",
+          banReasons: ["personal_data", "harassment"],
+          banExpiresAt: "2027-01-21T12:00:00Z"
+        })
+      ],
+      total: 4,
+      page: 1,
+      pageSize: 20
+    }))
+    const history = await mountSuspended(HistoryPage, { attachTo: document.body })
+    mounted = history
+
+    expect(history.text()).toContain("Morgane lifted the ban on the account “ashgrove”.")
+    expect(history.text()).toContain("Morgane banned the account “ashgrove” for good, for spam.")
+    expect(history.text()).toMatch(
+      /Morgane banned the account “ashgrove” until (January 21, 2027|21 January 2027), for personal data and harassment\./
+    )
+    expect(text(allByTestId("history-entry")[2])).toMatch(
+      /“ashgrove” until January 3, 2026 at \d{1,2}:00 [AP]M, for insults\. See the account ?Insults in two calendars\.$/
+    )
+    expect(allByTestId("history-entry")[2]!.querySelector("b")!.textContent).toBe("two")
+    expect(allByTestId("see-account").map((link) => link.getAttribute("href"))).toEqual(
+      Array(4).fill(`/admin/accounts/${OWNER_ID}`)
+    )
   })
 
   it("groups the actions by day and loads older ones", async () => {
@@ -271,7 +396,8 @@ describe("calendar review page", () => {
         description: "<p>Drowned keeps</p>",
         bannerPath: null,
         moderation: null,
-        owner: { username: "coastkeeper" }
+        gmId: OWNER_ID,
+        owner: { username: "coast@example.org", profile: { name: "coastkeeper" } }
       }
     },
     events: [
@@ -295,6 +421,7 @@ describe("calendar review page", () => {
     await vi.waitFor(() => expect(byTestId("calendar-review-intro")).not.toBeNull())
 
     expect(text(byTestId("calendar-review-intro"))).toBe("Published 5 days ago by coastkeeper.")
+    expect(byTestId("owner-link")!.getAttribute("href")).toBe(`/admin/accounts/${OWNER_ID}`)
     expect(text(byTestId("calendar-review-world"))).toContain("Drowned keeps")
     expect(text(byTestId("calendar-review-world-reports"))).toBe(
       "This world was reported twice: someone else's work. See the reports"

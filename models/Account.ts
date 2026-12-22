@@ -1,3 +1,8 @@
+import type { AccountBan } from "./Moderation"
+import type { OwnProfile } from "./Profile"
+
+export const SUPPORT_EMAIL = "rpg@alexcreates.fr"
+
 export interface AccountDeletion {
   requestedAt: string
   dueAt: string
@@ -14,6 +19,8 @@ export interface AccountCounts {
 export interface AccountOverview extends AccountCounts {
   deletionDays: number
   deletion: AccountDeletion | null
+  ban: AccountBan | null
+  profile: OwnProfile
 }
 
 export interface AccountExportWorld {

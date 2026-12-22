@@ -30,8 +30,6 @@ const sortedMonths = computed(() =>
   [...(calendar.value?.months ?? [])].sort((a, b) => a.position - b.position)
 )
 
-const owner = computed(() => world.value?.owner?.username || t("admin.detail.unknownOwner"))
-
 function reportedLine(kind: "world" | "calendar", reasons: ReasonCount[]) {
   const total = reasons.reduce((sum, { count }) => sum + count, 0)
   const labels = reasons.map(({ reason }) =>
@@ -82,9 +80,18 @@ async function decided() {
         ]"
         :sections="false"
       >
-        <p class="max-w-prose text-muted-foreground" data-testid="calendar-review-intro">
-          {{ t("admin.calendar.published", { when: since(calendar.createdAt), owner }) }}
-        </p>
+        <i18n-t
+          keypath="admin.calendar.published"
+          tag="p"
+          scope="global"
+          class="max-w-prose text-muted-foreground"
+          data-testid="calendar-review-intro"
+        >
+          <template #when>{{ since(calendar.createdAt) }}</template>
+          <template #owner>
+            <ModerationOwnerLink :id="world?.gmId" :person="world?.owner" />
+          </template>
+        </i18n-t>
         <a href="#review" :class="[textLink, 'w-fit text-sm lg:hidden']">
           {{ t("admin.detail.goToReview") }}
         </a>

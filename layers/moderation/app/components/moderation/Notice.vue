@@ -1,7 +1,6 @@
 <script lang="ts" setup>
 import { PhEyeSlash, PhShieldCheck } from "@phosphor-icons/vue"
-import type { Moderation, ReportTarget } from "@@/models/Moderation"
-import type { APIError } from "@@/models/Errors"
+import type { Moderation, ContentTarget } from "@@/models/Moderation"
 import { useToast } from "~/components/ui/toast"
 import { ToastLifetime } from "~/components/ui/toast/use-toast"
 import { formatDay } from "../../utils/moderationTime"
@@ -9,7 +8,7 @@ import { formatDay } from "../../utils/moderationTime"
 const REFUSALS = ["target_not_found", "review_already_requested", "review_not_needed"]
 
 const props = defineProps<{
-  target: ReportTarget
+  target: ContentTarget
   targetId: number
   moderation: Moderation
   calendarNb?: number
@@ -19,6 +18,7 @@ const emit = defineEmits<{ requested: [at: string] }>()
 
 const { t, locale } = useI18n()
 const { toast } = useToast()
+const { tellIfBanned } = useAccountBan()
 const { requestReview } = useModeration()
 
 const titleId = useId()
@@ -55,7 +55,9 @@ async function request() {
     return
   }
 
-  const code = (error as { data?: APIError }).data?.data?.errors?.[0]?.code
+  if (tellIfBanned(error)) return
+
+  const code = errorIssues(error)[0]?.code
   toast({
     title: t("moderationNotice.errors.title"),
     description: t(`moderationNotice.errors.${code && REFUSALS.includes(code) ? code : "unknown"}`),
@@ -96,7 +98,7 @@ async function request() {
       <div v-if="moderation.note" class="grid gap-1">
         <p>{{ t("moderationNotice.note") }}</p>
         <RichText
-          class="content max-h-48 overflow-y-auto wrap-break-word"
+          class="content max-h-48 overflow-y-auto pb-1 wrap-break-word"
           :html="moderation.note"
           data-testid="moderation-notice-note"
         />

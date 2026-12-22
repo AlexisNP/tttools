@@ -59,6 +59,7 @@ export const useCalendar = defineStore("calendar", () => {
         !calendarData.world.moderation?.hiddenAt,
       today: calendarData.today,
       gmId: calendarData.world?.gmId,
+      authorName: calendarData.world?.authorName,
       worldId: calendarData.world?.id,
       worldName: calendarData.world?.name,
       moderation: calendarData.moderation ?? null,

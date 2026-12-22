@@ -2,26 +2,32 @@ import {
   MODERATION_NOTE_MAX,
   moderationIssues,
   richTextLength,
-  type ModerationAction,
-  type ModerationIssue,
-  type ReportTarget
+  type ContentTarget,
+  type ModerationAction
 } from "@@/models/Moderation"
-import type { APIError } from "@@/models/Errors"
-import { useToast } from "~/components/ui/toast"
-import { ToastLifetime } from "~/components/ui/toast/use-toast"
 
-const NOTE_CODES: ModerationIssue["code"][] = ["note_required", "too_long"]
-
-export function useModerationDecision(onDone: (action: ModerationAction) => unknown) {
+export function useModerationDecision(onDone: () => unknown) {
   const { t } = useI18n()
-  const { toast } = useToast()
   const { moderate } = useModeration()
 
   const note = ref("")
   const editorKey = ref(0)
-  const sending = ref<string | null>(null)
-  const noteIssue = ref<ModerationIssue["code"] | null>(null)
   const noteLength = computed(() => richTextLength(note.value))
+
+  const {
+    sending,
+    issue: noteIssue,
+    submit
+  } = useModerationSubmit({
+    issueCodes: ["note_required", "too_long"],
+    refusalText: (code) =>
+      t(`admin.detail.errors.${code === "target_not_found" ? code : "unknown"}`),
+    onDone: () => {
+      note.value = ""
+      editorKey.value++
+      return onDone()
+    }
+  })
 
   watch(note, () => {
     if (noteIssue.value === "note_required" && noteLength.value > 0) noteIssue.value = null
@@ -31,7 +37,7 @@ export function useModerationDecision(onDone: (action: ModerationAction) => unkn
   })
 
   async function decide(
-    target: ReportTarget,
+    target: ContentTarget,
     targetId: number,
     action: ModerationAction,
     key: string = action
@@ -42,40 +48,11 @@ export function useModerationDecision(onDone: (action: ModerationAction) => unkn
     noteIssue.value = issue?.code ?? null
     if (issue) return
 
-    sending.value = key
-    const { error } = await tryCatch(
-      moderate({ ...request, note: noteLength.value ? note.value : undefined })
+    await submit(
+      key,
+      () => moderate({ ...request, note: noteLength.value ? note.value : undefined }),
+      t(`admin.detail.done.${action}`)
     )
-    sending.value = null
-
-    if (!error) {
-      note.value = ""
-      editorKey.value++
-      toast({
-        title: t(`admin.detail.done.${action}`),
-        variant: "success",
-        duration: ToastLifetime.SHORT
-      })
-      await onDone(action)
-      return
-    }
-
-    const refusal = (error as { data?: APIError }).data
-    const code = refusal?.statusCode === 401 ? refusal.data?.errors?.[0]?.code : undefined
-    if (code && (NOTE_CODES as string[]).includes(code)) {
-      noteIssue.value = code as ModerationIssue["code"]
-      return
-    }
-    toast({
-      title: t("admin.detail.errors.title"),
-      description: t(
-        code === "target_not_found"
-          ? "admin.detail.errors.target_not_found"
-          : "admin.detail.errors.unknown"
-      ),
-      variant: "destructive",
-      duration: ToastLifetime.MEDIUM
-    })
   }
 
   return { note, editorKey, sending, noteIssue, noteLength, decide }

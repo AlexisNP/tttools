@@ -42,7 +42,6 @@ alter table public.users replica identity full;
 -- Policies
 create policy "Allow individual read access" on public.users for select using ( auth.uid() = id );
 create policy "Allow individual insert access" on public.users for insert with check ( auth.uid() = id );
-create policy "Allow individual update access" on public.users for update using ( auth.uid() = id );
 create policy "Allow individual read access" on public.user_roles for select using ( auth.uid() = user_id );
 
 -- authorize with role-based access control (RBAC)
@@ -84,6 +83,8 @@ begin
   values (new.id, new.email);
   insert into public.user_roles (role, user_id)
   values ('user', new.id);
+  insert into public.profiles (user_id)
+  values (new.id);
 
   return new;
 end;
@@ -187,3 +188,120 @@ set search_path = ''
 as $$
   select exists (select 1 from public.account_deletions d where d.user_id = account)
 $$;
+
+create function public.valid_ban_reasons(reasons public.report_reason[])
+returns boolean language sql immutable set search_path = '' as $$
+  select cardinality(reasons) > 0
+    and array_position(reasons, null) is null
+    and not ('other' = any(reasons))
+$$;
+
+create table public.account_bans (
+  user_id         uuid primary key references public.users on delete cascade,
+  reasons         report_reason[] not null,
+  note            text,
+  expires_at      timestamptz,
+  created_at      timestamptz not null default now(),
+  constraint account_bans_reasons_check check (public.valid_ban_reasons(reasons)),
+  constraint account_bans_note_check check (
+    (note is null or char_length(note) <= 4000)
+    and (note is not null or reasons = array['spam']::public.report_reason[])
+  )
+);
+alter table public.account_bans enable row level security;
+revoke all on public.account_bans from anon, authenticated;
+grant select, insert, update, delete on public.account_bans to authenticated;
+
+create function public.max_ban_days()
+returns int language sql immutable set search_path = '' as $$ select 90 $$;
+
+create function public.is_active(public.account_bans)
+returns boolean language sql stable security invoker set search_path = '' as $$
+  select $1.expires_at is null or $1.expires_at > now()
+$$;
+create function private.is_account_banned(account uuid)
+returns boolean language sql stable security definer set search_path = '' as $$
+  select exists (
+    select 1 from public.account_bans b where b.user_id = account and public.is_active(b)
+  )
+$$;
+create function private.is_staff(account uuid)
+returns boolean language sql stable security definer set search_path = '' as $$
+  select exists (
+    select 1 from public.user_roles r
+    join public.role_permissions p on p.role = r.role
+    where r.user_id = account and p.permission = 'content.moderate'
+  )
+$$;
+create function public.can_post()
+returns boolean language sql stable security invoker set search_path = '' as $$
+  select not private.is_account_banned(auth.uid())
+$$;
+create function public.can_set_ban(ban_expires_at timestamptz)
+returns boolean language sql stable security invoker set search_path = '' as $$
+  select public.authorize('users.ban') or (
+    ban_expires_at is not null
+    and ban_expires_at <= now() + make_interval(days => public.max_ban_days())
+    and public.authorize('users.ban.temporary')
+  )
+$$;
+
+create policy "Allow users to see their ban" on public.account_bans
+  for select to authenticated using ( user_id = (select auth.uid()) );
+create policy "Allow moderators to read bans" on public.account_bans
+  for select to authenticated using ( (select public.can_moderate()) );
+create policy "Allow moderators to ban accounts" on public.account_bans
+  for insert to authenticated with check (
+    public.can_set_ban(expires_at) and user_id <> (select auth.uid()) and not private.is_staff(user_id)
+  );
+create policy "Allow moderators to change bans" on public.account_bans
+  for update to authenticated
+  using ( public.can_set_ban(expires_at) and user_id <> (select auth.uid()) )
+  with check (
+    public.can_set_ban(expires_at) and user_id <> (select auth.uid()) and not private.is_staff(user_id)
+  );
+create policy "Allow moderators to lift bans" on public.account_bans
+  for delete to authenticated
+  using ( public.can_set_ban(expires_at) and user_id <> (select auth.uid()) );
+
+create table public.profiles (
+  user_id         uuid primary key references public.users on delete cascade,
+  name            text,
+  name_removed_at timestamptz,
+  constraint profiles_name_check check (
+    name is null
+    or (char_length(name) between 2 and 40 and name = btrim(name) and strpos(name, '@') = 0)
+  )
+);
+alter table public.profiles enable row level security;
+revoke all on public.profiles from anon, authenticated;
+grant select (user_id, name) on public.profiles to anon, authenticated;
+grant update (name) on public.profiles to authenticated;
+
+create function public.track_removed_name()
+returns trigger language plpgsql security invoker set search_path = '' as $$
+begin
+  if new.name is not null then
+    if new.name is distinct from old.name and private.is_removed_name(new.user_id, new.name) then
+      raise exception 'name_removed' using errcode = '22023';
+    end if;
+    new.name_removed_at := null;
+  elsif old.name is not null and new.user_id is distinct from auth.uid() then
+    new.name_removed_at := now();
+  end if;
+  return new;
+end;
+$$;
+create trigger track_removed_name before update on public.profiles
+  for each row execute procedure public.track_removed_name();
+
+create policy "Allow users to see their profile" on public.profiles
+  for select to authenticated using ( user_id = (select auth.uid()) );
+create policy "Allow moderators to read profiles" on public.profiles
+  for select to authenticated using ( (select public.can_moderate()) );
+create policy "Allow users to change their name" on public.profiles
+  for update to authenticated
+  using ( user_id = (select auth.uid()) ) with check ( user_id = (select auth.uid()) );
+create policy "Allow moderators to remove names" on public.profiles
+  for update to authenticated
+  using ( (select public.can_moderate()) ) with check ( (select public.can_moderate()) and name is null );

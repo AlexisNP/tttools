@@ -43,6 +43,7 @@ function sectionKey(problem: Extract<CalendarImportProblem, { code: "invalid_cal
  */
 export function useCalendarImport() {
   const { t } = useI18n()
+  const { tellIfBanned } = useAccountBan()
 
   /** Whether a file is being imported, until its calendar opens */
   const importing = ref(false)
@@ -129,6 +130,11 @@ export function useCalendarImport() {
       await navigateTo(`/my/calendars/${id}`)
       return true
     } catch (error) {
+      if (tellIfBanned(error)) {
+        progress.dismiss()
+        return false
+      }
+
       const problem: CalendarImportProblem =
         error instanceof CalendarImportFailure
           ? error.problem

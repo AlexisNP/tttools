@@ -6,6 +6,18 @@ export function setWindowWidth(width: number) {
   ;(window as unknown as HappyDOMWindow).happyDOM.setWindowSize({ width, height: 900 })
 }
 
+export function byTestId<T extends HTMLElement = HTMLElement>(id: string) {
+  return document.body.querySelector<T>(`[data-testid="${id}"]`)
+}
+
+export function allByTestId(id: string) {
+  return [...document.body.querySelectorAll<HTMLElement>(`[data-testid="${id}"]`)]
+}
+
+export function text(element: Element | null | undefined): string {
+  return element?.textContent?.replace(/\s+/g, " ").trim() ?? ""
+}
+
 /** A file the browser was asked to download */
 export interface Download {
   name: string

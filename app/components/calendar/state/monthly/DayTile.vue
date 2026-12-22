@@ -5,9 +5,6 @@ import { PhLeaf } from "@phosphor-icons/vue"
 import { storeToRefs } from "pinia"
 import { computed, ref } from "vue"
 
-import { useToast } from "@/components/ui/toast"
-import type { APIError } from "@@/models/Errors"
-import { ToastLifetime } from "@/components/ui/toast/use-toast"
 import type { MoonOnDay } from "@/stores/CalendarStore"
 
 /**
@@ -27,8 +24,7 @@ const emit = defineEmits<{
   "drag-enter": [date: RPGDate]
 }>()
 
-const { toast } = useToast()
-const { t } = useI18n()
+const { tellSaveError } = useEventSaveError()
 
 const {
   selectDate,
@@ -72,18 +68,7 @@ async function handleTileDrop() {
   const { error } = await tryCatch(updateEventFromSkeleton())
 
   if (error) {
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    const apiError = (error as any).data as APIError
-
-    apiError?.data?.errors?.forEach((error) => {
-      toast({
-        title: t("entity.calendar.event.editErrors.toastTitle"),
-        variant: "destructive",
-        description: t(`entity.calendar.event.editErrors.${error.path[1]}_${error.code}`),
-        duration: ToastLifetime.MEDIUM
-      })
-    })
-
+    tellSaveError(error)
     isLoading.value = false
     return
   }

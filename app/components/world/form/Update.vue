@@ -8,6 +8,7 @@ import { bannerChange, toFormBanner, type FormBanner } from "~/utils/worldBanner
 
 const { toast } = useToast()
 const { t } = useI18n()
+const { tellIfBanned } = useAccountBan()
 
 const user = useSupabaseUser()
 
@@ -76,7 +77,7 @@ async function handleSubmit() {
 
   if (error) {
     console.log(error.message)
-    hasSaveError.value = true
+    hasSaveError.value = !tellIfBanned(error)
     isLoading.value = false
     return
   }

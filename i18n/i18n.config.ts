@@ -460,7 +460,8 @@ export default defineI18nConfig(() => ({
               repeat_monthly_on_extra_days: "Days outside the months cannot repeat monthly.",
               repeat_too_small: "The repeat interval and number of times must be at least 1.",
               repeat_too_big: "The repeat interval and number of times must be at most 1000.",
-              repeat_custom: "A repeat ends on a date or after a number of times, not both."
+              repeat_custom: "A repeat ends on a date or after a number of times, not both.",
+              unknown: "Something went wrong. Try again in a moment."
             },
             deleteDialog: {
               title: "Delete this event",
@@ -808,6 +809,22 @@ export default defineI18nConfig(() => ({
       account: {
         title: "Account settings",
         signedInAs: "Signed in as {email}",
+        publicName: {
+          title: "Your public profile",
+          text: "This name is shown on your public calendars and on your profile, which lists them all. Your e-mail address and your Google name never are.",
+          label: "Public name",
+          hint: "2 to 40 characters. Leave it empty to stay “an unnamed author”.",
+          save: "Save",
+          saved: "Public name saved.",
+          see: "See my profile",
+          errors: {
+            name_length: "Use 2 to 40 characters.",
+            name_at: "Choose a name without “{'@'}”: everyone will see it.",
+            name_removed: "A moderator removed this name. Choose another one."
+          },
+          removed:
+            "A moderator removed your public name: it went against the {rules}. Choose another one."
+        },
         delete: {
           title: "Delete your account",
           intro:
@@ -822,7 +839,7 @@ export default defineI18nConfig(() => ({
             title: "After {days} days",
             intro: "This is erased and cannot be recovered:",
             identity: "your e-mail address, name and sign-in history",
-            reports: "reports and moderators' decisions about your content"
+            reports: "reports and moderators' decisions about your content and account"
           },
           stays: {
             title: "What stays",
@@ -846,9 +863,31 @@ export default defineI18nConfig(() => ({
         },
         restore: {
           action: "Restore my account",
-          done: "Account restored. Your published worlds and calendars are visible again."
+          done: "Account restored. Your published worlds and calendars are visible again.",
+          doneBanned: "Account restored."
         },
         failed: "This could not be done. Try again in a few minutes.",
+        banned: {
+          title: {
+            until: "Your account is banned until {date}",
+            definitive: "Your account is banned"
+          },
+          text: {
+            until:
+              "Until then, only you can see your worlds and calendars, and you cannot create or edit anything.",
+            definitive:
+              "Only you can see your worlds and calendars, and you cannot create or edit anything. This ban has no end date."
+          },
+          why: "Why",
+          rules: "This goes against the {rules}.",
+          still: "You can still download your data, delete your content or delete your account.",
+          appeal: "Do you disagree? Write to {email}.",
+          subject: "Appeal of a ban",
+          refused: {
+            title: "Not saved",
+            text: "Your account is banned. See your account settings."
+          }
+        },
         count: {
           worlds: "1 world | {n} worlds",
           calendars: "1 calendar | {n} calendars",
@@ -865,11 +904,11 @@ export default defineI18nConfig(() => ({
           failed: "Your data could not be downloaded. Try again in a few minutes.",
           readme: {
             title: "This is everything TTTools stores about you, as of {date}.",
-            data: "data.json: your account, sign-in history, worlds, characters, calendars and events, the reports you sent, and the moderators' decisions about your content.",
+            data: "data.json: your account, sign-in history, worlds, characters, calendars and events, the reports you sent, and the moderators' decisions about your content and account.",
             calendars: "calendars: each calendar as a file you can import into a TTTools world.",
             banners: "banners: the images of your worlds.",
             reports:
-              "If someone reported your content, their report is not in this file, to protect them."
+              "If someone reported your content or your account, their report is not in this file, to protect them."
           }
         }
       },
@@ -881,6 +920,7 @@ export default defineI18nConfig(() => ({
           reports: "Reports",
           validation: "Validation",
           hidden: "Taken down",
+          accounts: "Accounts",
           history: "History"
         },
         sectionsNav: "Moderation sections",
@@ -897,17 +937,20 @@ export default defineI18nConfig(() => ({
         kinds: {
           world: "World",
           calendar: "Calendar",
-          event: "Event"
+          event: "Event",
+          account: "Account"
         },
         items: {
           world: "the world “{name}”",
           calendar: "the calendar “{name}”",
-          event: "the event “{name}”"
+          event: "the event “{name}”",
+          account: "the account “{name}”"
         },
         deletedItems: {
           world: "a deleted world",
           calendar: "a deleted calendar",
-          event: "a deleted event"
+          event: "a deleted event",
+          account: "a deleted account"
         },
         history: {
           someone: "A moderator",
@@ -916,6 +959,12 @@ export default defineI18nConfig(() => ({
           hide: "{actor} hid {item}.",
           restore: "{actor} restored {item}.",
           dismiss: "{actor} dismissed the reports on {item}.",
+          remove_name: "{actor} removed the public name of the account “{name}”.",
+          ban: {
+            until: "{actor} banned {item} until {date}, for {reasons}.",
+            definitive: "{actor} banned {item} for good, for {reasons}."
+          },
+          unban: "{actor} lifted the ban on {item}.",
           request_review: "The owner of {item} asked for a new review."
         },
         context: {
@@ -963,11 +1012,11 @@ export default defineI18nConfig(() => ({
           searchAll: "Search a type or a reason",
           noMatch: "Nothing found.",
           types: "Types",
-          reasons: "Reasons",
           typesPlural: {
             world: "Worlds",
             calendar: "Calendars",
-            event: "Events"
+            event: "Events",
+            account: "Accounts"
           },
           empty: "No report here."
         },
@@ -1076,6 +1125,111 @@ export default defineI18nConfig(() => ({
           older: "Show older actions",
           empty: "Nothing was decided yet."
         },
+        accounts: {
+          intro:
+            "Every account, banned ones first. Search a name or an e-mail address to find one.",
+          statusLabel: "Status",
+          statuses: {
+            all: "All",
+            banned: "Banned"
+          },
+          search: "Name or e-mail address (3 characters at least)",
+          table: "Accounts",
+          columns: {
+            account: "Account",
+            reasons: "Banned for",
+            until: "Until",
+            note: "Note to the person",
+            since: "Since"
+          },
+          noName: "No public name",
+          notBanned: "Not banned",
+          untilDate: "Until {date}",
+          sinceDate: "Since {date}",
+          empty: "No account is banned.",
+          noMatch: "No account matches."
+        },
+        account: {
+          see: "See the account",
+          seeProfile: "See the profile",
+          reports: "Reports on this account, {count}",
+          contentReports: "Reports on their content, {count}",
+          content: "Worlds and calendars",
+          private: "Private worlds and calendars are not listed here.",
+          hidden: "Hidden",
+          dismiss: "Dismiss the reports",
+          dismissHint: "Closes them and leaves the account as it is.",
+          removeName: "Remove their public name",
+          removeNameHint:
+            "They become “an unnamed author”, are told why, and can choose another name.",
+          removeNameReports: "The reports on the account close as resolved.",
+          nameWas: "The name was “{name}”.",
+          status: {
+            free: "Not banned.",
+            until: "Banned until {date}. Everything below is hidden from everyone but its owner.",
+            definitive: "Banned for good. Everything below is hidden from everyone but its owner."
+          },
+          banned: {
+            title: "Banned",
+            why: "Why",
+            until: "Until",
+            since: "Since",
+            note: "Note"
+          },
+          reasons: "Reasons",
+          reasonsHint: "One or several. The person reads them.",
+          reasonRequired: "Choose a reason.",
+          groups: {
+            respect: "Between people",
+            hate: "Hate",
+            content: "Content",
+            spam: "Advertising"
+          },
+          duration: "Duration",
+          durationHint: "Counted from now if you change it. Otherwise the ban keeps its dates.",
+          durationRequired: "Choose a duration.",
+          days: "1 day | {count} days",
+          definitive: "Definitive",
+          note: "Note to the person",
+          noteHint:
+            "They read it on their account page. Optional for spam alone. {count} of {max} characters.",
+          noteRequired: "Write a note: they read it on their account page.",
+          ban: "Ban",
+          change: "Change the ban",
+          lift: "Lift the ban",
+          explain:
+            "Hides all their content and stops them from posting. They are told why and how to appeal. Reports on their content stay open.",
+          confirm: {
+            title: "Ban {name} for good?",
+            text: "This ban has no end date. Nobody else sees their content any more, and only an admin can lift it.",
+            read: "They read these reasons and your note on their account page.",
+            back: "Back",
+            ban: "Ban for good"
+          },
+          less: "Less than a ban",
+          staff: "Moderators cannot be banned. Remove their role first.",
+          staffBanned:
+            "This account was given a role during its ban. Lift the ban to let it post again.",
+          adminsOnly: "Only an admin can change or lift a definitive ban.",
+          own: "This is your account. Another moderator has to decide about it.",
+          done: {
+            dismiss: "Reports dismissed.",
+            remove_name: "Public name removed.",
+            ban: "Banned.",
+            change: "Ban changed.",
+            unban: "Ban lifted."
+          },
+          errors: {
+            account_not_found: "This account no longer exists.",
+            no_public_name: "This account no longer has a public name.",
+            no_open_report: "No report is open on this account any more.",
+            own_account: "Another moderator has to decide about your account.",
+            staff_account: "Moderators cannot be banned. Remove their role first.",
+            not_banned: "This account is not banned any more.",
+            duration_not_allowed: "A temporary ban lasts 1 to 90 days.",
+            admins_only: "Only an admin can ban for good, or change or lift a definitive ban."
+          }
+        },
         detail: {
           intro: {
             event: "An event of the calendar {calendar}, in the world {world}, owned by {owner}.",
@@ -1113,7 +1267,8 @@ export default defineI18nConfig(() => ({
           noHistory: {
             event: "Nothing was decided on this event yet.",
             calendar: "Nothing was decided on this calendar yet.",
-            world: "Nothing was decided on this world yet."
+            world: "Nothing was decided on this world yet.",
+            account: "Nothing was decided on this account or its content yet."
           },
           review: "Review",
           otherDecision: "The page is up to date.",
@@ -1198,42 +1353,89 @@ export default defineI18nConfig(() => ({
           unknown: "Something went wrong. Try again in a moment."
         }
       },
+      profile: {
+        unnamed: "an unnamed author",
+        unnamedTitle: "Unnamed author",
+        by: "By {author}",
+        counts: "{worlds} and {calendars}.",
+        empty: "No public calendar yet.",
+        report: "Report this account",
+        own: "This is your profile, as everyone sees it.",
+        change: "Change my public name",
+        notFound: {
+          title: "Profile not found",
+          text: "The link is wrong, or this person has nothing public.",
+          link: "Go to Explore"
+        }
+      },
       report: {
         title: {
           event: "Report this event",
           calendar: "Report this calendar",
-          world: "Report this world"
+          world: "Report this world",
+          account: "Report this account"
         },
         eventIn: "{name}, in {calendar}",
         loading: "Loading",
-        reason: "What is wrong with it?",
-        reasons: {
+        reason: "What is wrong?",
+        which: "{group}: which one?",
+        groups: {
+          respect: "Insults, harassment or threats",
+          hate: "Hate or discrimination",
+          content: "Shocking, private or illegal content",
           spam: "Spam or advertising",
-          hateful: "Hateful or harassing",
+          other: "Something else"
+        },
+        reasons: {
+          insults: "Insults",
+          harassment: "Harassment",
+          threats: "Threats",
+          impersonation: "Impersonation",
+          racism: "Racism",
+          antisemitism: "Antisemitism",
+          homophobia: "Homophobia",
+          transphobia: "Transphobia",
+          misogyny: "Misogyny",
+          extremism: "Praise of Nazism or terrorism",
+          hateful: "Other discrimination",
           sexual: "Sexual content",
           violent: "Violent content",
-          illegal: "Illegal content",
-          copyright: "Someone else's work",
           personal_data: "Personal data",
+          copyright: "Someone else's work",
+          illegal: "Illegal content",
+          spam: "Spam",
           other: "Something else"
         },
         reasonsInline: {
-          spam: "spam or advertising",
-          hateful: "hateful or harassing content",
+          insults: "insults",
+          harassment: "harassment",
+          threats: "threats",
+          impersonation: "impersonation",
+          racism: "racism",
+          antisemitism: "antisemitism",
+          homophobia: "homophobia",
+          transphobia: "transphobia",
+          misogyny: "misogyny",
+          extremism: "praise of Nazism or terrorism",
+          hateful: "other discrimination",
           sexual: "sexual content",
           violent: "violent content",
-          illegal: "illegal content",
-          copyright: "someone else's work",
           personal_data: "personal data",
+          copyright: "someone else's work",
+          illegal: "illegal content",
+          spam: "spam",
           other: "another reason"
         },
         details: "Details, if you want",
         detailsHint: "Needed when you pick “Something else”.",
         issues: {
+          reason_required: "Choose what it is exactly.",
           details_required: "Tell us what is wrong and we'll review the content.",
           too_long: "Keep the details under 1000 characters."
         },
-        anonymous: "The owner is not told who reported it.",
+        anonymous:
+          "The person you report is not told who you are. The {rules} say what is not allowed.",
+        rules: "rules of the site",
         send: "Send the report",
         sent: {
           title: "Report sent",
@@ -1243,13 +1445,18 @@ export default defineI18nConfig(() => ({
           title: "The report was not sent",
           report_target_not_found: "This content no longer exists or is no longer public.",
           report_own_content: "You cannot report your own content.",
+          account: {
+            report_target_not_found: "This account no longer exists or is no longer public.",
+            report_own_content: "You cannot report yourself."
+          },
           unknown: "Something went wrong. Try again in a moment."
         },
         already: {
           title: {
             event: "You already reported this event",
             calendar: "You already reported this calendar",
-            world: "You already reported this world"
+            world: "You already reported this world",
+            account: "You already reported this account"
           },
           when: "You reported it on {date}, for {reason}.",
           text: "A moderator will look at it; there is no need to send it again."
@@ -1268,7 +1475,10 @@ export default defineI18nConfig(() => ({
           title: "Something wrong here?",
           calendar: "Report the calendar",
           world: "Report its world",
-          event: "Report the event"
+          event: "Report the event",
+          author: "Report its author",
+          authorTitle: "Author",
+          authorText: "{calendar} is a calendar by {author}."
         }
       },
       pages: {
@@ -1305,6 +1515,10 @@ export default defineI18nConfig(() => ({
         privacy: {
           title: "Privacy policy",
           menuLabel: "Privacy"
+        },
+        rules: {
+          title: "Rules",
+          menuLabel: "Rules"
         }
       },
       footer: {
@@ -1786,7 +2000,8 @@ export default defineI18nConfig(() => ({
               repeat_too_big:
                 "L'intervalle et le nombre de répétitions ne peuvent pas dépasser 1000.",
               repeat_custom:
-                "Une répétition se termine à une date ou après un nombre de fois, pas les deux."
+                "Une répétition se termine à une date ou après un nombre de fois, pas les deux.",
+              unknown: "Une erreur est survenue. Réessayez dans un moment."
             },
             deleteDialog: {
               title: "Supprimer l'évènement",
@@ -2139,6 +2354,22 @@ export default defineI18nConfig(() => ({
       account: {
         title: "Paramètres du compte",
         signedInAs: "Connecté avec {email}",
+        publicName: {
+          title: "Votre profil public",
+          text: "Ce nom apparaît sur vos calendriers publics et sur votre profil, qui les liste tous. Votre adresse e-mail et votre nom Google n'y sont jamais.",
+          label: "Nom public",
+          hint: "De 2 à 40 caractères. Laissez vide pour rester «\u00a0un auteur anonyme\u00a0».",
+          save: "Enregistrer",
+          saved: "Nom public enregistré.",
+          see: "Voir mon profil",
+          errors: {
+            name_length: "Utilisez de 2 à 40 caractères.",
+            name_at: "Choisissez un nom sans «\u00a0{'@'}\u00a0»\u00a0: tout le monde le verra.",
+            name_removed: "Un modérateur a retiré ce nom. Choisissez-en un autre."
+          },
+          removed:
+            "Un modérateur a retiré votre nom public\u00a0: il était contraire aux {rules}. Choisissez-en un autre."
+        },
         delete: {
           title: "Supprimer votre compte",
           intro:
@@ -2154,7 +2385,8 @@ export default defineI18nConfig(() => ({
             title: "Au bout de {days} jours",
             intro: "Ceci est effacé et ne peut pas être récupéré :",
             identity: "votre adresse e-mail, votre nom et votre historique de connexion",
-            reports: "les signalements et les décisions des modérateurs sur votre contenu"
+            reports:
+              "les signalements et les décisions des modérateurs sur votre contenu et votre compte"
           },
           stays: {
             title: "Ce qui reste",
@@ -2181,9 +2413,32 @@ export default defineI18nConfig(() => ({
         },
         restore: {
           action: "Restaurer mon compte",
-          done: "Compte restauré. Vos mondes et calendriers publiés sont de nouveau visibles."
+          done: "Compte restauré. Vos mondes et calendriers publiés sont de nouveau visibles.",
+          doneBanned: "Compte restauré."
         },
         failed: "L'opération a échoué. Réessayez dans quelques minutes.",
+        banned: {
+          title: {
+            until: "Votre compte est banni jusqu'au {date}",
+            definitive: "Votre compte est banni"
+          },
+          text: {
+            until:
+              "D'ici là, vous seul·e voyez vos mondes et vos calendriers, et vous ne pouvez rien créer ni modifier.",
+            definitive:
+              "Vous seul·e voyez vos mondes et vos calendriers, et vous ne pouvez rien créer ni modifier. Ce bannissement n'a pas de date de fin."
+          },
+          why: "Pourquoi",
+          rules: "C'est contraire aux {rules}.",
+          still:
+            "Vous pouvez toujours télécharger vos données, supprimer votre contenu ou supprimer votre compte.",
+          appeal: "Vous n'êtes pas d'accord\u00a0? Écrivez à {email}.",
+          subject: "Contestation d'un bannissement",
+          refused: {
+            title: "Non enregistré",
+            text: "Votre compte est banni. Consultez les paramètres de votre compte."
+          }
+        },
         count: {
           worlds: "1 monde | {n} mondes",
           calendars: "1 calendrier | {n} calendriers",
@@ -2200,12 +2455,12 @@ export default defineI18nConfig(() => ({
           failed: "Vos données n'ont pas pu être téléchargées. Réessayez dans quelques minutes.",
           readme: {
             title: "Voici tout ce que TTTools conserve sur vous, au {date}.",
-            data: "data.json : votre compte, votre historique de connexion, vos mondes, personnages, calendriers et évènements, les signalements que vous avez envoyés et les décisions des modérateurs sur votre contenu.",
+            data: "data.json : votre compte, votre historique de connexion, vos mondes, personnages, calendriers et évènements, les signalements que vous avez envoyés et les décisions des modérateurs sur votre contenu et votre compte.",
             calendars:
               "calendars : chaque calendrier dans un fichier que vous pouvez importer dans un monde TTTools.",
             banners: "banners : les images de vos mondes.",
             reports:
-              "Si quelqu'un a signalé votre contenu, son signalement n'est pas dans ce fichier, pour le protéger."
+              "Si quelqu'un a signalé votre contenu ou votre compte, son signalement n'est pas dans ce fichier, pour le protéger."
           }
         }
       },
@@ -2217,6 +2472,7 @@ export default defineI18nConfig(() => ({
           reports: "Signalements",
           validation: "Validation",
           hidden: "Retirés",
+          accounts: "Comptes",
           history: "Historique"
         },
         sectionsNav: "Sections de la modération",
@@ -2233,17 +2489,20 @@ export default defineI18nConfig(() => ({
         kinds: {
           world: "Monde",
           calendar: "Calendrier",
-          event: "Évènement"
+          event: "Évènement",
+          account: "Compte"
         },
         items: {
           world: "le monde « {name} »",
           calendar: "le calendrier « {name} »",
-          event: "l'évènement « {name} »"
+          event: "l'évènement « {name} »",
+          account: "le compte « {name} »"
         },
         deletedItems: {
           world: "un monde supprimé",
           calendar: "un calendrier supprimé",
-          event: "un évènement supprimé"
+          event: "un évènement supprimé",
+          account: "un compte supprimé"
         },
         history: {
           someone: "Un modérateur",
@@ -2252,6 +2511,12 @@ export default defineI18nConfig(() => ({
           hide: "{actor} a masqué {item}.",
           restore: "{actor} a rétabli {item}.",
           dismiss: "{actor} a classé les signalements sur {item}.",
+          remove_name: "{actor} a retiré le nom public du compte « {name} ».",
+          ban: {
+            until: "{actor} a banni {item} jusqu'au {date}. Motifs\u00a0: {reasons}.",
+            definitive: "{actor} a banni {item} définitivement. Motifs\u00a0: {reasons}."
+          },
+          unban: "{actor} a débanni {item}.",
           request_review: "Le propriétaire de {item} a demandé une nouvelle vérification."
         },
         context: {
@@ -2300,11 +2565,11 @@ export default defineI18nConfig(() => ({
           searchAll: "Chercher un type ou un motif",
           noMatch: "Aucun résultat.",
           types: "Types",
-          reasons: "Motifs",
           typesPlural: {
             world: "Mondes",
             calendar: "Calendriers",
-            event: "Évènements"
+            event: "Évènements",
+            account: "Comptes"
           },
           empty: "Aucun signalement ici."
         },
@@ -2414,6 +2679,115 @@ export default defineI18nConfig(() => ({
           older: "Afficher les actions plus anciennes",
           empty: "Rien n'a encore été décidé."
         },
+        accounts: {
+          intro:
+            "Tous les comptes, les bannis en premier. Cherchez un nom ou une adresse e-mail pour en trouver un.",
+          statusLabel: "État",
+          statuses: {
+            all: "Tous",
+            banned: "Bannis"
+          },
+          search: "Nom ou adresse e-mail (3 caractères au moins)",
+          table: "Comptes",
+          columns: {
+            account: "Compte",
+            reasons: "Banni pour",
+            until: "Jusqu'au",
+            note: "Note à la personne",
+            since: "Depuis le"
+          },
+          noName: "Sans nom public",
+          notBanned: "Non banni",
+          untilDate: "Jusqu'au {date}",
+          sinceDate: "Depuis le {date}",
+          empty: "Aucun compte n'est banni.",
+          noMatch: "Aucun compte ne correspond."
+        },
+        account: {
+          see: "Voir le compte",
+          seeProfile: "Voir le profil",
+          reports: "Signalements sur ce compte, {count}",
+          contentReports: "Signalements sur son contenu, {count}",
+          content: "Mondes et calendriers",
+          private: "Les mondes et calendriers privés n'apparaissent pas ici.",
+          hidden: "Masqué",
+          dismiss: "Classer les signalements",
+          dismissHint: "Les clôt et laisse le compte tel quel.",
+          removeName: "Retirer son nom public",
+          removeNameHint:
+            "Cette personne devient «\u00a0un auteur anonyme\u00a0», sait pourquoi et peut choisir un autre nom.",
+          removeNameReports: "Les signalements sur le compte sont clos comme résolus.",
+          nameWas: "Le nom était «\u00a0{name}\u00a0».",
+          status: {
+            free: "Non banni.",
+            until:
+              "Banni jusqu'au {date}. Tout ce qui suit est masqué, sauf pour son propriétaire.",
+            definitive:
+              "Banni définitivement. Tout ce qui suit est masqué, sauf pour son propriétaire."
+          },
+          banned: {
+            title: "Banni",
+            why: "Pourquoi",
+            until: "Jusqu'au",
+            since: "Depuis le",
+            note: "Note"
+          },
+          reasons: "Motifs",
+          reasonsHint: "Un ou plusieurs. La personne les lit.",
+          reasonRequired: "Choisissez un motif.",
+          groups: {
+            respect: "Entre personnes",
+            hate: "Haine",
+            content: "Contenu",
+            spam: "Publicité"
+          },
+          duration: "Durée",
+          durationHint:
+            "À compter de maintenant si vous la changez. Sinon, le bannissement garde ses dates.",
+          durationRequired: "Choisissez une durée.",
+          days: "1 jour | {count} jours",
+          definitive: "Définitif",
+          note: "Note à la personne",
+          noteHint:
+            "La personne la lit sur la page de son compte. Facultative si le seul motif est le spam. {count} caractères sur {max}.",
+          noteRequired: "Écrivez une note\u00a0: la personne la lit sur la page de son compte.",
+          ban: "Bannir",
+          change: "Modifier le bannissement",
+          lift: "Lever le bannissement",
+          explain:
+            "Masque tout son contenu et l'empêche de publier. La personne sait pourquoi et comment contester. Les signalements sur son contenu restent ouverts.",
+          confirm: {
+            title: "Bannir {name} définitivement\u00a0?",
+            text: "Ce bannissement n'a pas de date de fin. Plus personne d'autre ne voit son contenu, et seul un administrateur peut le lever.",
+            read: "La personne lit ces motifs et votre note sur la page de son compte.",
+            back: "Retour",
+            ban: "Bannir définitivement"
+          },
+          less: "Moins qu'un bannissement",
+          staff: "Un modérateur ne peut pas être banni. Retirez-lui d'abord son rôle.",
+          staffBanned:
+            "Ce compte a reçu un rôle pendant son bannissement. Levez le bannissement pour qu'il puisse publier de nouveau.",
+          adminsOnly: "Seul un administrateur peut modifier ou lever un bannissement définitif.",
+          own: "C'est votre compte. Un autre modérateur doit en décider.",
+          done: {
+            dismiss: "Signalements classés.",
+            remove_name: "Nom public retiré.",
+            ban: "Compte banni.",
+            change: "Bannissement modifié.",
+            unban: "Bannissement levé."
+          },
+          errors: {
+            account_not_found: "Ce compte n'existe plus.",
+            no_public_name: "Ce compte n'a plus de nom public.",
+            no_open_report: "Plus aucun signalement n'est ouvert sur ce compte.",
+            own_account: "Un autre modérateur doit décider pour votre compte.",
+            staff_account: "Un modérateur ne peut pas être banni. Retirez-lui d'abord son rôle.",
+            not_banned: "Ce compte n'est plus banni.",
+            duration_not_allowed: "Un bannissement temporaire dure de 1 à 90 jours.",
+            admins_only:
+              "Seul un administrateur peut bannir définitivement, ou modifier ou lever un bannissement définitif."
+          }
+        },
         detail: {
           intro: {
             event:
@@ -2452,7 +2826,8 @@ export default defineI18nConfig(() => ({
           noHistory: {
             event: "Rien n'a encore été décidé sur cet évènement.",
             calendar: "Rien n'a encore été décidé sur ce calendrier.",
-            world: "Rien n'a encore été décidé sur ce monde."
+            world: "Rien n'a encore été décidé sur ce monde.",
+            account: "Rien n'a encore été décidé sur ce compte ni sur son contenu."
           },
           review: "Décision",
           otherDecision: "La page est à jour.",
@@ -2538,42 +2913,89 @@ export default defineI18nConfig(() => ({
           unknown: "Une erreur est survenue. Réessayez dans un moment."
         }
       },
+      profile: {
+        unnamed: "un auteur anonyme",
+        unnamedTitle: "Auteur anonyme",
+        by: "Par {author}",
+        counts: "{worlds} et {calendars}.",
+        empty: "Aucun calendrier public pour l'instant.",
+        report: "Signaler ce compte",
+        own: "Voici votre profil, tel que tout le monde le voit.",
+        change: "Changer mon nom public",
+        notFound: {
+          title: "Profil introuvable",
+          text: "Le lien est erroné, ou cette personne n'a rien de public.",
+          link: "Aller à Explorer"
+        }
+      },
       report: {
         title: {
           event: "Signaler cet évènement",
           calendar: "Signaler ce calendrier",
-          world: "Signaler ce monde"
+          world: "Signaler ce monde",
+          account: "Signaler ce compte"
         },
         eventIn: "{name}, dans {calendar}",
         loading: "Chargement",
         reason: "Quel est le problème ?",
-        reasons: {
+        which: "{group} : de quoi s'agit-il ?",
+        groups: {
+          respect: "Insultes, harcèlement ou menaces",
+          hate: "Haine ou discrimination",
+          content: "Contenu choquant, privé ou illégal",
           spam: "Spam ou publicité",
-          hateful: "Haineux ou harcelant",
+          other: "Autre chose"
+        },
+        reasons: {
+          insults: "Insultes",
+          harassment: "Harcèlement",
+          threats: "Menaces",
+          impersonation: "Usurpation d'identité",
+          racism: "Racisme",
+          antisemitism: "Antisémitisme",
+          homophobia: "Homophobie",
+          transphobia: "Transphobie",
+          misogyny: "Misogynie",
+          extremism: "Apologie du nazisme ou du terrorisme",
+          hateful: "Autre discrimination",
           sexual: "Contenu sexuel",
           violent: "Contenu violent",
-          illegal: "Contenu illégal",
-          copyright: "L'œuvre de quelqu'un d'autre",
           personal_data: "Données personnelles",
+          copyright: "L'œuvre de quelqu'un d'autre",
+          illegal: "Contenu illégal",
+          spam: "Spam",
           other: "Autre chose"
         },
         reasonsInline: {
-          spam: "spam ou publicité",
-          hateful: "contenu haineux ou harcelant",
+          insults: "insultes",
+          harassment: "harcèlement",
+          threats: "menaces",
+          impersonation: "usurpation d'identité",
+          racism: "racisme",
+          antisemitism: "antisémitisme",
+          homophobia: "homophobie",
+          transphobia: "transphobie",
+          misogyny: "misogynie",
+          extremism: "apologie du nazisme ou du terrorisme",
+          hateful: "autre discrimination",
           sexual: "contenu sexuel",
           violent: "contenu violent",
-          illegal: "contenu illégal",
-          copyright: "l'œuvre de quelqu'un d'autre",
           personal_data: "données personnelles",
+          copyright: "l'œuvre de quelqu'un d'autre",
+          illegal: "contenu illégal",
+          spam: "spam",
           other: "une autre raison"
         },
         details: "Précisions, si vous le souhaitez",
         detailsHint: "Obligatoires si vous choisissez « Autre chose ».",
         issues: {
+          reason_required: "Précisez de quoi il s'agit.",
           details_required: "Dites-nous ce qui ne va pas, et nous examinerons le contenu.",
           too_long: "Les précisions doivent faire 1000 caractères au plus."
         },
-        anonymous: "Le propriétaire ne sait pas qui l'a signalé.",
+        anonymous:
+          "La personne que vous signalez ne sait pas qui vous êtes. Les {rules} disent ce qui n'est pas permis.",
+        rules: "règles du site",
         send: "Envoyer le signalement",
         sent: {
           title: "Signalement envoyé",
@@ -2583,13 +3005,18 @@ export default defineI18nConfig(() => ({
           title: "Le signalement n'a pas été envoyé",
           report_target_not_found: "Ce contenu n'existe plus ou n'est plus public.",
           report_own_content: "Vous ne pouvez pas signaler votre propre contenu.",
+          account: {
+            report_target_not_found: "Ce compte n'existe plus ou n'est plus public.",
+            report_own_content: "Vous ne pouvez pas vous signaler vous-même."
+          },
           unknown: "Une erreur est survenue. Réessayez dans un moment."
         },
         already: {
           title: {
             event: "Vous avez déjà signalé cet évènement",
             calendar: "Vous avez déjà signalé ce calendrier",
-            world: "Vous avez déjà signalé ce monde"
+            world: "Vous avez déjà signalé ce monde",
+            account: "Vous avez déjà signalé ce compte"
           },
           when: "Vous l'avez signalé le {date}, pour {reason}.",
           text: "Un modérateur va l'examiner : inutile de l'envoyer à nouveau."
@@ -2608,7 +3035,10 @@ export default defineI18nConfig(() => ({
           title: "Un problème ici ?",
           calendar: "Signaler le calendrier",
           world: "Signaler son monde",
-          event: "Signaler l'évènement"
+          event: "Signaler l'évènement",
+          author: "Signaler son auteur",
+          authorTitle: "Auteur",
+          authorText: "{calendar} est un calendrier créé par {author}."
         }
       },
       pages: {
@@ -2645,6 +3075,10 @@ export default defineI18nConfig(() => ({
         privacy: {
           title: "Politique de confidentialité",
           menuLabel: "Confidentialité"
+        },
+        rules: {
+          title: "Règles",
+          menuLabel: "Règles"
         }
       },
       footer: {

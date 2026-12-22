@@ -1,6 +1,7 @@
 import { afterAll, beforeAll, describe, expect, inject, it } from "vitest"
-import { fetch, setup } from "@nuxt/test-utils/e2e"
+import { setup } from "@nuxt/test-utils/e2e"
 import type { AccountOverview } from "@@/models/Account"
+import { call } from "./helpers/api"
 import {
   admin,
   bannerFiles,
@@ -14,12 +15,6 @@ import {
 } from "./helpers/supabase"
 
 const DAY = 24 * 60 * 60 * 1000
-
-async function call(user: TestUser | null, method: string, path: string) {
-  const res = await fetch(path, { method, headers: user ? { cookie: user.cookie } : {} })
-  const text = await res.text()
-  return { status: res.status, headers: res.headers, body: text ? JSON.parse(text) : null }
-}
 
 describe("account API", async () => {
   await setup({ host: inject("e2eHost") })
@@ -79,7 +74,9 @@ describe("account API", async () => {
       characters: 0,
       banners: 0,
       deletionDays: 14,
-      deletion: null
+      deletion: null,
+      ban: null,
+      profile: { name: null, nameRemoved: false, isPublic: true }
     } satisfies AccountOverview)
   })
 

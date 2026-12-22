@@ -2,11 +2,12 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { mockNuxtImport, mountSuspended, registerEndpoint } from "@nuxt/test-utils/runtime"
 import { flushPromises } from "@vue/test-utils"
 import { createError, readBody, getQuery } from "h3"
+import { REASON_GROUPS, type OwnReport, type ReasonGroup } from "@@/models/Moderation"
 import { ModerationReportDialog } from "#components"
 import { useToast } from "~/components/ui/toast"
 import type { ReportItem } from "#layers/moderation/app/composables/useModeration"
-import type { OwnReport } from "@@/models/Moderation"
 import { claims, OTHER_USER_ID } from "../fixtures"
+import { byTestId } from "../helpers"
 
 const { user } = await vi.hoisted(async () => {
   const { ref } = await import("vue")
@@ -21,14 +22,19 @@ const feast: ReportItem = {
   calendarName: "Coast reckoning"
 }
 
+const account = {
+  target: "account",
+  accountId: "6a1f0c1e-3a52-4c0e-9a43-0f6b5f0d2c11",
+  name: "Tarn Hollow"
+} satisfies ReportItem
+
 let mounted: { unmount: () => void } | undefined
 let ownReport: OwnReport | null = null
 let sent: unknown[] = []
+let asked: unknown[] = []
 let refusal: { code: string } | null = null
 
 const dialog = () => document.body.querySelector<HTMLElement>('[role="dialog"]')
-const byTestId = <T extends HTMLElement = HTMLElement>(id: string) =>
-  document.body.querySelector<T>(`[data-testid="${id}"]`)
 
 async function openReport(item: ReportItem = feast) {
   mounted = await mountSuspended(ModerationReportDialog, { attachTo: document.body })
@@ -37,7 +43,17 @@ async function openReport(item: ReportItem = feast) {
   await flushPromises()
 }
 
-async function pick(reason: string) {
+const radios = (within: string) =>
+  [...byTestId(within)!.querySelectorAll<HTMLElement>('[role="radio"]')].map(
+    (radio) => radio.dataset.testid
+  )
+
+async function pickGroup(group: ReasonGroup) {
+  byTestId(`report-group-${group}`)!.click()
+  await flushPromises()
+}
+
+async function pickReason(reason: string) {
   byTestId(`report-reason-${reason}`)!.click()
   await flushPromises()
 }
@@ -57,9 +73,11 @@ async function send() {
 beforeEach(() => {
   ownReport = null
   sent = []
+  asked = []
   refusal = null
   registerEndpoint("/api/reports/mine", (event) => {
     const query = getQuery(event)
+    asked.push(query)
     return { report: query.target === feast.target ? ownReport : null }
   })
   registerEndpoint("/api/reports/create", {
@@ -103,7 +121,10 @@ describe("report dialog", () => {
 
     expect(dialog()!.querySelector("h2")!.textContent).toContain("Report this event")
     expect(dialog()!.textContent).toContain("Feast of Lanterns, in Coast reckoning")
-    expect(dialog()!.querySelectorAll('[role="radio"]')).toHaveLength(8)
+    expect(radios("report-groups")).toEqual(
+      Object.keys(REASON_GROUPS).map((group) => `report-group-${group}`)
+    )
+    expect(asked).toEqual([{ target: "event", targetId: "7" }])
   })
 
   it("sends once a reason is picked, then closes and thanks", async () => {
@@ -111,7 +132,7 @@ describe("report dialog", () => {
     await openReport()
 
     expect(byTestId<HTMLButtonElement>("report-send")!.disabled).toBe(true)
-    await pick("spam")
+    await pickGroup("spam")
     expect(byTestId<HTMLButtonElement>("report-send")!.disabled).toBe(false)
     await type("  Ads everywhere  ")
     await send()
@@ -131,6 +152,112 @@ describe("report dialog", () => {
     })
   })
 
+  it.each(["respect", "hate", "content"] as const)(
+    "opens the precise reasons of %s",
+    async (group) => {
+      user.value = claims(OTHER_USER_ID)
+      await openReport()
+      expect(byTestId("report-reasons")).toBeNull()
+
+      await pickGroup(group)
+
+      expect(radios("report-reasons")).toEqual(
+        REASON_GROUPS[group].map((reason) => `report-reason-${reason}`)
+      )
+      expect(byTestId("report-reasons")!.getAttribute("aria-label")).toMatch(/: which one\?$/)
+    }
+  )
+
+  it.each(["spam", "other"] as const)("asks nothing more for %s", async (group) => {
+    user.value = claims(OTHER_USER_ID)
+    await openReport()
+    await pickGroup(group)
+
+    expect(byTestId("report-reasons")).toBeNull()
+  })
+
+  it("needs the precise reason, and says so under the reasons", async () => {
+    user.value = claims(OTHER_USER_ID)
+    await openReport()
+    await pickGroup("hate")
+    expect(byTestId("report-reason-error")).toBeNull()
+    expect(byTestId<HTMLButtonElement>("report-send")!.disabled).toBe(false)
+
+    await send()
+
+    const error = byTestId("report-reason-error")!
+    expect(error.textContent).toContain("Choose what it is exactly.")
+    expect(byTestId("report-reasons")!.getAttribute("aria-describedby")).toBe(error.id)
+    expect(byTestId("report-details-error")).toBeNull()
+    expect(sent).toHaveLength(0)
+
+    await pickReason("transphobia")
+    expect(byTestId("report-reason-error")).toBeNull()
+    await send()
+    await vi.waitFor(() =>
+      expect(sent).toEqual([{ target: "event", targetId: 7, reason: "transphobia" }])
+    )
+    await vi.waitFor(() => expect(useModeration().reportOpen.value).toBe(false))
+  })
+
+  it("forgets the reason when another group is picked", async () => {
+    user.value = claims(OTHER_USER_ID)
+    await openReport()
+    await pickGroup("hate")
+    await pickReason("racism")
+    await pickGroup("respect")
+    await send()
+
+    expect(byTestId("report-reason-error")).not.toBeNull()
+    expect(sent).toHaveLength(0)
+
+    await pickGroup("hate")
+    expect(byTestId("report-reason-racism")!.getAttribute("aria-checked")).toBe("false")
+  })
+
+  it("links to the rules in a new tab, so the report is not lost", async () => {
+    user.value = claims(OTHER_USER_ID)
+    await openReport()
+
+    const link = byTestId("report-rules")!
+    expect(link.getAttribute("href")).toBe("/rules")
+    expect(link.getAttribute("target")).toBe("_blank")
+    expect(link.parentElement!.textContent).toContain("is not told who you are")
+  })
+
+  it("reports an account", async () => {
+    user.value = claims(OTHER_USER_ID)
+    await openReport(account)
+
+    expect(dialog()!.querySelector("h2")!.textContent).toContain("Report this account")
+    expect(dialog()!.textContent).toContain("Tarn Hollow")
+    expect(asked).toEqual([{ target: "account", accountId: account.accountId }])
+
+    await pickGroup("respect")
+    await pickReason("harassment")
+    await send()
+    await vi.waitFor(() =>
+      expect(sent).toEqual([
+        { target: "account", accountId: account.accountId, reason: "harassment" }
+      ])
+    )
+    await vi.waitFor(() => expect(useModeration().reportOpen.value).toBe(false))
+  })
+
+  it("says why an account cannot be reported, in its own words", async () => {
+    user.value = claims(OTHER_USER_ID)
+    refusal = { code: "report_target_not_found" }
+    await openReport(account)
+    await pickGroup("spam")
+    await send()
+
+    await vi.waitFor(() =>
+      expect(useToast().toasts.value[0]).toMatchObject({
+        description: "This account no longer exists or is no longer public."
+      })
+    )
+  })
+
   it("needs details for “Something else”, in a callout the field points to", async () => {
     user.value = claims(OTHER_USER_ID)
     await openReport()
@@ -139,7 +266,7 @@ describe("report dialog", () => {
     expect(details.getAttribute("aria-invalid")).toBeNull()
     expect(details.getAttribute("aria-describedby")).toBe("report-details-hint")
 
-    await pick("other")
+    await pickGroup("other")
     await send()
 
     const callout = byTestId("report-details-error")!
@@ -175,7 +302,7 @@ describe("report dialog", () => {
     await openReport({ target: "calendar", targetId: 42, name: "Test calendar" })
 
     expect(dialog()!.querySelector("h2")!.textContent).toContain("Report this calendar")
-    await pick("spam")
+    await pickGroup("spam")
     await send()
 
     await vi.waitFor(() => expect(byTestId("report-limit")).not.toBeNull())
@@ -188,7 +315,7 @@ describe("report dialog", () => {
     await openReport()
     ownReport = { reason: "spam", createdAt: "2026-12-18T10:00:00Z" }
 
-    await pick("spam")
+    await pickGroup("spam")
     await send()
 
     await vi.waitFor(() => expect(byTestId("report-already")).not.toBeNull())
@@ -199,7 +326,7 @@ describe("report dialog", () => {
     refusal = { code: "report_own_content" }
     await openReport()
 
-    await pick("spam")
+    await pickGroup("spam")
     await send()
 
     await vi.waitFor(() =>
@@ -210,5 +337,26 @@ describe("report dialog", () => {
       })
     )
     expect(byTestId("report-form")).not.toBeNull()
+  })
+
+  it("closes for a banned account, which is told so in one toast", async () => {
+    user.value = claims(OTHER_USER_ID)
+    registerEndpoint("/api/reports/create", {
+      method: "POST",
+      handler: () => {
+        throw createError({
+          statusCode: 403,
+          data: { errors: [{ path: [], code: "account_banned", message: "Refusé" }] }
+        })
+      }
+    })
+    await openReport()
+    await pickGroup("spam")
+    await send()
+
+    await vi.waitFor(() => expect(useModeration().reportOpen.value).toBe(false))
+    expect(byTestId("report-sign-in")).toBeNull()
+    expect(useToast().toasts.value[0]).toMatchObject({ title: "Not saved", variant: "destructive" })
+    expect(useToast().toasts.value.filter(({ open }) => open)).toHaveLength(1)
   })
 })

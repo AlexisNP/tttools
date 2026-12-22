@@ -169,6 +169,24 @@ describe("template chooser", () => {
     expect(tile("gregorian").disabled).toBe(false)
   })
 
+  it("tells a banned account why, in one toast", async () => {
+    useToast().toasts.value.splice(0)
+    createEndpoint(() => {
+      throw createError({
+        statusCode: 403,
+        data: { errors: [{ path: [], code: "account_banned", message: "Refusé" }] }
+      })
+    })
+    await mountDialog()
+
+    tile("gregorian").click()
+
+    await vi.waitFor(() => expect(useToast().toasts.value.length).toBeGreaterThan(0))
+    await flushPromises()
+    expect(useToast().toasts.value.map(({ title }) => title)).toEqual(["Not saved"])
+    expect(tile("gregorian").disabled).toBe(false)
+  })
+
   describe("import from a file", () => {
     const importTile = () =>
       dialog().querySelector<HTMLButtonElement>('[data-testid="template-import"]')!

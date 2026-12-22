@@ -18,7 +18,8 @@ select policies_are(
     'Allow GMs to see their calendar''s moons',
     'Allow GMs to add moons to their calendars',
     'Allow GMs to update their calendar''s moons',
-    'Allow GMs to delete their calendar''s moons'
+    'Allow GMs to delete their calendar''s moons',
+    'Banned accounts cannot post'
   ],
   'moons have exactly the expected policies'
 );

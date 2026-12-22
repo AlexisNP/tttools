@@ -1,15 +1,17 @@
 <script setup lang="ts">
 import {
+  REASON_GROUPS,
   REPORT_REASONS,
   REPORT_STATUSES,
   REPORT_TARGETS,
+  type ReasonGroup,
   type ReportReason,
   type ReportTarget,
-  type ReportedItem,
   type ReportedItemsPage
 } from "@@/models/Moderation"
 import type { ColumnFilterGroup } from "~/components/global/ColumnFilter.vue"
 import { textLink } from "@/lib/interactive"
+import { reportedItemKey, reportedItemLink } from "../../../utils/reportedItem"
 
 definePageMeta({ layout: "moderation", middleware: ["moderator"] })
 
@@ -78,6 +80,7 @@ const { data } = await useModerationFetch<ReportedItemsPage>("/api/admin/reports
 })
 
 const items = computed(() => data.value?.items ?? [])
+const { isEmpty } = useModerationPaging(data, page)
 
 const summary = computed(() => {
   if (!data.value) return ""
@@ -97,15 +100,16 @@ const typeGroup = computed<ColumnFilterGroup>(() => ({
   }))
 }))
 
-const reasonGroup = computed<ColumnFilterGroup>(() => ({
-  key: "reasons",
-  heading: t("admin.reports.reasons"),
-  options: REPORT_REASONS.map((reason) => ({ value: reason, label: t(`report.reasons.${reason}`) }))
-}))
-
-function itemLink(item: ReportedItem) {
-  return `/admin/reports/${item.target}/${item.targetId}`
-}
+const reasonGroups = computed<ColumnFilterGroup[]>(() =>
+  (Object.keys(REASON_GROUPS) as ReasonGroup[]).map((group) => ({
+    key: group,
+    heading: t(`report.groups.${group}`),
+    options: REASON_GROUPS[group].map((reason) => ({
+      value: reason,
+      label: t(`report.reasons.${reason}`)
+    }))
+  }))
+)
 </script>
 
 <template>
@@ -150,7 +154,7 @@ function itemLink(item: ReportedItem) {
               :text="t('admin.reports.filter')"
               :placeholder="t('admin.reports.searchAll')"
               :empty="t('admin.reports.noMatch')"
-              :groups="[typeGroup, reasonGroup]"
+              :groups="[typeGroup, ...reasonGroups]"
               data-testid="reports-filter"
             />
           </div>
@@ -193,7 +197,7 @@ function itemLink(item: ReportedItem) {
                         :label="t('admin.reports.filterReason')"
                         :placeholder="t('admin.reports.searchReason')"
                         :empty="t('admin.reports.noMatch')"
-                        :groups="[reasonGroup]"
+                        :groups="reasonGroups"
                         data-testid="reports-filter-reason"
                       />
                     </span>
@@ -207,20 +211,23 @@ function itemLink(item: ReportedItem) {
                 </tr>
               </thead>
               <tbody>
-                <tr v-if="!items.length">
+                <tr v-if="isEmpty">
                   <td colspan="5" class="px-4 py-6 text-muted-foreground">
                     {{ t("admin.reports.empty") }}
                   </td>
                 </tr>
                 <tr
                   v-for="item in items"
-                  :key="`${item.target}-${item.targetId}`"
+                  :key="reportedItemKey(item)"
                   class="align-top [&:not(:last-child)>*]:border-b [&>*]:border-border"
                   data-testid="reports-row"
                 >
                   <th scope="row" class="px-4 py-3 text-left font-normal">
                     <div class="grid gap-0.5">
-                      <NuxtLink :to="itemLink(item)" :class="[textLink, 'w-fit font-medium']">
+                      <NuxtLink
+                        :to="reportedItemLink(item)"
+                        :class="[textLink, 'w-fit font-medium wrap-anywhere']"
+                      >
                         {{ item.title }}
                       </NuxtLink>
                       <span v-if="contextLine(item)" class="text-caption text-muted-foreground">
@@ -242,7 +249,7 @@ function itemLink(item: ReportedItem) {
           </div>
 
           <p
-            v-if="!items.length"
+            v-if="isEmpty"
             class="rounded-lg border border-border bg-card px-4 py-6 text-muted-foreground md:hidden"
           >
             {{ t("admin.reports.empty") }}
@@ -250,11 +257,14 @@ function itemLink(item: ReportedItem) {
           <ul v-else class="grid gap-2.5 md:hidden" data-testid="reports-cards">
             <li
               v-for="item in items"
-              :key="`${item.target}-${item.targetId}`"
+              :key="reportedItemKey(item)"
               class="grid gap-1.5 rounded-lg border border-border bg-card px-4 py-3.5"
             >
               <div class="flex items-start justify-between gap-3">
-                <NuxtLink :to="itemLink(item)" :class="[textLink, 'font-medium']">
+                <NuxtLink
+                  :to="reportedItemLink(item)"
+                  :class="[textLink, 'min-w-0 font-medium wrap-anywhere']"
+                >
                   {{ item.title }}
                 </NuxtLink>
                 <UiBadge
@@ -264,7 +274,7 @@ function itemLink(item: ReportedItem) {
                   {{ t(`admin.reports.statuses.${item.status}`) }}
                 </UiBadge>
               </div>
-              <span class="text-caption text-muted-foreground">
+              <span class="text-caption wrap-anywhere text-muted-foreground">
                 {{ contextLine(item) || t(`admin.kinds.${item.target}`) }}
               </span>
               <span class="text-sm">

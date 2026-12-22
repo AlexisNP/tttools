@@ -1,11 +1,12 @@
-import type {
-  ModerationHistoryEntry,
-  ReasonCount,
-  ReportReason,
-  ReportTarget,
-  ReportedItem
+import {
+  personName,
+  type ModerationHistoryEntry,
+  type ReasonCount,
+  type ReportReason,
+  type ReportTarget,
+  type ReportedItem
 } from "@@/models/Moderation"
-import { dayOffset, formatTime, relativeTime } from "../utils/moderationTime"
+import { dayOffset, formatBanEnd, formatTime, relativeTime } from "../utils/moderationTime"
 
 export function useModerationText() {
   const { t, locale } = useI18n()
@@ -31,6 +32,7 @@ export function useModerationText() {
 
   function contextLine(item: ReportedItem): string {
     if (item.deleted) return t("admin.context.deleted")
+    if (item.account && item.account.username !== item.title) return item.account.username ?? ""
     if (item.target === "event" && item.calendar) {
       return t("admin.context.event", { calendar: item.calendar.name, world: item.world?.name })
     }
@@ -40,19 +42,52 @@ export function useModerationText() {
     return ""
   }
 
+  function kindLine(item: ReportedItem): string {
+    if (item.target === "event" && item.calendar) {
+      return t("admin.overview.eventIn", { calendar: item.calendar.name })
+    }
+    if (item.target === "calendar" && item.world) {
+      return t("admin.overview.calendarIn", { world: item.world.name })
+    }
+    return t(`admin.kinds.${item.target}`)
+  }
+
+  function lastReported(item: ReportedItem): string {
+    return t("admin.overview.reportedMeta", {
+      times: times(item.reportCount),
+      when: since(item.lastReportedAt)
+    })
+  }
+
   function entryName(entry: ModerationHistoryEntry): string | undefined {
     if (entry.target === "world") return entry.world?.name
     if (entry.target === "calendar") return entry.calendar?.name
+    if (entry.target === "account") return personName(entry.owner) ?? undefined
     return entry.event?.title
   }
 
   function actionSentence(
-    entry: Pick<ModerationHistoryEntry, "action" | "target" | "actor">,
+    entry: Pick<
+      ModerationHistoryEntry,
+      "action" | "target" | "actor" | "banReasons" | "banExpiresAt" | "createdAt"
+    >,
     name: string | null | undefined
   ): string {
-    return t(`admin.history.${entry.action}`, {
+    const params = {
       actor: entry.actor?.username || t("admin.history.someone"),
-      item: itemName(entry.target, name)
+      item: itemName(entry.target, name),
+      name
+    }
+    if (entry.action !== "ban") return t(`admin.history.${entry.action}`, params)
+
+    const reasons = (entry.banReasons ?? []).map((reason) => t(`report.reasonsInline.${reason}`))
+    return t(`admin.history.ban.${entry.banExpiresAt ? "until" : "definitive"}`, {
+      ...params,
+      date: formatBanEnd(
+        { expiresAt: entry.banExpiresAt, createdAt: entry.createdAt },
+        locale.value
+      ),
+      reasons: new Intl.ListFormat(locale.value, { type: "conjunction" }).format(reasons)
     })
   }
 
@@ -76,6 +111,8 @@ export function useModerationText() {
     reasonsText,
     itemName,
     contextLine,
+    kindLine,
+    lastReported,
     actionSentence,
     historySentence,
     since,

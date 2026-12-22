@@ -51,6 +51,8 @@ Vous vous engagez à ne pas créer ou partager de contenus qui :
 - Contiennent des virus ou autres codes malveillants
 - Harcèlent, intimident ou discriminent d'autres utilisateurs
 
+Les [règles du site](/rules) disent en détail ce qui ne peut pas être partagé.
+
 ### 5. Utilisation de l'Application
 
 #### 5.1 Utilisation autorisée
@@ -62,6 +64,21 @@ Il est interdit de :
 - Tenter d'accéder sans autorisation aux systèmes ou réseaux connectés à l'Application
 - Utiliser l'Application pour distribuer des publicités non sollicitées ou du contenu malveillant
 - Usurper l'identité d'une autre personne ou entité
+
+Les [règles du site](/rules) disent aussi comment se comporter envers les autres.
+
+#### 5.3 Modération
+Quand un contenu ou un compte enfreint les présentes conditions, les [règles du site](/rules) ou la loi, nous pouvons :
+- Masquer un évènement, un calendrier ou un monde aux autres personnes
+- Retirer un calendrier d'Explorer
+- Retirer un nom public
+- Bannir un compte, pour 90 jours au plus ou définitivement
+
+Les autres personnes ne voient pas le contenu d'un compte banni. Le propriétaire du compte ne peut rien publier ni modifier. Il peut toujours se connecter, télécharger ses données, et supprimer ses contenus ou son compte.
+
+Une personne prend chaque décision. Aucune décision n'est automatique. L'Application vous montre chaque décision qui vous concerne et sa raison. Si un bannissement est temporaire, elle montre aussi sa date de fin.
+
+Pour contester une décision, écrivez à [rpg@alexcreates.fr](mailto:rpg@alexcreates.fr). Une personne la réexaminera et vous répondra.
 
 ### 6. Confidentialité et Données Personnelles
 
@@ -75,7 +92,7 @@ Nous nous réservons le droit de modifier, suspendre ou interrompre tout aspect 
 #### 7.2 Résiliation
 Vous pouvez supprimer votre compte vous-même, à tout moment, dans les [paramètres de votre compte](/my/account). Il est fermé aussitôt, puis effacé 14 jours plus tard avec tout son contenu. Vous pouvez le restaurer d'ici là.
 
-Nous pouvons résilier ou suspendre votre accès à l'Application immédiatement, sans préavis ni responsabilité, pour toute raison, y compris, sans limitation, si vous enfreignez les présentes conditions.
+Si vous enfreignez les présentes conditions, les [règles du site](/rules) ou la loi, nous pouvons bannir votre compte. La partie 5.3 explique comment.
 
 ### 8. Limitation de Responsabilité
 

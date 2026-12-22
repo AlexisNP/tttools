@@ -1,3 +1,6 @@
+import type { AccountBan } from "@@/models/Moderation"
+import { formatFullDay, formatFullDayTime } from "@/utils/dateTime"
+
 const MINUTE = 60_000
 const HOUR = 60 * MINUTE
 const DAY = 24 * HOUR
@@ -42,4 +45,13 @@ export function formatDay(
     month: "long",
     ...(date.getFullYear() !== now.getFullYear() && { year: "numeric" })
   })
+}
+
+export function formatBanEnd(
+  { expiresAt, createdAt }: Pick<AccountBan, "expiresAt" | "createdAt">,
+  locale: string
+): string {
+  if (!expiresAt) return ""
+  const isShort = Date.parse(expiresAt) - Date.parse(createdAt) < 2 * DAY
+  return isShort ? formatFullDayTime(expiresAt, locale) : formatFullDay(expiresAt, locale)
 }

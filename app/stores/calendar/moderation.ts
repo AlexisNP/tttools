@@ -1,4 +1,4 @@
-import type { ReportTarget } from "@@/models/Moderation"
+import type { ContentTarget } from "@@/models/Moderation"
 import type { CalendarEvents } from "./events"
 import type { CalendarStructure } from "./structure"
 
@@ -6,7 +6,7 @@ export function useCalendarModeration({
   activeCalendar,
   baseEvents
 }: Pick<CalendarStructure, "activeCalendar"> & Pick<CalendarEvents, "baseEvents">) {
-  function setReviewRequested(target: ReportTarget, targetId: number, reviewRequestedAt: string) {
+  function setReviewRequested(target: ContentTarget, targetId: number, reviewRequestedAt: string) {
     const calendar = activeCalendar.value
     if (target === "event") {
       const event = baseEvents.value.find((event) => event.id === targetId)

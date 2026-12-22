@@ -48,6 +48,19 @@ describe("server-rendered pages", async () => {
     expect(await $fetch<string>("/about", inLang("fr"))).toContain("Mentions légales")
   })
 
+  it("says in the terms and the rules that accounts can be banned", async () => {
+    expect(await $fetch<string>("/about", inLang("en"))).toContain(
+      "Ban an account, for up to 90 days"
+    )
+    expect(await $fetch<string>("/about", inLang("fr"))).toContain(
+      "Bannir un compte, pour 90 jours"
+    )
+    expect(await $fetch<string>("/rules", inLang("en"))).toContain("Ban an account, temporarily")
+    expect(await $fetch<string>("/rules", inLang("fr"))).toContain(
+      "Bannir un compte, temporairement"
+    )
+  })
+
   it("renders the privacy policy to visitors, per language", async () => {
     const en = await $fetch<string>("/privacy", inLang("en"))
     const fr = await $fetch<string>("/privacy", inLang("fr"))
@@ -56,6 +69,45 @@ describe("server-rendered pages", async () => {
     expect(en).toMatch(/<title>Privacy policy[^<]*<\/title>/)
     expect(fr).toContain("Qui est responsable")
     expect(fr).toContain("Politique de confidentialité")
+  })
+
+  it("renders the rules to visitors, per language", async () => {
+    const en = await $fetch<string>("/rules", inLang("en"))
+    const fr = await $fetch<string>("/rules", inLang("fr"))
+
+    expect(en).toContain("Respect other people")
+    expect(en).toMatch(/<title>Rules[^<]*<\/title>/)
+    expect(fr).toContain("Respecter les autres")
+    expect(fr).toMatch(/<title>Règles[^<]*<\/title>/)
+    for (const html of [en, fr]) expect(html).toContain('href="mailto:rpg@alexcreates.fr"')
+  })
+
+  it("links to the rules from the footer, the terms and the privacy policy", async () => {
+    expect(await $fetch<string>("/", inLang("en"))).toContain('href="/rules"')
+    for (const lang of ["en", "fr"] as const) {
+      const about = await $fetch<string>("/about", inLang(lang))
+      const privacy = await $fetch<string>("/privacy", inLang(lang))
+      expect(about.match(/href="\/rules"/g)).toHaveLength(5)
+      expect(privacy.match(/href="\/rules"/g)).toHaveLength(2)
+    }
+  })
+
+  it("renders a profile to visitors, and answers 404 when there is none", async () => {
+    const world = await createWorld(gm)
+    const calendar = await createCalendar(world.id)
+
+    const profile = await fetch(`/users/${gm.id}`, inLang("en"))
+    expect(profile.status).toBe(200)
+    const html = await profile.text()
+    expect(html).toMatch(/<title>Unnamed author[^<]*<\/title>/)
+    expect(html).toContain(calendar.name)
+    expect(html).not.toContain(gm.email)
+    expect(html).not.toContain("Page Tester")
+
+    const unknown = await fetch("/users/00000000-0000-4000-8000-000000000000", inLang("en"))
+    expect(unknown.status).toBe(404)
+    expect(await unknown.text()).toContain("this person has nothing public")
+    expect((await fetch("/users/12", inLang("en"))).status).toBe(404)
   })
 
   it("only serves the texts of the legal pages", async () => {

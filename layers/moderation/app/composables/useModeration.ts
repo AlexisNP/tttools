@@ -1,18 +1,16 @@
 import type {
+  AccountDecisionRequest,
+  BanRequest,
   ModerationHistoryLine,
   ModerationRequest,
   OwnReport,
   Report,
-  ReportTarget,
-  ReviewRequest
+  ReviewRequest,
+  UnbanRequest
 } from "@@/models/Moderation"
+import { toReportSubject, type ReportSubject } from "../utils/reportForm"
 
-export interface ReportItem {
-  target: ReportTarget
-  targetId: number
-  name: string
-  calendarName?: string
-}
+export type ReportItem = ReportSubject & { name: string; calendarName?: string }
 
 export function useModeration() {
   const reportItem = useState<ReportItem | null>("moderation-report-item", () => null)
@@ -27,9 +25,9 @@ export function useModeration() {
     reportOpen.value = false
   }
 
-  async function fetchOwnReport(item: Pick<ReportItem, "target" | "targetId">) {
+  async function fetchOwnReport(item: ReportSubject) {
     const { report } = await $fetch<{ report: OwnReport | null }>("/api/reports/mine", {
-      query: { target: item.target, targetId: item.targetId }
+      query: toReportSubject(item)
     })
     return report
   }
@@ -40,6 +38,27 @@ export function useModeration() {
 
   function moderate(request: ModerationRequest) {
     return $fetch<ModerationHistoryLine>("/api/admin/moderate", { method: "POST", body: request })
+  }
+
+  function moderateAccount(request: AccountDecisionRequest) {
+    return $fetch<ModerationHistoryLine>("/api/admin/accounts/moderate", {
+      method: "POST",
+      body: request
+    })
+  }
+
+  function banAccount(request: BanRequest) {
+    return $fetch<ModerationHistoryLine>("/api/admin/accounts/ban", {
+      method: "POST",
+      body: request
+    })
+  }
+
+  function unbanAccount(request: UnbanRequest) {
+    return $fetch<ModerationHistoryLine>("/api/admin/accounts/unban", {
+      method: "POST",
+      body: request
+    })
   }
 
   function requestReview(request: ReviewRequest) {
@@ -57,6 +76,9 @@ export function useModeration() {
     fetchOwnReport,
     sendReport,
     moderate,
+    moderateAccount,
+    banAccount,
+    unbanAccount,
     requestReview
   }
 }

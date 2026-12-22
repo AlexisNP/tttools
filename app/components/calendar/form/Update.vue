@@ -55,6 +55,7 @@ const props = defineProps<{
 }>()
 
 const { t } = useI18n()
+const { tellIfBanned } = useAccountBan()
 
 /**
  * Weeks are only edited (and sent) when the calendar was loaded with them; leap rules,
@@ -355,7 +356,7 @@ async function handleSubmit() {
 
   if (error) {
     console.log(error.message)
-    hasSaveError.value = true
+    hasSaveError.value = !tellIfBanned(error)
     isUpdatingCalendar.value = false
     return
   }

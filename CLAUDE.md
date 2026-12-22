@@ -61,6 +61,17 @@ codes one step at a time, and reports.
   - **Never `supabase db reset`**: the local database holds the user's hand-edited data.
   - Database functions are `security invoker`, so RLS decides who may write. RLS policy
     subqueries also go through the RLS of the tables they read.
+- **Account bans:** a banned account's content is hidden from others and it can post
+  nothing. **Any new content type, or one that gets its first pages or write routes (characters,
+  for instance), must be covered too:**
+  - the restrictive policy "Banned accounts cannot post" on each of its tables;
+  - a public read policy that goes through `worlds` under RLS, or tests
+    `private.is_account_banned`;
+  - `assertCanPost` first in its create and edit routes (deleting stays allowed);
+  - `tellIfBanned` (`useAccountBan`) first on a failed save, in each form that writes;
+  - `owner_banned` left out of the public lists moderators see (Explore), and the content listed
+    on the account's page in the dashboard;
+  - its cases in the ban tests (pgTAP and API).
 - **i18n:** every key in both English and French (`i18n/i18n.config.ts`). In French, a hidden
   event or category is "privé(e)".
 - **UI:**
@@ -80,8 +91,8 @@ codes one step at a time, and reports.
 
 ## Checks before reporting a step
 
-- `npx vitest run --maxWorkers=3` (unit + Nuxt). The default worker count times out when the
-  machine is busy.
+- `pnpm test --maxWorkers=3` (unit + Nuxt). The default worker count times out when the
+  machine is busy. `npx vitest run` alone also runs every e2e test (about 7 minutes).
 - The e2e tests the step touches: `npx vitest run --project e2e <files>`
   (`E2E_HOST=http://localhost:3000` to reuse a running server, `E2E_SKIP_BUILD=1` to reuse
   `.output/`).

@@ -53,6 +53,8 @@ You agree not to create or share content that:
 - Contains viruses or other malicious code
 - Harasses, intimidates, or discriminates against other users
 
+The [Rules](/rules) say in detail what cannot be shared.
+
 ### 5. Use of the Application
 
 #### 5.1 Authorized use
@@ -67,6 +69,22 @@ It is prohibited to:
 - Use the Application to distribute unsolicited advertisements or malicious content
 - Impersonate another person or entity
 
+The [Rules](/rules) also say how to behave towards other people.
+
+#### 5.3 Moderation
+
+When content or an account breaks these terms, the [Rules](/rules) or the law, we can:
+- Hide an event, a calendar or a world from other people
+- Remove a calendar from Explore
+- Remove a public name
+- Ban an account, for up to 90 days or permanently
+
+Other people cannot see the content of a banned account. The account's owner cannot post or change anything. They can still sign in, download their data, and delete their content or their account.
+
+A person makes every decision. No decision is automatic. The Application shows you each decision about you and the reason for it. If a ban is temporary, it also shows the end date.
+
+To contest a decision, write to [rpg@alexcreates.fr](mailto:rpg@alexcreates.fr). A person will review it and reply to you.
+
 ### 6. Privacy and Personal Data
 
 Our [Privacy Policy](/privacy) says what data the Application stores about you, why, for how long, and how to see it, take it with you or erase it.
@@ -80,7 +98,7 @@ We reserve the right to modify, suspend, or discontinue any aspect of the Applic
 
 You can delete your account yourself, at any time, in your [account settings](/my/account). It closes at once and is erased 14 days later, with all its content. You can restore it until then.
 
-We may terminate or suspend your access to the Application immediately, without notice or liability, for any reason, including, without limitation, if you breach these terms.
+If you break these terms, the [Rules](/rules) or the law, we can ban your account. Part 5.3 explains how.
 
 ### 8. Limitation of Liability
 

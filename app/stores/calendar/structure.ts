@@ -25,6 +25,7 @@ export interface ActiveCalendar {
   isPublic: boolean
   today: RPGDate
   gmId: string | undefined
+  authorName: string | null | undefined
   worldId: number | undefined
   worldName: string | undefined
   moderation: Moderation | null

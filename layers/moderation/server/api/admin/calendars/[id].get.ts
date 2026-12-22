@@ -40,7 +40,7 @@ export default defineEventHandler(async (event) => {
         moderation, editedSinceReview:edited_since_review,
         world:worlds (
           id, name, description, color, bannerPath:banner_path, state, updatedAt:updated_at,
-          moderation, owner:users!worlds_gm_id_fkey (username)
+          moderation, gmId:gm_id, owner:users!worlds_gm_id_fkey (${PERSON_FIELDS})
         )`
       )
       .eq("id", params.id)
@@ -57,7 +57,7 @@ export default defineEventHandler(async (event) => {
     client
       .from("moderation_actions")
       .select(
-        `${MODERATION_ACTION_FIELDS}, actor:users!moderation_actions_actor_id_fkey (id, username)`
+        `${MODERATION_ACTION_FIELDS}, actor:users!moderation_actions_actor_id_fkey (${PERSON_FIELDS})`
       )
       .eq("target", "calendar")
       .eq("target_id", params.id)

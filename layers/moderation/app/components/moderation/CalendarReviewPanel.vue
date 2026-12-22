@@ -11,11 +11,11 @@ const { calendar, lastDecision } = defineProps<{
   calendar: CalendarUnderReview
   lastDecision: ModerationDecision | null
 }>()
-const emit = defineEmits<{ done: [action: ModerationAction] }>()
+const emit = defineEmits<{ done: [] }>()
 
 const { t, locale } = useI18n()
-const { note, editorKey, sending, noteIssue, noteLength, decide } = useModerationDecision(
-  (action) => emit("done", action)
+const { note, editorKey, sending, noteIssue, noteLength, decide } = useModerationDecision(() =>
+  emit("done")
 )
 
 const moderation = computed(() => calendar.moderation)

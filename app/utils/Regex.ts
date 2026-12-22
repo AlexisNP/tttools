@@ -27,3 +27,7 @@ export function isInt(str: string) {
 export function isSignedInt(str: string) {
   return RegExp(/^[-+]?[0-9]+$/g).test(str)
 }
+
+export function isUuid(str: string) {
+  return /^[\da-f]{8}-[\da-f]{4}-[1-8][\da-f]{3}-[89ab][\da-f]{3}-[\da-f]{12}$/i.test(str)
+}

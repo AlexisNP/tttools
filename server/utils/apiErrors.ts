@@ -24,6 +24,30 @@ export function validationError(errors: RequestIssue[], message: string) {
   })
 }
 
+export function fieldIssuesError<Code extends string>(
+  issues: { code: Code; field: string }[],
+  messages: Record<Code, string>,
+  message: string
+) {
+  return validationError(
+    issues.map(({ code, field }) => ({ path: [field], code, message: messages[code] })),
+    message
+  )
+}
+
+export function issuesByCode(
+  field: string,
+  messages: Record<string, string>
+): Record<string, RequestIssue> {
+  return Object.fromEntries(
+    Object.entries(messages).map(([code, message]) => [code, { path: [field], code, message }])
+  )
+}
+
+export function knownIssueError(issue: RequestIssue | undefined, message: string) {
+  return issue ? validationError([issue], message) : unknownError()
+}
+
 /** The validation error of a request body that does not match its schema */
 export function invalidBodyError(error: z.ZodError) {
   return validationError(
@@ -32,13 +56,17 @@ export function invalidBodyError(error: z.ZodError) {
   )
 }
 
-export function forbiddenError(message = "Vous n'avez pas accès à cette page.") {
+export function forbiddenError(
+  message = "Vous n'avez pas accès à cette page.",
+  errors?: RequestIssue[]
+) {
   return createError({
     cause: "Utilisateur",
     fatal: false,
     statusCode: 403,
     statusMessage: "Forbidden",
-    message
+    message,
+    ...(errors && { data: { errors } })
   })
 }
 

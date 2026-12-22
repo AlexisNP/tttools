@@ -206,6 +206,19 @@ describe("useCalendarImport", () => {
     expect(lastToast().description).toBe("Something went wrong. Please try again.")
   })
 
+  it("tells a banned account why, in place of its own toast", async () => {
+    createEndpoint(() => {
+      throw createError({
+        statusCode: 403,
+        data: { errors: [{ path: [], code: "account_banned", message: "Refusé" }] }
+      })
+    })
+    const { importCalendar } = await setup()
+
+    expect(await importCalendar(asFile(exported()), 5)).toBe(false)
+    expect(openToasts().map(({ title }) => title)).toEqual(["Not saved"])
+  })
+
   it("replaces the toast of a refused file with the next import's", async () => {
     createEndpoint(() => ({ data: { id: 77 } }))
     const { importCalendar } = await setup()

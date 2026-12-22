@@ -51,7 +51,10 @@ alter publication supabase_realtime add table worlds;
 create policy "Allow public access to published worlds" on public.worlds
     for select
     to authenticated, anon
-    using (state = 'published' and moderation_hidden_at is null and not public.is_account_closing(gm_id));
+    using (
+      state = 'published' and moderation_hidden_at is null
+      and not public.is_account_closing(gm_id) and not private.is_account_banned(gm_id)
+    );
 create policy "Allow GMs to see their worlds" on public.worlds for select using ( ( auth.uid() = gm_id ) );
 create policy "Allow GMs to create worlds" on public.worlds for insert with check ( auth.uid() = gm_id );
 create policy "Allow GMs to edit their worlds" on public.worlds for update using ( auth.uid() = gm_id );
@@ -104,3 +107,35 @@ create policy "Allow GMs to delete their world banners" on storage.objects
             and w.gm_id = auth.uid()
         )
     );
+
+create function public.author_name(public.worlds)
+returns text language sql stable security invoker set search_path = '' as $$
+  select p.name from public.profiles p where p.user_id = $1.gm_id
+$$;
+
+create function private.has_public_profile(account uuid)
+returns boolean language sql stable security definer set search_path = '' as $$
+  select not public.is_account_closing(account)
+    and not private.is_account_banned(account)
+    and (
+      exists (select 1 from public.profiles p where p.user_id = account and p.name is not null)
+      or exists (
+        select 1 from public.worlds w
+        where w.gm_id = account and w.state = 'published' and w.moderation_hidden_at is null
+      )
+    )
+$$;
+
+create policy "Allow public access to profiles" on public.profiles
+  for select to anon, authenticated using ( private.has_public_profile(user_id) );
+
+create function public.my_profile()
+returns jsonb language sql stable security definer set search_path = '' as $$
+  select jsonb_build_object(
+    'name', p.name,
+    'nameRemoved', p.name_removed_at is not null,
+    'isPublic', private.has_public_profile(p.user_id)
+  )
+  from public.profiles p where p.user_id = auth.uid()
+$$;
+revoke execute on function public.my_profile from public, anon;

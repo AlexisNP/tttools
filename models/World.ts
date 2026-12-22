@@ -13,6 +13,7 @@ export interface World {
   bannerPath?: string | null
   calendars?: Calendar[]
   gmId?: string
+  authorName?: string | null
   state?: ContentState
   moderation?: Moderation | null
   createdAt?: string

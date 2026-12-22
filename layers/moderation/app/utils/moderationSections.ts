@@ -5,6 +5,7 @@ export const MODERATION_SECTIONS = [
   "reports",
   "validation",
   "hidden",
+  "accounts",
   "history"
 ] as const
 export type ModerationSection = (typeof MODERATION_SECTIONS)[number]
@@ -14,6 +15,7 @@ export const MODERATION_SECTION_PATHS: Record<ModerationSection, string> = {
   reports: "/admin/reports",
   validation: "/admin/validation",
   hidden: "/admin/hidden",
+  accounts: "/admin/accounts",
   history: "/admin/history"
 }
 

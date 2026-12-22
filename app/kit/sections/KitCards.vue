@@ -31,6 +31,8 @@ const world: World = {
   createdAt: "2026-05-01T12:00:00Z",
   updatedAt: "2026-06-14T12:00:00Z"
 }
+
+const authorId = "00000000-0000-4000-8000-000000000000"
 </script>
 
 <template>
@@ -55,7 +57,17 @@ const world: World = {
             show-actions
           />
           <CalendarPreviewCard :calendar="{ ...calendar, color: undefined }" />
+          <CalendarPreviewCard
+            :calendar="{ ...calendar, color: 'white' }"
+            :gm-id="user?.sub"
+            show-actions
+          />
           <CalendarPreviewCard :calendar="{ ...calendar, name: longName }" />
+          <CalendarPreviewCard
+            :calendar="calendar"
+            :author="{ id: authorId, name: 'Tarn Hollow' }"
+          />
+          <CalendarPreviewCard :calendar="calendar" :author="{ id: authorId }" />
         </div>
       </KitThemed>
     </div>
@@ -71,6 +83,8 @@ const world: World = {
           <WorldPreviewCard :world="world" />
           <WorldPreviewCard :world="{ ...world, color: undefined, state: 'draft' }" />
           <WorldPreviewCard :world="{ ...world, name: longName, color: 'emerald' }" />
+          <WorldPreviewCard :world="{ ...world, color: 'white' }" />
+          <WorldPreviewCard :world="{ ...world, color: 'black' }" />
         </div>
       </KitThemed>
     </div>

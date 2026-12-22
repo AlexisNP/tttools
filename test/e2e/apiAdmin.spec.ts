@@ -1,6 +1,9 @@
 import { afterAll, beforeAll, describe, expect, inject, it } from "vitest"
-import { fetch, setup } from "@nuxt/test-utils/e2e"
+import { setup } from "@nuxt/test-utils/e2e"
+import { DEFINITIVE_BAN_ROLES, MODERATOR_ROLES } from "@@/models/Moderation"
+import { call } from "./helpers/api"
 import {
+  admin,
   clearModeration,
   createCalendar,
   createEvent,
@@ -9,19 +12,6 @@ import {
   deleteUser,
   type TestUser
 } from "./helpers/supabase"
-
-async function call(user: TestUser | null, method: string, path: string, body?: unknown) {
-  const res = await fetch(path, {
-    method,
-    headers: {
-      "content-type": "application/json",
-      ...(user ? { cookie: user.cookie } : {})
-    },
-    body: body === undefined ? undefined : JSON.stringify(body)
-  })
-  const text = await res.text()
-  return { status: res.status, body: text ? JSON.parse(text) : null }
-}
 
 interface Page<T> {
   items: T[]
@@ -117,6 +107,15 @@ describe("admin API", async () => {
     }
   })
 
+  it("gives the same roles their rights as the database", async () => {
+    const { data, error } = await admin.from("role_permissions").select("role, permission")
+    expect(error).toBeNull()
+    const rolesWith = (wanted: string) =>
+      data!.filter(({ permission }) => permission === wanted).map(({ role }) => role)
+    expect(rolesWith("content.moderate").sort()).toEqual([...MODERATOR_ROLES].sort())
+    expect(rolesWith("users.ban").sort()).toEqual([...DEFINITIVE_BAN_ROLES].sort())
+  })
+
   it("counts what waits for moderators", async () => {
     const res = await call(moderator, "GET", "/api/admin/summary")
     expect(res.status).toBe(200)
@@ -159,7 +158,7 @@ describe("admin API", async () => {
         reason: "spam",
         status: "open",
         snapshot: expect.objectContaining({ title: "Win a free campaign" }),
-        reporter: { username: reporter.email }
+        reporter: { id: reporter.id, username: reporter.email, profile: { name: null } }
       })
     ])
     expect(res.body.history).toEqual([])
@@ -296,13 +295,37 @@ describe("admin API", async () => {
       expect.objectContaining({
         action: "approve",
         calendar: expect.objectContaining({ id: calendarId }),
-        actor: { username: moderator.email }
+        actor: { id: moderator.id, username: moderator.email, profile: { name: null } }
       }),
       expect.objectContaining({
         action: "restore",
         event: { id: eventId, title: "Win a free campaign" }
       }),
-      expect.objectContaining({ action: "request_review", actor: { username: gm.email } })
+      expect.objectContaining({
+        action: "request_review",
+        actor: expect.objectContaining({ username: gm.email })
+      })
     ])
+  })
+
+  it("answers empty pages past the end of the validation queues", async () => {
+    const path = "/api/admin/validation?page=99999&editedPage=88888"
+    const { status, body } = await call(moderator, "GET", path)
+    expect(status).toBe(200)
+    expect(body.waiting).toEqual({
+      items: [],
+      total: expect.any(Number),
+      page: 99999,
+      pageSize: 20
+    })
+    expect(body.edited).toMatchObject({ items: [], page: 88888 })
+    expect(body.edited.total).toBeGreaterThan(0)
+  })
+
+  it("answers an empty page past the end of the history", async () => {
+    const { status, body } = await call(moderator, "GET", "/api/admin/history?page=99999")
+    expect(status).toBe(200)
+    expect(body).toEqual({ items: [], total: expect.any(Number), page: 99999, pageSize: 20 })
+    expect(body.total).toBeGreaterThan(0)
   })
 })

@@ -7,6 +7,7 @@ import { calendarMonthSchema, type CalendarMonth } from "@@/models/CalendarMonth
  */
 export default defineEventHandler(async (event) => {
   const client = await serverSupabaseClient(event)
+  await assertCanPost(client)
   const { data: bodyData, error: schemaError } = await readValidatedBody(event, (body) =>
     calendarMonthSchema.safeParse(body)
   )

@@ -13,6 +13,7 @@ import type { Moderation } from "@@/models/Moderation"
 import { useToast } from "~/components/ui/toast"
 import WorldPage from "~/pages/my/worlds/[id].vue"
 import { calendar, claims, events, GM_ID, OTHER_USER_ID } from "../fixtures"
+import { byTestId, text } from "../helpers"
 
 const { user } = await vi.hoisted(async () => {
   const { ref } = await import("vue")
@@ -30,11 +31,6 @@ const world = { id: 7, name: "Test world", gmId: GM_ID, state: "published" as co
 
 let mounted: { unmount: () => void } | undefined
 let requests: unknown[] = []
-
-const byTestId = <T extends HTMLElement = HTMLElement>(id: string) =>
-  document.body.querySelector<T>(`[data-testid="${id}"]`)
-const text = (element: Element | null | undefined) =>
-  element?.textContent?.replace(/\s+/g, " ").trim() ?? ""
 
 function answerRequests() {
   registerEndpoint("/api/moderation/request-review", {

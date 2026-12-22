@@ -1,5 +1,6 @@
 /* The Field almanac palette: DESIGN.md gives each colour's role and contrast. */
-:root {
+:root,
+.dark .element-white:is(.card-color, .event-popover, .event-callout:not(.is-hidden)) {
   /* Paper, sheet and kraft */
   --background: #f4eee2;
   --foreground: #2b2620;

@@ -8,6 +8,7 @@ import { calendarFrame } from "#shared/utils/calendar"
 
 export default defineEventHandler(async (event) => {
   const client = await serverSupabaseClient(event)
+  await assertCanPost(client)
   const { data: bodyData, error: schemaError } = await readValidatedBody(event, (body) =>
     postCalendarSchema.safeParse(body)
   )

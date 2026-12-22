@@ -23,14 +23,7 @@ const BANNER_ISSUE_MESSAGES: Record<WorldBannerIssue["code"], string> = {
 
 /** A validation error (401) for a banner file the API refuses */
 export function bannerIssuesError(issues: WorldBannerIssue[]) {
-  return validationError(
-    issues.map((issue) => ({
-      path: [issue.field],
-      code: issue.code,
-      message: BANNER_ISSUE_MESSAGES[issue.code]
-    })),
-    "La bannière du monde n'est pas valide."
-  )
+  return fieldIssuesError(issues, BANNER_ISSUE_MESSAGES, "La bannière du monde n'est pas valide.")
 }
 
 /**

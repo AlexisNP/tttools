@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-import type { ReportTarget } from "@@/models/Moderation"
+import type { ContentTarget } from "@@/models/Moderation"
 
 const { setReviewRequested } = useCalendar()
 const { activeCalendar, isReadOnly } = storeToRefs(useCalendar())
@@ -14,14 +14,14 @@ const notices = computed(() => {
     ...(calendar.worldId && worldModeration?.hiddenAt
       ? [
           {
-            target: "world" as ReportTarget,
+            target: "world" as ContentTarget,
             targetId: calendar.worldId,
             moderation: worldModeration
           }
         ]
       : []),
     ...(moderation && (moderation.hiddenAt || isNotListed)
-      ? [{ target: "calendar" as ReportTarget, targetId: calendar.id, moderation }]
+      ? [{ target: "calendar" as ContentTarget, targetId: calendar.id, moderation }]
       : [])
   ]
 })

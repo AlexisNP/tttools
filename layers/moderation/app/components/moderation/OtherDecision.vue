@@ -1,8 +1,8 @@
 <script setup lang="ts">
-import type { ModerationDecision } from "@@/models/Moderation"
+import type { ModerationHistoryLine, Person } from "@@/models/Moderation"
 
 const { decision, name } = defineProps<{
-  decision: ModerationDecision | null
+  decision: (ModerationHistoryLine & { actor: Person | null }) | null
   name: string | undefined
 }>()
 

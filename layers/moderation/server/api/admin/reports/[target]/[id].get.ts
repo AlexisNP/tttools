@@ -1,13 +1,13 @@
 import { serverSupabaseClient } from "#supabase/server"
 import { z } from "zod"
-import { REPORT_TARGETS } from "@@/models/Moderation"
+import { CONTENT_TARGETS } from "@@/models/Moderation"
 
 const paramsSchema = z.object({
-  target: z.enum(REPORT_TARGETS),
+  target: z.enum(CONTENT_TARGETS),
   id: z.coerce.number().int().positive()
 })
 
-const OWNER = "owner:users!worlds_gm_id_fkey (username)"
+const OWNER = `owner:users!worlds_gm_id_fkey (${PERSON_FIELDS})`
 
 const ITEM_FIELDS = {
   world: `${WORLD_FIELDS}, ${OWNER}`,
@@ -57,17 +57,14 @@ export default defineEventHandler(async (event) => {
       .maybeSingle<Record<string, unknown>>(),
     client
       .from("content_reports")
-      .select(
-        `${REPORT_FIELDS}, snapshot, resolvedAt:resolved_at,
-        reporter:users!content_reports_reporter_id_fkey (username)`
-      )
+      .select(ITEM_REPORT_FIELDS)
       .eq("target", params.target)
       .eq("target_id", params.id)
       .order("created_at", { ascending: false }),
     client
       .from("moderation_actions")
       .select(
-        `${MODERATION_ACTION_FIELDS}, actor:users!moderation_actions_actor_id_fkey (id, username)`
+        `${MODERATION_ACTION_FIELDS}, actor:users!moderation_actions_actor_id_fkey (${PERSON_FIELDS})`
       )
       .eq("target", params.target)
       .eq("target_id", params.id)

@@ -11,7 +11,6 @@ import {
 import { isPrivateEvent } from "@@/models/Category"
 import { useToast } from "~/components/ui/toast"
 import { ToastLifetime } from "~/components/ui/toast/use-toast"
-import type { APIError } from "@@/models/Errors"
 
 const emit = defineEmits(["event-updated"])
 
@@ -20,6 +19,7 @@ const { eventSkeleton, lastActiveEvent } = storeToRefs(useCalendar())
 
 const { toast } = useToast()
 const { t } = useI18n()
+const { tellSaveError } = useEventSaveError()
 
 const isLoading = ref(false)
 
@@ -35,18 +35,7 @@ async function handleAction() {
   const { error } = await tryCatch(updateEventFromSkeleton())
 
   if (error) {
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    const apiError = (error as any).data as APIError
-
-    apiError.data.errors.forEach((error) => {
-      toast({
-        title: t("entity.calendar.event.editErrors.toastTitle"),
-        variant: "destructive",
-        description: t(`entity.calendar.event.editErrors.${error.path[1]}_${error.code}`),
-        duration: ToastLifetime.MEDIUM
-      })
-    })
-
+    tellSaveError(error)
     isLoading.value = false
     return
   }

@@ -1,7 +1,7 @@
 <script lang="ts" setup>
 import { PhCircleNotch } from "@phosphor-icons/vue"
 
-const { section, title } = defineProps<{ section: "legal" | "privacy"; title: string }>()
+const { section, title } = defineProps<{ section: "legal" | "privacy" | "rules"; title: string }>()
 
 const { locale } = useI18n()
 

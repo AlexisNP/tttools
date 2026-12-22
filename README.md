@@ -53,6 +53,17 @@ where user_id = (select id from auth.users where email = 'someone@example.com');
 
 The role is in the session's token, so they have to sign out and in again. To take it back, set the role to `user`: it can keep working for up to an hour, until their token expires.
 
+Nobody decides about their own account: when a moderator's or an admin's account is reported, someone else with one of these roles has to close the report.
+
+Bans depend on the role:
+
+- a `moderator` can ban an account for 90 days at most, and change or lift a ban that has an end date;
+- an `admin` or `sa` can also ban for good, and change or lift those bans.
+
+An account with one of these roles cannot be banned. Giving a role to a banned account does not end its ban: someone else with one of these roles has to lift it, from the account's page in the dashboard.
+
+To change the 90 days, change `max_ban_days()` in `02_users_and_roles.sql` (with a script in `supabase/fixes/` for existing databases) and `BAN_DAYS_MAX` in `models/Moderation.ts` together. `BAN_DAYS`, next to it, lists the durations the form offers.
+
 ### Local services
 
 The Supabase ports are moved to 544xx so they don't clash with other local Supabase projects.
@@ -127,12 +138,12 @@ The schema lives in `supabase/migrations`, split by domain and applied in order:
 
 ```
 01_base.sql             extensions, enum types
-02_users_and_roles.sql  users, roles, permissions, the JWT role hook
+02_users_and_roles.sql  users, public profiles, roles, permissions, the JWT role hook, account bans
 03_worlds.sql           worlds, world players
 04_calendars.sql        calendars, short ids, months
 05_calendar_events.sql  events, event categories
 06_characters.sql       characters, character categories
-07_moderation.sql       who moderates, hidden content, reports, moderation history
+07_moderation.sql       who moderates, hidden content, reports, bans, moderation history
 08_accounts.sql         data export, erasing closed accounts and their banner files
 ```
 
@@ -145,6 +156,18 @@ pnpm exec supabase db reset
 This wipes the local data and replays the migrations and `supabase/seed.sql`. Calendar short ids are random, so the seed calendar gets a new URL after each reset; find it on the Explore page.
 
 Production isn't linked to the CLI. Schema changes there are applied by hand from the SQL editor.
+
+`public.users.username` is the person's e-mail address: only moderators and the person may read it. What everyone sees is `public.profiles.name`, the public name people choose at `/my/account`. A profile is public once it has a name, or a published world that no moderator hid, and until the account is closed. A banned account has none.
+
+The `private` schema holds the functions that say whether an account is banned or has a role. The policies use them, but the API must never expose them: keep `private` out of `schemas` in `supabase/config.toml`.
+
+## Rules of the site
+
+The `/rules` page is `content/sections/{en,fr}/rules.md`: edit both languages. The reasons people choose from in a report follow these rules. To add one:
+
+- `REASON_GROUPS` in `models/Moderation.ts` puts it in a group;
+- `report.reasons` and `report.reasonsInline` in `i18n/i18n.config.ts` name it, in both languages;
+- the `report_reason` type in `01_base.sql` must accept it, with a script in `supabase/fixes/` for existing databases.
 
 ## Erasing accounts
 
@@ -218,7 +241,7 @@ server/api/   API routes, all going through the Supabase client of the current u
 shared/       Code used by both the app and the server (calendar date math)
 models/       Shared types and Zod schemas
 layers/       Nuxt layers: moderation (the /admin pages, reports, owners' notices)
-content/      Markdown for the static pages (legal notice, privacy policy), per locale
+content/      Markdown for the static pages (legal notice, privacy policy, rules), per locale
 i18n/         Translations (en, fr)
 supabase/     Local Supabase config, migrations and seed
 ```

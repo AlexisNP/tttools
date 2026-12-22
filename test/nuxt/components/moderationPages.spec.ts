@@ -7,6 +7,7 @@ import OverviewPage from "#layers/moderation/app/pages/admin/index.vue"
 import ReportsPage from "#layers/moderation/app/pages/admin/reports/index.vue"
 import ReportPage from "#layers/moderation/app/pages/admin/reports/[target]/[id].vue"
 import { claims, OTHER_USER_ID } from "../fixtures"
+import { allByTestId, byTestId, text } from "../helpers"
 
 const { user } = await vi.hoisted(async () => {
   const { ref } = await import("vue")
@@ -16,12 +17,6 @@ mockNuxtImport("useSupabaseUser", () => () => user)
 
 let mounted: { unmount: () => void } | undefined
 
-const byTestId = <T extends HTMLElement = HTMLElement>(id: string) =>
-  document.body.querySelector<T>(`[data-testid="${id}"]`)
-const allByTestId = (id: string) => [...document.body.querySelectorAll(`[data-testid="${id}"]`)]
-const text = (element: Element | null | undefined) =>
-  element?.textContent?.replace(/\s+/g, " ").trim() ?? ""
-
 function reportedItem(overrides: Partial<ReportedItem> = {}): ReportedItem {
   return {
     target: "event",
@@ -30,6 +25,7 @@ function reportedItem(overrides: Partial<ReportedItem> = {}): ReportedItem {
     deleted: false,
     calendar: { id: 3, shortId: "vel", name: "Annales de Vel" },
     world: { id: 7, name: "Vel" },
+    account: null,
     reportCount: 3,
     reasons: [{ reason: "spam", count: 3 }],
     status: "open",
@@ -39,14 +35,32 @@ function reportedItem(overrides: Partial<ReportedItem> = {}): ReportedItem {
   }
 }
 
+const ACCOUNT_ID = "00000000-0000-4000-8000-00000000a001"
+const reportedAccount = (overrides: Partial<ReportedItem> = {}) =>
+  reportedItem({
+    target: "account",
+    targetId: null,
+    title: "velmaster",
+    calendar: null,
+    world: null,
+    account: { id: ACCOUNT_ID, username: "vel@example.org" },
+    reportCount: 1,
+    reasons: [{ reason: "transphobia", count: 1 }],
+    ...overrides
+  })
+
 const historyEntry = (id: number, action: ModerationHistoryEntry["action"]) => ({
   id,
   action,
   target: "event" as const,
   targetId: 9,
   note: null,
+  banReasons: null,
+  banExpiresAt: null,
+  removedName: null,
   createdAt: new Date().toISOString(),
   actor: { username: "Morgane" },
+  owner: null,
   world: null,
   calendar: null,
   event: { id: 9, title: "Win a free campaign" }
@@ -104,9 +118,7 @@ describe("overview page", () => {
     const reports = allByTestId("overview-report")
     expect(reports[0]!.getAttribute("href")).toBe("/admin/reports/event/1")
     expect(text(reports[0])).toContain("Event in Annales de Vel")
-    expect(text(reports[0])).toContain(
-      "Reported 3 times, last 2 hours ago. Spam or advertising, 3 times"
-    )
+    expect(text(reports[0])).toContain("Reported 3 times, last 2 hours ago. Spam, 3 times")
     expect(text(reports[1])).toContain("World")
     expect(text(reports[1])).toContain("Reported twice")
 
@@ -114,6 +126,43 @@ describe("overview page", () => {
     expect(actions).toHaveLength(4)
     expect(text(actions[0]!.children[0])).toBe("Morgane hid the event “Win a free campaign”.")
     expect(text(actions[0]!.children[1])).toMatch(/^Today at /)
+  })
+
+  it("links a reported account and a decision on one to its page", async () => {
+    registerEndpoint("/api/admin/reports", () => ({
+      items: [reportedAccount()],
+      total: 1,
+      page: 1,
+      pageSize: 20,
+      reportCount: 1
+    }))
+    registerEndpoint("/api/admin/history", () => ({
+      items: [
+        {
+          ...historyEntry(2, "dismiss"),
+          target: "account",
+          targetId: null,
+          event: null,
+          owner: { id: ACCOUNT_ID, username: "vel@example.org", profile: { name: "velmaster" } }
+        },
+        historyEntry(1, "hide")
+      ],
+      total: 2,
+      page: 1,
+      pageSize: 20
+    }))
+    mounted = await mountSuspended(OverviewPage, { route: "/admin", attachTo: document.body })
+    await vi.waitFor(() => expect(allByTestId("overview-report")).toHaveLength(1))
+
+    const [report] = allByTestId("overview-report")
+    expect(report!.getAttribute("href")).toBe(`/admin/accounts/${ACCOUNT_ID}`)
+    expect(text(report)).toContain("velmasterAccount")
+    const [decision, other] = allByTestId("overview-action")
+    expect(text(decision)).toContain(
+      "Morgane dismissed the reports on the account “velmaster”. See the account"
+    )
+    expect(decision!.querySelector("a")!.getAttribute("href")).toBe(`/admin/accounts/${ACCOUNT_ID}`)
+    expect(other!.querySelector("a")).toBeNull()
   })
 
   it("says when nothing is open and nothing was decided", async () => {
@@ -173,7 +222,7 @@ describe("reports page", () => {
     const link = event!.querySelector("a")!
     expect(link.getAttribute("href")).toBe("/admin/reports/event/9")
     expect(text(event)).toContain("In Annales de Vel, world Vel")
-    expect(text(event)).toContain("Spam or advertising, 3 times")
+    expect(text(event)).toContain("Spam, 3 times")
     expect(text(event)).toContain("2 days ago")
     expect(text(event)).toContain("Open")
     expect(text(calendar)).toContain("Calendar of the world Mirefolk")
@@ -181,6 +230,39 @@ describe("reports page", () => {
 
     const filters = allByTestId("reports-filter-type")
     expect(filters[0]!.hasAttribute("data-filtered")).toBe(true)
+  })
+
+  it("lists accounts with their e-mail address, and groups the reasons to filter by", async () => {
+    registerEndpoint("/api/admin/reports", () => ({
+      items: [
+        reportedAccount(),
+        reportedAccount({
+          title: "river@example.org",
+          account: { id: OTHER_USER_ID, username: "river@example.org" }
+        })
+      ],
+      total: 2,
+      page: 1,
+      pageSize: 20,
+      reportCount: 2
+    }))
+    mounted = await mountSuspended(ReportsPage, {
+      route: "/admin/reports",
+      attachTo: document.body
+    })
+    await vi.waitFor(() => expect(allByTestId("reports-row")).toHaveLength(2))
+
+    const [named, unnamed] = allByTestId("reports-row")
+    expect(named!.querySelector("a")!.getAttribute("href")).toBe(`/admin/accounts/${ACCOUNT_ID}`)
+    expect(text(named!.querySelector("th"))).toBe("velmastervel@example.org")
+    expect(text(named)).toContain("Account")
+    expect(text(unnamed!.querySelector("th"))).toBe("river@example.org")
+
+    byTestId("reports-filter-reason")!.click()
+    await vi.waitFor(() => expect(byTestId("column-filter-transphobia")).not.toBeNull())
+    const group = byTestId("column-filter-transphobia")!.closest('[role="group"]')
+    expect(text(group)).toMatch(/^Hate or discrimination/)
+    expect(text(group)).not.toContain("Spam")
   })
 
   it("asks for another status from its tab", async () => {
@@ -200,6 +282,20 @@ describe("reports page", () => {
     all.dispatchEvent(new MouseEvent("mousedown", { bubbles: true }))
     await vi.waitFor(() => expect(queries.at(-1)).toMatchObject({ status: "all" }))
     expect(useRoute().query.status).toBe("all")
+  })
+
+  it("goes to the last page from past the end, and keeps the filters", async () => {
+    registerEndpoint("/api/admin/reports", (event) => {
+      const page = Number(getQuery(event).page)
+      const items = page > 2 ? [] : [reportedItem()]
+      return { items, total: 21, page, pageSize: 20, reportCount: 21 }
+    })
+    mounted = await mountSuspended(ReportsPage, {
+      route: "/admin/reports?status=all&page=7",
+      attachTo: document.body
+    })
+    await vi.waitFor(() => expect(allByTestId("reports-row")).toHaveLength(1))
+    expect(useRoute().query).toEqual({ status: "all", page: "2" })
   })
 })
 
@@ -226,7 +322,7 @@ function eventDetail(overrides: Partial<ReportDetail> = {}): ReportDetail {
           { name: "Primo", position: 0 },
           { name: "Verlys", position: 1 }
         ],
-        world: { id: 7, name: "Vel", gmId: "gm", owner: { username: "velmaster" } }
+        world: { id: 7, name: "Vel", gmId: ACCOUNT_ID, owner: { username: "velmaster" } }
       }
     },
     reports: [
@@ -281,6 +377,7 @@ describe("report page", () => {
     expect(byTestId("report-intro")!.querySelector("a")!.getAttribute("href")).toBe(
       "/calendars/vel"
     )
+    expect(byTestId("owner-link")!.getAttribute("href")).toBe(`/admin/accounts/${ACCOUNT_ID}`)
 
     expect(text(byTestId("reported-title"))).toBe("Cheap game keys (old)")
     expect(text(byTestId("reported-version"))).toContain("Docks")

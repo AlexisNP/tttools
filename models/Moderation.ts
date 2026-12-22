@@ -4,28 +4,59 @@ import type { CalendarEvent } from "./CalendarEvent"
 import type { CalendarMonth } from "./CalendarMonth"
 import type { RPGDate } from "./Date"
 
-export const REPORT_TARGETS = ["world", "calendar", "event"] as const
+export const CONTENT_TARGETS = ["world", "calendar", "event"] as const
+export type ContentTarget = (typeof CONTENT_TARGETS)[number]
+
+export const REPORT_TARGETS = [...CONTENT_TARGETS, "account"] as const
 export type ReportTarget = (typeof REPORT_TARGETS)[number]
 
+export const REASON_GROUPS = {
+  respect: ["insults", "harassment", "threats", "impersonation"],
+  hate: ["racism", "antisemitism", "homophobia", "transphobia", "misogyny", "extremism", "hateful"],
+  content: ["sexual", "violent", "personal_data", "copyright", "illegal"],
+  spam: ["spam"],
+  other: ["other"]
+} as const
+export type ReasonGroup = keyof typeof REASON_GROUPS
+
 export const REPORT_REASONS = [
-  "spam",
-  "hateful",
-  "sexual",
-  "violent",
-  "illegal",
-  "copyright",
-  "personal_data",
-  "other"
+  ...REASON_GROUPS.respect,
+  ...REASON_GROUPS.hate,
+  ...REASON_GROUPS.content,
+  ...REASON_GROUPS.spam,
+  ...REASON_GROUPS.other
 ] as const
 export type ReportReason = (typeof REPORT_REASONS)[number]
 
 export const MODERATION_ACTIONS = ["approve", "reject", "hide", "restore", "dismiss"] as const
 export type ModerationAction = (typeof MODERATION_ACTIONS)[number]
 
+export const ACCOUNT_DECISIONS = ["dismiss", "remove_name"] as const
+export type AccountDecision = (typeof ACCOUNT_DECISIONS)[number]
+
+export const ACCOUNT_ACTIONS = ["ban", "unban"] as const
+export type AccountAction = (typeof ACCOUNT_ACTIONS)[number]
+
+export const BAN_REASONS = [
+  ...REASON_GROUPS.respect,
+  ...REASON_GROUPS.hate,
+  ...REASON_GROUPS.content,
+  ...REASON_GROUPS.spam
+] as const
+export type BanReason = (typeof BAN_REASONS)[number]
+
+export const BAN_DAYS = [1, 7, 30, 90] as const
+export const BAN_DAYS_MAX = 90
+export const ACCOUNT_SEARCH_MIN = 3
+
+export const ACCOUNT_STATUSES = ["all", "banned"] as const
+export type AccountStatus = (typeof ACCOUNT_STATUSES)[number]
+
 export const REVIEW_STATUSES = ["pending", "approved", "rejected"] as const
 export type ReviewStatus = (typeof REVIEW_STATUSES)[number]
 
 export const MODERATOR_ROLES = ["moderator", "admin", "sa"] as const
+export const DEFINITIVE_BAN_ROLES = ["admin", "sa"] as const
 
 export const REPORT_STATUSES = ["open", "resolved", "dismissed"] as const
 export type ReportStatus = (typeof REPORT_STATUSES)[number]
@@ -42,10 +73,16 @@ export interface Moderation {
   reviewRequestedAt?: string | null
 }
 
+export interface Person {
+  id?: string
+  username: string | null
+  profile?: { name: string | null } | null
+}
+
 export interface ContentReport {
   id: number
   target: ReportTarget
-  targetId: number
+  targetId: number | null
   reason: ReportReason
   details: string | null
   status: ReportStatus
@@ -64,15 +101,30 @@ export interface ModerationSummary {
 
 export interface ModerationHistoryLine {
   id: number
-  action: ModerationAction | "request_review"
+  action: ModerationAction | AccountDecision | AccountAction | "request_review"
   target: ReportTarget
-  targetId: number
+  targetId: number | null
   note: string | null
+  banReasons: BanReason[] | null
+  banExpiresAt: string | null
+  removedName: string | null
   createdAt: string
 }
 
+export interface AccountBan {
+  reasons: BanReason[]
+  note: string | null
+  expiresAt: string | null
+  createdAt: string
+}
+
+export interface ModeratedAccount extends Person {
+  id: string
+  ban: AccountBan | null
+}
+
 export interface ModerationDecision extends ModerationHistoryLine {
-  actor: { id: string; username: string | null } | null
+  actor: (Person & { id: string }) | null
 }
 
 export interface ReasonCount {
@@ -89,11 +141,12 @@ export interface AdminPage<T> {
 
 export interface ReportedItem {
   target: ReportTarget
-  targetId: number
+  targetId: number | null
   title: string
   deleted: boolean
   calendar: { id: number; shortId: string; name: string } | null
   world: { id: number; name: string } | null
+  account: { id: string; username: string | null } | null
   reportCount: number
   reasons: ReasonCount[]
   status: ReportStatus
@@ -106,7 +159,8 @@ export interface ReportedItemsPage extends AdminPage<ReportedItem> {
 }
 
 export interface ModerationHistoryEntry extends ModerationHistoryLine {
-  actor: { username: string | null } | null
+  actor: Person | null
+  owner: Person | null
   world: { id: number; name: string } | null
   calendar: { id: number; shortId: string; name: string } | null
   event: { id: number; title: string } | null
@@ -124,11 +178,7 @@ export interface ReportSnapshot {
 export interface ReportOnItem extends ContentReport {
   snapshot: ReportSnapshot
   resolvedAt: string | null
-  reporter: { username: string | null } | null
-}
-
-export interface ItemOwner {
-  username: string | null
+  reporter: Person | null
 }
 
 export interface ReportDetailWorld {
@@ -136,7 +186,7 @@ export interface ReportDetailWorld {
   name: string
   description?: string | null
   gmId: string
-  owner: ItemOwner | null
+  owner: Person | null
   moderation?: Moderation | null
   updatedAt?: string
 }
@@ -172,7 +222,7 @@ export interface ItemContext {
 }
 
 export interface ReviewRequestItem {
-  target: ReportTarget
+  target: ContentTarget
   targetId: number
   title: string
   calendar: (ItemContext & { shortId: string; world: ItemContext | null }) | null
@@ -192,7 +242,7 @@ export interface WaitingCalendar {
   reviewedAt: string | null
   editedSinceReview: boolean
   eventNb: number
-  world: ItemContext & { owner: ItemOwner | null }
+  world: ItemContext & { owner: Person | null }
   openReports: { world: number; calendar: number; events: number }
 }
 
@@ -203,7 +253,7 @@ export interface ValidationQueue {
 }
 
 export interface HiddenItem {
-  target: ReportTarget
+  target: ContentTarget
   targetId: number
   title: string
   shortId: string | null
@@ -235,7 +285,8 @@ export interface CalendarUnderReview {
     description: string | null
     bannerPath: string | null
     moderation: Moderation | null
-    owner: ItemOwner | null
+    gmId: string | null
+    owner: Person | null
   } | null
 }
 
@@ -249,26 +300,71 @@ export interface CalendarReview {
 export type ReportDetailItem = ReportDetailWorld | ReportDetailCalendar | ReportDetailEvent
 
 export interface ReportDetail {
-  target: ReportTarget
+  target: ContentTarget
   targetId: number
   item: ReportDetailItem | null
   reports: ReportOnItem[]
   history: ModerationDecision[]
 }
 
-export const reportSchema = z.object({
-  target: z.enum(REPORT_TARGETS),
-  targetId: z.number().int().positive(),
+export interface AccountWorld {
+  id: number
+  name: string
+  state: string
+  moderation: Moderation | null
+  calendars: {
+    id: number
+    shortId: string
+    name: string
+    state: string
+    moderation: Moderation | null
+  }[]
+}
+
+export interface AccountDetail {
+  account: ModeratedAccount & { isStaff: boolean; hasProfile: boolean }
+  worlds: AccountWorld[]
+  reports: ReportOnItem[]
+  reportedItems: ReportedItem[]
+  history: ModerationHistoryEntry[]
+}
+
+const reportFields = {
   reason: z.enum(REPORT_REASONS),
   details: z.string().trim().optional()
-})
+}
+export const reportSchema = z.discriminatedUnion("target", [
+  z.object({
+    target: z.enum(CONTENT_TARGETS),
+    targetId: z.number().int().positive(),
+    ...reportFields
+  }),
+  z.object({ target: z.literal("account"), accountId: z.uuid(), ...reportFields })
+])
 export type Report = z.infer<typeof reportSchema>
 
 export const reviewRequestSchema = z.object({
-  target: z.enum(REPORT_TARGETS),
+  target: z.enum(CONTENT_TARGETS),
   targetId: z.number().int().positive()
 })
 export type ReviewRequest = z.infer<typeof reviewRequestSchema>
+
+export const accountDecisionSchema = z.object({
+  accountId: z.uuid(),
+  action: z.enum(ACCOUNT_DECISIONS)
+})
+export type AccountDecisionRequest = z.infer<typeof accountDecisionSchema>
+
+export const banSchema = z.object({
+  accountId: z.uuid(),
+  reasons: z.array(z.enum(BAN_REASONS)),
+  days: z.number().int().min(1).max(BAN_DAYS_MAX).nullable(),
+  note: z.string().optional()
+})
+export type BanRequest = z.infer<typeof banSchema>
+
+export const unbanSchema = z.object({ accountId: z.uuid() })
+export type UnbanRequest = z.infer<typeof unbanSchema>
 
 export interface ReportIssue {
   code: "details_required" | "too_long"
@@ -283,7 +379,7 @@ export function reportIssues(report: Pick<Report, "reason" | "details">): Report
 }
 
 export const moderationSchema = z.object({
-  target: z.enum(REPORT_TARGETS),
+  target: z.enum(CONTENT_TARGETS),
   targetId: z.number().int().positive(),
   action: z.enum(MODERATION_ACTIONS),
   note: z.string().optional()
@@ -291,8 +387,8 @@ export const moderationSchema = z.object({
 export type ModerationRequest = z.infer<typeof moderationSchema>
 
 export interface ModerationIssue {
-  code: "note_required" | "too_long" | "action_not_allowed"
-  field: "note" | "action"
+  code: "reason_required" | "note_required" | "too_long" | "action_not_allowed"
+  field: "reasons" | "note" | "action"
 }
 
 const HTML_ENTITIES: Record<string, string> = {
@@ -317,6 +413,14 @@ export function richTextLength(html: string | null | undefined): number {
   return text.trim().length
 }
 
+function noteIssues(note: string | undefined, required: boolean): ModerationIssue[] {
+  const length = richTextLength(note)
+  if (required && length === 0) return [{ code: "note_required", field: "note" }]
+  if (length > MODERATION_NOTE_MAX || (note?.length ?? 0) > MODERATION_NOTE_HTML_MAX)
+    return [{ code: "too_long", field: "note" }]
+  return []
+}
+
 export function moderationIssues(
   request: Pick<ModerationRequest, "target" | "action" | "note">
 ): ModerationIssue[] {
@@ -328,15 +432,27 @@ export function moderationIssues(
   )
     issues.push({ code: "action_not_allowed", field: "action" })
 
-  const length = richTextLength(request.note)
-  if ((request.action === "hide" || request.action === "reject") && length === 0)
-    issues.push({ code: "note_required", field: "note" })
-  else if (length > MODERATION_NOTE_MAX || (request.note?.length ?? 0) > MODERATION_NOTE_HTML_MAX)
-    issues.push({ code: "too_long", field: "note" })
+  const noteRequired = request.action === "hide" || request.action === "reject"
+  return [...issues, ...noteIssues(request.note, noteRequired)]
+}
 
-  return issues
+export function banIssues({
+  reasons,
+  note
+}: Pick<BanRequest, "reasons" | "note">): ModerationIssue[] {
+  const isSpamOnly = reasons.length > 0 && reasons.every((reason) => reason === "spam")
+  const issues = noteIssues(note, !isSpamOnly)
+  return reasons.length ? issues : [{ code: "reason_required", field: "reasons" }, ...issues]
 }
 
 export function canModerate(role: string | null | undefined): boolean {
   return (MODERATOR_ROLES as readonly string[]).includes(role ?? "")
+}
+
+export function canBanForGood(role: string | null | undefined): boolean {
+  return (DEFINITIVE_BAN_ROLES as readonly string[]).includes(role ?? "")
+}
+
+export function personName(person: Person | null | undefined): string | null {
+  return person?.profile?.name || person?.username || null
 }

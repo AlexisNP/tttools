@@ -1,16 +1,75 @@
-import { describe, expect, it } from "vitest"
+import { beforeAll, describe, expect, it, vi } from "vitest"
 import {
+  ACCOUNT_DECISIONS,
+  BAN_DAYS,
+  BAN_DAYS_MAX,
+  BAN_REASONS,
   MODERATION_NOTE_HTML_MAX,
   MODERATION_NOTE_MAX,
+  REASON_GROUPS,
   REPORT_DETAILS_MAX,
   REPORT_REASONS,
+  accountDecisionSchema,
+  banIssues,
+  banSchema,
+  canBanForGood,
   canModerate,
   moderationIssues,
   moderationSchema,
+  personName,
   reportIssues,
   reportSchema,
-  richTextLength
+  richTextLength,
+  unbanSchema
 } from "@@/models/Moderation"
+
+const ACCOUNT_ID = "3f0c2a4e-8a51-4c0e-9a5d-0d9a7c1b2e3f"
+
+describe("report reasons", () => {
+  type Words = Record<string, string>
+  type Messages = Record<
+    "en" | "fr",
+    { report: { groups: Words; reasons: Words; reasonsInline: Words } }
+  >
+  let messages: Messages
+
+  beforeAll(async () => {
+    vi.stubGlobal("defineI18nConfig", (config: () => unknown) => config())
+    const config = await import("@@/i18n/i18n.config")
+    messages = (config.default as unknown as { messages: Messages }).messages
+    vi.unstubAllGlobals()
+  })
+
+  it("puts each reason in exactly one group", () => {
+    const grouped = Object.values(REASON_GROUPS).flat()
+
+    expect(new Set(grouped).size).toBe(grouped.length)
+    expect([...grouped].sort()).toEqual([...REPORT_REASONS].sort())
+  })
+
+  it("keeps the reasons of reports already sent", () => {
+    expect(REPORT_REASONS).toEqual(
+      expect.arrayContaining([
+        "spam",
+        "hateful",
+        "sexual",
+        "violent",
+        "illegal",
+        "copyright",
+        "personal_data",
+        "other"
+      ])
+    )
+  })
+
+  it.each(["en", "fr"] as const)("has a label for each reason and group in %s", (locale) => {
+    const { groups, reasons, reasonsInline } = messages[locale].report
+
+    expect(Object.keys(groups)).toEqual(Object.keys(REASON_GROUPS))
+    expect(Object.keys(reasons)).toEqual([...REPORT_REASONS])
+    expect(Object.keys(reasonsInline)).toEqual([...REPORT_REASONS])
+  })
+})
 
 describe("reportSchema", () => {
   it("accepts every target and reason, and trims the details", () => {
@@ -39,6 +98,16 @@ describe("reportSchema", () => {
     expect(fails({ target: "event", targetId: 1.5, reason: "spam" })).toBe(true)
     expect(fails({ target: "event", targetId: "1", reason: "spam" })).toBe(true)
     expect(fails({ target: "event", reason: "spam" })).toBe(true)
+  })
+
+  it("names an account by its uuid, never by a number", () => {
+    const report = { target: "account", accountId: ACCOUNT_ID, reason: "transphobia" }
+    const fails = (report: unknown) => !reportSchema.safeParse(report).success
+
+    expect(reportSchema.parse(report)).toEqual(report)
+    expect(fails({ target: "account", targetId: 1, reason: "spam" })).toBe(true)
+    expect(fails({ target: "account", accountId: "1", reason: "spam" })).toBe(true)
+    expect(fails({ target: "event", accountId: ACCOUNT_ID, reason: "spam" })).toBe(true)
   })
 })
 
@@ -112,6 +181,19 @@ describe("moderationSchema", () => {
     expect(fails({ target: "event", targetId: 1, action: "delete" })).toBe(true)
     expect(fails({ target: "user", targetId: 1, action: "hide" })).toBe(true)
     expect(fails({ target: "event", targetId: -1, action: "hide" })).toBe(true)
+    expect(fails({ target: "account", targetId: 1, action: "dismiss" })).toBe(true)
+  })
+})
+
+describe("accountDecisionSchema", () => {
+  it("accepts the decisions about an account only", () => {
+    for (const action of ACCOUNT_DECISIONS) {
+      expect(accountDecisionSchema.safeParse({ accountId: ACCOUNT_ID, action }).success).toBe(true)
+    }
+    expect(accountDecisionSchema.safeParse({ accountId: ACCOUNT_ID, action: "hide" }).success).toBe(
+      false
+    )
+    expect(accountDecisionSchema.safeParse({ accountId: 4, action: "dismiss" }).success).toBe(false)
   })
 })
 
@@ -173,6 +255,74 @@ describe("moderationIssues", () => {
   })
 })
 
+describe("banSchema", () => {
+  const ban = { accountId: ACCOUNT_ID, reasons: ["insults", "transphobia"], days: 7 }
+  const accepts = (overrides: object) => banSchema.safeParse({ ...ban, ...overrides }).success
+
+  it("accepts every reason of a report but “other”", () => {
+    expect([...BAN_REASONS, "other"].sort()).toEqual([...REPORT_REASONS].sort())
+    expect(accepts({ reasons: [...BAN_REASONS] })).toBe(true)
+    expect(accepts({ reasons: ["other"] })).toBe(false)
+    expect(accepts({ reasons: ["rude"] })).toBe(false)
+  })
+
+  it("accepts the durations offered, up to the limit", () => {
+    for (const days of BAN_DAYS) expect(accepts({ days })).toBe(true)
+    expect(accepts({ days: BAN_DAYS_MAX })).toBe(true)
+    for (const days of [0, -1, 1.5, BAN_DAYS_MAX + 1, "7"]) expect(accepts({ days })).toBe(false)
+  })
+
+  it("never takes a missing duration for a definitive ban", () => {
+    expect(accepts({ days: null })).toBe(true)
+    expect(accepts({ days: undefined })).toBe(false)
+  })
+
+  it("names the account by its uuid", () => {
+    expect(accepts({ accountId: 4 })).toBe(false)
+    expect(unbanSchema.safeParse({ accountId: ACCOUNT_ID }).success).toBe(true)
+    expect(unbanSchema.safeParse({ accountId: 4 }).success).toBe(false)
+  })
+})
+
+describe("banIssues", () => {
+  const note = "<p>Three events insult a player.</p>"
+  const noteRequired = { code: "note_required", field: "note" }
+  const tooLong = { code: "too_long", field: "note" }
+
+  it("asks for a reason", () => {
+    const reasonRequired = { code: "reason_required", field: "reasons" }
+
+    expect(banIssues({ reasons: [], note })).toEqual([reasonRequired])
+    expect(banIssues({ reasons: [] })).toEqual([reasonRequired, noteRequired])
+  })
+
+  it("asks for a note, except for spam alone", () => {
+    expect(banIssues({ reasons: ["insults"], note })).toEqual([])
+    expect(banIssues({ reasons: ["insults"] })).toEqual([noteRequired])
+    expect(banIssues({ reasons: ["insults"], note: "<p></p>" })).toEqual([noteRequired])
+    expect(banIssues({ reasons: ["spam", "insults"] })).toEqual([noteRequired])
+    expect(banIssues({ reasons: ["spam"] })).toEqual([])
+  })
+
+  it("refuses a note over the text or the HTML limit", () => {
+    const long = "a".repeat(MODERATION_NOTE_MAX + 1)
+    const heavy = `<p>${"<b></b>".repeat(MODERATION_NOTE_HTML_MAX / 7)}a</p>`
+
+    expect(banIssues({ reasons: ["spam"], note: long })).toEqual([tooLong])
+    expect(banIssues({ reasons: ["insults"], note: heavy })).toEqual([tooLong])
+  })
+})
+
+describe("canBanForGood", () => {
+  it("is for admins and super admins", () => {
+    expect(canBanForGood("sa")).toBe(true)
+    expect(canBanForGood("admin")).toBe(true)
+    expect(canBanForGood("moderator")).toBe(false)
+    expect(canBanForGood("user")).toBe(false)
+    expect(canBanForGood(null)).toBe(false)
+  })
+})
+
 describe("canModerate", () => {
   it("lets moderators, admins and super admins moderate", () => {
     expect(canModerate("moderator")).toBe(true)
@@ -186,5 +336,17 @@ describe("canModerate", () => {
     expect(canModerate(null)).toBe(false)
     expect(canModerate(undefined)).toBe(false)
     expect(canModerate("Moderator")).toBe(false)
+  })
+})
+
+describe("personName", () => {
+  it("prefers the public name to the e-mail address", () => {
+    const username = "wren@example.org"
+
+    expect(personName({ username, profile: { name: "Wren Dale" } })).toBe("Wren Dale")
+    expect(personName({ username, profile: { name: null } })).toBe(username)
+    expect(personName({ username })).toBe(username)
+    expect(personName({ username: null })).toBeNull()
+    expect(personName(null)).toBeNull()
   })
 })

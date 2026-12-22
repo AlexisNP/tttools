@@ -325,6 +325,7 @@ button.event-callout.is-hidden:is(:hover, :focus-visible)::after {
 }
 
 .card-color {
+  --muted-foreground: color-mix(in oklab, var(--fg-color) 84%, var(--bg-color));
   color: var(--fg-color);
   border-color: color-mix(in oklab, var(--fg-color) 25%, var(--bg-color));
   background-color: var(--bg-color);
@@ -334,6 +335,7 @@ button.event-callout.is-hidden:is(:hover, :focus-visible)::after {
   }
 }
 .card-color:is(:hover, :focus-visible) {
+  --muted-foreground: color-mix(in oklab, var(--fg-color) 90%, var(--bg-color));
   border-color: color-mix(in oklab, var(--fg-color) 40%, var(--bg-color));
   background-color: color-mix(in oklab, var(--bg-color) 92%, var(--fg-color));
 

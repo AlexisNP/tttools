@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import { dayOffset, relativeTime } from "#layers/moderation/app/utils/moderationTime"
+import { dayOffset, formatBanEnd, relativeTime } from "#layers/moderation/app/utils/moderationTime"
 
 const NOW = new Date("2026-12-20T15:00:00")
 
@@ -33,5 +33,22 @@ describe("dayOffset", () => {
     expect(dayOffset(new Date("2026-12-19T00:00:00").toISOString(), NOW)).toBe("yesterday")
     expect(dayOffset(new Date("2026-12-18T23:59:00").toISOString(), NOW)).toBeNull()
     expect(dayOffset("not a date", NOW)).toBeNull()
+  })
+})
+
+describe("formatBanEnd", () => {
+  const createdAt = "2026-12-22T12:00:00Z"
+
+  it("gives the day, with the time for a one-day ban", () => {
+    expect(formatBanEnd({ createdAt, expiresAt: "2027-01-21T12:00:00Z" }, "en-GB")).toBe(
+      "21 January 2027"
+    )
+    expect(formatBanEnd({ createdAt, expiresAt: "2026-12-23T12:00:00Z" }, "en-GB")).toMatch(
+      /^23 December 2026 at \d{2}:00$/
+    )
+  })
+
+  it("is empty for a definitive ban", () => {
+    expect(formatBanEnd({ createdAt, expiresAt: null }, "en-GB")).toBe("")
   })
 })

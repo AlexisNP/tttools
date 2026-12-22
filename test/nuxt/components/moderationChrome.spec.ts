@@ -4,6 +4,7 @@ import { flushPromises } from "@vue/test-utils"
 import { defineComponent, h, ref } from "vue"
 import { ColumnFilter, CountBadge, ModerationSidebarLink, SidebarMenu } from "#components"
 import { claims, OTHER_USER_ID } from "../fixtures"
+import { byTestId } from "../helpers"
 
 const { user } = await vi.hoisted(async () => {
   const { ref } = await import("vue")
@@ -12,9 +13,6 @@ const { user } = await vi.hoisted(async () => {
 mockNuxtImport("useSupabaseUser", () => () => user)
 
 let mounted: { unmount: () => void } | undefined
-
-const byTestId = <T extends HTMLElement = HTMLElement>(id: string) =>
-  document.body.querySelector<T>(`[data-testid="${id}"]`)
 
 beforeEach(() => {
   registerEndpoint("/api/admin/summary", () => ({
@@ -76,7 +74,14 @@ describe("sidebar menu", () => {
     const names = [...pages.querySelectorAll("a")].map((a) =>
       a.textContent!.replace(/\s+/g, " ").trim()
     )
-    expect(names).toEqual(["Overview", "Reports 7", "Validation 5", "Taken down 2", "History"])
+    expect(names).toEqual([
+      "Overview",
+      "Reports 7",
+      "Validation 5",
+      "Taken down 2",
+      "Accounts",
+      "History"
+    ])
     expect(byTestId("moderation-sidebar-reports")!.getAttribute("href")).toBe("/admin/reports")
   })
 

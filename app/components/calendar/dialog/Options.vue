@@ -276,6 +276,23 @@ async function exportAs(format: CalendarExportFormat) {
       <ModerationExploreStatus />
 
       <section
+        v-if="isReadOnly && activeCalendar?.gmId"
+        class="grid gap-3 border-t border-border pt-4"
+        aria-labelledby="options-author-label"
+        data-testid="options-author"
+      >
+        <h3 id="options-author-label" class="text-sm font-medium">
+          {{ $t("report.entry.authorTitle") }}
+        </h3>
+        <i18n-t keypath="report.entry.authorText" tag="p" scope="global" class="text-sm">
+          <template #calendar>{{ activeCalendar.name }}</template>
+          <template #author>
+            <AuthorLink :id="activeCalendar.gmId" :name="activeCalendar.authorName" />
+          </template>
+        </i18n-t>
+      </section>
+
+      <section
         v-if="isReadOnly && activeCalendar"
         class="grid gap-3 border-t border-border pt-4"
         aria-labelledby="options-report-label"
@@ -307,6 +324,20 @@ async function exportAs(format: CalendarExportFormat) {
           >
             <PhFlag size="18" aria-hidden="true" />
             {{ $t("report.entry.world") }}
+          </ModerationReportButton>
+          <ModerationReportButton
+            v-if="activeCalendar.gmId"
+            variant="outline"
+            class="gap-2"
+            :item="{
+              target: 'account',
+              accountId: activeCalendar.gmId,
+              name: activeCalendar.authorName || $t('profile.unnamedTitle')
+            }"
+            @open="emit('on-close')"
+          >
+            <PhFlag size="18" aria-hidden="true" />
+            {{ $t("report.entry.author") }}
           </ModerationReportButton>
         </div>
       </section>
