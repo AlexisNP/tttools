@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import { formatDateTime } from "@/utils/dateTime"
+import { formatDateTime, formatFullDay } from "@/utils/dateTime"
 
 describe("formatDateTime", () => {
   // Noon UTC stays on the same day in every time zone the tests may run in
@@ -14,5 +14,19 @@ describe("formatDateTime", () => {
     expect(formatDateTime(undefined, "fr")).toBe("")
     expect(formatDateTime(null, "fr")).toBe("")
     expect(formatDateTime("yesterday", "en")).toBe("")
+  })
+})
+
+describe("formatFullDay", () => {
+  const noon = "2027-01-05T12:00:00.123456+00:00"
+
+  it("writes the day in full, always with its year", () => {
+    expect(formatFullDay(noon, "en-GB")).toBe("5 January 2027")
+    expect(formatFullDay(noon, "fr")).toBe("5 janvier 2027")
+  })
+
+  it("is empty for a missing or unreadable timestamp", () => {
+    expect(formatFullDay(undefined, "fr")).toBe("")
+    expect(formatFullDay("tomorrow", "fr")).toBe("")
   })
 })

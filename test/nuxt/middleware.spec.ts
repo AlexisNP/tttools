@@ -1,12 +1,13 @@
 import { beforeEach, describe, expect, it, vi } from "vitest"
-import { mockNuxtImport } from "@nuxt/test-utils/runtime"
+import { mockNuxtImport, registerEndpoint } from "@nuxt/test-utils/runtime"
 import { createPinia, setActivePinia } from "pinia"
+import { createError } from "h3"
 import type { RouteLocationNormalized } from "vue-router"
 import authGuard from "~/middleware/authGuard"
 import resetMenu from "~/middleware/resetMenu"
 import sidebar from "~/middleware/sidebar.global"
 import moderator from "#layers/moderation/app/middleware/moderator"
-import { claims, GM_ID } from "./fixtures"
+import { claims, GM_ID, OTHER_USER_ID } from "./fixtures"
 import { setWindowWidth } from "./helpers"
 
 const { user } = await vi.hoisted(async () => {
@@ -16,7 +17,10 @@ const { user } = await vi.hoisted(async () => {
 mockNuxtImport("useSupabaseUser", () => () => user)
 
 const route = { path: "/my/" } as RouteLocationNormalized
-const run = (middleware: typeof authGuard) => middleware(route, route)
+const run = (middleware: typeof authGuard, to = route) => middleware(to, route)
+
+const navigateTo = vi.hoisted(() => vi.fn((path: string) => path))
+mockNuxtImport("navigateTo", () => navigateTo)
 
 beforeEach(() => {
   setActivePinia(createPinia())
@@ -24,12 +28,58 @@ beforeEach(() => {
 })
 
 describe("authGuard middleware", () => {
+  const deletion = { requestedAt: "2026-12-22T10:00:00Z", dueAt: "2027-01-05T10:00:00Z" }
+  let answer: () => unknown
+  const asked = vi.fn()
+
+  beforeEach(() => {
+    clearNuxtState("account-deletion")
+    asked.mockClear()
+    navigateTo.mockClear()
+    answer = () => ({ deletion: null })
+    registerEndpoint("/api/account/deletion", () => {
+      asked()
+      return answer()
+    })
+  })
+
   it("aborts the navigation for visitors", async () => {
     expect(await run(authGuard)).toBe(false)
   })
 
   it("lets logged-in users through", async () => {
     user.value = claims(GM_ID)
+
+    expect(await run(authGuard)).toBeUndefined()
+  })
+
+  it("leads a closed account to its page, and nowhere else", async () => {
+    user.value = claims(GM_ID)
+    answer = () => ({ deletion })
+
+    expect(await run(authGuard)).toBe("/my/account")
+    for (const path of ["/my/account", "/my/account/"]) {
+      expect(await run(authGuard, { path } as RouteLocationNormalized), path).toBeUndefined()
+    }
+    expect(navigateTo).toHaveBeenCalledOnce()
+  })
+
+  it("asks once per user", async () => {
+    user.value = claims(GM_ID)
+    await run(authGuard)
+    await run(authGuard)
+    expect(asked).toHaveBeenCalledOnce()
+
+    user.value = claims(OTHER_USER_ID)
+    await run(authGuard)
+    expect(asked).toHaveBeenCalledTimes(2)
+  })
+
+  it("lets the user through when the API fails", async () => {
+    user.value = claims(GM_ID)
+    answer = () => {
+      throw createError({ statusCode: 500 })
+    }
 
     expect(await run(authGuard)).toBeUndefined()
   })
