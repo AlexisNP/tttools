@@ -44,9 +44,9 @@ select is((select count(*) from public.users), (select count(*) from public.prof
 
 -- One's own name -----------------------------------------------------------------------------
 select pg_temp.as_user('00000000-0000-0000-0000-00000000a001');
-select is(public.my_profile(), '{"name": null, "nameRemoved": false, "hasPublicWorld": true}', 'a person reads their profile');
+select is(public.my_profile(), '{"name": null, "nameRemoved": false, "isPublic": true}', 'a person reads their profile');
 update public.profiles set name = 'Tarn Hollow' where user_id = '00000000-0000-0000-0000-00000000a001';
-select is(public.my_profile(), '{"name": "Tarn Hollow", "nameRemoved": false, "hasPublicWorld": true}', 'a person chooses their name');
+select is(public.my_profile(), '{"name": "Tarn Hollow", "nameRemoved": false, "isPublic": true}', 'a person chooses their name');
 select throws_ok(
   format('update public.profiles set name = %L where user_id = auth.uid()', refused),
   '23514', null, format('%L is not a name', refused)
@@ -78,20 +78,20 @@ insert into public.worlds (id, name, gm_id, state) values (9953, 'Other world', 
 select pg_temp.as_anon();
 select is(pg_temp.names(), 'a001 Tarn Hollow', 'a draft world shows no profile');
 select pg_temp.as_user('00000000-0000-0000-0000-00000000a002');
-select is(public.my_profile() -> 'hasPublicWorld', 'false', 'a person knows their draft world shows no profile');
+select is(public.my_profile() -> 'isPublic', 'false', 'a person knows their draft world shows no profile');
 select pg_temp.as_admin();
 update public.worlds set state = 'published' where id = 9953;
 select pg_temp.as_anon();
 select is(pg_temp.names(), 'a001 Tarn Hollow, a002 -', 'a published world shows the profile of its author');
 select pg_temp.as_user('00000000-0000-0000-0000-00000000a002');
-select is(public.my_profile() -> 'hasPublicWorld', 'true', 'a person knows their published world shows it');
+select is(public.my_profile() -> 'isPublic', 'true', 'a person knows their published world shows it');
 select pg_temp.as_admin();
 update public.worlds set moderation_hidden_at = now(), moderation_note = 'Note' where id = 9953;
 select pg_temp.as_anon();
 select is(pg_temp.names(), 'a001 Tarn Hollow', 'a world hidden by a moderator shows no profile');
 select pg_temp.as_user('00000000-0000-0000-0000-00000000a002');
 select is(pg_temp.names(), 'a001 Tarn Hollow, a002 -', 'a person still reads their own profile');
-select is(public.my_profile() -> 'hasPublicWorld', 'false', 'a person knows a hidden world does not show it');
+select is(public.my_profile() -> 'isPublic', 'false', 'a person knows a hidden world does not show it');
 select pg_temp.as_admin();
 delete from public.worlds where id = 9953;
 update public.profiles set name = 'Other' where user_id = '00000000-0000-0000-0000-00000000a002';
@@ -164,14 +164,20 @@ select throws_ok($$ select public.moderate('account', null, 'dismiss') $$,
 select throws_ok($$ select public.moderate('world', 9951, 'remove_name') $$,
   '23514', null, 'a world has no public name to remove');
 select throws_ok(
+  $$ insert into public.moderation_actions (action, target, owner_id) values ('remove_name', 'account', '00000000-0000-0000-0000-00000000a001') $$,
+  '23514', null, 'the removal of a name holds the name');
+select throws_ok(
+  $$ insert into public.moderation_actions (action, target, owner_id, removed_name) values ('dismiss', 'account', '00000000-0000-0000-0000-00000000a001', 'Tarn') $$,
+  '23514', null, 'no other decision does');
+select throws_ok(
   $$ update public.profiles set name = 'Moderated' where user_id = '00000000-0000-0000-0000-00000000a001' $$,
   '42501', null, 'moderators choose nobody''s name');
 
-select lives_ok($$ select public.moderate_account('00000000-0000-0000-0000-00000000a001', 'remove_name', 'Ignored') $$,
+select lives_ok($$ select public.moderate_account('00000000-0000-0000-0000-00000000a001', 'remove_name') $$,
   'a moderator removes a name');
 select results_eq(
-  $$ select action::text, target_id, owner_id, actor_id, note from public.moderation_actions where target = 'account' $$,
-  $$ values ('remove_name', null::bigint, '00000000-0000-0000-0000-00000000a001'::uuid, '00000000-0000-0000-0000-00000000a003'::uuid, 'Tarn Hollow') $$,
+  $$ select action::text, target_id, owner_id, actor_id, note, removed_name from public.moderation_actions where target = 'account' $$,
+  $$ values ('remove_name', null::bigint, '00000000-0000-0000-0000-00000000a001'::uuid, '00000000-0000-0000-0000-00000000a003'::uuid, null, 'Tarn Hollow') $$,
   'the history keeps the removed name');
 select results_eq(
   $$ select target::text, status::text from public.content_reports where owner_id = '00000000-0000-0000-0000-00000000a001' order by id $$,
@@ -179,10 +185,10 @@ select results_eq(
   'removing the name closes the reports on the account, not those on its content');
 
 select pg_temp.as_user('00000000-0000-0000-0000-00000000a001');
-select is(public.account_overview() -> 'profile', '{"name": null, "nameRemoved": true, "hasPublicWorld": true}', 'the person is told');
+select is(public.account_overview() -> 'profile', '{"name": null, "nameRemoved": true, "isPublic": true}', 'the person is told');
 select is(public.export_account() -> 'account' -> 'publicProfile' ->> 'name_removed_at' is not null, true,
   'the export holds the profile');
-select is(jsonb_path_query_array(public.export_account(), '$.moderationDecisions[*].note'), '["Tarn Hollow"]',
+select is(jsonb_path_query_array(public.export_account(), '$.moderationDecisions[*].removedName'), '["Tarn Hollow"]',
   'the export holds the decision');
 select throws_ok(
   format('update public.profiles set name = %L where user_id = auth.uid()', refused),
@@ -190,9 +196,9 @@ select throws_ok(
 ) from unnest(array['Tarn Hollow', 'tarn hollow', 'TARN  HOLLOW', 'Ta rn Hollow', 'TarnHollow']) refused;
 select is(public.my_profile() -> 'nameRemoved', 'true', 'a refused name leaves the notice');
 update public.profiles set name = 'Wren Dale' where user_id = auth.uid();
-select is(public.my_profile(), '{"name": "Wren Dale", "nameRemoved": false, "hasPublicWorld": true}', 'a new name ends the notice');
+select is(public.my_profile(), '{"name": "Wren Dale", "nameRemoved": false, "isPublic": true}', 'a new name ends the notice');
 update public.profiles set name = null where user_id = auth.uid();
-select is(public.my_profile(), '{"name": null, "nameRemoved": false, "hasPublicWorld": true}', 'clearing one''s own name is not a removal');
+select is(public.my_profile(), '{"name": null, "nameRemoved": false, "isPublic": true}', 'clearing one''s own name is not a removal');
 update public.profiles set name = 'Wren Dale' where user_id = auth.uid();
 
 select pg_temp.as_user('00000000-0000-0000-0000-00000000a002');
@@ -231,6 +237,7 @@ update public.profiles set name = null where user_id = auth.uid();
 select pg_temp.as_user('00000000-0000-0000-0000-00000000a001');
 insert into public.account_deletions default values;
 select is(public.my_profile() ->> 'name', 'Wren Dale', 'the owner of a closed account still reads their name');
+select is(public.my_profile() -> 'isPublic', 'false', 'and knows nobody else sees their profile');
 select pg_temp.as_anon();
 select is(pg_temp.names(), 'none', 'visitors see no profile of a closed account');
 select pg_temp.as_admin();

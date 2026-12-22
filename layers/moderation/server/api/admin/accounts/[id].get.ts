@@ -34,6 +34,7 @@ export default defineEventHandler(async (event): Promise<AccountDetail> => {
         ban:account_bans (${BAN_FIELDS})`
       )
       .eq("id", params.id)
+      .is("ban.is_active", true)
       .maybeSingle<AccountRow & { isStaff: boolean; hasProfile: boolean }>(),
     client
       .from("worlds")

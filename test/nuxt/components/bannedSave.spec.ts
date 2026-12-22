@@ -168,7 +168,7 @@ describe("a save refused because the account is banned", () => {
     useToast().toasts.value.splice(0)
     refuse("/api/account/profile", "PATCH")
     const form = await mountSuspended(AccountPublicName, {
-      props: { profile: { name: "Tarn", nameRemoved: false, hasPublicWorld: false } }
+      props: { profile: { name: "Tarn", nameRemoved: false, isPublic: true } }
     })
     await form.find("form").trigger("submit")
     await expectOneToast()

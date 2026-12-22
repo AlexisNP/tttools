@@ -98,7 +98,7 @@ select throws_ok(
 select is(public.account_overview(), jsonb_build_object(
   'worlds', 2, 'calendars', 3, 'events', 2, 'characters', 1, 'banners', 1,
   'deletionDays', public.account_deletion_days(), 'deletion', null, 'ban', null,
-  'profile', jsonb_build_object('name', null, 'nameRemoved', false, 'hasPublicWorld', true)
+  'profile', jsonb_build_object('name', null, 'nameRemoved', false, 'isPublic', true)
 ), 'the overview counts the person''s content, drafts and private events included');
 select pg_temp.as_anon();
 select is(pg_temp.visible(),

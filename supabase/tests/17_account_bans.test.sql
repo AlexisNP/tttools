@@ -195,6 +195,10 @@ select results_eq(
   $$ select right(id::text, 4), public.is_staff(u) from public.users u where id::text like '%-00000000c00_' order by id $$,
   $$ values ('c001', false), ('c002', false), ('c003', true), ('c004', true) $$,
   'moderators know who has a role');
+select pg_temp.as_admin();
+insert into public.role_permissions (role, permission) values ('user', 'content.moderate');
+select is(private.is_staff('00000000-0000-0000-0000-00000000c002'), true, 'staff are the roles that may moderate');
+delete from public.role_permissions where role = 'user' and permission = 'content.moderate';
 
 select pg_temp.as_anon();
 select is(pg_temp.visible(), pg_temp.nothing(), 'visitors see nothing of a banned account');
@@ -213,6 +217,7 @@ select lives_ok($$ insert into public.worlds (name, gm_id) values ('Still allowe
 select pg_temp.as_user('00000000-0000-0000-0000-00000000c001');
 select is(pg_temp.visible(), pg_temp.everything(), 'the owner still sees everything');
 select is(public.can_post(), false, 'and knows they cannot post');
+select is(public.my_profile() -> 'isPublic', 'false', 'nor show their profile');
 select is(public.account_overview() -> 'ban', (
   select jsonb_build_object('reasons', '["insults", "transphobia"]'::jsonb, 'note', '<p>Why</p>', 'expiresAt', expires_at, 'createdAt', created_at)
   from public.account_bans

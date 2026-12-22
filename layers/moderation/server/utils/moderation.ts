@@ -100,8 +100,7 @@ export const BAN_FIELDS = "reasons, note, expiresAt:expires_at, createdAt:create
 export type AccountRow = Person & { id: string; ban: AccountBan | null }
 
 export function toModeratedAccount({ id, username, profile, ban }: AccountRow): ModeratedAccount {
-  const isOver = !!ban?.expiresAt && new Date(ban.expiresAt).getTime() <= Date.now()
-  return { id, username, name: profile?.name ?? null, ban: isOver ? null : ban }
+  return { id, username, name: profile?.name ?? null, ban }
 }
 
 export function searchAccounts(client: SupabaseClient, text: string) {
@@ -112,6 +111,7 @@ export function searchAccounts(client: SupabaseClient, text: string) {
     .select(`${PERSON_FIELDS}, ban:account_bans (${BAN_FIELDS}), named:profiles (user_id)`, {
       count: "exact"
     })
+    .is("ban.is_active", true)
     .ilike("named.name", pattern)
     .or(`username.ilike.${quoted},named.not.is.null`)
 }
@@ -134,6 +134,7 @@ export const MODERATION_ACTION_FIELDS = `
   note,
   banReasons:ban_reasons,
   banExpiresAt:ban_expires_at,
+  removedName:removed_name,
   createdAt:created_at
 `
 

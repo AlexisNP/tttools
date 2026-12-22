@@ -185,7 +185,7 @@ describe("profiles API", async () => {
 
     const cleaned = await rename(nobody, "  Wren \n Dale\u200B ")
     expect(cleaned.status).toBe(200)
-    expect(cleaned.body).toEqual({ name: "Wren Dale", nameRemoved: false, hasPublicWorld: false })
+    expect(cleaned.body).toEqual({ name: "Wren Dale", nameRemoved: false, isPublic: true })
     expect((await profile(null, nobody.id)).body).toEqual({
       id: nobody.id,
       name: "Wren Dale",
@@ -207,7 +207,7 @@ describe("profiles API", async () => {
     expect((await rename(nobody, "  ")).body).toEqual({
       name: null,
       nameRemoved: false,
-      hasPublicWorld: false
+      isPublic: false
     })
     expect((await profile(nobody, nobody.id)).status).toBe(401)
   })
@@ -332,13 +332,14 @@ describe("profiles API", async () => {
       action: "remove_name",
       target: "account",
       targetId: null,
-      note: authorName
+      note: null,
+      removedName: authorName
     })
     expect((await profile(null, author.id)).body.name).toBeNull()
     expect((await call(author, "GET", "/api/account")).body.profile).toEqual({
       name: null,
       nameRemoved: true,
-      hasPublicWorld: true
+      isPublic: true
     })
     expect(await reportedAccount(author.id)).toBeUndefined()
     expect(await reportedAccount(author.id, "status=resolved&target=account")).toMatchObject({
@@ -352,7 +353,8 @@ describe("profiles API", async () => {
     expect(detail.history).toEqual([
       expect.objectContaining({
         action: "remove_name",
-        note: authorName,
+        note: null,
+        removedName: authorName,
         actor: { id: moderator.id, username: moderator.email, profile: { name: null } },
         owner: { id: author.id, username: author.email, profile: { name: null } }
       })
@@ -387,7 +389,7 @@ describe("profiles API", async () => {
     expect((await rename(author, newName)).body).toEqual({
       name: newName,
       nameRemoved: false,
-      hasPublicWorld: true
+      isPublic: true
     })
     expect((await report(unnamed, author.id, "impersonation")).status).toBe(200)
     expect((await decide(author.id, "dismiss")).status).toBe(200)

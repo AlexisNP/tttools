@@ -73,6 +73,7 @@ const action = (id: number): ModerationHistoryEntry => ({
   note: null,
   banReasons: null,
   banExpiresAt: null,
+  removedName: null,
   createdAt: new Date(Date.UTC(2026, 0, 1, 10, id)).toISOString(),
   actor: { username: "Morgane" },
   owner: null,

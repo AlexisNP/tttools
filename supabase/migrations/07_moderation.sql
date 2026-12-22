@@ -152,6 +152,7 @@ create table public.moderation_actions (
   owner_id        uuid references public.users on delete cascade,
   ban_reasons     report_reason[],
   ban_expires_at  timestamptz,
+  removed_name    text,
   created_at      timestamptz not null default now(),
   constraint moderation_actions_target_check check (case target
     when 'world' then target_id is not null and (world_id is null or world_id = target_id)
@@ -165,6 +166,7 @@ create table public.moderation_actions (
     and (action = 'ban') = (ban_reasons is not null)
     and (ban_reasons is null or public.valid_ban_reasons(ban_reasons))
     and (action = 'ban' or ban_expires_at is null)
+    and (action = 'remove_name') = (removed_name is not null)
   ),
   constraint moderation_actions_note_check check (note is null or char_length(note) <= 4000)
 );
@@ -565,9 +567,9 @@ begin
     resolved_by = auth.uid()
   where r.target = 'account' and r.owner_id = account and r.status = 'open';
 
-  insert into public.moderation_actions (action, target, owner_id, note)
-  values (chosen_action, 'account', account,
-    case when chosen_action = 'remove_name' then removed else nullif(btrim(action_note), '') end)
+  insert into public.moderation_actions (action, target, owner_id, note, removed_name)
+  values (chosen_action, 'account', account, nullif(btrim(action_note), ''),
+    case when chosen_action = 'remove_name' then removed end)
   returning * into result;
   return result;
 end;
@@ -578,8 +580,8 @@ create function private.is_removed_name(account uuid, new_name text)
 returns boolean language sql stable security definer set search_path = '' as $$
   select exists (
     select 1 from public.moderation_actions m
-    where m.owner_id = account and m.action = 'remove_name'
-      and lower(regexp_replace(m.note, '\s', '', 'g')) = lower(regexp_replace(new_name, '\s', '', 'g'))
+    where m.owner_id = account
+      and lower(regexp_replace(m.removed_name, '\s', '', 'g')) = lower(regexp_replace(new_name, '\s', '', 'g'))
   )
 $$;
 
@@ -662,7 +664,7 @@ begin
     raise exception 'staff_account' using errcode = '22023';
   end if;
   select * into current_ban from public.account_bans b
-  where b.user_id = account and (b.expires_at is null or b.expires_at > now());
+  where b.user_id = account and public.is_active(b);
   if found then
     if current_ban.expires_at is null and not public.authorize('users.ban') then
       raise exception 'admins_only' using errcode = '42501';
@@ -710,7 +712,7 @@ begin
     raise exception 'own_account' using errcode = '22023';
   end if;
   select b.expires_at into until from public.account_bans b
-  where b.user_id = account and (b.expires_at is null or b.expires_at > now());
+  where b.user_id = account and public.is_active(b);
   if not found then
     raise exception 'not_banned' using errcode = '22023';
   end if;

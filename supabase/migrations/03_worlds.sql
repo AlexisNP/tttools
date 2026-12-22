@@ -134,10 +134,7 @@ returns jsonb language sql stable security definer set search_path = '' as $$
   select jsonb_build_object(
     'name', p.name,
     'nameRemoved', p.name_removed_at is not null,
-    'hasPublicWorld', exists (
-      select 1 from public.worlds w
-      where w.gm_id = p.user_id and w.state = 'published' and w.moderation_hidden_at is null
-    )
+    'isPublic', private.has_public_profile(p.user_id)
   )
   from public.profiles p where p.user_id = auth.uid()
 $$;

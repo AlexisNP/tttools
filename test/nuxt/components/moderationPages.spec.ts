@@ -62,6 +62,7 @@ const historyEntry = (id: number, action: ModerationHistoryEntry["action"]) => (
   note: null,
   banReasons: null,
   banExpiresAt: null,
+  removedName: null,
   createdAt: new Date().toISOString(),
   actor: { username: "Morgane" },
   owner: null,

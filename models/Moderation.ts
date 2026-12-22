@@ -104,6 +104,7 @@ export interface ModerationHistoryLine {
   note: string | null
   banReasons: BanReason[] | null
   banExpiresAt: string | null
+  removedName: string | null
   createdAt: string
 }
 

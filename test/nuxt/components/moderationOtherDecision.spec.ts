@@ -26,6 +26,7 @@ const decision = (
   note: null,
   banReasons: null,
   banExpiresAt: null,
+  removedName: null,
   createdAt: new Date().toISOString(),
   actor
 })

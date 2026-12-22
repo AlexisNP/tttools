@@ -215,18 +215,22 @@ grant select, insert, update, delete on public.account_bans to authenticated;
 create function public.max_ban_days()
 returns int language sql immutable set search_path = '' as $$ select 90 $$;
 
+create function public.is_active(public.account_bans)
+returns boolean language sql stable security invoker set search_path = '' as $$
+  select $1.expires_at is null or $1.expires_at > now()
+$$;
 create function private.is_account_banned(account uuid)
 returns boolean language sql stable security definer set search_path = '' as $$
   select exists (
-    select 1 from public.account_bans b
-    where b.user_id = account and (b.expires_at is null or b.expires_at > now())
+    select 1 from public.account_bans b where b.user_id = account and public.is_active(b)
   )
 $$;
 create function private.is_staff(account uuid)
 returns boolean language sql stable security definer set search_path = '' as $$
   select exists (
     select 1 from public.user_roles r
-    where r.user_id = account and r.role in ('moderator', 'admin', 'sa')
+    join public.role_permissions p on p.role = r.role
+    where r.user_id = account and p.permission = 'content.moderate'
   )
 $$;
 create function public.can_post()

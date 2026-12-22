@@ -81,7 +81,7 @@ describe("account API", async () => {
       deletionDays: 14,
       deletion: null,
       ban: null,
-      profile: { name: null, nameRemoved: false, hasPublicWorld: true }
+      profile: { name: null, nameRemoved: false, isPublic: true }
     } satisfies AccountOverview)
   })
 

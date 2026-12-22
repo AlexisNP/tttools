@@ -75,7 +75,7 @@ beforeEach(() => {
     deletionDays: 14,
     deletion: null,
     ban: null,
-    profile: { name: null, nameRemoved: false, hasPublicWorld: false }
+    profile: { name: null, nameRemoved: false, isPublic: false }
   }
   post = () => ({ deletion: closed })
   del = () => ({ deletion: null })
@@ -83,7 +83,7 @@ beforeEach(() => {
   patch = async (event) => {
     const { name } = await readBody(event)
     sentNames.push(name)
-    return { ...overview.profile, name, nameRemoved: false }
+    return { name, nameRemoved: false, isPublic: !!name }
   }
   registerEndpoint("/api/account/profile", { method: "PATCH", handler: (event) => patch(event) })
   registerEndpoint("/api/account", () => overview)
@@ -306,7 +306,10 @@ describe("public name", () => {
       .map((id) => text(document.getElementById(id)))
 
   it("comes first, with the saved name and a link to the profile", async () => {
-    overview = { ...overview, profile: { ...overview.profile, name: "Tarn Hollow" } }
+    overview = {
+      ...overview,
+      profile: { ...overview.profile, name: "Tarn Hollow", isPublic: true }
+    }
     await openPage()
 
     expect(text(document.body.querySelector("h2"))).toBe("Your public profile")
@@ -342,7 +345,7 @@ describe("public name", () => {
 
     mounted!.unmount()
     document.body.innerHTML = ""
-    overview = { ...overview, profile: { ...overview.profile, hasPublicWorld: true } }
+    overview = { ...overview, profile: { ...overview.profile, isPublic: true } }
     await openPage()
     expect(byTestId("public-name-see")).not.toBeNull()
   })

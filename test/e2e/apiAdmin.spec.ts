@@ -1,6 +1,8 @@
 import { afterAll, beforeAll, describe, expect, inject, it } from "vitest"
 import { fetch, setup } from "@nuxt/test-utils/e2e"
+import { DEFINITIVE_BAN_ROLES, MODERATOR_ROLES } from "@@/models/Moderation"
 import {
+  admin,
   clearModeration,
   createCalendar,
   createEvent,
@@ -115,6 +117,15 @@ describe("admin API", async () => {
         expect((await call(user, method, path, body)).status, `${method} ${path}`).toBe(403)
       }
     }
+  })
+
+  it("gives the same roles their rights as the database", async () => {
+    const { data, error } = await admin.from("role_permissions").select("role, permission")
+    expect(error).toBeNull()
+    const rolesWith = (wanted: string) =>
+      data!.filter(({ permission }) => permission === wanted).map(({ role }) => role)
+    expect(rolesWith("content.moderate").sort()).toEqual([...MODERATOR_ROLES].sort())
+    expect(rolesWith("users.ban").sort()).toEqual([...DEFINITIVE_BAN_ROLES].sort())
   })
 
   it("counts what waits for moderators", async () => {

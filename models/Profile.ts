@@ -7,7 +7,7 @@ export const PROFILE_NAME_MAX = 40
 export interface OwnProfile {
   name: string | null
   nameRemoved: boolean
-  hasPublicWorld: boolean
+  isPublic: boolean
 }
 
 export type ProfileCalendar = Pick<

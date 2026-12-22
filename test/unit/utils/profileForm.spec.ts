@@ -8,14 +8,14 @@ import {
 
 describe("the public name in its form", () => {
   it("is an empty field without a name, sent back as none", () => {
-    const form = toFormProfile({ name: null, nameRemoved: true, hasPublicWorld: false })
+    const form = toFormProfile({ name: null, nameRemoved: true, isPublic: false })
     expect(form).toEqual({ name: "" })
     expect(toProfile(form)).toEqual({ name: null })
     expect(isValidFormProfile(form)).toBe(true)
   })
 
   it("is sent trimmed", () => {
-    expect(toFormProfile({ name: "Tarn", nameRemoved: false, hasPublicWorld: false })).toEqual({
+    expect(toFormProfile({ name: "Tarn", nameRemoved: false, isPublic: false })).toEqual({
       name: "Tarn"
     })
     expect(toProfile({ name: "  Tarn  Hollow " })).toEqual({ name: "Tarn Hollow" })

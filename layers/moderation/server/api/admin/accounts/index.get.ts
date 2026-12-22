@@ -34,7 +34,7 @@ export default defineEventHandler(async (event): Promise<AdminPage<ModeratedAcco
     : await client
         .from("account_bans")
         .select(`${BAN_FIELDS}, user:users (${PERSON_FIELDS})`, { count: "exact" })
-        .or(`expires_at.is.null,expires_at.gt.${new Date().toISOString()}`)
+        .is("is_active", true)
         .order("created_at", { ascending: false })
         .order("user_id")
         .range(from, to)

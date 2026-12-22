@@ -208,6 +208,7 @@ describe("history page", () => {
     note,
     banReasons: null,
     banExpiresAt: null,
+    removedName: null,
     createdAt,
     actor: { username: "Morgane" },
     owner: null,
@@ -222,7 +223,8 @@ describe("history page", () => {
       action: "remove_name" as const,
       target: "account" as const,
       targetId: null,
-      note: "Crude <b>name</b>",
+      note: null,
+      removedName: "Crude <b>name</b>",
       owner,
       event: null
     })
