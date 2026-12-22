@@ -9,7 +9,12 @@
 insert into public.role_permissions (role, permission) values
   ('moderator', 'content.moderate'),
   ('admin', 'content.moderate'),
-  ('sa', 'content.moderate')
+  ('sa', 'content.moderate'),
+  ('moderator', 'users.ban.temporary'),
+  ('admin', 'users.ban.temporary'),
+  ('sa', 'users.ban.temporary'),
+  ('admin', 'users.ban'),
+  ('sa', 'users.ban')
 on conflict do nothing;
 
 create function public.guard_moderation_columns()
@@ -145,6 +150,8 @@ create table public.moderation_actions (
   note            text,
   actor_id        uuid default auth.uid() references public.users on delete set null,
   owner_id        uuid references public.users on delete cascade,
+  ban_reasons     report_reason[],
+  ban_expires_at  timestamptz,
   created_at      timestamptz not null default now(),
   constraint moderation_actions_target_check check (case target
     when 'world' then target_id is not null and (world_id is null or world_id = target_id)
@@ -153,7 +160,11 @@ create table public.moderation_actions (
     else num_nonnulls(target_id, world_id, calendar_id, event_id) = 0 and owner_id is not null
   end),
   constraint moderation_actions_account_check check (
-    case when target = 'account' then action in ('dismiss', 'remove_name') else action <> 'remove_name' end
+    case when target = 'account' then action in ('dismiss', 'remove_name', 'ban', 'unban')
+      else action not in ('remove_name', 'ban', 'unban') end
+    and (action = 'ban') = (ban_reasons is not null)
+    and (ban_reasons is null or public.valid_ban_reasons(ban_reasons))
+    and (action = 'ban' or ban_expires_at is null)
   ),
   constraint moderation_actions_note_check check (note is null or char_length(note) <= 4000)
 );
@@ -388,6 +399,7 @@ create policy "Allow moderators to write the history" on public.moderation_actio
     (select public.can_moderate())
     and action <> 'request_review'
     and actor_id = (select auth.uid())
+    and (action <> 'ban' or public.can_set_ban(ban_expires_at))
   );
 create policy "Allow owners to log their review requests" on public.moderation_actions
   for insert
@@ -600,6 +612,112 @@ begin
 end;
 $$;
 
+create function public.ban_account(
+  account uuid,
+  chosen_reasons public.report_reason[],
+  days int,
+  ban_note text default null
+)
+returns public.moderation_actions
+language plpgsql
+security invoker
+set search_path = ''
+as $$
+declare
+  result public.moderation_actions;
+  until timestamptz := now() + make_interval(days => days);
+begin
+  if not public.authorize('users.ban.temporary') then
+    raise exception 'moderation_only' using errcode = '42501';
+  end if;
+  if days not between 1 and public.max_ban_days() then
+    raise exception 'duration_not_allowed' using errcode = '22023';
+  end if;
+  chosen_reasons := array(select distinct r from unnest(chosen_reasons) r order by r);
+  if not public.valid_ban_reasons(chosen_reasons) then
+    raise exception 'reason_required' using errcode = '22023';
+  end if;
+  ban_note := nullif(btrim(ban_note), '');
+  if chosen_reasons <> array['spam']::public.report_reason[] and ban_note is null then
+    raise exception 'note_required' using errcode = '22023';
+  end if;
+  if not exists (select 1 from public.users u where u.id = account) then
+    raise exception 'account_not_found' using errcode = 'P0002';
+  end if;
+  if account = auth.uid() then
+    raise exception 'own_account' using errcode = '22023';
+  end if;
+  if private.is_staff(account) then
+    raise exception 'staff_account' using errcode = '22023';
+  end if;
+  if not public.authorize('users.ban') and (days is null or exists (
+    select 1 from public.account_bans b where b.user_id = account and b.expires_at is null
+  )) then
+    raise exception 'admins_only' using errcode = '42501';
+  end if;
+
+  insert into public.account_bans (user_id, reasons, note, expires_at)
+  values (account, chosen_reasons, ban_note, until)
+  on conflict (user_id) do update set
+    reasons = excluded.reasons, note = excluded.note,
+    expires_at = excluded.expires_at, created_at = now();
+
+  update public.content_reports r set
+    status = 'resolved', resolved_at = now(), resolved_by = auth.uid()
+  where r.target = 'account' and r.owner_id = account and r.status = 'open';
+
+  insert into public.moderation_actions (action, target, owner_id, note, ban_reasons, ban_expires_at)
+  values ('ban', 'account', account, ban_note, chosen_reasons, until)
+  returning * into result;
+  return result;
+end;
+$$;
+
+create function public.unban_account(account uuid, ban_note text default null)
+returns public.moderation_actions
+language plpgsql
+security invoker
+set search_path = ''
+as $$
+declare
+  result public.moderation_actions;
+  until timestamptz;
+begin
+  if not public.authorize('users.ban.temporary') then
+    raise exception 'moderation_only' using errcode = '42501';
+  end if;
+  if account = auth.uid() then
+    raise exception 'own_account' using errcode = '22023';
+  end if;
+  select b.expires_at into until from public.account_bans b
+  where b.user_id = account and (b.expires_at is null or b.expires_at > now());
+  if not found then
+    raise exception 'not_banned' using errcode = '22023';
+  end if;
+  if until is null and not public.authorize('users.ban') then
+    raise exception 'admins_only' using errcode = '42501';
+  end if;
+
+  delete from public.account_bans b where b.user_id = account;
+  insert into public.moderation_actions (action, target, owner_id, note)
+  values ('unban', 'account', account, nullif(btrim(ban_note), ''))
+  returning * into result;
+  return result;
+end;
+$$;
+revoke execute on function public.ban_account, public.unban_account from public, anon;
+
+create function public.owner_banned(public.calendars)
+returns boolean language sql stable security invoker set search_path = '' as $$
+  select case when public.can_moderate() then exists (
+    select 1 from public.worlds w where w.id = $1.world_id and private.is_account_banned(w.gm_id)
+  ) end
+$$;
+create function public.is_staff(public.users)
+returns boolean language sql stable security invoker set search_path = '' as $$
+  select case when public.can_moderate() then private.is_staff($1.id) end
+$$;
+
 create function public.moderation(public.worlds)
 returns jsonb
 language sql
@@ -683,5 +801,27 @@ as $$
     )
   )
 $$;
+
+create policy "Banned accounts cannot post" on public.worlds
+  as restrictive for all to authenticated using (true) with check ( (select public.can_post()) );
+create policy "Banned accounts cannot post" on public.calendars
+  as restrictive for all to authenticated using (true) with check ( (select public.can_post()) );
+create policy "Banned accounts cannot post" on public.calendar_months
+  as restrictive for all to authenticated using (true) with check ( (select public.can_post()) );
+create policy "Banned accounts cannot post" on public.calendar_moons
+  as restrictive for all to authenticated using (true) with check ( (select public.can_post()) );
+create policy "Banned accounts cannot post" on public.calendar_events
+  as restrictive for all to authenticated using (true) with check ( (select public.can_post()) );
+create policy "Banned accounts cannot post" on public.calendar_event_categories
+  as restrictive for all to authenticated using (true) with check ( (select public.can_post()) );
+create policy "Banned accounts cannot post" on public.characters
+  as restrictive for all to authenticated using (true) with check ( (select public.can_post()) );
+create policy "Banned accounts cannot post" on public.content_reports
+  as restrictive for all to authenticated using (true) with check ( (select public.can_post()) );
+create policy "Banned accounts cannot post" on public.profiles
+  as restrictive for all to authenticated using (true) with check ( (select public.can_post()) );
+create policy "Banned accounts cannot add banners" on storage.objects
+  as restrictive for insert to authenticated
+  with check ( bucket_id <> 'world-banners' or (select public.can_post()) );
 
 alter publication supabase_realtime add table public.content_reports, public.moderation_actions;

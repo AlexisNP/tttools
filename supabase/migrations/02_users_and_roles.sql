@@ -190,6 +190,77 @@ as $$
   select exists (select 1 from public.account_deletions d where d.user_id = account)
 $$;
 
+create function public.valid_ban_reasons(reasons public.report_reason[])
+returns boolean language sql immutable set search_path = '' as $$
+  select cardinality(reasons) > 0
+    and array_position(reasons, null) is null
+    and not ('other' = any(reasons))
+$$;
+
+create table public.account_bans (
+  user_id         uuid primary key references public.users on delete cascade,
+  reasons         report_reason[] not null,
+  note            text,
+  expires_at      timestamptz,
+  created_at      timestamptz not null default now(),
+  constraint account_bans_reasons_check check (public.valid_ban_reasons(reasons)),
+  constraint account_bans_note_check check (
+    (note is null or char_length(note) <= 4000)
+    and (note is not null or reasons = array['spam']::public.report_reason[])
+  )
+);
+alter table public.account_bans enable row level security;
+revoke all on public.account_bans from anon, authenticated;
+grant select, insert, update, delete on public.account_bans to authenticated;
+
+create function public.max_ban_days()
+returns int language sql immutable set search_path = '' as $$ select 90 $$;
+
+create function private.is_account_banned(account uuid)
+returns boolean language sql stable security definer set search_path = '' as $$
+  select exists (
+    select 1 from public.account_bans b
+    where b.user_id = account and (b.expires_at is null or b.expires_at > now())
+  )
+$$;
+create function private.is_staff(account uuid)
+returns boolean language sql stable security definer set search_path = '' as $$
+  select exists (
+    select 1 from public.user_roles r
+    where r.user_id = account and r.role in ('moderator', 'admin', 'sa')
+  )
+$$;
+create function public.can_post()
+returns boolean language sql stable security invoker set search_path = '' as $$
+  select not private.is_account_banned(auth.uid())
+$$;
+create function public.can_set_ban(ban_expires_at timestamptz)
+returns boolean language sql stable security invoker set search_path = '' as $$
+  select public.authorize('users.ban') or (
+    ban_expires_at is not null
+    and ban_expires_at <= now() + make_interval(days => public.max_ban_days())
+    and public.authorize('users.ban.temporary')
+  )
+$$;
+
+create policy "Allow users to see their ban" on public.account_bans
+  for select to authenticated using ( user_id = (select auth.uid()) );
+create policy "Allow moderators to read bans" on public.account_bans
+  for select to authenticated using ( (select public.can_moderate()) );
+create policy "Allow moderators to ban accounts" on public.account_bans
+  for insert to authenticated with check (
+    public.can_set_ban(expires_at) and user_id <> (select auth.uid()) and not private.is_staff(user_id)
+  );
+create policy "Allow moderators to change bans" on public.account_bans
+  for update to authenticated
+  using ( public.can_set_ban(expires_at) and user_id <> (select auth.uid()) )
+  with check (
+    public.can_set_ban(expires_at) and user_id <> (select auth.uid()) and not private.is_staff(user_id)
+  );
+create policy "Allow moderators to lift bans" on public.account_bans
+  for delete to authenticated
+  using ( public.can_set_ban(expires_at) and user_id <> (select auth.uid()) );
+
 create table public.profiles (
   user_id         uuid primary key references public.users on delete cascade,
   name            text,

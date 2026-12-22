@@ -12,7 +12,8 @@ select policies_are(
     'Allow GMs to see their events categories',
     'Allow GMs to add new events categories',
     'Allow GMs to update their events categories',
-    'Allow GMs to delete their events categories'
+    'Allow GMs to delete their events categories',
+    'Banned accounts cannot post'
   ],
   'event categories have exactly the expected policies'
 );

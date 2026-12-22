@@ -69,7 +69,8 @@ select policies_are(
     'Allow GMs to see their characters',
     'Allow GMs to add characters to their worlds',
     'Allow GMs to update their characters',
-    'Allow GMs to delete their characters'
+    'Allow GMs to delete their characters',
+    'Banned accounts cannot post'
   ],
   'characters have exactly the expected policies'
 );

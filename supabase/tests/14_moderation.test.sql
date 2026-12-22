@@ -184,7 +184,8 @@ select policies_are('public', 'content_reports', array[
   'Allow users to report content',
   'Allow users to read their reports',
   'Allow moderators to read reports',
-  'Allow moderators to update reports'
+  'Allow moderators to update reports',
+  'Banned accounts cannot post'
 ], 'reports have exactly the expected policies');
 select policies_are('public', 'moderation_actions', array[
   'Allow moderators to read the history',

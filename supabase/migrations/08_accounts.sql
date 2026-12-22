@@ -27,6 +27,13 @@ as $$
       select jsonb_build_object('requestedAt', d.requested_at, 'dueAt', d.due_at)
       from public.account_deletions d where d.user_id = auth.uid()
     ),
+    'ban', (
+      select jsonb_build_object(
+        'reasons', b.reasons, 'note', b.note, 'expiresAt', b.expires_at, 'createdAt', b.created_at
+      )
+      from public.account_bans b
+      where b.user_id = auth.uid() and (b.expires_at is null or b.expires_at > now())
+    ),
     'profile', public.my_profile()
   )
 $$;
@@ -45,7 +52,8 @@ as $$
       'profile', (select to_jsonb(p) from public.users p where p.id = u.id),
       'publicProfile', (select to_jsonb(p) - 'user_id' from public.profiles p where p.user_id = u.id),
       'roles', (select coalesce(jsonb_agg(r.role), '[]') from public.user_roles r where r.user_id = u.id),
-      'deletion', (select to_jsonb(d) from public.account_deletions d where d.user_id = u.id)
+      'deletion', (select to_jsonb(d) from public.account_deletions d where d.user_id = u.id),
+      'ban', (select to_jsonb(b) - 'user_id' from public.account_bans b where b.user_id = u.id)
     ),
     'identities', (select coalesce(jsonb_agg(to_jsonb(i)), '[]') from auth.identities i where i.user_id = u.id),
     'sessions', (
@@ -114,7 +122,7 @@ as $$
     'moderationDecisions', (
       select coalesce(jsonb_agg(jsonb_build_object(
         'action', m.action, 'target', m.target, 'targetId', m.target_id, 'note', m.note,
-        'createdAt', m.created_at
+        'banReasons', m.ban_reasons, 'banExpiresAt', m.ban_expires_at, 'createdAt', m.created_at
       ) order by m.id), '[]')
       from public.moderation_actions m
       where m.action <> 'dismiss' and (

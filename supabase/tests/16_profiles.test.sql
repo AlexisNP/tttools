@@ -36,7 +36,8 @@ select policies_are('public', 'profiles', array[
   'Allow users to see their profile',
   'Allow moderators to read profiles',
   'Allow users to change their name',
-  'Allow moderators to remove names'
+  'Allow moderators to remove names',
+  'Banned accounts cannot post'
 ], 'profiles have exactly the expected policies');
 select is(pg_temp.names(), 'a001 -, a002 -, a003 -', 'a new account gets a profile without a name');
 select is((select count(*) from public.users), (select count(*) from public.profiles), 'every account has a profile');

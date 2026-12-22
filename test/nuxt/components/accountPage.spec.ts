@@ -73,6 +73,7 @@ beforeEach(() => {
     banners: 0,
     deletionDays: 14,
     deletion: null,
+    ban: null,
     profile: { name: null, nameRemoved: false, hasPublicWorld: false }
   }
   post = () => ({ deletion: closed })

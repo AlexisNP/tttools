@@ -57,7 +57,8 @@ select policies_are(
   array[
     'Allow GMs to see their world banners',
     'Allow GMs to add world banners',
-    'Allow GMs to delete their world banners'
+    'Allow GMs to delete their world banners',
+    'Banned accounts cannot add banners'
   ],
   'storage objects have exactly the expected policies'
 );
