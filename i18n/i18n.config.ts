@@ -861,10 +861,26 @@ export default defineI18nConfig(() => ({
         },
         restore: {
           action: "Restore my account",
-          done: "Account restored. Your published worlds and calendars are visible again."
+          done: "Account restored. Your published worlds and calendars are visible again.",
+          doneBanned: "Account restored."
         },
         failed: "This could not be done. Try again in a few minutes.",
         banned: {
+          title: {
+            until: "Your account is banned until {date}",
+            definitive: "Your account is banned"
+          },
+          text: {
+            until:
+              "Until then, only you can see your worlds and calendars, and you cannot create or edit anything.",
+            definitive:
+              "Only you can see your worlds and calendars, and you cannot create or edit anything. This ban has no end date."
+          },
+          why: "Why",
+          rules: "This goes against the {rules}.",
+          still: "You can still download your data, delete your content or delete your account.",
+          appeal: "Do you disagree? Write to {email}.",
+          subject: "Appeal of a ban",
           refused: {
             title: "Not saved",
             text: "Your account is banned. See your account settings."
@@ -2314,10 +2330,27 @@ export default defineI18nConfig(() => ({
         },
         restore: {
           action: "Restaurer mon compte",
-          done: "Compte restauré. Vos mondes et calendriers publiés sont de nouveau visibles."
+          done: "Compte restauré. Vos mondes et calendriers publiés sont de nouveau visibles.",
+          doneBanned: "Compte restauré."
         },
         failed: "L'opération a échoué. Réessayez dans quelques minutes.",
         banned: {
+          title: {
+            until: "Votre compte est banni jusqu'au {date}",
+            definitive: "Votre compte est banni"
+          },
+          text: {
+            until:
+              "D'ici là, vous seul·e voyez vos mondes et vos calendriers, et vous ne pouvez rien créer ni modifier.",
+            definitive:
+              "Vous seul·e voyez vos mondes et vos calendriers, et vous ne pouvez rien créer ni modifier. Ce bannissement n'a pas de date de fin."
+          },
+          why: "Pourquoi",
+          rules: "C'est contraire aux {rules}.",
+          still:
+            "Vous pouvez toujours télécharger vos données, supprimer votre contenu ou supprimer votre compte.",
+          appeal: "Vous n'êtes pas d'accord\u00a0? Écrivez à {email}.",
+          subject: "Contestation d'un bannissement",
           refused: {
             title: "Non enregistré",
             text: "Votre compte est banni. Consultez les paramètres de votre compte."

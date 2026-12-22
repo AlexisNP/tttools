@@ -21,3 +21,9 @@ export function formatFullDay(iso: string | null | undefined, locale: string): s
   if (Number.isNaN(date.getTime())) return ""
   return date.toLocaleDateString(locale, { day: "numeric", month: "long", year: "numeric" })
 }
+
+export function formatFullDayTime(iso: string | null | undefined, locale: string): string {
+  const date = new Date(iso ?? "")
+  if (Number.isNaN(date.getTime())) return ""
+  return date.toLocaleString(locale, { dateStyle: "long", timeStyle: "short" })
+}

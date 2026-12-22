@@ -3,6 +3,7 @@ import { mockNuxtImport, mountSuspended, registerEndpoint } from "@nuxt/test-uti
 import { flushPromises } from "@vue/test-utils"
 import { createError, readBody, type EventHandler } from "h3"
 import type { AccountDeletion, AccountOverview } from "@@/models/Account"
+import type { AccountBan } from "@@/models/Moderation"
 import AccountPage from "~/pages/my/account.vue"
 import { useToast } from "~/components/ui/toast"
 import { claims, GM_ID } from "../fixtures"
@@ -213,6 +214,85 @@ describe("account page", () => {
     expect(byTestId("card-error")).not.toBeNull()
     expect(byTestId("account-delete")).toBeNull()
     expect(byTestId("account-export")).not.toBeNull()
+  })
+})
+
+describe("ban notice", () => {
+  const ban: AccountBan = {
+    reasons: ["personal_data", "harassment"],
+    note: "<p>Your world names a <strong>real</strong> person.</p>",
+    expiresAt: "2027-01-21T12:00:00Z",
+    createdAt: NOW.toISOString()
+  }
+  const title = () => text(byTestId("account-banned")!.querySelector("h2"))
+
+  it("is absent without a ban", async () => {
+    await openPage()
+    expect(byTestId("account-banned")).toBeNull()
+    expect(byTestId("public-name")).not.toBeNull()
+  })
+
+  it("says until when, why, and how to appeal", async () => {
+    overview = { ...overview, ban }
+    await openPage()
+    const notice = byTestId("account-banned")!
+
+    expect(title()).toBe("Your account is banned until January 21, 2027")
+    expect(document.getElementById(notice.getAttribute("aria-labelledby")!)).toBe(
+      notice.querySelector("h2")
+    )
+    expect(text(notice)).toContain("Until then, only you can see your worlds and calendars")
+    expect(items("account-banned-reasons")).toEqual(["Personal data", "Harassment"])
+    expect(byTestId("account-banned-note")!.innerHTML).toBe(ban.note)
+    expect(text(notice)).toContain("This goes against the rules of the site.")
+    expect(notice.querySelector('a[href="/rules"]')).not.toBeNull()
+    expect(text(notice)).toContain("Do you disagree? Write to rpg@alexcreates.fr.")
+    expect(byTestId("account-banned-appeal")!.getAttribute("href")).toBe(
+      "mailto:rpg@alexcreates.fr?subject=Appeal%20of%20a%20ban"
+    )
+  })
+
+  it("leaves the download and the deletion, not the public name", async () => {
+    overview = { ...overview, ban }
+    await openPage()
+
+    expect(byTestId("public-name")).toBeNull()
+    expect(byTestId("account-export")).not.toBeNull()
+    expect(byTestId("account-delete")).not.toBeNull()
+  })
+
+  it("gives the time of the end of a one-day ban", async () => {
+    const expiresAt = "2026-12-23T12:00:00Z"
+    overview = { ...overview, ban: { ...ban, expiresAt } }
+    await openPage()
+
+    const time = new Date(expiresAt).toLocaleTimeString("en-US", { timeStyle: "short" })
+    expect(title()).toBe(
+      `Your account is banned until December 23, 2026 at ${time.replace(/\s/g, " ")}`
+    )
+  })
+
+  it("has no date for a definitive ban, and no note for spam alone", async () => {
+    overview = { ...overview, ban: { ...ban, reasons: ["spam"], note: null, expiresAt: null } }
+    await openPage()
+
+    expect(title()).toBe("Your account is banned")
+    expect(text(byTestId("account-banned"))).toContain("This ban has no end date.")
+    expect(items("account-banned-reasons")).toEqual(["Spam"])
+    expect(byTestId("account-banned-note")).toBeNull()
+  })
+
+  it("comes under the notice of a closed account, and stays once it is restored", async () => {
+    overview = { ...overview, ban, deletion: closed }
+    await openPage()
+    const notice = byTestId("account-banned")!
+    expect(byTestId("account-closed")!.nextElementSibling).toBe(notice)
+
+    byTestId("account-restore")!.click()
+    await vi.waitFor(() => expect(byTestId("account-closed")).toBeNull())
+    expect(byTestId("account-banned")).not.toBeNull()
+    expect(byTestId("public-name")).toBeNull()
+    expect(toasts()).toContain("Account restored.")
   })
 })
 

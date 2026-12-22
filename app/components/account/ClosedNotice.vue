@@ -3,7 +3,7 @@ import { PhCircleNotch, PhWarning } from "@phosphor-icons/vue"
 import { useToast } from "~/components/ui/toast"
 import { ToastLifetime } from "~/components/ui/toast/use-toast"
 
-const { date } = defineProps<{ date: string }>()
+const { date, isBanned } = defineProps<{ date: string; isBanned?: boolean }>()
 const emit = defineEmits<{ restored: [] }>()
 
 const { t } = useI18n()
@@ -21,7 +21,11 @@ async function handleRestore() {
   isRestoring.value = false
 
   if (error) return fail()
-  toast({ title: t("account.restore.done"), variant: "success", duration: ToastLifetime.LONG })
+  toast({
+    title: t(isBanned ? "account.restore.doneBanned" : "account.restore.done"),
+    variant: "success",
+    duration: ToastLifetime.LONG
+  })
   emit("restored")
 }
 

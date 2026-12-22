@@ -55,11 +55,17 @@ watch(overview, (current) => {
     </header>
 
     <div class="grid max-w-5xl gap-6">
-      <AccountClosedNotice v-if="overview?.deletion" :date @restored="setDeletion(null)" />
+      <AccountClosedNotice
+        v-if="overview?.deletion"
+        :date
+        :is-banned="!!overview.ban"
+        @restored="setDeletion(null)"
+      />
+      <ModerationAccountNotice v-if="overview?.ban" :ban="overview.ban" />
 
       <UiSkeleton v-if="!overview && status !== 'error'" class="h-80 w-full rounded-lg" />
       <AccountPublicName
-        v-else-if="overview && !overview.deletion"
+        v-else-if="overview && !overview.deletion && !overview.ban"
         :profile="overview.profile"
         @saved="setProfile"
       />
