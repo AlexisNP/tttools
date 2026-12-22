@@ -46,6 +46,25 @@ afterEach(() => {
 })
 
 describe("validation page", () => {
+  it("goes to the last page of each list from past the end", async () => {
+    const queries: Record<string, unknown>[] = []
+    registerEndpoint("/api/admin/validation", (event) => {
+      const { page, editedPage } = getQuery(event)
+      queries.push({ page, editedPage })
+      return {
+        requests: [],
+        waiting: { items: [], total: 45, page: Number(page), pageSize: 20 },
+        edited: { items: [], total: 0, page: Number(editedPage), pageSize: 20 }
+      }
+    })
+    mounted = await mountSuspended(ValidationPage, {
+      route: "/admin/validation?page=9&editedPage=4",
+      attachTo: document.body
+    })
+    await vi.waitFor(() => expect(queries.at(-1)).toEqual({ page: "3", editedPage: "1" }))
+    expect(useRoute().query).toEqual({ page: "3" })
+  })
+
   it("lists the review requests and the calendars waiting for review", async () => {
     const queue: ValidationQueue = {
       requests: [
@@ -182,6 +201,32 @@ describe("taken down page", () => {
     await vi.waitFor(() =>
       expect(bodies).toEqual([{ target: "world", targetId: 4, action: "restore" }])
     )
+  })
+
+  it("goes back a page once the last item of a page is restored", async () => {
+    let restored = false
+    registerEndpoint("/api/admin/hidden", (event) => {
+      const page = Number(getQuery(event).page)
+      const items = page === 1 || !restored ? [hidden] : []
+      return { items, total: restored ? 20 : 21, page, pageSize: 20 }
+    })
+    registerEndpoint("/api/admin/moderate", {
+      method: "POST",
+      handler: () => {
+        restored = true
+        return { id: 1, action: "restore", target: "world", targetId: 4, note: null }
+      }
+    })
+    mounted = await mountSuspended(HiddenPage, {
+      route: "/admin/hidden?page=2",
+      attachTo: document.body
+    })
+    await vi.waitFor(() => expect(allByTestId("hidden-item")).toHaveLength(1))
+    byTestId("hidden-restore")!.click()
+
+    await vi.waitFor(() => expect(useRoute().query.page).toBeUndefined())
+    await vi.waitFor(() => expect(allByTestId("hidden-item")).toHaveLength(1))
+    expect(byTestId("hidden-empty")).toBeNull()
   })
 
   it("says when nothing is hidden", async () => {

@@ -61,18 +61,7 @@ const { data } = await useModerationFetch<AdminPage<ModeratedAccount>>("/api/adm
 })
 
 const items = computed(() => data.value?.items ?? [])
-
-const lastPage = computed(() =>
-  data.value ? Math.max(1, Math.ceil(data.value.total / data.value.pageSize)) : 1
-)
-const isPastTheEnd = computed(() => !!data.value && data.value.page > lastPage.value)
-
-function leavePastTheEnd() {
-  if (isPastTheEnd.value) page.value = lastPage.value
-}
-
-onMounted(leavePastTheEnd)
-watch(data, leavePastTheEnd)
+const { isEmpty } = useModerationPaging(data, page)
 
 const titleOf = (account: ModeratedAccount) =>
   personName(account) ?? t("admin.deletedItems.account")
@@ -136,7 +125,7 @@ const subtitleOf = ({ username, profile }: ModeratedAccount) =>
         <UiTabsContent v-for="tab in ACCOUNT_STATUSES" :key="tab" :value="tab" class="mt-0">
           <div role="status" class="empty:hidden">
             <p
-              v-if="!items.length && !isPastTheEnd"
+              v-if="isEmpty"
               class="rounded-lg border border-border bg-card px-5 py-4 text-muted-foreground"
               data-testid="accounts-empty"
             >

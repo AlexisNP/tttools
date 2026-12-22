@@ -8,6 +8,7 @@ const { kind, queue } = defineProps<{
 }>()
 
 const page = defineModel<number>("page", { required: true })
+const { isEmpty } = useModerationPaging(() => queue, page)
 
 const { t } = useI18n()
 const { times, since } = useModerationText()
@@ -35,12 +36,12 @@ function dateOf(calendar: WaitingCalendar) {
       {{ t("admin.validation.edited.intro") }}
     </p>
     <p
-      v-if="!queue.items.length"
+      v-if="isEmpty"
       class="rounded-lg border border-border bg-card px-5 py-4 text-muted-foreground"
     >
       {{ t(`admin.validation.${kind}.none`) }}
     </p>
-    <ModerationTable v-else :caption="title">
+    <ModerationTable v-else-if="queue.items.length" :caption="title">
       <template #head>
         <th scope="col" class="w-[30%]">{{ t("admin.validation.calendarColumns.calendar") }}</th>
         <th scope="col" class="w-[26%]">{{ t("admin.validation.calendarColumns.world") }}</th>

@@ -1,5 +1,11 @@
 import { serverSupabaseClient } from "#supabase/server"
-import type { Moderation, ModerationAction, ContentTarget, Person } from "@@/models/Moderation"
+import type {
+  AdminPage,
+  Moderation,
+  ModerationAction,
+  ContentTarget,
+  Person
+} from "@@/models/Moderation"
 
 interface Context {
   id: number
@@ -82,18 +88,21 @@ export default defineEventHandler(async (event) => {
         return rows.map((row) => ({ target, row }))
       })
     ),
-    reviewQueueQuery(client, ["waiting"], WAITING_FIELDS, { count: "exact" })
-      .order("created_at")
-      .order("id")
-      .range(...pageRange(query.page))
-      .overrideTypes<WaitingRow[], { merge: false }>(),
-    reviewQueueQuery(client, ["edited"], WAITING_FIELDS, { count: "exact" })
-      .order("reviewed_at")
-      .order("id")
-      .range(...pageRange(query.editedPage))
-      .overrideTypes<WaitingRow[], { merge: false }>()
+    fetchPage(query.page, (from, to) =>
+      reviewQueueQuery(client, ["waiting"], WAITING_FIELDS, { count: "exact" })
+        .order("created_at")
+        .order("id")
+        .range(from, to)
+        .overrideTypes<WaitingRow[], { merge: false }>()
+    ),
+    fetchPage(query.editedPage, (from, to) =>
+      reviewQueueQuery(client, ["edited"], WAITING_FIELDS, { count: "exact" })
+        .order("reviewed_at")
+        .order("id")
+        .range(from, to)
+        .overrideTypes<WaitingRow[], { merge: false }>()
+    )
   ])
-  if (waiting.error || edited.error) throw unknownError()
 
   const requests = requestRows.flat()
   const decisions = requests.length
@@ -112,7 +121,7 @@ export default defineEventHandler(async (event) => {
     : { data: [] as ActionRow[], error: null }
   if (decisions.error) throw unknownError()
 
-  const worldIds = [...new Set([...waiting.data, ...edited.data].map((c) => c.world.id))]
+  const worldIds = [...new Set([...waiting.items, ...edited.items].map((c) => c.world.id))]
   const openReports = worldIds.length
     ? await client
         .from("content_reports")
@@ -129,8 +138,9 @@ export default defineEventHandler(async (event) => {
   const openReportNb = (target: ContentTarget, key: "targetId" | "calendarId", id: number) =>
     openReports.data.filter((r) => r.target === target && r[key] === id).length
 
-  const toPage = (rows: { data: WaitingRow[]; count: number | null }, page: number) => ({
-    items: rows.data.map(({ eventNb, ...calendar }) => ({
+  const withReports = (page: AdminPage<WaitingRow>) => ({
+    ...page,
+    items: page.items.map(({ eventNb, ...calendar }) => ({
       ...calendar,
       eventNb: eventNb[0]?.count ?? 0,
       openReports: {
@@ -138,10 +148,7 @@ export default defineEventHandler(async (event) => {
         calendar: openReportNb("calendar", "targetId", calendar.id),
         events: openReportNb("event", "calendarId", calendar.id)
       }
-    })),
-    total: rows.count ?? 0,
-    page,
-    pageSize: ADMIN_PAGE_SIZE
+    }))
   })
 
   return {
@@ -163,7 +170,7 @@ export default defineEventHandler(async (event) => {
       .sort((a, b) =>
         (a.moderation.reviewRequestedAt ?? "").localeCompare(b.moderation.reviewRequestedAt ?? "")
       ),
-    waiting: toPage(waiting, query.page),
-    edited: toPage(edited, query.editedPage)
+    waiting: withReports(waiting),
+    edited: withReports(edited)
   }
 })

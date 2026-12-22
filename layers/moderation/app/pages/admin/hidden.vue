@@ -25,6 +25,7 @@ const { data, refresh } = await useModerationFetch<AdminPage<HiddenItem>>("/api/
 })
 
 const items = computed(() => data.value?.items ?? [])
+const { isEmpty } = useModerationPaging(data, page)
 
 const { sending, decide } = useModerationDecision(() =>
   Promise.all([refresh(), refreshNuxtData("moderation-summary")])
@@ -80,13 +81,13 @@ function hiddenLine(item: HiddenItem) {
       </ModerationPageHeader>
 
       <p
-        v-if="!items.length"
+        v-if="isEmpty"
         class="rounded-lg border border-border bg-card px-5 py-4 text-muted-foreground"
         data-testid="hidden-empty"
       >
         {{ t("admin.hidden.empty") }}
       </p>
-      <ModerationTable v-else :caption="t('admin.hidden.table')">
+      <ModerationTable v-else-if="items.length" :caption="t('admin.hidden.table')">
         <template #head>
           <th scope="col" class="w-[26%]">{{ t("admin.hidden.columns.item") }}</th>
           <th scope="col" class="w-[36%]">{{ t("admin.hidden.columns.note") }}</th>

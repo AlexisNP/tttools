@@ -283,6 +283,20 @@ describe("reports page", () => {
     await vi.waitFor(() => expect(queries.at(-1)).toMatchObject({ status: "all" }))
     expect(useRoute().query.status).toBe("all")
   })
+
+  it("goes to the last page from past the end, and keeps the filters", async () => {
+    registerEndpoint("/api/admin/reports", (event) => {
+      const page = Number(getQuery(event).page)
+      const items = page > 2 ? [] : [reportedItem()]
+      return { items, total: 21, page, pageSize: 20, reportCount: 21 }
+    })
+    mounted = await mountSuspended(ReportsPage, {
+      route: "/admin/reports?status=all&page=7",
+      attachTo: document.body
+    })
+    await vi.waitFor(() => expect(allByTestId("reports-row")).toHaveLength(1))
+    expect(useRoute().query).toEqual({ status: "all", page: "2" })
+  })
 })
 
 function eventDetail(overrides: Partial<ReportDetail> = {}): ReportDetail {

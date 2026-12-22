@@ -308,6 +308,20 @@ describe("admin API", async () => {
     ])
   })
 
+  it("answers empty pages past the end of the validation queues", async () => {
+    const path = "/api/admin/validation?page=99999&editedPage=88888"
+    const { status, body } = await call(moderator, "GET", path)
+    expect(status).toBe(200)
+    expect(body.waiting).toEqual({
+      items: [],
+      total: expect.any(Number),
+      page: 99999,
+      pageSize: 20
+    })
+    expect(body.edited).toMatchObject({ items: [], page: 88888 })
+    expect(body.edited.total).toBeGreaterThan(0)
+  })
+
   it("answers an empty page past the end of the history", async () => {
     const { status, body } = await call(moderator, "GET", "/api/admin/history?page=99999")
     expect(status).toBe(200)

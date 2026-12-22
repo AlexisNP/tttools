@@ -80,6 +80,7 @@ const { data } = await useModerationFetch<ReportedItemsPage>("/api/admin/reports
 })
 
 const items = computed(() => data.value?.items ?? [])
+const { isEmpty } = useModerationPaging(data, page)
 
 const summary = computed(() => {
   if (!data.value) return ""
@@ -210,7 +211,7 @@ const reasonGroups = computed<ColumnFilterGroup[]>(() =>
                 </tr>
               </thead>
               <tbody>
-                <tr v-if="!items.length">
+                <tr v-if="isEmpty">
                   <td colspan="5" class="px-4 py-6 text-muted-foreground">
                     {{ t("admin.reports.empty") }}
                   </td>
@@ -248,7 +249,7 @@ const reasonGroups = computed<ColumnFilterGroup[]>(() =>
           </div>
 
           <p
-            v-if="!items.length"
+            v-if="isEmpty"
             class="rounded-lg border border-border bg-card px-4 py-6 text-muted-foreground md:hidden"
           >
             {{ t("admin.reports.empty") }}
