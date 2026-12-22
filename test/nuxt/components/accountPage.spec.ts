@@ -73,7 +73,7 @@ beforeEach(() => {
     banners: 0,
     deletionDays: 14,
     deletion: null,
-    profile: { name: null, nameRemoved: false }
+    profile: { name: null, nameRemoved: false, hasPublicWorld: false }
   }
   post = () => ({ deletion: closed })
   del = () => ({ deletion: null })
@@ -81,7 +81,7 @@ beforeEach(() => {
   patch = async (event) => {
     const { name } = await readBody(event)
     sentNames.push(name)
-    return { name, nameRemoved: false }
+    return { ...overview.profile, name, nameRemoved: false }
   }
   registerEndpoint("/api/account/profile", { method: "PATCH", handler: (event) => patch(event) })
   registerEndpoint("/api/account", () => overview)
@@ -224,7 +224,7 @@ describe("public name", () => {
       .map((id) => text(document.getElementById(id)))
 
   it("comes first, with the saved name and a link to the profile", async () => {
-    overview = { ...overview, profile: { name: "Tarn Hollow", nameRemoved: false } }
+    overview = { ...overview, profile: { ...overview.profile, name: "Tarn Hollow" } }
     await openPage()
 
     expect(text(document.body.querySelector("h2"))).toBe("Your public profile")
@@ -249,6 +249,22 @@ describe("public name", () => {
     await vi.waitFor(() => expect(input().value).toBe(""))
   })
 
+  it("links to the profile only when there is one to see", async () => {
+    await openPage()
+    expect(byTestId("public-name-see")).toBeNull()
+
+    await saveName("Tarn")
+    await vi.waitFor(() => expect(byTestId("public-name-see")).not.toBeNull())
+    await saveName("")
+    await vi.waitFor(() => expect(byTestId("public-name-see")).toBeNull())
+
+    mounted!.unmount()
+    document.body.innerHTML = ""
+    overview = { ...overview, profile: { ...overview.profile, hasPublicWorld: true } }
+    await openPage()
+    expect(byTestId("public-name-see")).not.toBeNull()
+  })
+
   it("explains a refused name and sends nothing until it is fixed", async () => {
     await openPage()
     await saveName("tarn@example.org")
@@ -270,7 +286,7 @@ describe("public name", () => {
   })
 
   it("says a moderator removed the name until another one is saved", async () => {
-    overview = { ...overview, profile: { name: null, nameRemoved: true } }
+    overview = { ...overview, profile: { ...overview.profile, nameRemoved: true } }
     await openPage()
     const notice = byTestId("public-name-removed")!
     expect(text(notice)).toContain("it went against the rules of the site")

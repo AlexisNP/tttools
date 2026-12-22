@@ -105,6 +105,7 @@ async function handleSubmit() {
           {{ $t("account.publicName.save") }}
         </UiButton>
         <NuxtLink
+          v-if="profile.name || profile.hasPublicWorld"
           :to="`/users/${user?.sub}`"
           :class="[textLink, 'text-sm']"
           data-testid="public-name-see"

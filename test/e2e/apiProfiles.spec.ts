@@ -185,7 +185,7 @@ describe("profiles API", async () => {
 
     const cleaned = await rename(nobody, "  Wren \n Dale\u200B ")
     expect(cleaned.status).toBe(200)
-    expect(cleaned.body).toEqual({ name: "Wren Dale", nameRemoved: false })
+    expect(cleaned.body).toEqual({ name: "Wren Dale", nameRemoved: false, hasPublicWorld: false })
     expect((await profile(null, nobody.id)).body).toEqual({
       id: nobody.id,
       name: "Wren Dale",
@@ -204,7 +204,11 @@ describe("profiles API", async () => {
     expect((await rename(nobody, 12)).status).toBe(401)
     expect((await profile(null, nobody.id)).body.name).toBe("Wren Dale")
 
-    expect((await rename(nobody, "  ")).body).toEqual({ name: null, nameRemoved: false })
+    expect((await rename(nobody, "  ")).body).toEqual({
+      name: null,
+      nameRemoved: false,
+      hasPublicWorld: false
+    })
     expect((await profile(nobody, nobody.id)).status).toBe(401)
   })
 
@@ -326,7 +330,8 @@ describe("profiles API", async () => {
     expect((await profile(null, author.id)).body.name).toBeNull()
     expect((await call(author, "GET", "/api/account")).body.profile).toEqual({
       name: null,
-      nameRemoved: true
+      nameRemoved: true,
+      hasPublicWorld: true
     })
     expect(await reportedAccount(author.id)).toBeUndefined()
     expect(await reportedAccount(author.id, "status=resolved&target=account")).toMatchObject({
@@ -364,7 +369,8 @@ describe("profiles API", async () => {
   it("dismisses the reports on an account", async () => {
     expect((await rename(author, authorName)).body).toEqual({
       name: authorName,
-      nameRemoved: false
+      nameRemoved: false,
+      hasPublicWorld: true
     })
     expect((await report(unnamed, author.id, "impersonation")).status).toBe(200)
     expect((await decide(author.id, "dismiss")).status).toBe(200)

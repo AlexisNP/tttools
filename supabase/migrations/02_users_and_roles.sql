@@ -228,10 +228,3 @@ create policy "Allow users to change their name" on public.profiles
 create policy "Allow moderators to remove names" on public.profiles
   for update to authenticated
   using ( (select public.can_moderate()) ) with check ( (select public.can_moderate()) and name is null );
-
-create function public.my_profile()
-returns jsonb language sql stable security definer set search_path = '' as $$
-  select jsonb_build_object('name', p.name, 'nameRemoved', p.name_removed_at is not null)
-  from public.profiles p where p.user_id = auth.uid()
-$$;
-revoke execute on function public.my_profile from public, anon;

@@ -43,9 +43,9 @@ select is((select count(*) from public.users), (select count(*) from public.prof
 
 -- One's own name -----------------------------------------------------------------------------
 select pg_temp.as_user('00000000-0000-0000-0000-00000000a001');
-select is(public.my_profile(), '{"name": null, "nameRemoved": false}', 'a person reads their profile');
+select is(public.my_profile(), '{"name": null, "nameRemoved": false, "hasPublicWorld": true}', 'a person reads their profile');
 update public.profiles set name = 'Tarn Hollow' where user_id = '00000000-0000-0000-0000-00000000a001';
-select is(public.my_profile(), '{"name": "Tarn Hollow", "nameRemoved": false}', 'a person chooses their name');
+select is(public.my_profile(), '{"name": "Tarn Hollow", "nameRemoved": false, "hasPublicWorld": true}', 'a person chooses their name');
 select throws_ok(
   format('update public.profiles set name = %L where user_id = auth.uid()', refused),
   '23514', null, format('%L is not a name', refused)
@@ -76,16 +76,21 @@ select pg_temp.as_admin();
 insert into public.worlds (id, name, gm_id, state) values (9953, 'Other world', '00000000-0000-0000-0000-00000000a002', 'draft');
 select pg_temp.as_anon();
 select is(pg_temp.names(), 'a001 Tarn Hollow', 'a draft world shows no profile');
+select pg_temp.as_user('00000000-0000-0000-0000-00000000a002');
+select is(public.my_profile() -> 'hasPublicWorld', 'false', 'a person knows their draft world shows no profile');
 select pg_temp.as_admin();
 update public.worlds set state = 'published' where id = 9953;
 select pg_temp.as_anon();
 select is(pg_temp.names(), 'a001 Tarn Hollow, a002 -', 'a published world shows the profile of its author');
+select pg_temp.as_user('00000000-0000-0000-0000-00000000a002');
+select is(public.my_profile() -> 'hasPublicWorld', 'true', 'a person knows their published world shows it');
 select pg_temp.as_admin();
 update public.worlds set moderation_hidden_at = now(), moderation_note = 'Note' where id = 9953;
 select pg_temp.as_anon();
 select is(pg_temp.names(), 'a001 Tarn Hollow', 'a world hidden by a moderator shows no profile');
 select pg_temp.as_user('00000000-0000-0000-0000-00000000a002');
 select is(pg_temp.names(), 'a001 Tarn Hollow, a002 -', 'a person still reads their own profile');
+select is(public.my_profile() -> 'hasPublicWorld', 'false', 'a person knows a hidden world does not show it');
 select pg_temp.as_admin();
 delete from public.worlds where id = 9953;
 update public.profiles set name = 'Other' where user_id = '00000000-0000-0000-0000-00000000a002';
@@ -173,15 +178,15 @@ select results_eq(
   'removing the name closes the reports on the account, not those on its content');
 
 select pg_temp.as_user('00000000-0000-0000-0000-00000000a001');
-select is(public.account_overview() -> 'profile', '{"name": null, "nameRemoved": true}', 'the person is told');
+select is(public.account_overview() -> 'profile', '{"name": null, "nameRemoved": true, "hasPublicWorld": true}', 'the person is told');
 select is(public.export_account() -> 'account' -> 'publicProfile' ->> 'name_removed_at' is not null, true,
   'the export holds the profile');
 select is(jsonb_path_query_array(public.export_account(), '$.moderationDecisions[*].note'), '["Tarn Hollow"]',
   'the export holds the decision');
 update public.profiles set name = 'Wren Dale' where user_id = auth.uid();
-select is(public.my_profile(), '{"name": "Wren Dale", "nameRemoved": false}', 'a new name ends the notice');
+select is(public.my_profile(), '{"name": "Wren Dale", "nameRemoved": false, "hasPublicWorld": true}', 'a new name ends the notice');
 update public.profiles set name = null where user_id = auth.uid();
-select is(public.my_profile(), '{"name": null, "nameRemoved": false}', 'clearing one''s own name is not a removal');
+select is(public.my_profile(), '{"name": null, "nameRemoved": false, "hasPublicWorld": true}', 'clearing one''s own name is not a removal');
 update public.profiles set name = 'Wren Dale' where user_id = auth.uid();
 
 select pg_temp.as_user('00000000-0000-0000-0000-00000000a002');
