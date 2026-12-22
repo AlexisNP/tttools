@@ -57,6 +57,7 @@ const report = (id: number) => ({
   deleted: false,
   calendar: null,
   world: null,
+  account: null,
   reportCount: 1,
   reasons: [{ reason: "spam", count: 1 }],
   status: "open",
@@ -72,6 +73,7 @@ const action = (id: number): ModerationHistoryEntry => ({
   note: null,
   createdAt: new Date(Date.UTC(2026, 0, 1, 10, id)).toISOString(),
   actor: { username: "Morgane" },
+  owner: null,
   world: null,
   calendar: null,
   event: { id, title: `Event ${id}` }

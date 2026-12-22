@@ -30,6 +30,7 @@ function reportedItem(overrides: Partial<ReportedItem> = {}): ReportedItem {
     deleted: false,
     calendar: { id: 3, shortId: "vel", name: "Annales de Vel" },
     world: { id: 7, name: "Vel" },
+    account: null,
     reportCount: 3,
     reasons: [{ reason: "spam", count: 3 }],
     status: "open",
@@ -47,6 +48,7 @@ const historyEntry = (id: number, action: ModerationHistoryEntry["action"]) => (
   note: null,
   createdAt: new Date().toISOString(),
   actor: { username: "Morgane" },
+  owner: null,
   world: null,
   calendar: null,
   event: { id: 9, title: "Win a free campaign" }
@@ -104,9 +106,7 @@ describe("overview page", () => {
     const reports = allByTestId("overview-report")
     expect(reports[0]!.getAttribute("href")).toBe("/admin/reports/event/1")
     expect(text(reports[0])).toContain("Event in Annales de Vel")
-    expect(text(reports[0])).toContain(
-      "Reported 3 times, last 2 hours ago. Spam or advertising, 3 times"
-    )
+    expect(text(reports[0])).toContain("Reported 3 times, last 2 hours ago. Spam, 3 times")
     expect(text(reports[1])).toContain("World")
     expect(text(reports[1])).toContain("Reported twice")
 
@@ -173,7 +173,7 @@ describe("reports page", () => {
     const link = event!.querySelector("a")!
     expect(link.getAttribute("href")).toBe("/admin/reports/event/9")
     expect(text(event)).toContain("In Annales de Vel, world Vel")
-    expect(text(event)).toContain("Spam or advertising, 3 times")
+    expect(text(event)).toContain("Spam, 3 times")
     expect(text(event)).toContain("2 days ago")
     expect(text(event)).toContain("Open")
     expect(text(calendar)).toContain("Calendar of the world Mirefolk")

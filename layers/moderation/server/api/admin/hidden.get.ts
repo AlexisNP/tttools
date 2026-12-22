@@ -1,5 +1,5 @@
 import { serverSupabaseClient } from "#supabase/server"
-import type { Moderation, ReportTarget } from "@@/models/Moderation"
+import type { Moderation, ContentTarget } from "@@/models/Moderation"
 
 interface Context {
   id: number
@@ -47,7 +47,7 @@ export default defineEventHandler(async (event) => {
   const client = await serverSupabaseClient(event)
   const rows = (
     await Promise.all(
-      (Object.keys(HIDDEN_QUERIES) as ReportTarget[]).map(async (target) => {
+      (Object.keys(HIDDEN_QUERIES) as ContentTarget[]).map(async (target) => {
         const { table, fields } = HIDDEN_QUERIES[target]
         const found = await fetchAll<HiddenRow>((from, to) =>
           client
@@ -79,7 +79,7 @@ export default defineEventHandler(async (event) => {
         .in("target_id", ids)
         .order("created_at", { ascending: false })
         .overrideTypes<
-          { target: ReportTarget; targetId: number; actor: { username: string } | null }[],
+          { target: ContentTarget; targetId: number; actor: { username: string } | null }[],
           { merge: false }
         >()
     : { data: [], error: null }

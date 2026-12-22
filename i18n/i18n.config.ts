@@ -897,17 +897,20 @@ export default defineI18nConfig(() => ({
         kinds: {
           world: "World",
           calendar: "Calendar",
-          event: "Event"
+          event: "Event",
+          account: "Account"
         },
         items: {
           world: "the world “{name}”",
           calendar: "the calendar “{name}”",
-          event: "the event “{name}”"
+          event: "the event “{name}”",
+          account: "the account “{name}”"
         },
         deletedItems: {
           world: "a deleted world",
           calendar: "a deleted calendar",
-          event: "a deleted event"
+          event: "a deleted event",
+          account: "a deleted account"
         },
         history: {
           someone: "A moderator",
@@ -916,6 +919,7 @@ export default defineI18nConfig(() => ({
           hide: "{actor} hid {item}.",
           restore: "{actor} restored {item}.",
           dismiss: "{actor} dismissed the reports on {item}.",
+          remove_name: "{actor} removed the public name of the account “{name}”.",
           request_review: "The owner of {item} asked for a new review."
         },
         context: {
@@ -967,7 +971,8 @@ export default defineI18nConfig(() => ({
           typesPlural: {
             world: "Worlds",
             calendar: "Calendars",
-            event: "Events"
+            event: "Events",
+            account: "Accounts"
           },
           empty: "No report here."
         },
@@ -1207,24 +1212,51 @@ export default defineI18nConfig(() => ({
         eventIn: "{name}, in {calendar}",
         loading: "Loading",
         reason: "What is wrong with it?",
-        reasons: {
+        groups: {
+          respect: "Insults, harassment or threats",
+          hate: "Hate or discrimination",
+          content: "Shocking, private or illegal content",
           spam: "Spam or advertising",
-          hateful: "Hateful or harassing",
+          other: "Something else"
+        },
+        reasons: {
+          insults: "Insults",
+          harassment: "Harassment",
+          threats: "Threats",
+          impersonation: "Impersonation",
+          racism: "Racism",
+          antisemitism: "Antisemitism",
+          homophobia: "Homophobia",
+          transphobia: "Transphobia",
+          misogyny: "Misogyny",
+          extremism: "Praise of Nazism or terrorism",
+          hateful: "Other discrimination",
           sexual: "Sexual content",
           violent: "Violent content",
-          illegal: "Illegal content",
-          copyright: "Someone else's work",
           personal_data: "Personal data",
+          copyright: "Someone else's work",
+          illegal: "Illegal content",
+          spam: "Spam",
           other: "Something else"
         },
         reasonsInline: {
-          spam: "spam or advertising",
-          hateful: "hateful or harassing content",
+          insults: "insults",
+          harassment: "harassment",
+          threats: "threats",
+          impersonation: "impersonation",
+          racism: "racism",
+          antisemitism: "antisemitism",
+          homophobia: "homophobia",
+          transphobia: "transphobia",
+          misogyny: "misogyny",
+          extremism: "praise of Nazism or terrorism",
+          hateful: "other discrimination",
           sexual: "sexual content",
           violent: "violent content",
-          illegal: "illegal content",
-          copyright: "someone else's work",
           personal_data: "personal data",
+          copyright: "someone else's work",
+          illegal: "illegal content",
+          spam: "spam",
           other: "another reason"
         },
         details: "Details, if you want",
@@ -2233,17 +2265,20 @@ export default defineI18nConfig(() => ({
         kinds: {
           world: "Monde",
           calendar: "Calendrier",
-          event: "Évènement"
+          event: "Évènement",
+          account: "Compte"
         },
         items: {
           world: "le monde « {name} »",
           calendar: "le calendrier « {name} »",
-          event: "l'évènement « {name} »"
+          event: "l'évènement « {name} »",
+          account: "le compte « {name} »"
         },
         deletedItems: {
           world: "un monde supprimé",
           calendar: "un calendrier supprimé",
-          event: "un évènement supprimé"
+          event: "un évènement supprimé",
+          account: "un compte supprimé"
         },
         history: {
           someone: "Un modérateur",
@@ -2252,6 +2287,7 @@ export default defineI18nConfig(() => ({
           hide: "{actor} a masqué {item}.",
           restore: "{actor} a rétabli {item}.",
           dismiss: "{actor} a classé les signalements sur {item}.",
+          remove_name: "{actor} a retiré le nom public du compte « {name} ».",
           request_review: "Le propriétaire de {item} a demandé une nouvelle vérification."
         },
         context: {
@@ -2304,7 +2340,8 @@ export default defineI18nConfig(() => ({
           typesPlural: {
             world: "Mondes",
             calendar: "Calendriers",
-            event: "Évènements"
+            event: "Évènements",
+            account: "Comptes"
           },
           empty: "Aucun signalement ici."
         },
@@ -2547,24 +2584,51 @@ export default defineI18nConfig(() => ({
         eventIn: "{name}, dans {calendar}",
         loading: "Chargement",
         reason: "Quel est le problème ?",
-        reasons: {
+        groups: {
+          respect: "Insultes, harcèlement ou menaces",
+          hate: "Haine ou discrimination",
+          content: "Contenu choquant, privé ou illégal",
           spam: "Spam ou publicité",
-          hateful: "Haineux ou harcelant",
+          other: "Autre chose"
+        },
+        reasons: {
+          insults: "Insultes",
+          harassment: "Harcèlement",
+          threats: "Menaces",
+          impersonation: "Usurpation d'identité",
+          racism: "Racisme",
+          antisemitism: "Antisémitisme",
+          homophobia: "Homophobie",
+          transphobia: "Transphobie",
+          misogyny: "Misogynie",
+          extremism: "Apologie du nazisme ou du terrorisme",
+          hateful: "Autre discrimination",
           sexual: "Contenu sexuel",
           violent: "Contenu violent",
-          illegal: "Contenu illégal",
-          copyright: "L'œuvre de quelqu'un d'autre",
           personal_data: "Données personnelles",
+          copyright: "L'œuvre de quelqu'un d'autre",
+          illegal: "Contenu illégal",
+          spam: "Spam",
           other: "Autre chose"
         },
         reasonsInline: {
-          spam: "spam ou publicité",
-          hateful: "contenu haineux ou harcelant",
+          insults: "insultes",
+          harassment: "harcèlement",
+          threats: "menaces",
+          impersonation: "usurpation d'identité",
+          racism: "racisme",
+          antisemitism: "antisémitisme",
+          homophobia: "homophobie",
+          transphobia: "transphobie",
+          misogyny: "misogynie",
+          extremism: "apologie du nazisme ou du terrorisme",
+          hateful: "autre discrimination",
           sexual: "contenu sexuel",
           violent: "contenu violent",
-          illegal: "contenu illégal",
-          copyright: "l'œuvre de quelqu'un d'autre",
           personal_data: "données personnelles",
+          copyright: "l'œuvre de quelqu'un d'autre",
+          illegal: "contenu illégal",
+          spam: "spam",
           other: "une autre raison"
         },
         details: "Précisions, si vous le souhaitez",

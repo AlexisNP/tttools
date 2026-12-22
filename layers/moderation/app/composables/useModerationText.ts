@@ -1,9 +1,10 @@
-import type {
-  ModerationHistoryEntry,
-  ReasonCount,
-  ReportReason,
-  ReportTarget,
-  ReportedItem
+import {
+  personName,
+  type ModerationHistoryEntry,
+  type ReasonCount,
+  type ReportReason,
+  type ReportTarget,
+  type ReportedItem
 } from "@@/models/Moderation"
 import { dayOffset, formatTime, relativeTime } from "../utils/moderationTime"
 
@@ -43,6 +44,7 @@ export function useModerationText() {
   function entryName(entry: ModerationHistoryEntry): string | undefined {
     if (entry.target === "world") return entry.world?.name
     if (entry.target === "calendar") return entry.calendar?.name
+    if (entry.target === "account") return personName(entry.owner) ?? undefined
     return entry.event?.title
   }
 
@@ -52,7 +54,8 @@ export function useModerationText() {
   ): string {
     return t(`admin.history.${entry.action}`, {
       actor: entry.actor?.username || t("admin.history.someone"),
-      item: itemName(entry.target, name)
+      item: itemName(entry.target, name),
+      name
     })
   }
 

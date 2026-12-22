@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { mockNuxtImport, mountSuspended, registerEndpoint } from "@nuxt/test-utils/runtime"
 import { flushPromises } from "@vue/test-utils"
 import { createError, readBody, getQuery } from "h3"
+import { REPORT_REASONS } from "@@/models/Moderation"
 import { ModerationReportDialog } from "#components"
 import { useToast } from "~/components/ui/toast"
 import type { ReportItem } from "#layers/moderation/app/composables/useModeration"
@@ -103,7 +104,7 @@ describe("report dialog", () => {
 
     expect(dialog()!.querySelector("h2")!.textContent).toContain("Report this event")
     expect(dialog()!.textContent).toContain("Feast of Lanterns, in Coast reckoning")
-    expect(dialog()!.querySelectorAll('[role="radio"]')).toHaveLength(8)
+    expect(dialog()!.querySelectorAll('[role="radio"]')).toHaveLength(REPORT_REASONS.length)
   })
 
   it("sends once a reason is picked, then closes and thanks", async () => {

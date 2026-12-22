@@ -1,6 +1,6 @@
 <script lang="ts" setup>
 import { PhEyeSlash, PhShieldCheck } from "@phosphor-icons/vue"
-import type { Moderation, ReportTarget } from "@@/models/Moderation"
+import type { Moderation, ContentTarget } from "@@/models/Moderation"
 import type { APIError } from "@@/models/Errors"
 import { useToast } from "~/components/ui/toast"
 import { ToastLifetime } from "~/components/ui/toast/use-toast"
@@ -9,7 +9,7 @@ import { formatDay } from "../../utils/moderationTime"
 const REFUSALS = ["target_not_found", "review_already_requested", "review_not_needed"]
 
 const props = defineProps<{
-  target: ReportTarget
+  target: ContentTarget
   targetId: number
   moderation: Moderation
   calendarNb?: number

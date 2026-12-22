@@ -1,5 +1,5 @@
 import { serverSupabaseClient } from "#supabase/server"
-import type { Moderation, ModerationAction, ReportTarget } from "@@/models/Moderation"
+import type { Moderation, ModerationAction, ContentTarget } from "@@/models/Moderation"
 
 interface Context {
   id: number
@@ -30,7 +30,7 @@ interface WaitingRow {
 }
 
 interface ActionRow {
-  target: ReportTarget
+  target: ContentTarget
   targetId: number
   action: ModerationAction
   createdAt: string
@@ -68,7 +68,7 @@ export default defineEventHandler(async (event) => {
 
   const [requestRows, waiting, edited] = await Promise.all([
     Promise.all(
-      (Object.keys(REQUEST_QUERIES) as ReportTarget[]).map(async (target) => {
+      (Object.keys(REQUEST_QUERIES) as ContentTarget[]).map(async (target) => {
         const { table, fields } = REQUEST_QUERIES[target]
         const rows = await fetchAll<RequestRow>((from, to) =>
           client
@@ -120,13 +120,13 @@ export default defineEventHandler(async (event) => {
         .eq("status", "open")
         .in("world_id", worldIds)
         .overrideTypes<
-          { target: ReportTarget; targetId: number; calendarId: number | null }[],
+          { target: ContentTarget; targetId: number; calendarId: number | null }[],
           { merge: false }
         >()
     : { data: [], error: null }
   if (openReports.error) throw unknownError()
 
-  const openReportNb = (target: ReportTarget, key: "targetId" | "calendarId", id: number) =>
+  const openReportNb = (target: ContentTarget, key: "targetId" | "calendarId", id: number) =>
     openReports.data.filter((r) => r.target === target && r[key] === id).length
 
   const toPage = (rows: { data: WaitingRow[]; count: number | null }, page: number) => ({

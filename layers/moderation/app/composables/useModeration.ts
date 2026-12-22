@@ -3,12 +3,12 @@ import type {
   ModerationRequest,
   OwnReport,
   Report,
-  ReportTarget,
+  ContentTarget,
   ReviewRequest
 } from "@@/models/Moderation"
 
 export interface ReportItem {
-  target: ReportTarget
+  target: ContentTarget
   targetId: number
   name: string
   calendarName?: string

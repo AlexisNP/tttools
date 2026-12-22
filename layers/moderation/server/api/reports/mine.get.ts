@@ -1,9 +1,9 @@
 import { serverSupabaseClient, serverSupabaseUser } from "#supabase/server"
 import { z } from "zod"
-import { REPORT_TARGETS, type OwnReport } from "@@/models/Moderation"
+import { CONTENT_TARGETS, type OwnReport } from "@@/models/Moderation"
 
 const querySchema = z.object({
-  target: z.enum(REPORT_TARGETS),
+  target: z.enum(CONTENT_TARGETS),
   targetId: z.coerce.number().int().positive()
 })
 

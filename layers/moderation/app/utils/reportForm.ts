@@ -1,5 +1,6 @@
 import {
   reportIssues,
+  type ContentTarget,
   type Report,
   type ReportIssue,
   type ReportReason
@@ -15,7 +16,7 @@ export function toFormReport(): FormReport {
 }
 
 export function toReport(
-  item: Pick<Report, "target" | "targetId">,
+  item: { target: ContentTarget; targetId: number },
   form: FormReport & { reason: ReportReason }
 ): Report {
   const details = form.details.trim()

@@ -207,9 +207,37 @@ describe("history page", () => {
     note,
     createdAt,
     actor: { username: "Morgane" },
+    owner: null,
     world: null,
     calendar: null,
     event: { id, title: `Event ${id}` }
+  })
+
+  it("names an account by its public name, or its e-mail address without one", async () => {
+    const account = (id: number, owner: ModerationHistoryEntry["owner"]) => ({
+      ...entry(id, "2026-01-02T10:00:00Z"),
+      action: "remove_name" as const,
+      target: "account" as const,
+      targetId: null,
+      owner,
+      event: null
+    })
+    registerEndpoint("/api/admin/history", () => ({
+      items: [
+        account(2, { username: "river@example.org", profile: { name: null } }),
+        account(1, { username: "wren@example.org", profile: { name: "Wren Dale" } })
+      ],
+      total: 2,
+      page: 1,
+      pageSize: 20
+    }))
+    const history = await mountSuspended(HistoryPage, { attachTo: document.body })
+    mounted = history
+
+    expect(history.text()).toContain(
+      "Morgane removed the public name of the account “river@example.org”."
+    )
+    expect(history.text()).toContain("Morgane removed the public name of the account “Wren Dale”.")
   })
 
   it("groups the actions by day and loads older ones", async () => {

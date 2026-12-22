@@ -18,7 +18,7 @@ export default defineEventHandler(async (event) => {
     .from("content_reports")
     .insert({
       target: body.target,
-      target_id: body.targetId,
+      ...(body.target === "account" ? { owner_id: body.accountId } : { target_id: body.targetId }),
       reason: body.reason,
       details: body.details || null
     } as never)

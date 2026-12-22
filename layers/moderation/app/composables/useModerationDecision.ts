@@ -4,7 +4,7 @@ import {
   richTextLength,
   type ModerationAction,
   type ModerationIssue,
-  type ReportTarget
+  type ContentTarget
 } from "@@/models/Moderation"
 import type { APIError } from "@@/models/Errors"
 import { useToast } from "~/components/ui/toast"
@@ -31,7 +31,7 @@ export function useModerationDecision(onDone: (action: ModerationAction) => unkn
   })
 
   async function decide(
-    target: ReportTarget,
+    target: ContentTarget,
     targetId: number,
     action: ModerationAction,
     key: string = action

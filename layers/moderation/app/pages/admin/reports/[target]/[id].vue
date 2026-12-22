@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { REPORT_TARGETS, type ReportDetail, type ReportTarget } from "@@/models/Moderation"
+import { CONTENT_TARGETS, type ReportDetail, type ContentTarget } from "@@/models/Moderation"
 import { textLink } from "@/lib/interactive"
 import {
   detailCalendar,
@@ -12,7 +12,7 @@ definePageMeta({
   layout: "moderation",
   middleware: ["moderator"],
   validate: (route) =>
-    (REPORT_TARGETS as readonly string[]).includes(String(route.params.target)) &&
+    (CONTENT_TARGETS as readonly string[]).includes(String(route.params.target)) &&
     /^[1-9]\d*$/.test(String(route.params.id))
 })
 
@@ -20,7 +20,7 @@ const { t } = useI18n()
 const route = useRoute()
 const { times, reasonText, actionSentence, itemName, since, when } = useModerationText()
 
-const target = computed(() => String(route.params.target) as ReportTarget)
+const target = computed(() => String(route.params.target) as ContentTarget)
 
 const { data: detail, refresh } = await useModerationFetch<ReportDetail>(
   () => `/api/admin/reports/${route.params.target}/${route.params.id}`,

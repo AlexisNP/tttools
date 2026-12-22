@@ -1,9 +1,9 @@
 import { serverSupabaseClient } from "#supabase/server"
 import { z } from "zod"
-import { REPORT_TARGETS } from "@@/models/Moderation"
+import { CONTENT_TARGETS } from "@@/models/Moderation"
 
 const paramsSchema = z.object({
-  target: z.enum(REPORT_TARGETS),
+  target: z.enum(CONTENT_TARGETS),
   id: z.coerce.number().int().positive()
 })
 
