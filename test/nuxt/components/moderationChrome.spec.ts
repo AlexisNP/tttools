@@ -41,9 +41,9 @@ describe("sidebar menu", () => {
     expect(byTestId("moderation-sidebar")).toBeNull()
   })
 
-  it("lists the moderation pages for moderators, with their counts", async () => {
+  it("lists the moderation pages on their own pages, with their counts", async () => {
     user.value = { ...claims(OTHER_USER_ID), user_role: "moderator" }
-    mounted = await mountSuspended(SidebarMenu, { attachTo: document.body })
+    mounted = await mountSuspended(SidebarMenu, { route: "/admin", attachTo: document.body })
     await vi.waitFor(() => expect(byTestId("moderation-sidebar-reports")!.textContent).toMatch(/7/))
 
     const pages = document.body.querySelector('ul[aria-label="Moderation pages"]')!
@@ -52,6 +52,26 @@ describe("sidebar menu", () => {
     )
     expect(names).toEqual(["Overview", "Reports 7", "Validation 5", "Taken down 2", "History"])
     expect(byTestId("moderation-sidebar-reports")!.getAttribute("href")).toBe("/admin/reports")
+  })
+
+  it("only shows the moderation link on other pages", async () => {
+    user.value = { ...claims(OTHER_USER_ID), user_role: "moderator" }
+    mounted = await mountSuspended(SidebarMenu, { route: "/about", attachTo: document.body })
+
+    expect(byTestId("moderation-sidebar")!.querySelector("a")!.getAttribute("href")).toBe("/admin")
+    expect(byTestId("moderation-sidebar-reports")).toBeNull()
+  })
+
+  it.each([
+    [true, null],
+    [false, "reports"]
+  ] as const)("shows its pages or not as told (expanded: %s)", async (expanded, current) => {
+    mounted = await mountSuspended(ModerationSidebarLink, {
+      props: { expanded, current },
+      attachTo: document.body
+    })
+
+    expect(byTestId("moderation-sidebar-reports") !== null).toBe(expanded)
   })
 
   it("marks the section it is given, without fetching when given the counts", async () => {

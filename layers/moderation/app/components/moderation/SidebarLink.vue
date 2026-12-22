@@ -2,26 +2,28 @@
 import { PhShieldCheck } from "@phosphor-icons/vue"
 import type { ModerationSummary } from "@@/models/Moderation"
 import { cn } from "@/lib/utils"
-import { focusRing, ghostHover, sidebarLink } from "@/lib/interactive"
+import { focusRing, ghostHover } from "@/lib/interactive"
 import {
-  MODERATION_SECTIONS,
   MODERATION_SECTION_PATHS,
   moderationSection,
-  moderationSectionCount,
   type ModerationSection
 } from "../../utils/moderationSections"
 
-const props = defineProps<{
+const {
+  summary,
+  current,
+  expanded = undefined
+} = defineProps<{
   summary?: ModerationSummary
   current?: ModerationSection | null
+  expanded?: boolean
 }>()
 
 const route = useRoute()
-const { data } = props.summary ? { data: computed(() => props.summary) } : useModerationSummary()
-
 const currentSection = computed(() =>
-  props.current !== undefined ? props.current : moderationSection(route.path)
+  current !== undefined ? current : moderationSection(route.path)
 )
+const showSections = computed(() => expanded ?? currentSection.value !== null)
 </script>
 
 <template>
@@ -42,33 +44,6 @@ const currentSection = computed(() =>
         {{ $t("admin.title") }}
       </a>
     </NuxtLink>
-    <ul
-      :aria-label="$t('admin.sectionsLabel')"
-      class="mt-0.5 ml-[18px] flex flex-col gap-0.5 border-l border-border"
-    >
-      <li v-for="section in MODERATION_SECTIONS" :key="section">
-        <NuxtLink
-          :to="MODERATION_SECTION_PATHS[section]"
-          :aria-current="currentSection === section ? 'page' : undefined"
-          :class="
-            cn(
-              '-ml-px flex h-8 items-center gap-2 rounded-r-sm pr-2 pl-3.5 text-sm',
-              sidebarLink,
-              currentSection === section && 'font-medium',
-              focusRing
-            )
-          "
-          :data-testid="`moderation-sidebar-${section}`"
-        >
-          {{ $t(`admin.sections.${section}`) }}
-          <span
-            v-if="moderationSectionCount(section, data)"
-            class="ml-auto text-xs font-normal text-muted-foreground"
-          >
-            {{ moderationSectionCount(section, data) }}
-          </span>
-        </NuxtLink>
-      </li>
-    </ul>
+    <ModerationSidebarSections v-if="showSections" :summary :current="currentSection" />
   </li>
 </template>

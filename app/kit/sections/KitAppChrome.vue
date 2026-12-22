@@ -209,6 +209,7 @@ const crumbs = [
               </a>
             </li>
             <ModerationSidebarLink :summary="moderationSummary" current="reports" />
+            <ModerationSidebarLink :summary="moderationSummary" :expanded="false" />
           </menu>
         </div>
       </div>
