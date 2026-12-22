@@ -4,10 +4,15 @@ import { z } from "zod"
 import { serverSupabaseUser } from "#supabase/server"
 import {
   canModerate,
+  personName,
   type ModerationIssue,
+  type Person,
   type ReasonCount,
+  type ReportedItem,
   type ReportIssue,
-  type ReportReason
+  type ReportReason,
+  type ReportStatus,
+  type ReportTarget
 } from "@@/models/Moderation"
 
 export const ADMIN_PAGE_SIZE = 20
@@ -84,6 +89,8 @@ export function countReasons(reasons: ReportReason[]): ReasonCount[] {
   return [...counts].map(([reason, count]) => ({ reason, count })).sort((a, b) => b.count - a.count)
 }
 
+export const PERSON_FIELDS = "id, username, profile:profiles (name)"
+
 export const REPORT_FIELDS = `
   id,
   target,
@@ -102,6 +109,102 @@ export const MODERATION_ACTION_FIELDS = `
   note,
   createdAt:created_at
 `
+
+export const ITEM_REPORT_FIELDS = `
+  ${REPORT_FIELDS},
+  snapshot,
+  resolvedAt:resolved_at,
+  reporter:users!content_reports_reporter_id_fkey (${PERSON_FIELDS})
+`
+
+export const HISTORY_FIELDS = `
+  ${MODERATION_ACTION_FIELDS},
+  actor:users!moderation_actions_actor_id_fkey (${PERSON_FIELDS}),
+  owner:users!moderation_actions_owner_id_fkey (${PERSON_FIELDS}),
+  world:worlds (id, name),
+  calendar:calendars (id, shortId:short_id, name),
+  event:calendar_events (id, title)
+`
+
+export interface ReportedTarget {
+  target: ReportTarget
+  targetId: number | null
+  ownerId: string | null
+}
+
+export interface ReportRow extends ReportedTarget {
+  reason: ReportReason
+  status: ReportStatus
+  createdAt: string
+  snapshot: { name?: string | null; title?: string }
+  world: { id: number; name: string } | null
+  calendar: { id: number; shortId: string; name: string } | null
+  event: { id: number; title: string } | null
+  owner: (Person & { id: string }) | null
+}
+
+export const REPORT_ROW_FIELDS = `
+  target,
+  targetId:target_id,
+  ownerId:owner_id,
+  reason,
+  status,
+  createdAt:created_at,
+  snapshot,
+  world:worlds (id, name),
+  calendar:calendars (id, shortId:short_id, name),
+  event:calendar_events (id, title),
+  owner:users!content_reports_owner_id_fkey (${PERSON_FIELDS})
+`
+
+export function reportedKey({ target, targetId, ownerId }: ReportedTarget): string {
+  return `${target}:${targetId ?? ownerId}`
+}
+
+function currentTitle(report: ReportRow): string | undefined {
+  if (report.target === "world") return report.world?.name
+  if (report.target === "calendar") return report.calendar?.name
+  if (report.target === "event") return report.event?.title
+  return personName(report.owner) ?? undefined
+}
+
+export function groupReports(oldestFirst: ReportRow[]): ReportedItem[] {
+  const groups = new Map<string, ReportRow[]>()
+  for (const row of oldestFirst) {
+    const key = reportedKey(row)
+    groups.set(key, [...(groups.get(key) ?? []), row])
+  }
+
+  return [...groups.values()]
+    .map((reports) => {
+      const first = reports[0]!
+      const latest = reports[reports.length - 1]!
+      const current = currentTitle(first)
+      const open = reports.filter((r) => r.status === "open")
+      return {
+        target: first.target,
+        targetId: first.targetId,
+        title: current ?? first.snapshot.title ?? first.snapshot.name ?? "",
+        deleted: current === undefined,
+        calendar: first.target === "event" ? first.calendar : null,
+        world: first.target === "world" ? null : first.world,
+        account:
+          first.target === "account" && first.owner
+            ? { id: first.owner.id, username: first.owner.username }
+            : null,
+        reportCount: reports.length,
+        reasons: countReasons(reports.map((r) => r.reason)),
+        status: open.length ? ("open" as const) : latest.status,
+        waitingSince: (open[0] ?? first).createdAt,
+        lastReportedAt: latest.createdAt
+      }
+    })
+    .sort(
+      (a, b) =>
+        Number(b.status === "open") - Number(a.status === "open") ||
+        a.waitingSince.localeCompare(b.waitingSince)
+    )
+}
 
 const REPORT_ISSUE_MESSAGES: Record<ReportIssue["code"], string> = {
   details_required: "Précisez ce qui ne va pas.",
@@ -137,7 +240,13 @@ const REPORT_DATABASE_ISSUES: Record<string, { path: string[]; code: string; mes
   }
 }
 
-export function reportDatabaseError(error: PostgrestError) {
+const ACCOUNT_REPORT_MESSAGES: Record<string, string> = {
+  report_target_not_found: "Ce compte n'existe pas ou n'est plus public.",
+  report_own_content: "Vous ne pouvez pas vous signaler vous-même.",
+  already_reported: "Vous avez déjà signalé ce compte."
+}
+
+export function reportDatabaseError(error: PostgrestError, target: ReportTarget) {
   const issue =
     error.code === "23505"
       ? {
@@ -147,7 +256,11 @@ export function reportDatabaseError(error: PostgrestError) {
         }
       : REPORT_DATABASE_ISSUES[error.message]
   if (!issue) return unknownError()
-  return validationError([issue], "Le signalement n'est pas valide.")
+  const accountMessage = target === "account" && ACCOUNT_REPORT_MESSAGES[issue.code]
+  return validationError(
+    [accountMessage ? { ...issue, path: ["accountId"], message: accountMessage } : issue],
+    "Le signalement n'est pas valide."
+  )
 }
 
 const REVIEW_REQUEST_ISSUES: Record<string, { path: string[]; code: string; message: string }> = {
@@ -211,4 +324,20 @@ export function moderateDatabaseError(error: PostgrestError) {
     ])
   }
   return unknownError()
+}
+
+const ACCOUNT_DATABASE_ISSUES: Record<string, string> = {
+  account_not_found: "Ce compte n'existe pas.",
+  no_public_name: "Ce compte n'a pas de nom public.",
+  no_open_report: "Aucun signalement n'est ouvert sur ce compte."
+}
+
+export function accountDatabaseError(error: PostgrestError) {
+  if (error.message === "moderation_only") return forbiddenError()
+  const message = ACCOUNT_DATABASE_ISSUES[error.message]
+  if (!message) return unknownError()
+  return validationError(
+    [{ path: ["accountId"], code: error.message, message }],
+    "La décision n'est pas valide."
+  )
 }

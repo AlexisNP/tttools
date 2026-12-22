@@ -35,6 +35,7 @@ export default defineEventHandler(async (event) => {
       id,
       name,
       gmId:gm_id,
+      authorName:author_name,
       state,
       moderation
     )
@@ -64,6 +65,7 @@ export default defineEventHandler(async (event) => {
       id,
       name,
       gmId:gm_id,
+      authorName:author_name,
       state,
       moderation
     )

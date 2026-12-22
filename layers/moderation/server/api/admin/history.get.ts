@@ -12,14 +12,7 @@ export default defineEventHandler(async (event) => {
   const [from, to] = pageRange(query.page)
   const { data, count, error } = await client
     .from("moderation_actions")
-    .select(
-      `${MODERATION_ACTION_FIELDS},
-      actor:users!moderation_actions_actor_id_fkey (username),
-      world:worlds (id, name),
-      calendar:calendars (id, shortId:short_id, name),
-      event:calendar_events (id, title)`,
-      { count: "exact" }
-    )
+    .select(HISTORY_FIELDS, { count: "exact" })
     .order("created_at", { ascending: false })
     .order("id", { ascending: false })
     .range(from, to)

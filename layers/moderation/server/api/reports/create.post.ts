@@ -25,6 +25,6 @@ export default defineEventHandler(async (event) => {
     .select(REPORT_FIELDS)
     .single<ContentReport>()
 
-  if (error) throw reportDatabaseError(error)
+  if (error) throw reportDatabaseError(error, body.target)
   return data
 })

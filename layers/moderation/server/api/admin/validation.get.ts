@@ -1,5 +1,5 @@
 import { serverSupabaseClient } from "#supabase/server"
-import type { Moderation, ModerationAction, ContentTarget } from "@@/models/Moderation"
+import type { Moderation, ModerationAction, ContentTarget, Person } from "@@/models/Moderation"
 
 interface Context {
   id: number
@@ -26,7 +26,7 @@ interface WaitingRow {
   reviewedAt: string | null
   editedSinceReview: boolean
   eventNb: { count: number }[]
-  world: Context & { owner: { username: string } | null }
+  world: Context & { owner: Person | null }
 }
 
 interface ActionRow {
@@ -43,7 +43,7 @@ const WAITING_FIELDS = `
   id, shortId:short_id, name, createdAt:created_at, updatedAt:updated_at,
   reviewStatus:review_status, reviewedAt:reviewed_at, editedSinceReview:edited_since_review,
   eventNb:calendar_events (count),
-  world:worlds!inner (id, name, owner:users!worlds_gm_id_fkey (username))
+  world:worlds!inner (id, name, owner:users!worlds_gm_id_fkey (${PERSON_FIELDS}))
 `
 
 const REQUEST_QUERIES = {

@@ -159,7 +159,7 @@ describe("admin API", async () => {
         reason: "spam",
         status: "open",
         snapshot: expect.objectContaining({ title: "Win a free campaign" }),
-        reporter: { username: reporter.email }
+        reporter: { id: reporter.id, username: reporter.email, profile: { name: null } }
       })
     ])
     expect(res.body.history).toEqual([])
@@ -296,13 +296,16 @@ describe("admin API", async () => {
       expect.objectContaining({
         action: "approve",
         calendar: expect.objectContaining({ id: calendarId }),
-        actor: { username: moderator.email }
+        actor: { id: moderator.id, username: moderator.email, profile: { name: null } }
       }),
       expect.objectContaining({
         action: "restore",
         event: { id: eventId, title: "Win a free campaign" }
       }),
-      expect.objectContaining({ action: "request_review", actor: { username: gm.email } })
+      expect.objectContaining({
+        action: "request_review",
+        actor: expect.objectContaining({ username: gm.email })
+      })
     ])
   })
 })

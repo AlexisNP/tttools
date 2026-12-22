@@ -24,10 +24,10 @@ export default defineEventHandler(async (event): Promise<ModerationSummary> => {
     ).reduce((sum, n) => sum + n, 0)
 
   const [openReports, waitingForReview, reviewRequests, hidden] = await Promise.all([
-    fetchAll<{ target: string; targetId: number }>((from, to) =>
+    fetchAll<ReportedTarget>((from, to) =>
       client
         .from("content_reports")
-        .select("target, targetId:target_id")
+        .select("target, targetId:target_id, ownerId:owner_id")
         .eq("status", "open")
         .order("id")
         .range(from, to)
@@ -44,7 +44,7 @@ export default defineEventHandler(async (event): Promise<ModerationSummary> => {
 
   return {
     openReports: openReports.length,
-    openReportItems: new Set(openReports.map((r) => `${r.target}:${r.targetId}`)).size,
+    openReportItems: new Set(openReports.map(reportedKey)).size,
     waitingForReview,
     reviewRequests,
     hidden
