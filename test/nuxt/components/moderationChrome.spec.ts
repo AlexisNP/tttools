@@ -76,7 +76,14 @@ describe("sidebar menu", () => {
     const names = [...pages.querySelectorAll("a")].map((a) =>
       a.textContent!.replace(/\s+/g, " ").trim()
     )
-    expect(names).toEqual(["Overview", "Reports 7", "Validation 5", "Taken down 2", "History"])
+    expect(names).toEqual([
+      "Overview",
+      "Reports 7",
+      "Validation 5",
+      "Taken down 2",
+      "Accounts",
+      "History"
+    ])
     expect(byTestId("moderation-sidebar-reports")!.getAttribute("href")).toBe("/admin/reports")
   })
 

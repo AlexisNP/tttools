@@ -12,12 +12,23 @@ const route = useRoute()
 const { data } = useModerationSummary()
 
 const current = computed(() => moderationSection(route.path))
+
+const nav = useTemplateRef<HTMLElement>("nav")
+
+onMounted(() => {
+  const link = nav.value?.querySelector<HTMLElement>('[aria-current="page"]')
+  if (!nav.value || !link) return
+  nav.value.scrollLeft = link.offsetLeft - (nav.value.clientWidth - link.offsetWidth) / 2
+})
 </script>
 
 <template>
   <nav
+    ref="nav"
     :aria-label="$t('admin.sectionsNav')"
-    :class="cn(tabList, 'flex max-w-full justify-start self-start overflow-x-auto md:w-fit')"
+    :class="
+      cn(tabList, 'relative flex max-w-full justify-start self-start overflow-x-auto md:w-fit')
+    "
     data-testid="moderation-sections"
   >
     <NuxtLink

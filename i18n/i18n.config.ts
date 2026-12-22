@@ -918,6 +918,7 @@ export default defineI18nConfig(() => ({
           reports: "Reports",
           validation: "Validation",
           hidden: "Taken down",
+          accounts: "Accounts",
           history: "History"
         },
         sectionsNav: "Moderation sections",
@@ -1122,6 +1123,24 @@ export default defineI18nConfig(() => ({
           older: "Show older actions",
           empty: "Nothing was decided yet."
         },
+        accounts: {
+          intro: "Accounts banned now. Search a name or an e-mail address to find any other.",
+          search: "Name or e-mail address (3 characters at least)",
+          table: "Accounts",
+          columns: {
+            account: "Account",
+            reasons: "Banned for",
+            until: "Until",
+            note: "Note to the person",
+            since: "Since"
+          },
+          noName: "No public name",
+          notBanned: "Not banned",
+          untilDate: "Until {date}",
+          sinceDate: "Since {date}",
+          empty: "No account is banned.",
+          noMatch: "No account matches."
+        },
         account: {
           see: "See the account",
           seeProfile: "See the profile",
@@ -1137,17 +1156,68 @@ export default defineI18nConfig(() => ({
             "They become “an unnamed author”, are told why, and can choose another name.",
           removeNameReports: "The reports on the account close as resolved.",
           nameWas: "The name was “{name}”.",
-          nothing: "There is nothing to decide.",
+          status: {
+            free: "Not banned.",
+            until: "Banned until {date}. Everything below is hidden from everyone but its owner.",
+            definitive: "Banned for good. Everything below is hidden from everyone but its owner."
+          },
+          banned: {
+            title: "Banned",
+            why: "Why",
+            until: "Until",
+            since: "Since",
+            note: "Note"
+          },
+          reasons: "Reasons",
+          reasonsHint: "One or several. The person reads them.",
+          reasonRequired: "Choose a reason.",
+          groups: {
+            respect: "Between people",
+            hate: "Hate",
+            content: "Content",
+            spam: "Advertising"
+          },
+          duration: "Duration",
+          durationHint: "Counted from now.",
+          durationRequired: "Choose a duration.",
+          days: "1 day | {count} days",
+          definitive: "Definitive",
+          note: "Note to the person",
+          noteHint:
+            "They read it on their account page. Optional for spam alone. {count} of {max} characters.",
+          noteRequired: "Write a note: they read it on their account page.",
+          ban: "Ban",
+          change: "Change the ban",
+          lift: "Lift the ban",
+          explain:
+            "Hides all their content and stops them from posting. They are told why and how to appeal. Reports on their content stay open.",
+          confirm: {
+            title: "Ban {name} for good?",
+            text: "This ban has no end date. Nobody else sees their content any more, and only an admin can lift it.",
+            read: "They read these reasons and your note on their account page.",
+            back: "Back",
+            ban: "Ban for good"
+          },
+          less: "Less than a ban",
+          staff: "Moderators cannot be banned. Remove their role first.",
+          adminsOnly: "Only an admin can change or lift a definitive ban.",
           own: "This is your account. Another moderator has to decide about it.",
           done: {
             dismiss: "Reports dismissed.",
-            remove_name: "Public name removed."
+            remove_name: "Public name removed.",
+            ban: "Banned.",
+            change: "Ban changed.",
+            unban: "Ban lifted."
           },
           errors: {
             account_not_found: "This account no longer exists.",
             no_public_name: "This account no longer has a public name.",
             no_open_report: "No report is open on this account any more.",
-            own_account: "Another moderator has to decide about your account."
+            own_account: "Another moderator has to decide about your account.",
+            staff_account: "Moderators cannot be banned. Remove their role first.",
+            not_banned: "This account is not banned any more.",
+            duration_not_allowed: "A temporary ban lasts 1 to 90 days.",
+            admins_only: "Only an admin can ban for good, or change or lift a definitive ban."
           }
         },
         detail: {
@@ -2389,6 +2459,7 @@ export default defineI18nConfig(() => ({
           reports: "Signalements",
           validation: "Validation",
           hidden: "Retirés",
+          accounts: "Comptes",
           history: "Historique"
         },
         sectionsNav: "Sections de la modération",
@@ -2595,6 +2666,25 @@ export default defineI18nConfig(() => ({
           older: "Afficher les actions plus anciennes",
           empty: "Rien n'a encore été décidé."
         },
+        accounts: {
+          intro:
+            "Les comptes bannis en ce moment. Cherchez un nom ou une adresse e-mail pour en trouver un autre.",
+          search: "Nom ou adresse e-mail (3 caractères au moins)",
+          table: "Comptes",
+          columns: {
+            account: "Compte",
+            reasons: "Banni pour",
+            until: "Jusqu'au",
+            note: "Note à la personne",
+            since: "Depuis le"
+          },
+          noName: "Sans nom public",
+          notBanned: "Non banni",
+          untilDate: "Jusqu'au {date}",
+          sinceDate: "Depuis le {date}",
+          empty: "Aucun compte n'est banni.",
+          noMatch: "Aucun compte ne correspond."
+        },
         account: {
           see: "Voir le compte",
           seeProfile: "Voir le profil",
@@ -2610,17 +2700,71 @@ export default defineI18nConfig(() => ({
             "Cette personne devient «\u00a0un auteur anonyme\u00a0», sait pourquoi et peut choisir un autre nom.",
           removeNameReports: "Les signalements sur le compte sont clos comme résolus.",
           nameWas: "Le nom était «\u00a0{name}\u00a0».",
-          nothing: "Il n'y a rien à décider.",
+          status: {
+            free: "Non banni.",
+            until:
+              "Banni jusqu'au {date}. Tout ce qui suit est masqué, sauf pour son propriétaire.",
+            definitive:
+              "Banni définitivement. Tout ce qui suit est masqué, sauf pour son propriétaire."
+          },
+          banned: {
+            title: "Banni",
+            why: "Pourquoi",
+            until: "Jusqu'au",
+            since: "Depuis le",
+            note: "Note"
+          },
+          reasons: "Motifs",
+          reasonsHint: "Un ou plusieurs. La personne les lit.",
+          reasonRequired: "Choisissez un motif.",
+          groups: {
+            respect: "Entre personnes",
+            hate: "Haine",
+            content: "Contenu",
+            spam: "Publicité"
+          },
+          duration: "Durée",
+          durationHint: "À compter de maintenant.",
+          durationRequired: "Choisissez une durée.",
+          days: "1 jour | {count} jours",
+          definitive: "Définitif",
+          note: "Note à la personne",
+          noteHint:
+            "La personne la lit sur la page de son compte. Facultative si le seul motif est le spam. {count} caractères sur {max}.",
+          noteRequired: "Écrivez une note\u00a0: la personne la lit sur la page de son compte.",
+          ban: "Bannir",
+          change: "Modifier le bannissement",
+          lift: "Lever le bannissement",
+          explain:
+            "Masque tout son contenu et l'empêche de publier. La personne sait pourquoi et comment contester. Les signalements sur son contenu restent ouverts.",
+          confirm: {
+            title: "Bannir {name} définitivement\u00a0?",
+            text: "Ce bannissement n'a pas de date de fin. Plus personne d'autre ne voit son contenu, et seul un administrateur peut le lever.",
+            read: "La personne lit ces motifs et votre note sur la page de son compte.",
+            back: "Retour",
+            ban: "Bannir définitivement"
+          },
+          less: "Moins qu'un bannissement",
+          staff: "Un modérateur ne peut pas être banni. Retirez-lui d'abord son rôle.",
+          adminsOnly: "Seul un administrateur peut modifier ou lever un bannissement définitif.",
           own: "C'est votre compte. Un autre modérateur doit en décider.",
           done: {
             dismiss: "Signalements classés.",
-            remove_name: "Nom public retiré."
+            remove_name: "Nom public retiré.",
+            ban: "Compte banni.",
+            change: "Bannissement modifié.",
+            unban: "Bannissement levé."
           },
           errors: {
             account_not_found: "Ce compte n'existe plus.",
             no_public_name: "Ce compte n'a plus de nom public.",
             no_open_report: "Plus aucun signalement n'est ouvert sur ce compte.",
-            own_account: "Un autre modérateur doit décider pour votre compte."
+            own_account: "Un autre modérateur doit décider pour votre compte.",
+            staff_account: "Un modérateur ne peut pas être banni. Retirez-lui d'abord son rôle.",
+            not_banned: "Ce compte n'est plus banni.",
+            duration_not_allowed: "Un bannissement temporaire dure de 1 à 90 jours.",
+            admins_only:
+              "Seul un administrateur peut bannir définitivement, ou modifier ou lever un bannissement définitif."
           }
         },
         detail: {

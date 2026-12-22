@@ -122,7 +122,7 @@ describe("public profiles", async () => {
       await fits(page)
 
       await page.getByTestId("account-remove-name").click()
-      await page.getByText("There is nothing to decide.").waitFor()
+      await page.getByTestId("account-remove-name").waitFor({ state: "detached" })
       expect(await page.getByTestId("moderation-title").innerText()).toBe(author.email)
       expect(await page.getByTestId("removed-name").innerText()).toContain(firstName)
 

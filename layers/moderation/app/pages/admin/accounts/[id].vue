@@ -2,6 +2,7 @@
 import { personName, type AccountDetail } from "@@/models/Moderation"
 import { textLink } from "@/lib/interactive"
 import { isUuid } from "~/utils/Regex"
+import { formatBanEnd } from "../../../utils/moderationTime"
 import { reportedItemKey, reportedItemLink } from "../../../utils/reportedItem"
 
 definePageMeta({
@@ -10,7 +11,7 @@ definePageMeta({
   validate: (route) => isUuid(String(route.params.id))
 })
 
-const { t } = useI18n()
+const { t, locale } = useI18n()
 const route = useRoute()
 const { reasonsText, kindLine, lastReported, itemName, historySentence, when } = useModerationText()
 
@@ -33,11 +34,23 @@ const title = computed(
 )
 const hasProfile = computed(
   () =>
-    !!account.value?.name ||
-    !!detail.value?.worlds.some(
-      ({ state, moderation }) => state === "published" && !moderation?.hiddenAt
-    )
+    !account.value?.ban &&
+    (!!account.value?.name ||
+      !!detail.value?.worlds.some(
+        ({ state, moderation }) => state === "published" && !moderation?.hiddenAt
+      ))
 )
+const intro = computed(() => {
+  const ban = account.value?.ban
+  const status = ban
+    ? t(`admin.account.status.${ban.expiresAt ? "until" : "definitive"}`, {
+        date: formatBanEnd(ban, locale.value)
+      })
+    : t("admin.account.status.free")
+  return account.value?.name && account.value.username
+    ? `${account.value.username}. ${status}`
+    : status
+})
 
 async function decided() {
   await Promise.all([refresh(), refreshNuxtData("moderation-summary")])
@@ -53,17 +66,11 @@ async function decided() {
     <div class="grid max-w-6xl gap-8">
       <ModerationPageHeader
         :title
-        :crumbs="[{ label: t('admin.sections.reports'), to: '/admin/reports' }, { label: title }]"
+        :crumbs="[{ label: t('admin.sections.accounts'), to: '/admin/accounts' }, { label: title }]"
         :sections="false"
       >
-        <p
-          v-if="account.name || hasProfile"
-          class="flex flex-wrap gap-x-3 gap-y-1 text-muted-foreground"
-          data-testid="account-intro"
-        >
-          <span v-if="account.name && account.username" class="min-w-0 wrap-anywhere">
-            {{ account.username }}
-          </span>
+        <p class="max-w-prose wrap-anywhere text-muted-foreground" data-testid="account-intro">
+          {{ intro }}
           <NuxtLink
             v-if="hasProfile"
             :to="`/users/${account.id}`"

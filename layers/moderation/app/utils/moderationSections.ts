@@ -5,6 +5,7 @@ export const MODERATION_SECTIONS = [
   "reports",
   "validation",
   "hidden",
+  "accounts",
   "history"
 ] as const
 export type ModerationSection = (typeof MODERATION_SECTIONS)[number]
@@ -14,6 +15,7 @@ export const MODERATION_SECTION_PATHS: Record<ModerationSection, string> = {
   reports: "/admin/reports",
   validation: "/admin/validation",
   hidden: "/admin/hidden",
+  accounts: "/admin/accounts",
   history: "/admin/history"
 }
 
@@ -21,7 +23,6 @@ export function moderationSection(path: string): ModerationSection | null {
   const clean = path.replace(/\/+$/, "") || "/"
   if (clean === "/admin") return "overview"
   if (clean.startsWith("/admin/calendars/")) return "validation"
-  if (clean.startsWith("/admin/accounts/")) return "reports"
   return (
     MODERATION_SECTIONS.find(
       (section) =>

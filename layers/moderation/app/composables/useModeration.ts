@@ -1,10 +1,12 @@
 import type {
   AccountDecisionRequest,
+  BanRequest,
   ModerationHistoryLine,
   ModerationRequest,
   OwnReport,
   Report,
-  ReviewRequest
+  ReviewRequest,
+  UnbanRequest
 } from "@@/models/Moderation"
 import { toReportSubject, type ReportSubject } from "../utils/reportForm"
 
@@ -45,6 +47,20 @@ export function useModeration() {
     })
   }
 
+  function banAccount(request: BanRequest) {
+    return $fetch<ModerationHistoryLine>("/api/admin/accounts/ban", {
+      method: "POST",
+      body: request
+    })
+  }
+
+  function unbanAccount(request: UnbanRequest) {
+    return $fetch<ModerationHistoryLine>("/api/admin/accounts/unban", {
+      method: "POST",
+      body: request
+    })
+  }
+
   function requestReview(request: ReviewRequest) {
     return $fetch<ModerationHistoryLine>("/api/moderation/request-review", {
       method: "POST",
@@ -61,6 +77,8 @@ export function useModeration() {
     sendReport,
     moderate,
     moderateAccount,
+    banAccount,
+    unbanAccount,
     requestReview
   }
 }

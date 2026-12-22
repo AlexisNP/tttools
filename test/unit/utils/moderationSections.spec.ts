@@ -19,13 +19,14 @@ describe("moderationSection", () => {
     expect(moderationSection("/admin/reports")).toBe("reports")
     expect(moderationSection("/admin/validation")).toBe("validation")
     expect(moderationSection("/admin/hidden")).toBe("hidden")
+    expect(moderationSection("/admin/accounts")).toBe("accounts")
     expect(moderationSection("/admin/history")).toBe("history")
   })
 
   it("lights the parent of a detail page", () => {
     expect(moderationSection("/admin/reports/event/12")).toBe("reports")
     expect(moderationSection("/admin/calendars/4")).toBe("validation")
-    expect(moderationSection("/admin/accounts/a1")).toBe("reports")
+    expect(moderationSection("/admin/accounts/a1")).toBe("accounts")
   })
 
   it("is none outside the dashboard", () => {
@@ -42,8 +43,9 @@ describe("moderationSectionCount", () => {
     expect(moderationSectionCount("hidden", summary)).toBe(2)
   })
 
-  it("has no count for the overview and the history, nor before the summary loads", () => {
+  it("has no count for the overview, the accounts and the history, nor before the summary loads", () => {
     expect(moderationSectionCount("overview", summary)).toBeUndefined()
+    expect(moderationSectionCount("accounts", summary)).toBeUndefined()
     expect(moderationSectionCount("history", summary)).toBeUndefined()
     expect(moderationSectionCount("reports", undefined)).toBeUndefined()
   })

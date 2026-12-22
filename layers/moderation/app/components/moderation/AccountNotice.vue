@@ -3,8 +3,7 @@ import { PhProhibit } from "@phosphor-icons/vue"
 import { SUPPORT_EMAIL } from "@@/models/Account"
 import type { AccountBan } from "@@/models/Moderation"
 import { textLink } from "@/lib/interactive"
-
-const TWO_DAYS = 2 * 24 * 60 * 60 * 1000
+import { formatBanEnd } from "../../utils/moderationTime"
 
 const { ban, isClosed } = defineProps<{ ban: AccountBan; isClosed?: boolean }>()
 
@@ -14,11 +13,7 @@ const id = useId()
 
 const kind = computed(() => (ban.expiresAt ? "until" : "definitive"))
 
-const date = computed(() => {
-  if (!ban.expiresAt) return ""
-  const isShort = Date.parse(ban.expiresAt) - Date.parse(ban.createdAt) < TWO_DAYS
-  return (isShort ? formatFullDayTime : formatFullDay)(ban.expiresAt, locale.value)
-})
+const date = computed(() => formatBanEnd(ban, locale.value))
 
 const appeal = computed(
   () => `mailto:${SUPPORT_EMAIL}?subject=${encodeURIComponent(t("account.banned.subject"))}`
@@ -43,15 +38,11 @@ const appeal = computed(
     <div class="grid gap-2.5">
       <div class="flex flex-wrap items-center gap-x-2.5 gap-y-1.5">
         <p :id="`${id}-why`" class="font-medium">{{ $t("account.banned.why") }}</p>
-        <ul
+        <ModerationBanReasons
+          :reasons="ban.reasons"
           :aria-labelledby="`${id}-why`"
-          class="flex flex-wrap gap-1.5"
           data-testid="account-banned-reasons"
-        >
-          <li v-for="reason in ban.reasons" :key="reason" class="flex">
-            <UiBadge variant="destructive">{{ $t(`report.reasons.${reason}`) }}</UiBadge>
-          </li>
-        </ul>
+        />
       </div>
       <RichText
         v-if="ban.note"
