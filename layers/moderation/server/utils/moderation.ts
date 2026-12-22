@@ -2,7 +2,7 @@ import type { H3Event } from "h3"
 import type { PostgrestError } from "@supabase/supabase-js"
 import { z } from "zod"
 import { serverSupabaseUser } from "#supabase/server"
-import { canModerate } from "@@/models/Moderation"
+import { canModerate, type AdminPage } from "@@/models/Moderation"
 
 export const ADMIN_PAGE_SIZE = 20
 const ROWS_PER_REQUEST = 1000
@@ -25,6 +25,30 @@ export function pageRange(page: number): [number, number] {
 export function paginate<T>(items: T[], page: number) {
   const [from, to] = pageRange(page)
   return { items: items.slice(from, to + 1), total: items.length, page, pageSize: ADMIN_PAGE_SIZE }
+}
+
+export async function fetchPage<T>(
+  page: number,
+  query: (
+    from: number,
+    to: number
+  ) => PromiseLike<{
+    data: T[] | null
+    count: number | null
+    error: PostgrestError | null
+    status: number
+  }>
+): Promise<AdminPage<T>> {
+  const asked = await query(...pageRange(page))
+  const isPastTheEnd = asked.status === 416
+  const { data, count, error } = isPastTheEnd ? await query(0, 0) : asked
+  if (error) throw unknownError()
+  return {
+    items: isPastTheEnd ? [] : (data ?? []),
+    total: count ?? 0,
+    page,
+    pageSize: ADMIN_PAGE_SIZE
+  }
 }
 
 export function commaList<T extends string>(values: readonly [T, ...T[]]) {

@@ -1,4 +1,5 @@
 import type { SupabaseClient } from "@supabase/supabase-js"
+import type { AccountStatus } from "@@/models/Moderation"
 
 export const PERSON_FIELDS = "id, username, profile:profiles (name)"
 
@@ -64,15 +65,22 @@ export function reviewQueueQuery(
     .or(queues.map((queue) => REVIEW_QUEUES[queue]).join(","))
 }
 
-export function searchAccounts(client: SupabaseClient, text: string) {
-  const pattern = `%${text.replace(/[\\%_]/g, "\\$&")}%`
-  const quoted = `"${pattern.replace(/[\\"]/g, "\\$&")}"`
-  return client
+export function accountsQuery(
+  client: SupabaseClient,
+  { status, q }: { status: AccountStatus; q?: string }
+) {
+  const join = status === "banned" ? "!inner" : ""
+  const fields = `${PERSON_FIELDS}, ban:account_bans${join} (${BAN_FIELDS})`
+  const accounts = client
     .from("users")
-    .select(`${PERSON_FIELDS}, ban:account_bans (${BAN_FIELDS}), named:profiles (user_id)`, {
-      count: "exact"
-    })
+    .select(q ? `${fields}, named:profiles (user_id)` : fields, { count: "exact" })
     .is("ban.is_active", true)
-    .ilike("named.name", pattern)
-    .or(`username.ilike.${quoted},named.not.is.null`)
+    .order("ban(createdAt)", { ascending: false, nullsFirst: false })
+    .order("username")
+    .order("id")
+  if (!q) return accounts
+
+  const pattern = `%${q.replace(/[\\%_]/g, "\\$&")}%`
+  const quoted = `"${pattern.replace(/[\\"]/g, "\\$&")}"`
+  return accounts.ilike("named.name", pattern).or(`username.ilike.${quoted},named.not.is.null`)
 }

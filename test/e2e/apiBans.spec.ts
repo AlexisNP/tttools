@@ -229,8 +229,10 @@ describe("banned accounts in the API", async () => {
       call(by, "POST", "/api/admin/accounts/unban", { accountId })
     const list = async (query = ""): Promise<AdminPage<ModeratedAccount>> =>
       (await call(moderator, "GET", `/api/admin/accounts${query}`)).body
-    const search = async (q: string) =>
-      (await list(`?q=${encodeURIComponent(q)}`)).items.map(({ id }) => id)
+    const search = async (q: string, status = "all") =>
+      (await list(`?status=${status}&q=${encodeURIComponent(q)}`)).items.map(({ id }) => id)
+    const listedAsBanned = async () =>
+      (await list("?status=banned")).items.some(({ id }) => id === person.id)
     const account = async () =>
       (await call(moderator, "GET", `/api/admin/accounts/${person.id}`)).body
     const errors = (res: { body: { data: { errors: { path: unknown[]; code: string }[] } } }) =>
@@ -317,6 +319,65 @@ describe("banned accounts in the API", async () => {
       expect((await call(moderator, "GET", "/api/admin/accounts?q=%20")).status).toBe(200)
     })
 
+    it("refuses an unknown status", async () => {
+      const res = await call(moderator, "GET", "/api/admin/accounts?status=closed")
+      expect(res.status).toBe(401)
+      expect(errors(res)).toEqual([["status", "invalid_value"]])
+    })
+
+    it("lists every account in pages, the banned ones first", async () => {
+      const batch = `e2e-list-${uid()}`
+      const created = await Promise.all(
+        Array.from({ length: 22 }, async (_, index) => {
+          const email = `${batch}-${String(index).padStart(2, "0")}@example.com`
+          const { data, error } = await admin.auth.admin.createUser({ email, email_confirm: true })
+          expect(error).toBeNull()
+          return data.user!.id
+        })
+      )
+      try {
+        const [ended, ...free] = created
+        const [older, newer] = free.splice(-2)
+        const now = Date.now()
+        const bans = [
+          { user_id: ended, created_at: now - 1000, expires_at: now - 500 },
+          { user_id: older, created_at: now - 3000, expires_at: null },
+          { user_id: newer, created_at: now - 2000, expires_at: now + 86_400_000 }
+        ].map(({ user_id, created_at, expires_at }) => ({
+          user_id,
+          reasons: ["spam"],
+          created_at: new Date(created_at).toISOString(),
+          expires_at: expires_at && new Date(expires_at).toISOString()
+        }))
+        expect((await admin.from("account_bans").insert(bans)).error).toBeNull()
+
+        const pages = await Promise.all([1, 2, 3].map((page) => list(`?q=${batch}&page=${page}`)))
+        expect(pages.map(({ items }) => items.length)).toEqual([20, 2, 0])
+        expect(pages.map(({ total, page }) => [total, page])).toEqual([
+          [22, 1],
+          [22, 2],
+          [22, 3]
+        ])
+        const items = pages.flatMap((page) => page.items)
+        expect(items.map(({ id }) => id)).toEqual([newer, older, ended, ...free])
+        expect(items.map(({ ban }) => ban !== null)).toEqual([
+          true,
+          true,
+          ...Array.from({ length: 20 }, () => false)
+        ])
+        expect(await search(batch, "banned")).toEqual([newer, older])
+        expect((await list(`?q=${batch}&status=banned`)).total).toBe(2)
+
+        const everyone = await list()
+        const { count } = await admin.from("users").select("id", { count: "exact", head: true })
+        expect(everyone.total).toBe(count)
+        expect(everyone.items).toHaveLength(20)
+        expect(everyone.items.map(({ id }) => id).slice(0, 2)).toEqual([newer, older])
+      } finally {
+        await Promise.all(created.map((id) => admin.auth.admin.deleteUser(id)))
+      }
+    })
+
     it("explains a refused ban", async () => {
       for (const [res, status, expected] of [
         [await banFor(7, { reasons: [] }), 401, ["reasons", "reason_required"]],
@@ -362,12 +423,14 @@ describe("banned accounts in the API", async () => {
         expiresAt: res.body.banExpiresAt,
         createdAt: expect.any(String)
       }
-      expect((await list()).items[0]).toEqual({
-        id: person.id,
-        username: person.email,
-        profile: { name },
-        ban
-      })
+      for (const status of ["all", "banned"]) {
+        expect((await list(`?status=${status}`)).items[0]).toEqual({
+          id: person.id,
+          username: person.email,
+          profile: { name },
+          ban
+        })
+      }
       expect((await list(`?q=${person.email}`)).items[0]!.ban).toEqual(ban)
       const detail = await account()
       expect(detail.account.ban).toEqual(ban)
@@ -409,7 +472,8 @@ describe("banned accounts in the API", async () => {
       expect(lifted.status).toBe(200)
       expect(lifted.body).toMatchObject({ action: "unban", banReasons: null, banExpiresAt: null })
       expect((await account()).account.ban).toBeNull()
-      expect((await list()).items.map(({ id }) => id)).not.toContain(person.id)
+      expect(await listedAsBanned()).toBe(false)
+      expect(await search(person.email)).toEqual([person.id])
       expect(await isExplored(null)).toBe(true)
       expect(await isExplored(moderator)).toBe(true)
       expect(await isQueued()).toBe(true)
@@ -435,7 +499,8 @@ describe("banned accounts in the API", async () => {
         .eq("user_id", person.id)
       expect(error).toBeNull()
 
-      expect((await list()).items.map(({ id }) => id)).not.toContain(person.id)
+      expect(await listedAsBanned()).toBe(false)
+      expect(await search(person.email)).toEqual([person.id])
       expect((await list(`?q=${person.email}`)).items[0]!.ban).toBeNull()
       expect((await account()).account.ban).toBeNull()
     })
