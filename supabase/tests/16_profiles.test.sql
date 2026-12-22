@@ -225,7 +225,15 @@ insert into public.account_deletions default values;
 select is(public.my_profile() ->> 'name', 'Wren Dale', 'the owner of a closed account still reads their name');
 select pg_temp.as_anon();
 select is(pg_temp.names(), 'none', 'visitors see no profile of a closed account');
+select pg_temp.as_admin();
+update public.profiles set name = 'Other' where user_id = '00000000-0000-0000-0000-00000000a002';
+select pg_temp.as_user('00000000-0000-0000-0000-00000000a003', 'moderator');
+select results_eq(
+  $$ select right(id::text, 4), public.has_public_profile(u) from public.users u where id::text like '%-00000000a00_' order by id $$,
+  $$ values ('a001', false), ('a002', true), ('a003', false) $$,
+  'moderators know who has a public profile: not a closed account, nor one with nothing public');
 select pg_temp.as_user('00000000-0000-0000-0000-00000000a002');
+select is(public.has_public_profile(u), null, 'other people are not told') from public.users u where id = auth.uid();
 select throws_ok(
   $$ insert into public.content_reports (target, owner_id, reason) values ('account', '00000000-0000-0000-0000-00000000a001', 'spam') $$,
   'P0002', 'report_target_not_found', 'a closed account cannot be reported');

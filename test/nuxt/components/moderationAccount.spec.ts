@@ -55,7 +55,8 @@ const empty = (): AccountDetail => ({
     username: "vel@example.org",
     name: null,
     ban: null,
-    isStaff: false
+    isStaff: false,
+    hasProfile: false
   },
   worlds: [],
   reports: [],
@@ -69,7 +70,8 @@ const full = (): AccountDetail => ({
     username: "vel@example.org",
     name: "velmaster",
     ban: null,
-    isStaff: false
+    isStaff: false,
+    hasProfile: true
   },
   worlds: [
     {
@@ -234,18 +236,11 @@ describe("account page of the dashboard", () => {
     expect(text(document.body)).toContain("Nothing was decided on this account or its content yet.")
   })
 
-  it("links to the profile of an unnamed account with a public world", async () => {
-    detail = { ...empty(), worlds: full().worlds }
+  it("links to the profile only when there is one", async () => {
+    detail.account.hasProfile = false
     await openPage()
-    expect(text(byTestId("account-intro"))).toBe("Not banned. See the profile")
-
-    mounted!.unmount()
-    document.body.innerHTML = ""
-    clearNuxtData(`moderation-account-${ACCOUNT_ID}`)
-    detail.worlds[0]!.moderation = { hiddenAt: "2026-12-20T10:00:00Z" }
-    await openPage()
+    expect(text(byTestId("account-intro"))).toBe("vel@example.org. Not banned.")
     expect(byTestId("account-profile")).toBeNull()
-    expect(text(byTestId("account-world"))).toMatch(/^Vel Hidden/)
   })
 
   it("dismisses the reports, then removes the name", async () => {
@@ -378,6 +373,7 @@ describe("ban form", () => {
 
     ban = () => {
       withAccount({
+        hasProfile: false,
         ban: {
           reasons: ["spam"],
           note: null,
@@ -522,6 +518,34 @@ describe("ban form", () => {
     )
     expect(byTestId("ban-form")).toBeNull()
     expect(text(byTestId("account-less"))).toMatch(/^Dismiss the reports/)
+  })
+
+  it("lifts the ban of someone who was given a role", async () => {
+    withAccount({ isStaff: true, ban: BAN })
+    await openPage()
+    expect(text(byTestId("account-staffBanned"))).toBe(
+      "This account was given a role during its ban. Lift the ban to let it post again."
+    )
+    expect(byTestId("ban-form")).toBeNull()
+
+    await click("account-unban")
+    await vi.waitFor(() => expect(toasts()).toContainEqual(["Ban lifted."]))
+    expect(bans).toEqual([["unban", { accountId: ACCOUNT_ID }]])
+  })
+
+  it("leaves the definitive ban of someone who was given a role to admins", async () => {
+    withAccount({ isStaff: true, ban: { ...BAN, expiresAt: null } })
+    await openPage()
+    expect(byTestId("account-adminsOnly")).not.toBeNull()
+    expect(byTestId("account-unban")).toBeNull()
+  })
+
+  it("does not lift one's own ban", async () => {
+    user.value = { ...claims(ACCOUNT_ID), user_role: "admin" }
+    withAccount({ isStaff: true, ban: BAN })
+    await openPage()
+    expect(byTestId("account-own")).not.toBeNull()
+    expect(byTestId("account-unban")).toBeNull()
   })
 
   it.each([

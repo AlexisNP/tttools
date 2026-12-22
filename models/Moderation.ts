@@ -320,7 +320,7 @@ export interface AccountWorld {
 }
 
 export interface AccountDetail {
-  account: ModeratedAccount & { isStaff: boolean }
+  account: ModeratedAccount & { isStaff: boolean; hasProfile: boolean }
   worlds: AccountWorld[]
   reports: ReportOnItem[]
   reportedItems: ReportedItem[]

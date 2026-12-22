@@ -163,6 +163,7 @@ select results_eq(
 select is(pg_temp.visible(), pg_temp.everything(), 'moderators still see the content');
 select is(public.owner_banned(c), true, 'moderators know the owner is banned') from public.calendars c where id = 97111;
 select is(public.owner_banned(c), false, 'and that another is not') from public.calendars c where id = 97112;
+select is(public.has_public_profile(u), false, 'and that a banned account has no public profile') from public.users u where id = '00000000-0000-0000-0000-00000000c001';
 select results_eq(
   $$ select right(id::text, 4), public.is_staff(u) from public.users u where id::text like '%-00000000c00_' order by id $$,
   $$ values ('c001', false), ('c002', false), ('c003', true), ('c004', true) $$,

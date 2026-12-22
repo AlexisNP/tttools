@@ -113,18 +113,21 @@ returns text language sql stable security invoker set search_path = '' as $$
   select p.name from public.profiles p where p.user_id = $1.gm_id
 $$;
 
-create policy "Allow public access to profiles" on public.profiles
-  for select to anon, authenticated using (
-    not public.is_account_closing(user_id)
-    and not private.is_account_banned(user_id)
+create function private.has_public_profile(account uuid)
+returns boolean language sql stable security definer set search_path = '' as $$
+  select not public.is_account_closing(account)
+    and not private.is_account_banned(account)
     and (
-      name is not null
+      exists (select 1 from public.profiles p where p.user_id = account and p.name is not null)
       or exists (
         select 1 from public.worlds w
-        where w.gm_id = profiles.user_id and w.state = 'published' and w.moderation_hidden_at is null
+        where w.gm_id = account and w.state = 'published' and w.moderation_hidden_at is null
       )
     )
-  );
+$$;
+
+create policy "Allow public access to profiles" on public.profiles
+  for select to anon, authenticated using ( private.has_public_profile(user_id) );
 
 create function public.my_profile()
 returns jsonb language sql stable security definer set search_path = '' as $$

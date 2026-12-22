@@ -60,7 +60,7 @@ Bans depend on the role:
 - a `moderator` can ban an account for 90 days at most, and change or lift a ban that has an end date;
 - an `admin` or `sa` can also ban for good, and change or lift those bans.
 
-An account with one of these roles cannot be banned. If the person is banned, lift the ban before giving them a role: the role does not end the ban, and the dashboard no longer offers to lift it.
+An account with one of these roles cannot be banned. Giving a role to a banned account does not end its ban: someone else with one of these roles has to lift it, from the account's page in the dashboard.
 
 To change the 90 days, change `max_ban_days()` in `02_users_and_roles.sql` (with a script in `supabase/fixes/` for existing databases) and `BAN_DAYS_MAX` in `models/Moderation.ts` together. `BAN_DAYS`, next to it, lists the durations the form offers.
 

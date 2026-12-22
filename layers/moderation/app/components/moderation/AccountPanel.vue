@@ -30,10 +30,15 @@ const isDefinitive = computed(() => !!ban.value && !ban.value.expiresAt)
 const mayBanForGood = computed(() => canBanForGood(user.value?.user_role as string | undefined))
 const isOwn = computed(() => user.value?.sub === account.value.id)
 
+const canLift = computed(
+  () => !!ban.value && !isOwn.value && (!isDefinitive.value || mayBanForGood.value)
+)
+
 const noForm = computed(() => {
   if (isOwn.value) return "own"
-  if (account.value.isStaff) return "staff"
-  return isDefinitive.value && !mayBanForGood.value ? "adminsOnly" : null
+  if (ban.value && !canLift.value) return "adminsOnly"
+  if (account.value.isStaff) return ban.value ? "staffBanned" : "staff"
+  return null
 })
 
 const name = computed(
@@ -126,21 +131,23 @@ async function send() {
 
     <p v-if="noForm" :data-testid="`account-${noForm}`">{{ t(`admin.account.${noForm}`) }}</p>
 
-    <template v-else>
-      <template v-if="ban">
-        <UiButton
-          variant="outline"
-          class="gap-2"
-          :disabled="!!sending"
-          data-testid="account-unban"
-          @click="unban(account.id)"
-        >
-          <PhCircleNotch v-if="sending === 'unban'" class="animate-spin" aria-hidden="true" />
-          <PhArrowCounterClockwise v-else aria-hidden="true" />
-          {{ t("admin.account.lift") }}
-        </UiButton>
-        <h3 class="border-t border-border pt-4 font-bold">{{ t("admin.account.change") }}</h3>
-      </template>
+    <UiButton
+      v-if="canLift"
+      variant="outline"
+      class="gap-2"
+      :disabled="!!sending"
+      data-testid="account-unban"
+      @click="unban(account.id)"
+    >
+      <PhCircleNotch v-if="sending === 'unban'" class="animate-spin" aria-hidden="true" />
+      <PhArrowCounterClockwise v-else aria-hidden="true" />
+      {{ t("admin.account.lift") }}
+    </UiButton>
+
+    <template v-if="!noForm">
+      <h3 v-if="ban" class="border-t border-border pt-4 font-bold">
+        {{ t("admin.account.change") }}
+      </h3>
 
       <form class="grid gap-5" novalidate data-testid="ban-form" @submit.prevent="submit">
         <ModerationBanForm

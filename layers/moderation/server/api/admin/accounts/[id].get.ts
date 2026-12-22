@@ -29,9 +29,12 @@ export default defineEventHandler(async (event): Promise<AccountDetail> => {
   const [account, worlds, reports, contentReports, history] = await Promise.all([
     client
       .from("users")
-      .select(`${PERSON_FIELDS}, isStaff:is_staff, ban:account_bans (${BAN_FIELDS})`)
+      .select(
+        `${PERSON_FIELDS}, isStaff:is_staff, hasProfile:has_public_profile,
+        ban:account_bans (${BAN_FIELDS})`
+      )
       .eq("id", params.id)
-      .maybeSingle<AccountRow & { isStaff: boolean }>(),
+      .maybeSingle<AccountRow & { isStaff: boolean; hasProfile: boolean }>(),
     client
       .from("worlds")
       .select(
@@ -79,7 +82,11 @@ export default defineEventHandler(async (event): Promise<AccountDetail> => {
   }
 
   return {
-    account: { ...toModeratedAccount(account.data), isStaff: account.data.isStaff },
+    account: {
+      ...toModeratedAccount(account.data),
+      isStaff: account.data.isStaff,
+      hasProfile: account.data.hasProfile
+    },
     worlds: worlds.data,
     reports: reports.data,
     reportedItems: groupReports(contentReports.data.reverse()),

@@ -32,14 +32,6 @@ const title = computed(
       profile: { name: account.value?.name ?? null }
     }) ?? itemName("account", null)
 )
-const hasProfile = computed(
-  () =>
-    !account.value?.ban &&
-    (!!account.value?.name ||
-      !!detail.value?.worlds.some(
-        ({ state, moderation }) => state === "published" && !moderation?.hiddenAt
-      ))
-)
 const intro = computed(() => {
   const ban = account.value?.ban
   const status = ban
@@ -72,7 +64,7 @@ async function decided() {
         <p class="max-w-prose wrap-anywhere text-muted-foreground" data-testid="account-intro">
           {{ intro }}
           <NuxtLink
-            v-if="hasProfile"
+            v-if="account.hasProfile"
             :to="`/users/${account.id}`"
             :class="textLink"
             data-testid="account-profile"

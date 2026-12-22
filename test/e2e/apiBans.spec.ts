@@ -302,7 +302,10 @@ describe("banned accounts in the API", async () => {
       ] as const) {
         expect([res.status, errors(res)]).toEqual([status, [expected]])
       }
-      expect((await account()).account).toMatchObject({ ban: null, isStaff: false })
+      expect((await account()).account).toMatchObject({
+        ban: null,
+        isStaff: false
+      })
     })
 
     it("bans for a time: the account is listed, its content is gone", async () => {
@@ -391,6 +394,22 @@ describe("banned accounts in the API", async () => {
       expect((await list()).items.map(({ id }) => id)).not.toContain(person.id)
       expect((await list(`?q=${person.email}`)).items[0]!.ban).toBeNull()
       expect((await account()).account.ban).toBeNull()
+    })
+
+    it("lifts the ban of someone who was given a role", async () => {
+      expect((await banFor(7)).status).toBe(200)
+      const setRole = (role: string) =>
+        admin.from("user_roles").update({ role }).eq("user_id", person.id)
+      expect((await setRole("moderator")).error).toBeNull()
+
+      expect((await account()).account).toMatchObject({
+        isStaff: true,
+        hasProfile: false,
+        ban: { reasons: expect.any(Array) }
+      })
+      expect((await lift()).status).toBe(200)
+      expect((await account()).account.ban).toBeNull()
+      expect((await setRole("user")).error).toBeNull()
     })
 
     it("knows who has a role", async () => {

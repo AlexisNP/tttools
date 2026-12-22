@@ -289,7 +289,8 @@ describe("profiles API", async () => {
       username: author.email,
       name: authorName,
       ban: null,
-      isStaff: false
+      isStaff: false,
+      hasProfile: true
     })
     expect(res.body.reports).toEqual([
       expect.objectContaining({

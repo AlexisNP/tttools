@@ -717,6 +717,10 @@ create function public.is_staff(public.users)
 returns boolean language sql stable security invoker set search_path = '' as $$
   select case when public.can_moderate() then private.is_staff($1.id) end
 $$;
+create function public.has_public_profile(public.users)
+returns boolean language sql stable security invoker set search_path = '' as $$
+  select case when public.can_moderate() then private.has_public_profile($1.id) end
+$$;
 
 create function public.moderation(public.worlds)
 returns jsonb

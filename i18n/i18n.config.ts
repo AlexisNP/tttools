@@ -1200,6 +1200,8 @@ export default defineI18nConfig(() => ({
           },
           less: "Less than a ban",
           staff: "Moderators cannot be banned. Remove their role first.",
+          staffBanned:
+            "This account was given a role during its ban. Lift the ban to let it post again.",
           adminsOnly: "Only an admin can change or lift a definitive ban.",
           own: "This is your account. Another moderator has to decide about it.",
           done: {
@@ -2747,6 +2749,8 @@ export default defineI18nConfig(() => ({
           },
           less: "Moins qu'un bannissement",
           staff: "Un modérateur ne peut pas être banni. Retirez-lui d'abord son rôle.",
+          staffBanned:
+            "Ce compte a reçu un rôle pendant son bannissement. Levez le bannissement pour qu'il puisse publier de nouveau.",
           adminsOnly: "Seul un administrateur peut modifier ou lever un bannissement définitif.",
           own: "C'est votre compte. Un autre modérateur doit en décider.",
           done: {

@@ -46,7 +46,7 @@ select results_eq($$ select id from public.users where id::text like '00000000-0
 select results_eq($$ with u as (update public.users set username = 'renamed' where id = '00000000-0000-0000-0000-00000000c001' returning 1) select count(*)::int from u $$,
   array[0], 'users cannot rename someone else');
 select results_eq($$ with u as (update public.users set username = 'me' where id = '00000000-0000-0000-0000-00000000c002' returning 1) select count(*)::int from u $$,
-  array[1], 'users can rename themselves');
+  array[0], 'users cannot change their own e-mail address either');
 
 select pg_temp.as_role('00000000-0000-0000-0000-00000000c003', 'moderator');
 select results_eq($$ select id from public.users where id::text like '00000000-0000-0000-0000-00000000c00%' order by id $$,
