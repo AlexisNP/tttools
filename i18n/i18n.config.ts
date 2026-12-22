@@ -1337,6 +1337,10 @@ export default defineI18nConfig(() => ({
         privacy: {
           title: "Privacy policy",
           menuLabel: "Privacy"
+        },
+        rules: {
+          title: "Rules",
+          menuLabel: "Rules"
         }
       },
       footer: {
@@ -2709,6 +2713,10 @@ export default defineI18nConfig(() => ({
         privacy: {
           title: "Politique de confidentialité",
           menuLabel: "Confidentialité"
+        },
+        rules: {
+          title: "Règles",
+          menuLabel: "Règles"
         }
       },
       footer: {

@@ -84,6 +84,7 @@ describe("accessibility", async () => {
         "/",
         "/explore",
         "/privacy",
+        "/rules",
         `/calendars/${await seedCalendarShortId()}`,
         "/no-such-page"
       ]) {

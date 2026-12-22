@@ -43,6 +43,7 @@ describe("PublicFooter", () => {
       undefined,
       undefined,
       "page",
+      undefined,
       undefined
     ])
   })

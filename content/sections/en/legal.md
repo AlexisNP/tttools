@@ -53,6 +53,8 @@ You agree not to create or share content that:
 - Contains viruses or other malicious code
 - Harasses, intimidates, or discriminates against other users
 
+The [Rules](/rules) say in detail what cannot be shared.
+
 ### 5. Use of the Application
 
 #### 5.1 Authorized use
@@ -66,6 +68,8 @@ It is prohibited to:
 - Attempt to gain unauthorized access to systems or networks connected to the Application
 - Use the Application to distribute unsolicited advertisements or malicious content
 - Impersonate another person or entity
+
+The [Rules](/rules) also say how to behave towards other people.
 
 ### 6. Privacy and Personal Data
 

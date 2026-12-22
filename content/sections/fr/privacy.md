@@ -14,10 +14,10 @@ Vous pouvez visiter le site sans compte. Le site ne conserve alors rien sur vous
 
 Si vous créez un compte, le site conserve :
 
-- **Votre compte.** Google transmet à TTTools votre adresse e-mail, votre nom, l'adresse de votre photo de profil et votre identifiant Google. Ils servent à vous connecter et à vous reconnaître. TTTools ne voit jamais votre mot de passe Google. *Base légale : le contrat entre nous, c'est-à-dire les [conditions générales d'utilisation](/about).*
+- **Votre compte.** Google transmet à TTTools votre adresse e-mail, votre nom, l'adresse de votre photo de profil et votre identifiant Google. Ils servent à vous connecter et à vous reconnaître. Vous pouvez aussi choisir un nom public, que tout le monde peut voir. TTTools ne voit jamais votre mot de passe Google. *Base légale : le contrat entre nous, c'est-à-dire les [conditions générales d'utilisation](/about).*
 - **Votre contenu.** Vos mondes, personnages, calendriers, évènements et images de bannière sont conservés pour que vous puissiez les utiliser et les partager. *Base légale : le contrat.*
 - **Vos connexions.** La date, l'adresse IP et le navigateur de vos connexions servent à repérer et à empêcher l'usage abusif des comptes. *Base légale : notre intérêt légitime à protéger le site.*
-- **Les signalements et la modération.** Il s'agit des signalements que vous envoyez et des décisions des modérateurs sur votre contenu. Ils servent à retirer ce qui enfreint la loi ou les conditions d'utilisation, et à expliquer pourquoi. *Base légale : notre intérêt légitime à garder un site sûr, et nos obligations légales quand le contenu signalé est illégal.*
+- **Les signalements et la modération.** Il s'agit des signalements que vous envoyez, des signalements sur votre compte, et des décisions des modérateurs sur votre compte et votre contenu. Ils servent à retirer ce qui enfreint la loi, les conditions d'utilisation ou les [règles du site](/rules), et à expliquer pourquoi. *Base légale : notre intérêt légitime à garder un site sûr, et nos obligations légales quand le contenu signalé est illégal.*
 
 Pour toute personne qui visite le site, avec ou sans compte :
 
@@ -29,8 +29,8 @@ Aucune décision vous concernant n'est prise automatiquement.
 
 ## Qui peut les voir
 
-- **Tout le monde** peut voir les mondes et les calendriers que vous publiez, avec leurs personnages, leurs évènements et leurs bannières, sauf ce que vous masquez. Votre nom et votre adresse e-mail n'y sont pas affichés. Les images de bannière peuvent être ouvertes par toute personne qui a leur adresse exacte, même quand le monde est privé.
-- **Les modérateurs** travaillent sur des pages qui leur montrent les contenus publics ou signalés, et l'adresse e-mail des personnes qui les ont publiés ou signalés.
+- **Tout le monde** peut voir les mondes et les calendriers que vous publiez, avec leurs personnages, leurs évènements et leurs bannières, sauf ce que vous masquez. Le nom public que vous choisissez y est affiché, ainsi que sur une page de profil qui liste tout ce que vous publiez. Le nom transmis par Google et votre adresse e-mail ne le sont pas. Les images de bannière peuvent être ouvertes par toute personne qui a leur adresse exacte, même quand le monde est privé.
+- **Les modérateurs** travaillent sur des pages qui leur montrent les contenus publics ou signalés, ainsi que le nom public et l'adresse e-mail des personnes qui les ont publiés, qui les ont signalés ou qui ont été signalées.
 - **La personne qui gère le site** peut techniquement accéder à tout ce qui y est conservé, contenu privé compris. Cet accès ne sert qu'à faire fonctionner, réparer et protéger le site, ou à répondre à l'une de vos demandes.
 - **Hetzner Online GmbH**, une société allemande, héberge le site et sa base de données sur des serveurs situés dans l'Union européenne. Elle n'agit que sur nos instructions.
 - **Google** gère la connexion, selon [ses propres règles de confidentialité](https://policies.google.com/privacy?hl=fr). Quand vous êtes connecté·e, votre navigateur charge aussi votre photo de profil depuis Google, qui reçoit donc votre adresse IP.

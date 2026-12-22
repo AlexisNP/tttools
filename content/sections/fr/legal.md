@@ -51,6 +51,8 @@ Vous vous engagez à ne pas créer ou partager de contenus qui :
 - Contiennent des virus ou autres codes malveillants
 - Harcèlent, intimident ou discriminent d'autres utilisateurs
 
+Les [règles du site](/rules) disent en détail ce qui ne peut pas être partagé.
+
 ### 5. Utilisation de l'Application
 
 #### 5.1 Utilisation autorisée
@@ -62,6 +64,8 @@ Il est interdit de :
 - Tenter d'accéder sans autorisation aux systèmes ou réseaux connectés à l'Application
 - Utiliser l'Application pour distribuer des publicités non sollicitées ou du contenu malveillant
 - Usurper l'identité d'une autre personne ou entité
+
+Les [règles du site](/rules) disent aussi comment se comporter envers les autres.
 
 ### 6. Confidentialité et Données Personnelles
 

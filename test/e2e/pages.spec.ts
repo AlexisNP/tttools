@@ -58,6 +58,27 @@ describe("server-rendered pages", async () => {
     expect(fr).toContain("Politique de confidentialité")
   })
 
+  it("renders the rules to visitors, per language", async () => {
+    const en = await $fetch<string>("/rules", inLang("en"))
+    const fr = await $fetch<string>("/rules", inLang("fr"))
+
+    expect(en).toContain("Respect other people")
+    expect(en).toMatch(/<title>Rules[^<]*<\/title>/)
+    expect(fr).toContain("Respecter les autres")
+    expect(fr).toMatch(/<title>Règles[^<]*<\/title>/)
+    for (const html of [en, fr]) expect(html).toContain('href="mailto:rpg@alexcreates.fr"')
+  })
+
+  it("links to the rules from the footer, the terms and the privacy policy", async () => {
+    expect(await $fetch<string>("/", inLang("en"))).toContain('href="/rules"')
+    for (const lang of ["en", "fr"] as const) {
+      const about = await $fetch<string>("/about", inLang(lang))
+      const privacy = await $fetch<string>("/privacy", inLang(lang))
+      expect(about.match(/href="\/rules"/g)).toHaveLength(3)
+      expect(privacy.match(/href="\/rules"/g)).toHaveLength(2)
+    }
+  })
+
   it("only serves the texts of the legal pages", async () => {
     expect((await fetch("/api/content/privacy?locale=en")).status).toBe(200)
     expect((await fetch("/api/content/other?locale=en")).status).toBe(401)

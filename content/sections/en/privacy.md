@@ -14,10 +14,10 @@ You can visit the site without an account. The site then stores nothing about yo
 
 If you create an account, the site stores:
 
-- **Your account.** Google gives TTTools your e-mail address, your name, the address of your profile picture and your Google identifier. They are used to sign you in and to recognise you. TTTools never sees your Google password. *Legal basis: the contract between us, which is the [Terms of Use](/about).*
+- **Your account.** Google gives TTTools your e-mail address, your name, the address of your profile picture and your Google identifier. They are used to sign you in and to recognise you. You may also choose a public name, which everyone can see. TTTools never sees your Google password. *Legal basis: the contract between us, which is the [Terms of Use](/about).*
 - **Your content.** Your worlds, characters, calendars, events and banner images are stored so that you can use them and share them. *Legal basis: the contract.*
 - **Your sign-ins.** The date, IP address and browser of your sign-ins are used to spot and stop misuse of accounts. *Legal basis: our legitimate interest in keeping the site secure.*
-- **Reports and moderation.** This covers the reports you send, and the moderators' decisions about your content. They are used to remove content that breaks the law or the terms, and to explain why. *Legal basis: our legitimate interest in keeping the site safe, and our legal obligations when reported content is illegal.*
+- **Reports and moderation.** This covers the reports you send, the reports about your account, and the moderators' decisions about your account and your content. They are used to remove what breaks the law, the terms or the [Rules](/rules), and to explain why. *Legal basis: our legitimate interest in keeping the site safe, and our legal obligations when reported content is illegal.*
 
 For everyone who visits the site, with or without an account:
 
@@ -29,8 +29,8 @@ No decision about you is made automatically.
 
 ## Who can see it
 
-- **Everyone** can see the worlds and calendars you publish, with their characters, events and banners, except what you hide. Your name and e-mail address are not shown with them. Banner images can be opened by anyone who has their exact address, even when the world is private.
-- **Moderators** work on pages that show them content that is public or was reported, and the e-mail address of the people who published or reported it.
+- **Everyone** can see the worlds and calendars you publish, with their characters, events and banners, except what you hide. The public name you choose is shown with them, and on a profile page that lists everything you publish. The name Google gives and your e-mail address are not. Banner images can be opened by anyone who has their exact address, even when the world is private.
+- **Moderators** work on pages that show them content that is public or was reported, and the public name and e-mail address of the people who published it, reported it or were reported.
 - **The person who runs the site** can technically reach everything stored on it, private content included. This access is only used to run, repair and secure the site, or to answer a request from you.
 - **Hetzner Online GmbH**, a German company, hosts the site and its database on servers in the European Union. It acts on our instructions only.
 - **Google** handles the sign-in, under [its own privacy policy](https://policies.google.com/privacy). While you are signed in, your browser also loads your profile picture from Google, which therefore receives your IP address.

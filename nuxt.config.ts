@@ -70,7 +70,14 @@ export default defineNuxtConfig({
     redirectOptions: {
       login: "/",
       callback: "/my/",
-      exclude: ["/calendars(/*)?", "/explore(/*)?", "/about(/*)?", "/privacy(/*)?", "/kit(/*)?"]
+      exclude: [
+        "/calendars(/*)?",
+        "/explore(/*)?",
+        "/about(/*)?",
+        "/privacy(/*)?",
+        "/rules(/*)?",
+        "/kit(/*)?"
+      ]
     }
   },
 

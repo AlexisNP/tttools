@@ -4,7 +4,7 @@ import { z } from "zod"
 import { queryCollection } from "@nuxt/content/nitro"
 
 const paramsSchema = z.object({
-  section: z.enum(["legal", "privacy"])
+  section: z.enum(["legal", "privacy", "rules"])
 })
 
 const querySchema = z.object({
