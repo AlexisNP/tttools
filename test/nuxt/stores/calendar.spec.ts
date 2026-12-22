@@ -38,6 +38,7 @@ describe("setActiveCalendar", () => {
       name: "Test calendar",
       isPublic: true,
       gmId: GM_ID,
+      worldId: 7,
       worldName: "Test world"
     })
     expect(store.sortedMonths.map((m) => m.name)).toEqual(["Primo", "Secundo", "Tertio"])
@@ -64,6 +65,15 @@ describe("setActiveCalendar", () => {
       false
     )
     setActivePinia(createPinia())
+    expect(setup(calendar({ world })).activeCalendar?.isPublic).toBe(false)
+  })
+
+  it("is not public while it or its world is hidden by moderation", () => {
+    const moderation = { hiddenAt: "2026-12-19T10:00:00Z" }
+
+    expect(setup(calendar({ moderation })).activeCalendar?.isPublic).toBe(false)
+    setActivePinia(createPinia())
+    const world = { name: "Test world", gmId: GM_ID, state: "published" as const, moderation }
     expect(setup(calendar({ world })).activeCalendar?.isPublic).toBe(false)
   })
 

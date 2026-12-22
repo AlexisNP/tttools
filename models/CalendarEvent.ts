@@ -1,5 +1,6 @@
 import { z } from "zod"
 import type { Category } from "./Category"
+import type { Moderation } from "./Moderation"
 import { dateSchema, type RPGDate } from "./Date"
 
 /** Step between two occurrences of a repeated event */
@@ -63,6 +64,7 @@ export interface CalendarEvent {
    * month. The deleted month's name is kept here, so that the GM still sees the old date.
    */
   removedMonths?: RemovedMonths | null
+  moderation?: Moderation | null
 }
 
 /**

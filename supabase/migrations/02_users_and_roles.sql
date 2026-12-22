@@ -40,8 +40,7 @@ alter publication supabase_realtime add table users;
 alter table public.users replica identity full;
 
 -- Policies
-create policy "Allow public read access" on public.users for select to authenticated, anon using ( true );
-create policy "Allow logged-in read access" on public.users for select using ( auth.role() = 'authenticated' );
+create policy "Allow individual read access" on public.users for select using ( auth.uid() = id );
 create policy "Allow individual insert access" on public.users for insert with check ( auth.uid() = id );
 create policy "Allow individual update access" on public.users for update using ( auth.uid() = id );
 create policy "Allow individual read access" on public.user_roles for select using ( auth.uid() = user_id );
@@ -63,6 +62,18 @@ begin
   return bind_permissions > 0;
 end;
 $$ language plpgsql security definer set search_path = public;
+
+create function public.can_moderate()
+returns boolean
+language sql
+stable
+security invoker
+set search_path = public
+as $$
+  select public.authorize('content.moderate')
+$$;
+
+create policy "Allow moderators to read users" on public.users for select using ( (select public.can_moderate()) );
 
 -- inserts a row into public.users and assigns roles
 create function public.handle_new_user()

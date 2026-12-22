@@ -41,6 +41,20 @@ const {
   key: `world-calendars-${id}`,
   query: { worldId: id, full: true }
 })
+const calendarNb = computed(() => calendars.value?.data?.length)
+
+const hiddenModeration = computed(() => {
+  const data = world.value?.data
+  if (!data?.moderation?.hiddenAt || user.value?.sub !== data.gmId) return null
+  return data.moderation
+})
+
+function setReviewRequested(reviewRequestedAt: string) {
+  const data = world.value?.data
+  if (!data) return
+  world.value = { data: { ...data, moderation: { ...data.moderation, reviewRequestedAt } } }
+}
+
 const sortedCalendars = computed(() =>
   calendars.value?.data ? calendars.value.data.sort((a, b) => (a.id ?? 0) - (b.id ?? 0)) : []
 )
@@ -122,7 +136,7 @@ function hideEditModal() {
 </script>
 
 <template>
-  <div class="py-8 px-5 md:px-8">
+  <div class="px-4 py-4 md:px-14 md:py-8">
     <template v-if="status === 'pending'">
       <Head>
         <Title>{{ $t("entity.world.namePlural") }}</Title>
@@ -230,6 +244,16 @@ function hideEditModal() {
 
             <RichText class="content max-sm:text-sm" :html="world.data.description" />
           </div>
+
+          <ModerationNotice
+            v-if="hiddenModeration && world.data.id"
+            target="world"
+            :target-id="world.data.id"
+            :moderation="hiddenModeration"
+            :calendar-nb="calendarNb"
+            class="max-w-3xl"
+            @requested="setReviewRequested"
+          />
         </Spacing>
       </header>
     </template>

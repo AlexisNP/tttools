@@ -5,6 +5,7 @@ import {
   PhEye,
   PhFileJs,
   PhFileZip,
+  PhFlag,
   PhLinkBreak,
   PhPencilSimple
 } from "@phosphor-icons/vue"
@@ -271,6 +272,44 @@ async function exportAs(format: CalendarExportFormat) {
           </div>
         </UiTabsContent>
       </UiTabs>
+
+      <ModerationExploreStatus />
+
+      <section
+        v-if="isReadOnly && activeCalendar"
+        class="grid gap-3 border-t border-border pt-4"
+        aria-labelledby="options-report-label"
+        data-testid="options-report"
+      >
+        <h3 id="options-report-label" class="text-sm font-medium">
+          {{ $t("report.entry.title") }}
+        </h3>
+        <div class="flex flex-wrap gap-2">
+          <ModerationReportButton
+            variant="outline"
+            class="gap-2"
+            :item="{ target: 'calendar', targetId: activeCalendar.id, name: activeCalendar.name }"
+            @open="emit('on-close')"
+          >
+            <PhFlag size="18" aria-hidden="true" />
+            {{ $t("report.entry.calendar") }}
+          </ModerationReportButton>
+          <ModerationReportButton
+            v-if="activeCalendar.worldId"
+            variant="outline"
+            class="gap-2"
+            :item="{
+              target: 'world',
+              targetId: activeCalendar.worldId,
+              name: activeCalendar.worldName ?? ''
+            }"
+            @open="emit('on-close')"
+          >
+            <PhFlag size="18" aria-hidden="true" />
+            {{ $t("report.entry.world") }}
+          </ModerationReportButton>
+        </div>
+      </section>
     </UiDialogContent>
   </UiDialog>
 </template>

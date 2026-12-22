@@ -805,6 +805,404 @@ export default defineI18nConfig(() => ({
           namePlural: "Characters"
         }
       },
+      admin: {
+        title: "Moderation",
+        sectionsLabel: "Moderation pages",
+        sections: {
+          overview: "Overview",
+          reports: "Reports",
+          validation: "Validation",
+          hidden: "Taken down",
+          history: "History"
+        },
+        sectionsNav: "Moderation sections",
+        time: {
+          today: "Today at {time}",
+          yesterday: "Yesterday at {time}"
+        },
+        times: {
+          once: "once",
+          twice: "twice",
+          many: "{count} times"
+        },
+        reasonTimes: "{reason}, {times}",
+        kinds: {
+          world: "World",
+          calendar: "Calendar",
+          event: "Event"
+        },
+        items: {
+          world: "the world “{name}”",
+          calendar: "the calendar “{name}”",
+          event: "the event “{name}”"
+        },
+        deletedItems: {
+          world: "a deleted world",
+          calendar: "a deleted calendar",
+          event: "a deleted event"
+        },
+        history: {
+          someone: "A moderator",
+          approve: "{actor} approved {item}. It is now listed on Explore.",
+          reject: "{actor} turned down {item}.",
+          hide: "{actor} hid {item}.",
+          restore: "{actor} restored {item}.",
+          dismiss: "{actor} dismissed the reports on {item}.",
+          request_review: "The owner of {item} asked for a new review."
+        },
+        context: {
+          event: "In {calendar}, world {world}",
+          calendar: "Calendar of the world {world}",
+          deleted: "Deleted by its owner"
+        },
+        overview: {
+          reports: "Reports",
+          allReports: "All reports",
+          noReports: "No report is open.",
+          eventIn: "Event in {calendar}",
+          calendarIn: "Calendar of the world {world}",
+          reportedMeta: "Reported {times}, last {when}.",
+          latest: "Latest actions",
+          fullHistory: "Full history",
+          noActions: "Nothing was decided yet."
+        },
+        reports: {
+          statusLabel: "Status",
+          statuses: {
+            open: "Open",
+            resolved: "Resolved",
+            dismissed: "Dismissed",
+            all: "All"
+          },
+          reportCount: "no report | 1 report | {count} reports",
+          openReportCount: "no open report | 1 open report | {count} open reports",
+          itemCount: "no item | 1 item | {count} items",
+          summary: "{reports} on {items}",
+          table: "Reported items",
+          columns: {
+            item: "Reported item",
+            type: "Type",
+            reasons: "Reasons",
+            waiting: "Waiting since",
+            status: "Status"
+          },
+          filterType: "Filter by type",
+          filterReason: "Filter by reason",
+          filterAll: "Filter the reports",
+          filter: "Filter",
+          searchType: "Search a type",
+          searchReason: "Search a reason",
+          searchAll: "Search a type or a reason",
+          noMatch: "Nothing found.",
+          types: "Types",
+          reasons: "Reasons",
+          typesPlural: {
+            world: "Worlds",
+            calendar: "Calendars",
+            event: "Events"
+          },
+          empty: "No report here."
+        },
+        days: {
+          today: "Today",
+          yesterday: "Yesterday"
+        },
+        validation: {
+          intro:
+            "Published calendars reach their players at once. They appear on Explore only once approved here.",
+          requests: "Review requests, {count}",
+          noRequests: "No owner is waiting for a new review.",
+          requestColumns: {
+            item: "Item",
+            why: "Why it was hidden",
+            request: "Request"
+          },
+          hiddenBy: "Hidden by {name} on {date}.",
+          hiddenOn: "Hidden on {date}.",
+          rejectedBy: "Not listed by {name} on {date}.",
+          rejectedOn: "Not listed on {date}.",
+          editedSince: "Edited since then",
+          waiting: {
+            title: "Waiting for review, {count}",
+            none: "No calendar is waiting for review.",
+            date: "Published"
+          },
+          edited: {
+            title: "Edited since review, {count}",
+            intro: "Still on Explore. Check what changed, then approve them again.",
+            none: "No approved calendar was edited since its review.",
+            date: "Reviewed"
+          },
+          calendarColumns: {
+            calendar: "Calendar",
+            world: "World and owner",
+            events: "Public events",
+            notes: "Notes"
+          },
+          worldBy: "{world}, by {owner}",
+          notes: {
+            world: "World reported {times}",
+            calendar: "Calendar reported {times}",
+            events: "no event reported | 1 event reported | {count} events reported"
+          },
+          context: {
+            calendar: "Calendar of the world {world}",
+            event: "Event in {calendar}"
+          }
+        },
+        calendar: {
+          published: "Published {when} by {owner}.",
+          world: "Its world",
+          reported: {
+            world: "This world was reported {times}: {reasons}.",
+            calendar: "This calendar was reported {times}: {reasons}.",
+            events:
+              "no event of this calendar is reported | 1 event of this calendar is reported. | {count} events of this calendar are reported."
+          },
+          seeReports: "See the reports",
+          theCalendar: "The calendar",
+          months: "no month | 1 month | {count} months",
+          weeks: "weeks of {count} days",
+          seasons: "no season | 1 season | {count} seasons",
+          moons: "no moon | 1 moon | {count} moons",
+          eras: "no era | 1 era | {count} eras",
+          today: "Today in this world is {date}.",
+          open: "Open it as a visitor sees it",
+          events: "Latest public events",
+          noEvents: "No public event yet.",
+          approve: "Approve and list on Explore",
+          approveHint:
+            "Approves its world too. Later edits keep it listed; the queue shows “Edited since review”.",
+          approved: "Listed on Explore since {date}.",
+          editedSinceReview: "Edited since its review.",
+          rejected: "Not listed since {date}.",
+          noteHint: "Needed for the two actions below. {count} of {max} characters.",
+          reject: "Don't list it",
+          explain:
+            "Not listed: its link still works for its players. Hidden: only its owner sees it."
+        },
+        hidden: {
+          intro:
+            "Hidden from everyone but their owner. Restoring puts an item back as it was before.",
+          table: "Hidden items",
+          columns: {
+            item: "Item",
+            note: "Note to the owner",
+            hidden: "Hidden",
+            action: "Action"
+          },
+          context: {
+            world:
+              "World of {owner}, without calendar | World of {owner}, with its calendar | World of {owner}, with its {count} calendars",
+            calendar: "Calendar of the world {world}",
+            event: "Event in {calendar}"
+          },
+          by: "{date}, by {name}",
+          requested: "Review requested {when}",
+          restore: "Restore",
+          restoreLabel: "Restore {name}",
+          noNote: "No note.",
+          empty: "Nothing is hidden."
+        },
+        historyPage: {
+          older: "Show older actions",
+          empty: "Nothing was decided yet."
+        },
+        detail: {
+          intro: {
+            event: "An event of the calendar {calendar}, in the world {world}, owned by {owner}.",
+            calendar: "A calendar of the world {world}, owned by {owner}.",
+            world: "A world owned by {owner}."
+          },
+          unknownOwner: "a deleted account",
+          reportedSince: "Reported {times}, first {when}.",
+          goToReview: "Go to the decision",
+          whatReported: "What was reported",
+          version: "Version",
+          first: "When first reported",
+          now: "Now",
+          copied: "Copied on {date}.",
+          unchanged: {
+            event: "The event has not changed since.",
+            calendar: "The calendar has not changed since.",
+            world: "The world has not changed since."
+          },
+          changed: {
+            event: "The event changed since.",
+            calendar: "The calendar changed since.",
+            world: "The world changed since."
+          },
+          deleted: {
+            event: "The event no longer exists: its owner deleted it.",
+            calendar: "The calendar no longer exists: its owner deleted it.",
+            world: "The world no longer exists: its owner deleted it."
+          },
+          inWorld: "In the world {world}",
+          wiki: "Wiki link: {url}",
+          reports: "Reports, {count}",
+          by: "by {name}, {date}",
+          history: "History",
+          noHistory: {
+            event: "Nothing was decided on this event yet.",
+            calendar: "Nothing was decided on this calendar yet.",
+            world: "Nothing was decided on this world yet."
+          },
+          review: "Review",
+          otherDecision: "The page is up to date.",
+          note: "Note to the owner",
+          noteHint:
+            "Needed to hide. The owner reads it on their calendar. {count} of {max} characters.",
+          hide: {
+            event: "Hide the event",
+            calendar: "Hide the calendar",
+            world: "Hide the world"
+          },
+          restore: {
+            event: "Restore the event",
+            calendar: "Restore the calendar",
+            world: "Restore the world"
+          },
+          dismiss: "Dismiss the reports",
+          explain: {
+            event:
+              "Hiding closes the open reports as resolved. Dismissing closes them and leaves the event as it is.",
+            calendar:
+              "Hiding closes the open reports as resolved. Dismissing closes them and leaves the calendar as it is.",
+            world:
+              "Hiding closes the open reports as resolved. Dismissing closes them and leaves the world as it is."
+          },
+          hiddenSince:
+            "Hidden since {date}. Restoring shows it again to everyone who could see it.",
+          noOpen: "No report is open.",
+          bigger: "Bigger than one event?",
+          reviewCalendar: "Review the calendar {name}",
+          done: {
+            hide: "Hidden. The owner reads your note.",
+            restore: "Restored.",
+            dismiss: "Reports dismissed.",
+            approve: "Approved and listed on Explore.",
+            reject: "Not listed. The owner reads your note."
+          },
+          errors: {
+            title: "The decision was not saved",
+            note_required: "Write a note for the owner: they read it on their calendar.",
+            too_long: "Keep the note under 500 characters.",
+            target_not_found: "This content no longer exists.",
+            unknown: "Something went wrong. Try again in a moment."
+          }
+        }
+      },
+      moderationNotice: {
+        hidden: {
+          world: "This world is hidden by moderation",
+          calendar: "This calendar is hidden by moderation",
+          event: "Hidden by moderation"
+        },
+        onlyYou: {
+          world: "Only you can see it and its calendars.",
+          worldCount:
+            "Only you can see it. | Only you can see it and its calendar. | Only you can see it and its {count} calendars.",
+          calendar: "Only you can see it."
+        },
+        notListed: {
+          title: "Not listed on Explore",
+          text: "Its link still works for your players."
+        },
+        note: "The moderator's note:",
+        whatToDo: "Fix what the note asks, then ask for a new review.",
+        request: "Request a new review",
+        requestedOn: "Review requested on {date}",
+        waiting: "A moderator will answer here.",
+        linkHint: "Hidden by moderation: only you can open this link.",
+        explore: {
+          title: "Explore",
+          waiting:
+            "Waiting for review. Your players can already open it; it appears on Explore once a moderator approves it.",
+          listed: "Listed on Explore.",
+          listedSince: "Listed on Explore since {date}."
+        },
+        errors: {
+          title: "The review was not requested",
+          target_not_found: "This content no longer exists.",
+          review_already_requested:
+            "You already asked for a new review. Reload the page to see it.",
+          review_not_needed: "A moderator has already answered. Reload the page to see it.",
+          unknown: "Something went wrong. Try again in a moment."
+        }
+      },
+      report: {
+        title: {
+          event: "Report this event",
+          calendar: "Report this calendar",
+          world: "Report this world"
+        },
+        eventIn: "{name}, in {calendar}",
+        loading: "Loading",
+        reason: "What is wrong with it?",
+        reasons: {
+          spam: "Spam or advertising",
+          hateful: "Hateful or harassing",
+          sexual: "Sexual content",
+          violent: "Violent content",
+          illegal: "Illegal content",
+          copyright: "Someone else's work",
+          personal_data: "Personal data",
+          other: "Something else"
+        },
+        reasonsInline: {
+          spam: "spam or advertising",
+          hateful: "hateful or harassing content",
+          sexual: "sexual content",
+          violent: "violent content",
+          illegal: "illegal content",
+          copyright: "someone else's work",
+          personal_data: "personal data",
+          other: "another reason"
+        },
+        details: "Details, if you want",
+        detailsHint: "Needed when you pick “Something else”.",
+        issues: {
+          details_required: "Tell us what is wrong and we'll review the content.",
+          too_long: "Keep the details under 1000 characters."
+        },
+        anonymous: "The owner is not told who reported it.",
+        send: "Send the report",
+        sent: {
+          title: "Report sent",
+          text: "Thank you. A moderator will look at it."
+        },
+        errors: {
+          title: "The report was not sent",
+          report_target_not_found: "This content no longer exists or is no longer public.",
+          report_own_content: "You cannot report your own content.",
+          unknown: "Something went wrong. Try again in a moment."
+        },
+        already: {
+          title: {
+            event: "You already reported this event",
+            calendar: "You already reported this calendar",
+            world: "You already reported this world"
+          },
+          when: "You reported it on {date}, for {reason}.",
+          text: "A moderator will look at it; there is no need to send it again."
+        },
+        signedOut: {
+          title: "Sign in to report",
+          text: "Reports come from signed-in people, so we can stop anyone who floods them. You can also write to us at the address of the {notice}.",
+          signIn: "Sign in"
+        },
+        limit: {
+          title: "That's 10 reports today",
+          text: "You can send more tomorrow. If this one cannot wait, write to us at the address of the {notice}."
+        },
+        legalNotice: "legal notice",
+        entry: {
+          title: "Something wrong here?",
+          calendar: "Report the calendar",
+          world: "Report its world",
+          event: "Report the event"
+        }
+      },
       pages: {
         home: {
           h1: "Track the passage of time within your worlds.",
@@ -1664,6 +2062,408 @@ export default defineI18nConfig(() => ({
         character: {
           nameSingular: "Personnage",
           namePlural: "Personnages"
+        }
+      },
+      admin: {
+        title: "Modération",
+        sectionsLabel: "Pages de modération",
+        sections: {
+          overview: "Vue d'ensemble",
+          reports: "Signalements",
+          validation: "Validation",
+          hidden: "Retirés",
+          history: "Historique"
+        },
+        sectionsNav: "Sections de la modération",
+        time: {
+          today: "Aujourd'hui à {time}",
+          yesterday: "Hier à {time}"
+        },
+        times: {
+          once: "une fois",
+          twice: "deux fois",
+          many: "{count} fois"
+        },
+        reasonTimes: "{reason}, {times}",
+        kinds: {
+          world: "Monde",
+          calendar: "Calendrier",
+          event: "Évènement"
+        },
+        items: {
+          world: "le monde « {name} »",
+          calendar: "le calendrier « {name} »",
+          event: "l'évènement « {name} »"
+        },
+        deletedItems: {
+          world: "un monde supprimé",
+          calendar: "un calendrier supprimé",
+          event: "un évènement supprimé"
+        },
+        history: {
+          someone: "Un modérateur",
+          approve: "{actor} a approuvé {item}. Il apparaît maintenant dans Explorer.",
+          reject: "{actor} a refusé {item}.",
+          hide: "{actor} a masqué {item}.",
+          restore: "{actor} a rétabli {item}.",
+          dismiss: "{actor} a classé les signalements sur {item}.",
+          request_review: "Le propriétaire de {item} a demandé une nouvelle vérification."
+        },
+        context: {
+          event: "Dans {calendar}, monde {world}",
+          calendar: "Calendrier du monde {world}",
+          deleted: "Supprimé par son propriétaire"
+        },
+        overview: {
+          reports: "Signalements",
+          allReports: "Tous les signalements",
+          noReports: "Aucun signalement ouvert.",
+          eventIn: "Évènement dans {calendar}",
+          calendarIn: "Calendrier du monde {world}",
+          reportedMeta: "Signalé {times}, dernièrement {when}.",
+          latest: "Dernières décisions",
+          fullHistory: "Tout l'historique",
+          noActions: "Rien n'a encore été décidé."
+        },
+        reports: {
+          statusLabel: "État",
+          statuses: {
+            open: "Ouverts",
+            resolved: "Résolus",
+            dismissed: "Classés",
+            all: "Tous"
+          },
+          reportCount: "aucun signalement | 1 signalement | {count} signalements",
+          openReportCount:
+            "aucun signalement ouvert | 1 signalement ouvert | {count} signalements ouverts",
+          itemCount: "aucun contenu | 1 contenu | {count} contenus",
+          summary: "{reports} sur {items}",
+          table: "Contenus signalés",
+          columns: {
+            item: "Contenu signalé",
+            type: "Type",
+            reasons: "Motifs",
+            waiting: "En attente depuis",
+            status: "État"
+          },
+          filterType: "Filtrer par type",
+          filterReason: "Filtrer par motif",
+          filterAll: "Filtrer les signalements",
+          filter: "Filtrer",
+          searchType: "Chercher un type",
+          searchReason: "Chercher un motif",
+          searchAll: "Chercher un type ou un motif",
+          noMatch: "Aucun résultat.",
+          types: "Types",
+          reasons: "Motifs",
+          typesPlural: {
+            world: "Mondes",
+            calendar: "Calendriers",
+            event: "Évènements"
+          },
+          empty: "Aucun signalement ici."
+        },
+        days: {
+          today: "Aujourd'hui",
+          yesterday: "Hier"
+        },
+        validation: {
+          intro:
+            "Les calendriers publiés sont visibles de leurs joueurs tout de suite. Ils n'apparaissent dans Explorer qu'une fois approuvés ici.",
+          requests: "Demandes de vérification, {count}",
+          noRequests: "Aucun propriétaire n'attend de nouvelle vérification.",
+          requestColumns: {
+            item: "Contenu",
+            why: "Pourquoi il a été masqué",
+            request: "Demande"
+          },
+          hiddenBy: "Masqué par {name} le {date}.",
+          hiddenOn: "Masqué le {date}.",
+          rejectedBy: "Non listé par {name} le {date}.",
+          rejectedOn: "Non listé le {date}.",
+          editedSince: "Modifié depuis",
+          waiting: {
+            title: "En attente de vérification, {count}",
+            none: "Aucun calendrier n'attend de vérification.",
+            date: "Publié"
+          },
+          edited: {
+            title: "Modifiés depuis la vérification, {count}",
+            intro:
+              "Toujours dans Explorer. Vérifiez ce qui a changé, puis approuvez-les à nouveau.",
+            none: "Aucun calendrier approuvé n'a été modifié depuis sa vérification.",
+            date: "Vérifié"
+          },
+          calendarColumns: {
+            calendar: "Calendrier",
+            world: "Monde et propriétaire",
+            events: "Événements publics",
+            notes: "Remarques"
+          },
+          worldBy: "{world}, de {owner}",
+          notes: {
+            world: "Monde signalé {times}",
+            calendar: "Calendrier signalé {times}",
+            events: "aucun événement signalé | 1 événement signalé | {count} événements signalés"
+          },
+          context: {
+            calendar: "Calendrier du monde {world}",
+            event: "Événement de {calendar}"
+          }
+        },
+        calendar: {
+          published: "Publié {when} par {owner}.",
+          world: "Son monde",
+          reported: {
+            world: "Ce monde a été signalé {times} : {reasons}.",
+            calendar: "Ce calendrier a été signalé {times} : {reasons}.",
+            events:
+              "aucun événement de ce calendrier n'est signalé | 1 événement de ce calendrier est signalé. | {count} événements de ce calendrier sont signalés."
+          },
+          seeReports: "Voir les signalements",
+          theCalendar: "Le calendrier",
+          months: "aucun mois | 1 mois | {count} mois",
+          weeks: "des semaines de {count} jours",
+          seasons: "aucune saison | 1 saison | {count} saisons",
+          moons: "aucune lune | 1 lune | {count} lunes",
+          eras: "aucune ère | 1 ère | {count} ères",
+          today: "Aujourd'hui, dans ce monde, nous sommes le {date}.",
+          open: "L'ouvrir comme un visiteur le voit",
+          events: "Derniers événements publics",
+          noEvents: "Aucun événement public pour l'instant.",
+          approve: "Approuver et lister dans Explorer",
+          approveHint:
+            "Approuve aussi son monde. Les modifications suivantes le gardent listé ; la file affiche « Modifié depuis la vérification ».",
+          approved: "Listé dans Explorer depuis le {date}.",
+          editedSinceReview: "Modifié depuis sa vérification.",
+          rejected: "Non listé depuis le {date}.",
+          noteHint: "Nécessaire pour les deux actions ci-dessous. {count} caractères sur {max}.",
+          reject: "Ne pas le lister",
+          explain:
+            "Non listé : son lien marche toujours pour ses joueurs. Masqué : seul son propriétaire le voit."
+        },
+        hidden: {
+          intro:
+            "Masqués pour tous sauf leur propriétaire. Rétablir remet un contenu tel qu'il était avant.",
+          table: "Contenus masqués",
+          columns: {
+            item: "Contenu",
+            note: "Note au propriétaire",
+            hidden: "Masqué",
+            action: "Action"
+          },
+          context: {
+            world:
+              "Monde de {owner}, sans calendrier | Monde de {owner}, avec son calendrier | Monde de {owner}, avec ses {count} calendriers",
+            calendar: "Calendrier du monde {world}",
+            event: "Événement de {calendar}"
+          },
+          by: "{date}, par {name}",
+          requested: "Vérification demandée {when}",
+          restore: "Rétablir",
+          restoreLabel: "Rétablir {name}",
+          noNote: "Aucune note.",
+          empty: "Rien n'est masqué."
+        },
+        historyPage: {
+          older: "Afficher les actions plus anciennes",
+          empty: "Rien n'a encore été décidé."
+        },
+        detail: {
+          intro: {
+            event:
+              "Un évènement du calendrier {calendar}, dans le monde {world}, appartenant à {owner}.",
+            calendar: "Un calendrier du monde {world}, appartenant à {owner}.",
+            world: "Un monde appartenant à {owner}."
+          },
+          unknownOwner: "un compte supprimé",
+          reportedSince: "Signalé {times}, la première fois {when}.",
+          goToReview: "Aller à la décision",
+          whatReported: "Ce qui a été signalé",
+          version: "Version",
+          first: "Au premier signalement",
+          now: "Maintenant",
+          copied: "Copié le {date}.",
+          unchanged: {
+            event: "L'évènement n'a pas changé depuis.",
+            calendar: "Le calendrier n'a pas changé depuis.",
+            world: "Le monde n'a pas changé depuis."
+          },
+          changed: {
+            event: "L'évènement a changé depuis.",
+            calendar: "Le calendrier a changé depuis.",
+            world: "Le monde a changé depuis."
+          },
+          deleted: {
+            event: "L'évènement n'existe plus : son propriétaire l'a supprimé.",
+            calendar: "Le calendrier n'existe plus : son propriétaire l'a supprimé.",
+            world: "Le monde n'existe plus : son propriétaire l'a supprimé."
+          },
+          inWorld: "Dans le monde {world}",
+          wiki: "Lien wiki : {url}",
+          reports: "Signalements, {count}",
+          by: "par {name}, {date}",
+          history: "Historique",
+          noHistory: {
+            event: "Rien n'a encore été décidé sur cet évènement.",
+            calendar: "Rien n'a encore été décidé sur ce calendrier.",
+            world: "Rien n'a encore été décidé sur ce monde."
+          },
+          review: "Décision",
+          otherDecision: "La page est à jour.",
+          note: "Note au propriétaire",
+          noteHint:
+            "Obligatoire pour masquer. Le propriétaire la lit sur son calendrier. {count} sur {max} caractères.",
+          hide: {
+            event: "Masquer l'évènement",
+            calendar: "Masquer le calendrier",
+            world: "Masquer le monde"
+          },
+          restore: {
+            event: "Rétablir l'évènement",
+            calendar: "Rétablir le calendrier",
+            world: "Rétablir le monde"
+          },
+          dismiss: "Classer les signalements",
+          explain: {
+            event:
+              "Masquer clôt les signalements ouverts comme résolus. Classer les clôt et laisse l'évènement tel quel.",
+            calendar:
+              "Masquer clôt les signalements ouverts comme résolus. Classer les clôt et laisse le calendrier tel quel.",
+            world:
+              "Masquer clôt les signalements ouverts comme résolus. Classer les clôt et laisse le monde tel quel."
+          },
+          hiddenSince:
+            "Masqué depuis le {date}. Le rétablir le montre à nouveau à tous ceux qui pouvaient le voir.",
+          noOpen: "Aucun signalement n'est ouvert.",
+          bigger: "Plus grave qu'un évènement ?",
+          reviewCalendar: "Examiner le calendrier {name}",
+          done: {
+            hide: "Masqué. Le propriétaire lit votre note.",
+            restore: "Rétabli.",
+            dismiss: "Signalements classés.",
+            approve: "Approuvé et listé dans Explorer.",
+            reject: "Non listé. Le propriétaire lit votre note."
+          },
+          errors: {
+            title: "La décision n'a pas été enregistrée",
+            note_required: "Écrivez une note au propriétaire : il la lit sur son calendrier.",
+            too_long: "La note doit faire 500 caractères au plus.",
+            target_not_found: "Ce contenu n'existe plus.",
+            unknown: "Une erreur est survenue. Réessayez dans un moment."
+          }
+        }
+      },
+      moderationNotice: {
+        hidden: {
+          world: "Ce monde est masqué par la modération",
+          calendar: "Ce calendrier est masqué par la modération",
+          event: "Masqué par la modération"
+        },
+        onlyYou: {
+          world: "Vous seul pouvez le voir, ainsi que ses calendriers.",
+          worldCount:
+            "Vous seul pouvez le voir. | Vous seul pouvez le voir, ainsi que son calendrier. | Vous seul pouvez le voir, ainsi que ses {count} calendriers.",
+          calendar: "Vous seul pouvez le voir."
+        },
+        notListed: {
+          title: "Non listé dans Explorer",
+          text: "Son lien fonctionne toujours pour vos joueurs."
+        },
+        note: "La note du modérateur :",
+        whatToDo: "Corrigez ce que demande la note, puis demandez une nouvelle vérification.",
+        request: "Demander une nouvelle vérification",
+        requestedOn: "Vérification demandée le {date}",
+        waiting: "Un modérateur vous répondra ici.",
+        linkHint: "Masqué par la modération : vous seul pouvez ouvrir ce lien.",
+        explore: {
+          title: "Explorer",
+          waiting:
+            "En attente de vérification. Vos joueurs peuvent déjà l'ouvrir ; il apparaîtra dans Explorer une fois approuvé par un modérateur.",
+          listed: "Listé dans Explorer.",
+          listedSince: "Listé dans Explorer depuis le {date}."
+        },
+        errors: {
+          title: "La vérification n'a pas été demandée",
+          target_not_found: "Ce contenu n'existe plus.",
+          review_already_requested:
+            "Vous avez déjà demandé une nouvelle vérification. Rechargez la page pour la voir.",
+          review_not_needed:
+            "Un modérateur a déjà répondu. Rechargez la page pour voir sa réponse.",
+          unknown: "Une erreur est survenue. Réessayez dans un moment."
+        }
+      },
+      report: {
+        title: {
+          event: "Signaler cet évènement",
+          calendar: "Signaler ce calendrier",
+          world: "Signaler ce monde"
+        },
+        eventIn: "{name}, dans {calendar}",
+        loading: "Chargement",
+        reason: "Quel est le problème ?",
+        reasons: {
+          spam: "Spam ou publicité",
+          hateful: "Haineux ou harcelant",
+          sexual: "Contenu sexuel",
+          violent: "Contenu violent",
+          illegal: "Contenu illégal",
+          copyright: "L'œuvre de quelqu'un d'autre",
+          personal_data: "Données personnelles",
+          other: "Autre chose"
+        },
+        reasonsInline: {
+          spam: "spam ou publicité",
+          hateful: "contenu haineux ou harcelant",
+          sexual: "contenu sexuel",
+          violent: "contenu violent",
+          illegal: "contenu illégal",
+          copyright: "l'œuvre de quelqu'un d'autre",
+          personal_data: "données personnelles",
+          other: "une autre raison"
+        },
+        details: "Précisions, si vous le souhaitez",
+        detailsHint: "Obligatoires si vous choisissez « Autre chose ».",
+        issues: {
+          details_required: "Dites-nous ce qui ne va pas, et nous examinerons le contenu.",
+          too_long: "Les précisions doivent faire 1000 caractères au plus."
+        },
+        anonymous: "Le propriétaire ne sait pas qui l'a signalé.",
+        send: "Envoyer le signalement",
+        sent: {
+          title: "Signalement envoyé",
+          text: "Merci. Un modérateur va l'examiner."
+        },
+        errors: {
+          title: "Le signalement n'a pas été envoyé",
+          report_target_not_found: "Ce contenu n'existe plus ou n'est plus public.",
+          report_own_content: "Vous ne pouvez pas signaler votre propre contenu.",
+          unknown: "Une erreur est survenue. Réessayez dans un moment."
+        },
+        already: {
+          title: {
+            event: "Vous avez déjà signalé cet évènement",
+            calendar: "Vous avez déjà signalé ce calendrier",
+            world: "Vous avez déjà signalé ce monde"
+          },
+          when: "Vous l'avez signalé le {date}, pour {reason}.",
+          text: "Un modérateur va l'examiner : inutile de l'envoyer à nouveau."
+        },
+        signedOut: {
+          title: "Connectez-vous pour signaler",
+          text: "Les signalements viennent de personnes connectées, pour que nous puissions arrêter qui en abuse. Vous pouvez aussi nous écrire à l'adresse des {notice}.",
+          signIn: "Se connecter"
+        },
+        limit: {
+          title: "10 signalements aujourd'hui",
+          text: "Vous pourrez en envoyer d'autres demain. Si celui-ci ne peut pas attendre, écrivez-nous à l'adresse des {notice}."
+        },
+        legalNotice: "mentions légales",
+        entry: {
+          title: "Un problème ici ?",
+          calendar: "Signaler le calendrier",
+          world: "Signaler son monde",
+          event: "Signaler l'évènement"
         }
       },
       pages: {

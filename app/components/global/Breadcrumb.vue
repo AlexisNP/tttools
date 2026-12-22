@@ -9,8 +9,9 @@ export type BreadcrumbItem = {
   to?: string
 }
 
-defineProps<{
+const { items = [], root = { translateKey: "profile", to: "/my" } } = defineProps<{
   items?: BreadcrumbItem[]
+  root?: BreadcrumbItem
 }>()
 </script>
 
@@ -22,16 +23,16 @@ defineProps<{
 
     <UiBreadcrumb>
       <UiBreadcrumbList>
-        <UiBreadcrumbItem v-if="route.path !== '/my'">
+        <UiBreadcrumbItem v-if="root.to && route.path !== root.to">
           <UiBreadcrumbLink as-child>
-            <NuxtLink to="/my">
-              {{ $t("breadcrumbs.profile") }}
+            <NuxtLink :to="root.to">
+              {{ root.label ?? $t(`breadcrumbs.${root.translateKey}`) }}
             </NuxtLink>
           </UiBreadcrumbLink>
         </UiBreadcrumbItem>
         <UiBreadcrumbItem v-else>
           <UiBreadcrumbPage>
-            {{ $t("breadcrumbs.profile") }}
+            {{ root.label ?? $t(`breadcrumbs.${root.translateKey}`) }}
           </UiBreadcrumbPage>
         </UiBreadcrumbItem>
 

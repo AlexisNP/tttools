@@ -2,6 +2,7 @@ import { z } from "zod"
 import type { Calendar } from "./CalendarConfig"
 import { rpgColorSchema, type RPGColor } from "./Color"
 import type { ContentState } from "./Entity"
+import type { Moderation } from "./Moderation"
 
 export interface World {
   id?: number
@@ -13,6 +14,7 @@ export interface World {
   calendars?: Calendar[]
   gmId?: string
   state?: ContentState
+  moderation?: Moderation | null
   createdAt?: string
   updatedAt?: string
 }

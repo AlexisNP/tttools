@@ -63,7 +63,9 @@ export function useCalendarEvents({
   const allEvents = computed<CalendarEvent[]>(() =>
     baseEvents.value
       .filter((event) => !isOrphanedEvent(event, frame.value))
-      .filter((event) => !isGuestPreview.value || !isPrivateEvent(event))
+      .filter(
+        (event) => !isGuestPreview.value || (!isPrivateEvent(event) && !event.moderation?.hiddenAt)
+      )
       .sort((a, b) => compareDates(a.startDate, b.startDate, "desc"))
   )
 

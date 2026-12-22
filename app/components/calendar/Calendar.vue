@@ -7,6 +7,7 @@ import MonthlyLayout from "./state/monthly/Layout.vue"
 import YearLayout from "./state/yearly/Layout.vue"
 
 const { currentConfig, isReadOnly } = storeToRefs(useCalendar())
+const { reportItem } = useModeration()
 
 const currentViewComponent: ComputedRef<Component> = computed<Component>(() => {
   switch (currentConfig.value.viewType) {
@@ -32,6 +33,7 @@ const currentViewComponent: ComputedRef<Component> = computed<Component>(() => {
       <LazyCalendarDialogEditActiveCalendar v-if="!isReadOnly" />
       <LazyCalendarDialogUpdateEvent v-if="!isReadOnly" />
       <LazyCalendarDialogDeleteEvent v-if="!isReadOnly" />
+      <LazyModerationReportDialog v-if="isReadOnly && reportItem" />
     </div>
   </div>
 </template>

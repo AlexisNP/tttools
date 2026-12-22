@@ -5,6 +5,8 @@ import {
   UiCheckbox,
   UiInput,
   UiLabel,
+  UiRadioGroup,
+  UiRadioGroupItem,
   UiSelect,
   UiSelectContent,
   UiSelectGroup,
@@ -16,7 +18,8 @@ import {
   UiTagsInputInput,
   UiTagsInputItem,
   UiTagsInputItemDelete,
-  UiTagsInputItemText
+  UiTagsInputItemText,
+  UiTextarea
 } from "#components"
 import KitMatrix from "../components/KitMatrix.vue"
 import KitSection from "../components/KitSection.vue"
@@ -40,6 +43,7 @@ const titleRows = [
 
 const checkRows = [
   { key: "checkbox", label: "Checkbox" },
+  { key: "radio", label: "Radio group item" },
   { key: "switch", label: "Switch" }
 ]
 const checkStates = [
@@ -76,7 +80,7 @@ const sampleCategories = [
   <KitSection
     id="fields"
     title="Fields"
-    description="Inputs, labels, checkboxes, switches, selects and tags inputs."
+    description="Inputs, text areas, labels, checkboxes, switches, selects and tags inputs."
   >
     <KitMatrix :rows="inputRows" :states="fieldStates" caption="Input" stack>
       <template #default="{ row, state, has }">
@@ -87,6 +91,19 @@ const sampleCategories = [
           :aria-invalid="row.invalid ? 'true' : undefined"
           :disabled="has('disabled')"
           class="w-40"
+        />
+      </template>
+    </KitMatrix>
+
+    <KitMatrix :rows="inputRows" :states="fieldStates" caption="Text area (UiTextarea)" stack>
+      <template #default="{ row, state, has }">
+        <UiTextarea
+          :model-value="state === 'placeholder' ? '' : 'Ads for a dice shop in every event.'"
+          placeholder="Details"
+          :aria-label="`Details, ${row.label}, ${state}`"
+          :aria-invalid="row.invalid ? 'true' : undefined"
+          :disabled="has('disabled')"
+          class="w-56"
         />
       </template>
     </KitMatrix>
@@ -157,7 +174,7 @@ const sampleCategories = [
       </KitThemed>
     </div>
 
-    <KitMatrix :rows="checkRows" :states="checkStates" caption="Checkbox and switch" stack>
+    <KitMatrix :rows="checkRows" :states="checkStates" caption="Checkbox, radio and switch" stack>
       <template #default="{ row, state, has, theme }">
         <div class="flex items-center gap-2">
           <UiCheckbox
@@ -166,13 +183,27 @@ const sampleCategories = [
             :model-value="has('checked')"
             :disabled="has('disabled')"
           />
+          <UiRadioGroup
+            v-else-if="row.key === 'radio'"
+            :model-value="has('checked') ? 'spam' : undefined"
+            :disabled="has('disabled')"
+            :aria-label="`Reason, ${state}`"
+          >
+            <div class="flex items-center gap-2">
+              <UiRadioGroupItem :id="`kit-radio-${state}-${theme}`" value="spam" />
+              <UiLabel :for="`kit-radio-${state}-${theme}`">Spam or advertising</UiLabel>
+            </div>
+          </UiRadioGroup>
           <UiSwitch
             v-else
             :id="`kit-switch-${state}-${theme}`"
             :model-value="has('checked')"
             :disabled="has('disabled')"
           />
-          <UiLabel :for="`kit-${row.key === 'checkbox' ? 'check' : 'switch'}-${state}-${theme}`">
+          <UiLabel
+            v-if="row.key !== 'radio'"
+            :for="`kit-${row.key === 'checkbox' ? 'check' : 'switch'}-${state}-${theme}`"
+          >
             Private
           </UiLabel>
         </div>

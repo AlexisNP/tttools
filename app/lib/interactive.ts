@@ -152,11 +152,30 @@ export const pressedFill =
 export const currentPageFill =
   "aria-[current=page]:bg-foreground aria-[current=page]:text-background aria-[current=page]:hover:bg-foreground aria-[current=page]:hover:text-background"
 
+export const tabList =
+  "inline-flex h-10 items-center justify-center gap-0.5 rounded-md border border-foreground p-0.5 text-foreground"
+
+export const tabTrigger = [
+  "inline-flex items-center justify-center whitespace-nowrap rounded-sm px-3 py-1.5 text-sm font-medium transition-colors",
+  clickable,
+  focusRing,
+  disabledState,
+  ghostHover,
+  activeFill,
+  currentPageFill
+].join(" ")
+
 /*
  * Navigation links. NuxtLink sets `aria-current="page"` on the link to the page shown, and the
  * current link is marked by more than its colour: an underline in the navbar, a rule on the
  * left in the sidebar.
  */
+
+/** Link inside a sentence: sea-green and underlined, as in rich text, ink on hover */
+export const textLink = [
+  "rounded-sm text-primary-strong underline underline-offset-4 hover:text-foreground",
+  focusRing
+].join(" ")
 
 /** Navbar link: ink, underlined on hover and when current */
 export const navLink =

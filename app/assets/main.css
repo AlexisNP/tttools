@@ -1,5 +1,6 @@
 @import "./_fonts.css";
 @import "tailwindcss";
+@source "../../layers";
 @import "tw-animate-css";
 
 /* Class-based dark mode (@nuxtjs/color-mode sets .dark on <html>); matches the former darkMode: ["class"] */

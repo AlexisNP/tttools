@@ -2,7 +2,7 @@
 import { type HTMLAttributes, computed } from "vue"
 import { TabsTrigger, type TabsTriggerProps, useForwardProps } from "reka-ui"
 import { cn } from "@/lib/utils"
-import { activeFill, clickable, disabledState, focusRing, ghostHover } from "@/lib/interactive"
+import { tabTrigger } from "@/lib/interactive"
 
 const props = defineProps<TabsTriggerProps & { class?: HTMLAttributes["class"] }>()
 
@@ -16,21 +16,7 @@ const forwardedProps = useForwardProps(delegatedProps)
 </script>
 
 <template>
-  <TabsTrigger
-    v-bind="forwardedProps"
-    :class="
-      cn(
-        // Inactive: ghost button. Active: ink.
-        'inline-flex items-center justify-center whitespace-nowrap rounded-sm px-3 py-1.5 text-sm font-medium transition-colors',
-        clickable,
-        focusRing,
-        disabledState,
-        ghostHover,
-        activeFill,
-        props.class
-      )
-    "
-  >
+  <TabsTrigger v-bind="forwardedProps" :class="cn(tabTrigger, props.class)">
     <slot />
   </TabsTrigger>
 </template>

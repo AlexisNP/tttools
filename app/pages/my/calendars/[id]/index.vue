@@ -42,6 +42,7 @@ const isLoading = computed(() => calendarStatus.value === "pending")
             { label: calendar.data.name }
           ]"
         />
+        <ModerationCalendarNotices class="mt-4" />
       </div>
 
       <Calendar />

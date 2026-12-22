@@ -77,13 +77,19 @@ const detailsOpen = ref(false)
     <KitMatrix
       :rows="tileRows"
       :states="['default', 'hover', 'focus']"
-      caption="Event tile, in each pigment: plain, then private"
+      caption="Event tile, in each pigment: plain, private, then hidden by moderation"
     >
       <template #default="{ row }">
         <div class="grid w-32 gap-1">
           <CalendarEventTile :event="colourEvent(row.key as RPGColor | 'none')" />
           <CalendarEventTile
             :event="{ ...colourEvent(row.key as RPGColor | 'none'), hidden: true }"
+          />
+          <CalendarEventTile
+            :event="{
+              ...colourEvent(row.key as RPGColor | 'none'),
+              moderation: { hiddenAt: '2026-06-15T10:00:00Z' }
+            }"
           />
         </div>
       </template>

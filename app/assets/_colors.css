@@ -236,7 +236,7 @@
   background-color: color-mix(in oklab, var(--bg-color) 88%, var(--fg-color));
 }
 /* The white tint is the sheet's own colour: a border shows its edge */
-.event-button.element-white:not(.is-hidden) {
+.event-button.element-white:not(.is-hidden, .is-moderated) {
   border: 1px solid var(--input);
 }
 .event-button.is-hidden {
@@ -248,6 +248,15 @@
 .event-button.is-hidden:is(:hover, :focus-visible) {
   color: var(--fg-color);
   background-color: color-mix(in oklab, var(--bg-color) 88%, var(--fg-color));
+}
+
+.event-button.is-moderated {
+  color: var(--destructive);
+  background-color: var(--card);
+  border: 1px solid var(--destructive);
+}
+.event-button.is-moderated:is(:hover, :focus-visible) {
+  background-color: var(--destructive-muted);
 }
 
 .event-popover {

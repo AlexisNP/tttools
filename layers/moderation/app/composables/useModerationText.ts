@@ -1,0 +1,84 @@
+import type {
+  ModerationHistoryEntry,
+  ReasonCount,
+  ReportReason,
+  ReportTarget,
+  ReportedItem
+} from "@@/models/Moderation"
+import { dayOffset, formatTime, relativeTime } from "../utils/moderationTime"
+
+export function useModerationText() {
+  const { t, locale } = useI18n()
+
+  function times(count: number): string {
+    if (count === 1) return t("admin.times.once")
+    if (count === 2) return t("admin.times.twice")
+    return t("admin.times.many", { count })
+  }
+
+  function reasonText(reason: ReportReason, count = 1): string {
+    const label = t(`report.reasons.${reason}`)
+    return count > 1 ? t("admin.reasonTimes", { reason: label, times: times(count) }) : label
+  }
+
+  function reasonsText(reasons: ReasonCount[]): string {
+    return reasons.map(({ reason, count }) => reasonText(reason, count)).join(" · ")
+  }
+
+  function itemName(target: ReportTarget, name: string | null | undefined): string {
+    return name ? t(`admin.items.${target}`, { name }) : t(`admin.deletedItems.${target}`)
+  }
+
+  function contextLine(item: ReportedItem): string {
+    if (item.deleted) return t("admin.context.deleted")
+    if (item.target === "event" && item.calendar) {
+      return t("admin.context.event", { calendar: item.calendar.name, world: item.world?.name })
+    }
+    if (item.target === "calendar" && item.world) {
+      return t("admin.context.calendar", { world: item.world.name })
+    }
+    return ""
+  }
+
+  function entryName(entry: ModerationHistoryEntry): string | undefined {
+    if (entry.target === "world") return entry.world?.name
+    if (entry.target === "calendar") return entry.calendar?.name
+    return entry.event?.title
+  }
+
+  function actionSentence(
+    entry: Pick<ModerationHistoryEntry, "action" | "target" | "actor">,
+    name: string | null | undefined
+  ): string {
+    return t(`admin.history.${entry.action}`, {
+      actor: entry.actor?.username || t("admin.history.someone"),
+      item: itemName(entry.target, name)
+    })
+  }
+
+  function historySentence(entry: ModerationHistoryEntry): string {
+    return actionSentence(entry, entryName(entry))
+  }
+
+  function since(iso: string): string {
+    return relativeTime(iso, locale.value)
+  }
+
+  function when(iso: string): string {
+    const offset = dayOffset(iso)
+    if (offset) return t(`admin.time.${offset}`, { time: formatTime(iso, locale.value) })
+    return formatDateTime(iso, locale.value)
+  }
+
+  return {
+    times,
+    reasonText,
+    reasonsText,
+    itemName,
+    contextLine,
+    actionSentence,
+    historySentence,
+    since,
+    when
+  }
+}

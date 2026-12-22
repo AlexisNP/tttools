@@ -5,6 +5,7 @@ import {
   Heading,
   Navbar,
   NavbarMenuButton,
+  ModerationSidebarLink,
   Sidebar,
   SidebarMenu,
   ThemeToggle
@@ -37,6 +38,14 @@ const menuButtonRows = [
 ]
 
 const themeSizes = ["icon-xs", "icon-sm", "icon"] as const
+
+const moderationSummary = {
+  openReports: 7,
+  openReportItems: 4,
+  waitingForReview: 3,
+  reviewRequests: 2,
+  hidden: 2
+}
 
 const crumbs = [
   { label: "Kit world", to: "/kit" },
@@ -171,8 +180,9 @@ const crumbs = [
       <h3 class="text-sm font-semibold">Sidebar, and its menu</h3>
       <p class="max-w-prose text-xs text-muted-foreground">
         Shown once, in the page's mode: it holds the sheet that phones open (from the calendar's
-        menu above too). The sidebar itself is hidden below 768 px; its menu only shows in that
-        sheet.
+        menu above too). The sidebar itself is hidden below 768 px; its menu shows in it and in that
+        sheet. Moderators also have "Moderation" and its pages, indented on a hairline under the
+        shield (on the right: a copy for a moderator on the Reports page).
       </p>
       <div class="flex gap-8">
         <div class="relative flex h-[600px] rounded-lg border">
@@ -180,6 +190,27 @@ const crumbs = [
         </div>
         <div class="w-48 rounded-lg border p-2">
           <SidebarMenu />
+        </div>
+        <div class="w-48 self-start rounded-lg border bg-card p-2">
+          <menu class="flex min-w-32 flex-col gap-0.5" aria-label="Sidebar menu of a moderator">
+            <li class="w-full">
+              <a
+                href="#chrome"
+                :class="
+                  cn(
+                    'flex h-8 w-full items-center gap-1.5 rounded-r-sm px-2 text-sm',
+                    sidebarLink,
+                    focusRing
+                  )
+                "
+              >
+                <PhLayout :size="18" />
+                Projects
+              </a>
+            </li>
+            <ModerationSidebarLink :summary="moderationSummary" current="reports" />
+            <ModerationSidebarLink :summary="moderationSummary" :expanded="false" />
+          </menu>
         </div>
       </div>
     </div>

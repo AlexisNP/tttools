@@ -2241,6 +2241,203 @@ describe("API", async () => {
     })
   })
 
+  describe("reports and review requests", () => {
+    let reporter: TestUser
+    let worldId: number
+    let calendarId: number
+    let draftCalendarId: number
+    let eventId: number
+
+    const report = (user: TestUser | null, body: Record<string, unknown>) =>
+      call(user, "POST", "/api/reports/create", body)
+    const reported = async (user: TestUser | null, target: string, targetId: number) =>
+      (await call(user, "GET", `/api/reports/mine?target=${target}&targetId=${targetId}`)).body
+    const requestReview = (user: TestUser | null, target: string, targetId: number) =>
+      call(user, "POST", "/api/moderation/request-review", { target, targetId })
+    const issue = (code: string, path: unknown[] = ["targetId"]) => [
+      { path, code, message: expect.any(String) }
+    ]
+
+    beforeAll(async () => {
+      reporter = await createUser("Reporter")
+      worldId = (await createWorld(gm)).id
+      calendarId = (await createCalendar(worldId)).id
+      draftCalendarId = (await createCalendar(worldId, "draft")).id
+      eventId = (await createEvent(calendarId, "Buy now")).id
+    })
+
+    afterAll(async () => {
+      await admin.from("content_reports").delete().eq("world_id", worldId)
+      await admin.from("moderation_actions").delete().eq("world_id", worldId)
+      await deleteUser(reporter)
+    })
+
+    it("lets a user report an event, and tells them they did", async () => {
+      expect(await reported(other, "event", eventId)).toEqual({ report: null })
+
+      const res = await report(other, {
+        target: "event",
+        targetId: eventId,
+        reason: "spam",
+        details: "  Ads  "
+      })
+      expect(res.status).toBe(200)
+      expect(res.body).toMatchObject({
+        target: "event",
+        targetId: eventId,
+        reason: "spam",
+        details: "Ads",
+        status: "open"
+      })
+
+      expect(await reported(other, "event", eventId)).toEqual({
+        report: { reason: "spam", createdAt: res.body.createdAt }
+      })
+      expect(await reported(reporter, "event", eventId)).toEqual({ report: null })
+      expect(await reported(null, "event", eventId)).toEqual({ report: null })
+    })
+
+    it("refuses a second open report on the same item", async () => {
+      const body = { target: "calendar", targetId: calendarId, reason: "copyright" }
+      expect((await report(reporter, body)).status).toBe(200)
+
+      const res = await report(reporter, { ...body, reason: "spam" })
+      expect(res.status).toBe(401)
+      expect(res.body.data.errors).toEqual(issue("already_reported"))
+    })
+
+    it("refuses visitors with 403", async () => {
+      const res = await report(null, { target: "event", targetId: eventId, reason: "spam" })
+      expect(res.status).toBe(403)
+    })
+
+    it("refuses a bad body, and details missing or too long, with 401", async () => {
+      const bad = await report(other, { target: "event", targetId: eventId, reason: "boring" })
+      expect(bad.status).toBe(401)
+      expect(bad.body.data.errors.map((e: { path: unknown[] }) => e.path)).toEqual([["reason"]])
+
+      const missing = await report(other, { target: "world", targetId: worldId, reason: "other" })
+      expect(missing.status).toBe(401)
+      expect(missing.body.data.errors).toEqual(issue("details_required", ["details"]))
+
+      const long = await report(other, {
+        target: "world",
+        targetId: worldId,
+        reason: "spam",
+        details: "x".repeat(1001)
+      })
+      expect(long.status).toBe(401)
+      expect(long.body.data.errors).toEqual(issue("too_long", ["details"]))
+    })
+
+    it("refuses the reporter's own content and what they cannot see", async () => {
+      const own = await report(gm, { target: "event", targetId: eventId, reason: "spam" })
+      expect(own.status).toBe(401)
+      expect(own.body.data.errors).toEqual(issue("report_own_content"))
+
+      const draft = await report(other, {
+        target: "calendar",
+        targetId: draftCalendarId,
+        reason: "spam"
+      })
+      expect(draft.status).toBe(401)
+      expect(draft.body.data.errors).toEqual(issue("report_target_not_found"))
+    })
+
+    it("refuses an 11th report in 24 hours", async () => {
+      const limited = await createUser("Busy reporter")
+      try {
+        const { error } = await admin.from("content_reports").insert(
+          Array.from({ length: 10 }, () => ({
+            target: "world",
+            target_id: worldId,
+            reason: "spam",
+            status: "resolved",
+            reporter_id: limited.id
+          }))
+        )
+        expect(error).toBeNull()
+
+        const res = await report(limited, { target: "world", targetId: worldId, reason: "spam" })
+        expect(res.status).toBe(401)
+        expect(res.body.data.errors).toEqual(issue("report_limit", []))
+      } finally {
+        await admin.from("content_reports").delete().eq("reporter_id", limited.id)
+        await deleteUser(limited)
+      }
+    })
+
+    it("lets the owner of hidden content ask for a review, once", async () => {
+      const event = await createEvent(calendarId, "Hidden by a moderator")
+
+      const notNeeded = await requestReview(gm, "event", event.id)
+      expect(notNeeded.status).toBe(401)
+      expect(notNeeded.body.data.errors).toEqual(issue("review_not_needed"))
+
+      await admin
+        .from("calendar_events")
+        .update({ moderation_hidden_at: new Date().toISOString(), moderation_note: "<p>Spam</p>" })
+        .eq("id", event.id)
+
+      expect((await requestReview(null, "event", event.id)).status).toBe(403)
+      const notOwner = await requestReview(other, "event", event.id)
+      expect(notOwner.status).toBe(401)
+      expect(notOwner.body.data.errors).toEqual(issue("target_not_found"))
+
+      const requested = await requestReview(gm, "event", event.id)
+      expect(requested.status).toBe(200)
+      expect(requested.body).toMatchObject({
+        action: "request_review",
+        target: "event",
+        targetId: event.id
+      })
+
+      const again = await requestReview(gm, "event", event.id)
+      expect(again.status).toBe(401)
+      expect(again.body.data.errors).toEqual(issue("review_already_requested"))
+
+      const events = (await call(gm, "GET", `/api/calendars/events/query?calendarId=${calendarId}`))
+        .body.data
+      expect(events.find((e: { id: number }) => e.id === event.id).moderation).toEqual({
+        hiddenAt: expect.any(String),
+        note: "<p>Spam</p>",
+        reviewRequestedAt: expect.any(String)
+      })
+    })
+
+    it("shows the moderation state to the owner only", async () => {
+      const calendar = async (user: TestUser | null) =>
+        (await call(user, "GET", `/api/calendars/query?id=${calendarId}`)).body.data
+
+      expect((await calendar(gm)).moderation).toMatchObject({
+        reviewStatus: "pending",
+        hiddenAt: null
+      })
+      expect((await calendar(other)).moderation).toBeNull()
+      expect((await calendar(null)).moderation).toBeNull()
+    })
+  })
+
+  describe("explore", () => {
+    it("lists approved published calendars only", async () => {
+      const world = await createWorld(gm)
+      const [approved, pending] = await Promise.all([
+        createCalendar(world.id),
+        createCalendar(world.id)
+      ])
+      await admin.from("calendars").update({ review_status: "approved" }).eq("id", approved.id)
+
+      const ids = (await call(other, "GET", "/api/calendars/query?listed=true")).body.data.map(
+        (c: { id: number }) => c.id
+      )
+      expect(ids).toContain(approved.id)
+      expect(ids).not.toContain(pending.id)
+
+      const all = (await call(other, "GET", `/api/calendars/query?worldId=${world.id}`)).body.data
+      expect(all).toHaveLength(2)
+    })
+  })
+
   describe("characters", () => {
     it("are public in published worlds, visible only to the GM in drafts", async () => {
       const [published, draft] = await Promise.all([

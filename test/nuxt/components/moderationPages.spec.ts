@@ -1,0 +1,361 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
+import { mockNuxtImport, mountSuspended, registerEndpoint } from "@nuxt/test-utils/runtime"
+import { flushPromises } from "@vue/test-utils"
+import { getQuery, readBody } from "h3"
+import type { ModerationHistoryEntry, ReportDetail, ReportedItem } from "@@/models/Moderation"
+import OverviewPage from "#layers/moderation/app/pages/admin/index.vue"
+import ReportsPage from "#layers/moderation/app/pages/admin/reports/index.vue"
+import ReportPage from "#layers/moderation/app/pages/admin/reports/[target]/[id].vue"
+import { claims, OTHER_USER_ID } from "../fixtures"
+
+const { user } = await vi.hoisted(async () => {
+  const { ref } = await import("vue")
+  return { user: ref<Record<string, unknown> | null>(null) }
+})
+mockNuxtImport("useSupabaseUser", () => () => user)
+
+let mounted: { unmount: () => void } | undefined
+
+const byTestId = <T extends HTMLElement = HTMLElement>(id: string) =>
+  document.body.querySelector<T>(`[data-testid="${id}"]`)
+const allByTestId = (id: string) => [...document.body.querySelectorAll(`[data-testid="${id}"]`)]
+const text = (element: Element | null | undefined) =>
+  element?.textContent?.replace(/\s+/g, " ").trim() ?? ""
+
+function reportedItem(overrides: Partial<ReportedItem> = {}): ReportedItem {
+  return {
+    target: "event",
+    targetId: 9,
+    title: "Cheap game keys",
+    deleted: false,
+    calendar: { id: 3, shortId: "vel", name: "Annales de Vel" },
+    world: { id: 7, name: "Vel" },
+    reportCount: 3,
+    reasons: [{ reason: "spam", count: 3 }],
+    status: "open",
+    waitingSince: new Date(Date.now() - 2 * 86_400_000).toISOString(),
+    lastReportedAt: new Date(Date.now() - 2 * 3_600_000).toISOString(),
+    ...overrides
+  }
+}
+
+const historyEntry = (id: number, action: ModerationHistoryEntry["action"]) => ({
+  id,
+  action,
+  target: "event" as const,
+  targetId: 9,
+  note: null,
+  createdAt: new Date().toISOString(),
+  actor: { username: "Morgane" },
+  world: null,
+  calendar: null,
+  event: { id: 9, title: "Win a free campaign" }
+})
+
+beforeEach(() => {
+  user.value = { ...claims(OTHER_USER_ID), user_role: "moderator" }
+  registerEndpoint("/api/admin/summary", () => ({
+    openReports: 7,
+    openReportItems: 4,
+    waitingForReview: 3,
+    reviewRequests: 2,
+    hidden: 2
+  }))
+})
+
+afterEach(() => {
+  mounted?.unmount()
+  mounted = undefined
+  document.body.innerHTML = ""
+  user.value = null
+})
+
+describe("overview page", () => {
+  it("shows the three oldest open reports and the four latest actions", async () => {
+    registerEndpoint("/api/admin/reports", () => ({
+      items: [
+        reportedItem({ targetId: 1, title: "First" }),
+        reportedItem({
+          target: "world",
+          targetId: 2,
+          title: "Shattered Coast",
+          calendar: null,
+          world: null,
+          reportCount: 2,
+          reasons: [{ reason: "copyright", count: 2 }]
+        }),
+        reportedItem({ targetId: 3, title: "Third", reportCount: 1 }),
+        reportedItem({ targetId: 4, title: "Fourth" })
+      ],
+      total: 4,
+      page: 1,
+      pageSize: 20,
+      reportCount: 9
+    }))
+    registerEndpoint("/api/admin/history", () => ({
+      items: [1, 2, 3, 4, 5].map((id) => historyEntry(id, "hide")),
+      total: 5,
+      page: 1,
+      pageSize: 20
+    }))
+    mounted = await mountSuspended(OverviewPage, { route: "/admin", attachTo: document.body })
+    await vi.waitFor(() => expect(allByTestId("overview-report")).toHaveLength(3))
+
+    const reports = allByTestId("overview-report")
+    expect(reports[0]!.getAttribute("href")).toBe("/admin/reports/event/1")
+    expect(text(reports[0])).toContain("Event in Annales de Vel")
+    expect(text(reports[0])).toContain(
+      "Reported 3 times, last 2 hours ago. Spam or advertising, 3 times"
+    )
+    expect(text(reports[1])).toContain("World")
+    expect(text(reports[1])).toContain("Reported twice")
+
+    const actions = allByTestId("overview-action")
+    expect(actions).toHaveLength(4)
+    expect(text(actions[0]!.children[0])).toBe("Morgane hid the event “Win a free campaign”.")
+    expect(text(actions[0]!.children[1])).toMatch(/^Today at /)
+  })
+
+  it("says when nothing is open and nothing was decided", async () => {
+    registerEndpoint("/api/admin/reports", () => ({
+      items: [],
+      total: 0,
+      page: 1,
+      pageSize: 20,
+      reportCount: 0
+    }))
+    registerEndpoint("/api/admin/history", () => ({ items: [], total: 0, page: 1, pageSize: 20 }))
+    mounted = await mountSuspended(OverviewPage, { route: "/admin", attachTo: document.body })
+
+    await vi.waitFor(() =>
+      expect(text(byTestId("overview-reports"))).toContain("No report is open.")
+    )
+    expect(text(byTestId("overview-history"))).toContain("Nothing was decided yet.")
+  })
+})
+
+describe("reports page", () => {
+  it("lists the reported items of the status and filters in the address", async () => {
+    const queries: Record<string, unknown>[] = []
+    registerEndpoint("/api/admin/reports", (event) => {
+      queries.push(getQuery(event))
+      return {
+        items: [
+          reportedItem(),
+          reportedItem({
+            target: "calendar",
+            targetId: 3,
+            title: "Rites of the Fen",
+            calendar: null,
+            world: { id: 8, name: "Mirefolk" },
+            reportCount: 1,
+            reasons: [{ reason: "hateful", count: 1 }],
+            status: "resolved"
+          })
+        ],
+        total: 2,
+        page: 1,
+        pageSize: 20,
+        reportCount: 4
+      }
+    })
+    mounted = await mountSuspended(ReportsPage, {
+      route: "/admin/reports?status=resolved&target=event,nope&reason=spam",
+      attachTo: document.body
+    })
+    await vi.waitFor(() => expect(allByTestId("reports-row")).toHaveLength(2))
+
+    expect(queries.at(-1)).toMatchObject({ status: "resolved", target: "event", reason: "spam" })
+    expect(byTestId("reports-status-resolved")!.getAttribute("aria-selected")).toBe("true")
+    expect(text(byTestId("reports-summary"))).toBe("4 reports on 2 items")
+
+    const [event, calendar] = allByTestId("reports-row")
+    const link = event!.querySelector("a")!
+    expect(link.getAttribute("href")).toBe("/admin/reports/event/9")
+    expect(text(event)).toContain("In Annales de Vel, world Vel")
+    expect(text(event)).toContain("Spam or advertising, 3 times")
+    expect(text(event)).toContain("2 days ago")
+    expect(text(event)).toContain("Open")
+    expect(text(calendar)).toContain("Calendar of the world Mirefolk")
+    expect(text(calendar)).toContain("Resolved")
+
+    const filters = allByTestId("reports-filter-type")
+    expect(filters[0]!.hasAttribute("data-filtered")).toBe(true)
+  })
+
+  it("asks for another status from its tab", async () => {
+    const queries: Record<string, unknown>[] = []
+    registerEndpoint("/api/admin/reports", (event) => {
+      queries.push(getQuery(event))
+      return { items: [], total: 0, page: 1, pageSize: 20, reportCount: 0 }
+    })
+    mounted = await mountSuspended(ReportsPage, {
+      route: "/admin/reports",
+      attachTo: document.body
+    })
+    await vi.waitFor(() => expect(queries.at(-1)).toMatchObject({ status: "open" }))
+    expect(text(byTestId("reports-summary"))).toBe("no open report on no item")
+
+    const all = byTestId("reports-status-all")!
+    all.dispatchEvent(new MouseEvent("mousedown", { bubbles: true }))
+    await vi.waitFor(() => expect(queries.at(-1)).toMatchObject({ status: "all" }))
+    expect(useRoute().query.status).toBe("all")
+  })
+})
+
+function eventDetail(overrides: Partial<ReportDetail> = {}): ReportDetail {
+  const created = new Date(Date.now() - 2 * 86_400_000).toISOString()
+  return {
+    target: "event",
+    targetId: 9,
+    item: {
+      id: 9,
+      title: "Cheap game keys",
+      description: "<p>Best prices</p>",
+      location: "the docks of Vel",
+      wiki: null,
+      startDate: { day: 3, month: 1, year: 1452 },
+      category: { id: 1, name: "Market", color: "amber" },
+      updatedAt: new Date(Date.now() - 3 * 86_400_000).toISOString(),
+      moderation: null,
+      calendar: {
+        id: 3,
+        shortId: "vel",
+        name: "Annales de Vel",
+        months: [
+          { name: "Primo", position: 0 },
+          { name: "Verlys", position: 1 }
+        ],
+        world: { id: 7, name: "Vel", gmId: "gm", owner: { username: "velmaster" } }
+      }
+    },
+    reports: [
+      {
+        id: 2,
+        target: "event",
+        targetId: 9,
+        reason: "spam",
+        details: "Same link elsewhere",
+        status: "open",
+        createdAt: new Date().toISOString(),
+        snapshot: { title: "Cheap game keys" },
+        resolvedAt: null,
+        reporter: { username: "wren" }
+      },
+      {
+        id: 1,
+        target: "event",
+        targetId: 9,
+        reason: "spam",
+        details: null,
+        status: "open",
+        createdAt: created,
+        snapshot: {
+          title: "Cheap game keys (old)",
+          description: "<p>90% off</p>",
+          location: "Docks",
+          wiki: "keys.example/promo"
+        },
+        resolvedAt: null,
+        reporter: null
+      }
+    ],
+    history: [],
+    ...overrides
+  }
+}
+
+describe("report page", () => {
+  it("shows the item, its first version, its reports and the review panel", async () => {
+    registerEndpoint("/api/admin/reports/event/9", () => eventDetail())
+    mounted = await mountSuspended(ReportPage, {
+      route: "/admin/reports/event/9",
+      attachTo: document.body
+    })
+    await vi.waitFor(() => expect(byTestId("report-intro")).not.toBeNull())
+
+    expect(text(byTestId("moderation-title"))).toBe("Cheap game keys")
+    expect(text(byTestId("report-intro"))).toBe(
+      "An event of the calendar Annales de Vel, in the world Vel, owned by velmaster. Reported twice, first 2 days ago."
+    )
+    expect(byTestId("report-intro")!.querySelector("a")!.getAttribute("href")).toBe(
+      "/calendars/vel"
+    )
+
+    expect(text(byTestId("reported-title"))).toBe("Cheap game keys (old)")
+    expect(text(byTestId("reported-version"))).toContain("Docks")
+    expect(text(byTestId("reported-version"))).toContain("Wiki link: keys.example/promo")
+    expect(text(byTestId("reported-copied"))).toMatch(/The event has not changed since\.$/)
+
+    const entries = allByTestId("report-entry")
+    expect(entries).toHaveLength(2)
+    expect(text(entries[0])).toContain("Same link elsewhere")
+    expect(text(entries[0])).toMatch(/by wren, Today at/)
+    expect(text(entries[1])).toContain("by a deleted account")
+
+    expect(text(document.body)).toContain("Nothing was decided on this event yet.")
+    expect(byTestId("review-hide")).not.toBeNull()
+    expect(byTestId("review-dismiss")).not.toBeNull()
+    expect(byTestId("review-calendar")!.getAttribute("href")).toBe("/admin/calendars/3")
+  })
+
+  it("shows the item as it is now in the other tab", async () => {
+    registerEndpoint("/api/admin/reports/event/9", () => eventDetail())
+    mounted = await mountSuspended(ReportPage, {
+      route: "/admin/reports/event/9",
+      attachTo: document.body
+    })
+    await vi.waitFor(() => expect(byTestId("reported-now")).not.toBeNull())
+
+    byTestId("reported-now")!.dispatchEvent(new MouseEvent("mousedown", { bubbles: true }))
+    await vi.waitFor(() => expect(text(byTestId("reported-title"))).toBe("Cheap game keys"))
+    expect(text(byTestId("reported-category"))).toBe("Market")
+    expect(text(byTestId("reported-version"))).toContain("3 Verlys 1452, the docks of Vel")
+    expect(byTestId("reported-copied")).toBeNull()
+  })
+
+  it("asks for a note before hiding, and dismisses without one", async () => {
+    const bodies: unknown[] = []
+    registerEndpoint("/api/admin/reports/event/9", () => eventDetail())
+    registerEndpoint("/api/admin/moderate", {
+      method: "POST",
+      handler: async (event) => {
+        bodies.push(await readBody(event))
+        return { id: 1, action: "dismiss", target: "event", targetId: 9, note: null }
+      }
+    })
+    mounted = await mountSuspended(ReportPage, {
+      route: "/admin/reports/event/9",
+      attachTo: document.body
+    })
+    await vi.waitFor(() => expect(byTestId("review-hide")).not.toBeNull())
+
+    byTestId("review-hide")!.click()
+    await flushPromises()
+    expect(text(byTestId("review-note-error"))).toBe(
+      "Write a note for the owner: they read it on their calendar."
+    )
+    expect(bodies).toEqual([])
+
+    byTestId("review-dismiss")!.click()
+    await vi.waitFor(() => expect(bodies).toHaveLength(1))
+    expect(bodies[0]).toEqual({ target: "event", targetId: 9, action: "dismiss" })
+  })
+
+  it("offers to dismiss the reports on a deleted item", async () => {
+    registerEndpoint("/api/admin/reports/event/9", () => eventDetail({ item: null }))
+    mounted = await mountSuspended(ReportPage, {
+      route: "/admin/reports/event/9",
+      attachTo: document.body
+    })
+    await vi.waitFor(() => expect(byTestId("review-panel")).not.toBeNull())
+
+    expect(text(byTestId("moderation-title"))).toBe("Cheap game keys")
+    expect(text(byTestId("review-panel"))).toContain(
+      "The event no longer exists: its owner deleted it."
+    )
+    expect(byTestId("review-hide")).toBeNull()
+    expect(byTestId("review-dismiss")).not.toBeNull()
+    expect(text(byTestId("reported-copied"))).toMatch(/its owner deleted it\.$/)
+  })
+})

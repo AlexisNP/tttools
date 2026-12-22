@@ -13,6 +13,7 @@ import {
   PhMapPinArea,
   PhDotsThreeOutlineVertical,
   PhEye,
+  PhFlag,
   PhRepeat,
   PhClockCounterClockwise
 } from "@phosphor-icons/vue"
@@ -24,9 +25,10 @@ const {
   getRelativeString,
   getDurationString,
   revealEditEventModal,
-  revealDeleteEventModal
+  revealDeleteEventModal,
+  setReviewRequested
 } = useCalendar()
-const { lastActiveEvent, isReadOnly, defaultDate } = storeToRefs(useCalendar())
+const { lastActiveEvent, isReadOnly, defaultDate, activeCalendar } = storeToRefs(useCalendar())
 
 const props = defineProps<{
   /** The occurrence clicked (or an event, as its own first occurrence) */
@@ -66,6 +68,7 @@ const dateDuration = computed<string | null>(() =>
  * Repeated events: the rule in words ("Every 2 months, 12 times") and which occurrence this is
  */
 const series = computed(() => seriesOf(props.event))
+const moderation = computed(() => series.value.moderation)
 const occurrenceNumber = computed(() => (props.event.occurrence ?? 0) + 1)
 
 /** Only game masters see it: it is hidden, or its category is */
@@ -82,6 +85,12 @@ const occurrenceText = computed<string>(() =>
 function handleJumpToDate(date: RPGDate) {
   jumpToDate(date)
   emit("query:close-popover")
+}
+
+function focusPopover(event: Event) {
+  if (!isReadOnly.value) return
+  event.preventDefault()
+  ;(event.target as HTMLElement | null)?.focus({ preventScroll: true })
 }
 
 /**
@@ -119,6 +128,7 @@ function deployDeleteModal() {
     :collision-padding="isLg ? collisionPadLg : collisionPad"
     :class="cn(event.category ? `element-${event.category.color}` : '')"
     @focus-outside.prevent
+    @open-auto-focus="focusPopover"
   >
     <div ref="eventDetails" class="grid gap-1">
       <header class="pr-12">
@@ -142,6 +152,15 @@ function deployDeleteModal() {
           </template>
         </div>
       </header>
+
+      <ModerationNotice
+        v-if="!isReadOnly && event.id && moderation?.hiddenAt"
+        target="event"
+        :target-id="event.id"
+        :moderation
+        class="mb-2"
+        @requested="(at) => event.id && setReviewRequested('event', event.id, at)"
+      />
 
       <div class="mb-1 space-y-1">
         <template v-if="event.location">
@@ -231,6 +250,31 @@ function deployDeleteModal() {
           </UiCommand>
         </UiPopoverContent>
       </UiPopover>
+    </menu>
+
+    <menu v-else-if="event.id && activeCalendar" class="absolute top-4 right-4">
+      <UiTooltipProvider :delay-duration="250">
+        <UiTooltip>
+          <UiTooltipTrigger as-child>
+            <ModerationReportButton
+              size="icon-xs"
+              variant="outline"
+              class="border-current/30 hover:bg-current/15 active:bg-current/30"
+              :aria-label="$t('report.entry.event')"
+              :item="{
+                target: 'event',
+                targetId: event.id,
+                name: event.title,
+                calendarName: activeCalendar.name
+              }"
+              @open="emit('query:close-popover')"
+            >
+              <PhFlag size="14" weight="bold" aria-hidden="true" />
+            </ModerationReportButton>
+          </UiTooltipTrigger>
+          <UiTooltipContent>{{ $t("report.entry.event") }}</UiTooltipContent>
+        </UiTooltip>
+      </UiTooltipProvider>
     </menu>
 
     <nav v-if="event.endDate || occurrenceNumber > 1" class="mt-2 flex gap-2">

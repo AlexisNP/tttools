@@ -90,15 +90,5 @@ export const INCOHERENCES: Incoherence[] = [
       "app/components/ui/select/index.ts:9"
     ],
     group: "overlays"
-  },
-
-  // Chrome
-  {
-    id: "sidebar-menu",
-    title: "The desktop sidebar has no menu",
-    detail:
-      "`<!-- <SidebarMenu /> -->`: the sidebar holds only the account button, and the menu only shows in the phone sheet.",
-    places: ["app/components/global/sidebar/Sidebar.vue:33"],
-    group: "chrome"
   }
 ]

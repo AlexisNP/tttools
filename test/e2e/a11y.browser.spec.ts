@@ -1,11 +1,13 @@
 import { afterAll, beforeAll, describe, expect, inject, it } from "vitest"
 import { createPage, setup, url } from "@nuxt/test-utils/e2e"
 import {
+  clearModeration,
   createCalendar,
   createEvent,
   createUser,
   createWorld,
   deleteUser,
+  reportContent,
   seedCalendarShortId,
   type TestUser
 } from "./helpers/supabase"
@@ -25,6 +27,9 @@ describe("accessibility", async () => {
   let worldId: number
   let calendarId: number
   let shortId: string
+  let moderator: TestUser
+  let reporter: TestUser
+  let reportedId: number
 
   beforeAll(async () => {
     gm = await createUser("A11y GM")
@@ -32,7 +37,13 @@ describe("accessibility", async () => {
     const calendar = await createCalendar(worldId)
     calendarId = calendar.id
     shortId = calendar.short_id
-    await createEvent(calendar.id, "Market day", { day: 3, month: 1, year: 5 })
+    const reported = await createEvent(calendar.id, "Market day", { day: 3, month: 1, year: 5 })
+    reportedId = reported.id
+    ;[moderator, reporter] = await Promise.all([
+      createUser("A11y moderator", "moderator"),
+      createUser("A11y reporter")
+    ])
+    await reportContent(reporter, "event", reportedId)
     // An orphan: the header has its button, and the orphaned events page a card
     await createEvent(
       calendar.id,
@@ -41,7 +52,10 @@ describe("accessibility", async () => {
       { removed_months: { startDate: "Quarto" }, orphaned: true }
     )
   })
-  afterAll(() => deleteUser(gm))
+  afterAll(async () => {
+    await clearModeration(worldId)
+    await Promise.all([gm, moderator, reporter].map(deleteUser))
+  })
 
   async function open(
     { mode, ...viewport }: { width: number; height: number; mode: "dark" | "light" },
@@ -79,6 +93,24 @@ describe("accessibility", async () => {
       const page = await open(viewport, gm)
 
       for (const path of ["/my/", `/my/worlds/${worldId}`]) {
+        await page.goto(url(path), { waitUntil: "hydration" })
+        expect({ path, violations: await violations(page) }).toEqual({ path, violations: [] })
+      }
+      await page.close()
+    })
+
+    it("passes on the moderators' pages", async () => {
+      const page = await open(viewport, moderator)
+
+      for (const path of [
+        "/admin",
+        "/admin/reports",
+        `/admin/reports/event/${reportedId}`,
+        "/admin/validation",
+        `/admin/calendars/${calendarId}`,
+        "/admin/hidden",
+        "/admin/history"
+      ]) {
         await page.goto(url(path), { waitUntil: "hydration" })
         expect({ path, violations: await violations(page) }).toEqual({ path, violations: [] })
       }

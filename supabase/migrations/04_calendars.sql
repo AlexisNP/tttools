@@ -16,6 +16,12 @@ create table public.calendars (
   leap_rules        jsonb not null default '[]',
   seasons           jsonb not null default '[]',
   eras              jsonb not null default '[]',
+  review_status     review_status not null default 'pending',
+  reviewed_at       timestamptz,
+  reviewed_by       uuid references public.users on delete set null,
+  moderation_hidden_at timestamptz,
+  moderation_note   text,
+  review_requested_at timestamptz,
   created_at        timestamptz default now(),
   updated_at        timestamptz,
   world_id          bigint references public.worlds on delete cascade not null
@@ -31,6 +37,8 @@ comment on column public.calendars.seasons is
   'Seasons: up to 12 { name, month, day?, color? }, month being the index (in calendar order) of the month the season starts in, day the day of that month it starts on (from 1; none: 1), one season per start day, color one of app_colors (none: no colour). A season lasts until the next one starts, past the end of the year if need be. Empty: no seasons.';
 comment on column public.calendars.eras is
   'Eras: up to 50 { name, acronym, start, end?, resetYears, endsYear }, start and end being dates { day, month, year } (month: an index in calendar order, year: the plain year), end included and missing for an era still going on (the last one only). resetYears: the era counts its years from 1. endsYear: the days after its end, that year, never happen. Eras never overlap and have distinct acronyms. Dates keep plain years: eras only change how years are shown. Empty: plain years only.';
+alter table public.calendars add constraint calendars_moderation_note_check
+  check (moderation_note is null or char_length(moderation_note) <= 4000);
 create trigger handle_updated_at before update on public.calendars
   for each row execute procedure moddatetime (updated_at);
 
@@ -346,7 +354,9 @@ create policy "Allow public access to published calendars" on public.calendars
             from public.worlds
             where worlds.id = calendars.world_id
             and worlds.state = 'published'
+            and worlds.moderation_hidden_at is null
             and calendars.state = 'published'
+            and calendars.moderation_hidden_at is null
         )
     );
 

@@ -25,16 +25,16 @@ const { isLg: isWide } = useScreen()
     :class="
       cn(
         'min-w-32 max-md:hidden relative isolate px-2 py-4 bg-card border-r border-border',
-        'grid grid-cols-1 grid-rows-[1fr_auto] justify-between lg:w-48',
+        'grid grid-cols-1 grid-rows-[auto_1fr_auto] gap-4 lg:w-48',
         hasCalendar && 'lg:w-80 lg:min-h-0'
       )
     "
   >
-    <!-- <SidebarMenu /> -->
+    <SidebarMenu />
 
-    <div v-if="hasCalendar" class="max-lg:hidden min-h-0 overflow-y-auto px-1 pb-2">
+    <div class="max-lg:hidden min-h-0 overflow-y-auto px-1 pb-2">
       <ClientOnly>
-        <CalendarSidebarPanel v-if="isWide" />
+        <CalendarSidebarPanel v-if="hasCalendar && isWide" />
       </ClientOnly>
     </div>
 

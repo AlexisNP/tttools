@@ -89,6 +89,7 @@ beforeEach(() => {
 })
 
 afterEach(() => {
+  useModeration().closeReport()
   mounted?.unmount()
   mounted = undefined
   document.body.innerHTML = ""
@@ -176,6 +177,42 @@ describe("calendar options", () => {
     expect(byTestId("options-guest-preview")).toBeNull()
     expect(byTestId("options-export")).toBeNull()
     expect(byTestId("options-edit-calendar")).toBeNull()
+  })
+
+  it("let visitors report the calendar or its world, in place of the options", async () => {
+    await mountGear(OTHER_USER_ID)
+    await openOptions()
+
+    expect(byTestId("options-report")!.textContent).toContain("Something wrong here?")
+    byTestId("report-world")!.click()
+    await flushPromises()
+
+    expect(useModeration().reportItem.value).toEqual({
+      target: "world",
+      targetId: 7,
+      name: "Test world"
+    })
+    expect(useModeration().reportOpen.value).toBe(true)
+    await vi.waitFor(() => expect(dialog()).toBeNull())
+    mounted!.unmount()
+    document.body.innerHTML = ""
+
+    await mountGear(OTHER_USER_ID)
+    await openOptions()
+    byTestId("report-calendar")!.click()
+    await flushPromises()
+    expect(useModeration().reportItem.value).toEqual({
+      target: "calendar",
+      targetId: 42,
+      name: "Test calendar"
+    })
+  })
+
+  it("never offer the GM to report their own calendar", async () => {
+    await mountGear()
+    await openOptions()
+
+    expect(byTestId("options-report")).toBeNull()
   })
 
   it("never lead visitors to the orphaned events", async () => {

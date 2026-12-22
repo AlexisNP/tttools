@@ -6,9 +6,14 @@
 create extension if not exists moddatetime schema extensions;
 
 -- Custom types
-create type public.app_permission as enum ('events.see.hidden', 'users.ban');
+create type public.app_permission as enum ('events.see.hidden', 'users.ban', 'content.moderate');
 create type public.app_role as enum ('sa', 'admin', 'moderator', 'user');
 create type public.app_colors as enum ('red', 'orange', 'amber', 'yellow', 'lime', 'green', 'emerald', 'teal', 'cyan', 'sky', 'blue', 'indigo', 'violet', 'purple', 'fuchsia', 'pink', 'rose', 'black', 'white');
 
 create type public.world_state as enum ('published', 'draft', 'archived');
 create type public.calendar_state as enum ('published', 'draft', 'archived');
+create type public.review_status as enum ('pending', 'approved', 'rejected');
+create type public.report_target as enum ('world', 'calendar', 'event');
+create type public.report_reason as enum ('spam', 'hateful', 'sexual', 'violent', 'illegal', 'copyright', 'personal_data', 'other');
+create type public.report_status as enum ('open', 'resolved', 'dismissed');
+create type public.moderation_action as enum ('approve', 'reject', 'hide', 'restore', 'dismiss', 'request_review');

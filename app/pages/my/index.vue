@@ -83,7 +83,7 @@ function hideEditModal() {
 </script>
 
 <template>
-  <div class="py-8 px-5 md:px-8">
+  <div class="px-4 py-4 md:px-14 md:py-8">
     <Head>
       <Title>{{ $t("pages.profile.metaTitle") }}</Title>
     </Head>

@@ -22,19 +22,37 @@ const props = defineProps<{
   disableInlines?: boolean
   disableBlocks?: boolean
   disableHeadings?: boolean
+  labelledby?: string
+  describedby?: string
+  invalid?: boolean
 }>()
 
 const model = defineModel<Content>()
 
+const attributes = computed(() => {
+  const named = props.labelledby || props.describedby || props.invalid !== undefined
+  return {
+    // The text area is styled as the descriptions are shown, from _content.css
+    class: "content",
+    ...(named ? { role: "textbox", "aria-multiline": "true" } : {}),
+    ...(props.labelledby ? { "aria-labelledby": props.labelledby } : {}),
+    ...(props.describedby ? { "aria-describedby": props.describedby } : {}),
+    ...(props.invalid ? { "aria-invalid": "true" } : {})
+  }
+})
+
 const editor = useEditor({
   content: model.value as Content,
   extensions: [StarterKit],
-  // The text area is styled as the descriptions are shown, from _content.css
-  editorProps: { attributes: { class: "content" } },
+  editorProps: { attributes: attributes.value },
 
   onUpdate: ({ editor }) => {
     model.value = editor.getHTML()
   }
+})
+
+watch(attributes, (value) => {
+  editor.value?.setOptions({ editorProps: { attributes: value } })
 })
 
 function clearFormatting() {

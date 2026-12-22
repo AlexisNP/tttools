@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { PhTrash } from "@phosphor-icons/vue"
 import {
+  CountBadge,
   UiAccordion,
   UiAccordionContent,
   UiAccordionHeader,
@@ -13,11 +14,25 @@ import {
   UiTabsList,
   UiTabsTrigger
 } from "#components"
+import { cn } from "@/lib/utils"
+import { tabList, tabTrigger } from "@/lib/interactive"
 import KitMatrix from "../components/KitMatrix.vue"
 import KitSection from "../components/KitSection.vue"
 import KitThemed from "../components/KitThemed.vue"
 
 const triggerRow = [{ key: "trigger", label: "trigger" }]
+const tabLinkRows = [
+  { key: "plain", label: "link", count: undefined },
+  { key: "count", label: "link with a count", count: 7 }
+]
+
+const sections = [
+  { key: "overview", label: "Overview", count: undefined },
+  { key: "reports", label: "Reports", count: 7 },
+  { key: "validation", label: "Validation", count: 5 },
+  { key: "hidden", label: "Taken down", count: 2 },
+  { key: "history", label: "History", count: undefined }
+]
 const accordionRows = [
   { key: "closed", label: "closed" },
   { key: "open", label: "open" }
@@ -29,7 +44,7 @@ const eras = ["Age of Dawn", "Age of Kings"]
   <KitSection
     id="disclosure"
     title="Disclosure"
-    description="Tabs (ink when active) and accordions (the eras, seasons, moons and categories lists)."
+    description="Tabs (ink when active), the same tabs as links for a section's pages, and accordions (the eras, seasons, moons and categories lists)."
   >
     <div class="space-y-2">
       <h3 class="text-sm font-semibold">Tabs (live)</h3>
@@ -57,6 +72,70 @@ const eras = ["Age of Dawn", "Age of Kings"]
             <UiTabsTrigger value="events" :disabled="has('disabled')">Events</UiTabsTrigger>
           </UiTabsList>
         </UiTabs>
+      </template>
+    </KitMatrix>
+
+    <div class="space-y-2">
+      <h3 class="text-sm font-semibold">Tab links (a section's pages)</h3>
+      <p class="max-w-prose text-xs text-muted-foreground">
+        Navigation drawn as tabs (<code>tabList</code>, <code>tabTrigger</code>): links, the current
+        page in ink through <code>aria-current="page"</code>, a <code>CountBadge inline</code> after
+        a label. Narrower than its links, the strip scrolls sideways.
+      </p>
+      <KitThemed v-slot="{ theme }">
+        <div class="grid gap-4">
+          <nav
+            :aria-label="`Moderation sections, ${theme}`"
+            :class="cn(tabList, 'max-w-full justify-start self-start overflow-x-auto')"
+          >
+            <a
+              v-for="section in sections"
+              :key="section.key"
+              href="#disclosure"
+              :aria-current="section.key === 'reports' ? 'page' : undefined"
+              :class="cn(tabTrigger, 'flex-none')"
+            >
+              {{ section.label }}
+              <CountBadge v-if="section.count" :count="section.count" inline />
+            </a>
+          </nav>
+          <div class="w-[343px] rounded-md border border-dashed border-border p-2">
+            <nav
+              :aria-label="`Moderation sections on a phone, ${theme}`"
+              :class="cn(tabList, 'flex max-w-full justify-start overflow-x-auto')"
+            >
+              <a
+                v-for="section in sections"
+                :key="section.key"
+                href="#disclosure"
+                :aria-current="section.key === 'overview' ? 'page' : undefined"
+                :class="cn(tabTrigger, 'flex-none')"
+              >
+                {{ section.label }}
+                <CountBadge v-if="section.count" :count="section.count" inline />
+              </a>
+            </nav>
+          </div>
+        </div>
+      </KitThemed>
+    </div>
+
+    <KitMatrix
+      :rows="tabLinkRows"
+      :states="['default', 'current', 'hover', 'current+hover', 'focus']"
+      caption="Tab link"
+    >
+      <template #default="{ row, has }">
+        <div :class="tabList">
+          <a
+            href="#disclosure"
+            :aria-current="has('current') ? 'page' : undefined"
+            :class="tabTrigger"
+          >
+            Reports
+            <CountBadge v-if="row.count" :count="row.count" inline />
+          </a>
+        </div>
       </template>
     </KitMatrix>
 

@@ -9,6 +9,7 @@ import {
 import { CountBadge, UiBadge, UiButton, UiToggleGroup, UiToggleGroupItem } from "#components"
 import type { ButtonVariants } from "@/components/ui/button"
 import type { BadgeVariants } from "@/components/ui/badge"
+import { textLink } from "@/lib/interactive"
 import KitMatrix from "../components/KitMatrix.vue"
 import KitSection from "../components/KitSection.vue"
 import KitSpecimen from "../components/KitSpecimen.vue"
@@ -41,8 +42,11 @@ const badgeVariants: NonNullable<BadgeVariants["variant"]>[] = [
   "default",
   "secondary",
   "destructive",
-  "outline"
+  "outline",
+  "warning"
 ]
+
+const textLinkRows = [{ key: "textLink", label: "textLink" }]
 
 const toggleVariants = [
   { key: "default", label: "default" },
@@ -61,6 +65,14 @@ const toggleSizes = ["sm", "default", "lg"] as const
     <KitMatrix :rows="buttonVariants" caption="Button variants">
       <template #default="{ row, has }">
         <UiButton :variant="row.key" :disabled="has('disabled')">Save</UiButton>
+      </template>
+    </KitMatrix>
+
+    <KitMatrix :rows="textLinkRows" :states="['default', 'hover', 'focus']" caption="Text link">
+      <template #default>
+        <p class="text-sm">
+          An event of the calendar <a href="#actions" :class="textLink">Annales de Vel</a>.
+        </p>
       </template>
     </KitMatrix>
 
@@ -101,8 +113,9 @@ const toggleSizes = ["sm", "default", "lg"] as const
     <div class="space-y-2">
       <h3 class="text-sm font-semibold">Count badge, and the search shortcut</h3>
       <p class="max-w-prose text-xs text-muted-foreground">
-        <code>CountBadge</code> on the orphaned events button, in the warning colours. The search
-        button shows its key (<code>search-slash</code>) in the button's own colour.
+        <code>CountBadge</code> on the orphaned events button, in the warning colours, and
+        <code>inline</code> after a label (a tab's count, read by screen readers). The search button
+        shows its key (<code>search-slash</code>) in the button's own colour.
       </p>
       <KitThemed>
         <div class="flex flex-wrap items-center gap-6">
@@ -119,6 +132,14 @@ const toggleSizes = ["sm", "default", "lg"] as const
             <PhLinkBreak size="20" weight="light" />
             <CountBadge :count="128" />
           </UiButton>
+          <span class="inline-flex items-center text-sm font-medium">
+            Reports
+            <CountBadge :count="7" inline />
+          </span>
+          <span class="inline-flex items-center text-sm font-medium">
+            Taken down
+            <CountBadge :count="128" inline />
+          </span>
           <UiButton search-slash>Search</UiButton>
           <UiButton search-slash variant="outline">Search</UiButton>
         </div>

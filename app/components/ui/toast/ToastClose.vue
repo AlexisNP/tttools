@@ -32,6 +32,7 @@ const delegatedProps = computed(() => {
       )
     "
   >
-    <PhX class="size-4" />
+    <PhX class="size-4" aria-hidden="true" />
+    <span class="sr-only">{{ $t("ui.action.close") }}</span>
   </ToastClose>
 </template>

@@ -5,6 +5,7 @@ import { defineVitestProject } from "@nuxt/test-utils/config"
 const root = fileURLToPath(new URL(".", import.meta.url))
 const alias = {
   "#shared": `${root}shared`,
+  "#layers/moderation": `${root}layers/moderation`,
   "@@": root,
   "~~": root,
   "@": `${root}app`,
