@@ -805,6 +805,18 @@ export default defineI18nConfig(() => ({
           namePlural: "Characters"
         }
       },
+      account: {
+        export: {
+          readme: {
+            title: "This is everything TTTools stores about you, as of {date}.",
+            data: "data.json: your account, sign-in history, worlds, characters, calendars and events, the reports you sent, and the moderators' decisions about your content.",
+            calendars: "calendars: each calendar as a file you can import into a TTTools world.",
+            banners: "banners: the images of your worlds.",
+            reports:
+              "If someone reported your content, their report is not in this file, to protect them."
+          }
+        }
+      },
       admin: {
         title: "Moderation",
         sectionsLabel: "Moderation pages",
@@ -2062,6 +2074,19 @@ export default defineI18nConfig(() => ({
         character: {
           nameSingular: "Personnage",
           namePlural: "Personnages"
+        }
+      },
+      account: {
+        export: {
+          readme: {
+            title: "Voici tout ce que TTTools conserve sur vous, au {date}.",
+            data: "data.json : votre compte, votre historique de connexion, vos mondes, personnages, calendriers et évènements, les signalements que vous avez envoyés et les décisions des modérateurs sur votre contenu.",
+            calendars:
+              "calendars : chaque calendrier dans un fichier que vous pouvez importer dans un monde TTTools.",
+            banners: "banners : les images de vos mondes.",
+            reports:
+              "Si quelqu'un a signalé votre contenu, son signalement n'est pas dans ce fichier, pour le protéger."
+          }
         }
       },
       admin: {
