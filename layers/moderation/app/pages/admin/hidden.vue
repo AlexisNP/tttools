@@ -19,7 +19,7 @@ const page = computed<number>({
     router.replace({ query: { ...route.query, page: value > 1 ? String(value) : undefined } })
 })
 
-const { data, refresh } = await useFetch<AdminPage<HiddenItem>>("/api/admin/hidden", {
+const { data, refresh } = await useModerationFetch<AdminPage<HiddenItem>>("/api/admin/hidden", {
   key: "moderation-hidden",
   query: computed(() => ({ page: page.value }))
 })

@@ -1,3 +1,7 @@
+<script setup lang="ts">
+useModerationLive()
+</script>
+
 <template>
   <div class="h-full grid md:grid-cols-[auto_1fr] bg-background transition-colors">
     <Sidebar />

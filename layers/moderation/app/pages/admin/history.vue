@@ -8,16 +8,28 @@ definePageMeta({ layout: "moderation", middleware: ["moderator"] })
 const { t, locale } = useI18n()
 const { historySentence } = useModerationText()
 
-const { data } = await useFetch<AdminPage<ModerationHistoryEntry>>("/api/admin/history", {
+const { data } = await useModerationFetch<AdminPage<ModerationHistoryEntry>>("/api/admin/history", {
   key: "moderation-history"
 })
 
-const older = ref<ModerationHistoryEntry[]>([])
-const loadedPage = ref(1)
+const entries = ref<ModerationHistoryEntry[]>(data.value?.items ?? [])
 const loading = ref(false)
 
-const entries = computed(() => [...(data.value?.items ?? []), ...older.value])
 const hasMore = computed(() => !!data.value && entries.value.length < data.value.total)
+
+function addEntries(added: ModerationHistoryEntry[]) {
+  const byId = new Map([...entries.value, ...added].map((entry) => [entry.id, entry]))
+  entries.value = [...byId.values()].sort(
+    (a, b) => b.createdAt.localeCompare(a.createdAt) || b.id - a.id
+  )
+}
+
+watch(data, (latest) => {
+  if (!latest) return
+  const known = new Set(entries.value.map((entry) => entry.id))
+  if (latest.items.some((entry) => known.has(entry.id))) addEntries(latest.items)
+  else entries.value = latest.items
+})
 
 const days = computed(() => {
   const groups: { key: string; label: string; entries: ModerationHistoryEntry[] }[] = []
@@ -46,18 +58,15 @@ const days = computed(() => {
 })
 
 async function showOlder() {
-  if (loading.value) return
+  if (loading.value || !data.value) return
   loading.value = true
   const { data: next } = await tryCatch(
     $fetch<AdminPage<ModerationHistoryEntry>>("/api/admin/history", {
-      query: { page: loadedPage.value + 1 }
+      query: { page: Math.floor(entries.value.length / data.value.pageSize) + 1 }
     })
   )
   loading.value = false
-  if (!next) return
-  loadedPage.value = next.page
-  const known = new Set(entries.value.map((entry) => entry.id))
-  older.value.push(...next.items.filter((entry) => !known.has(entry.id)))
+  if (next) addEntries(next.items)
 }
 </script>
 

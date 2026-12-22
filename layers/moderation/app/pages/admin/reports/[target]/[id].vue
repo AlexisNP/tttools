@@ -22,7 +22,7 @@ const { times, reasonText, actionSentence, itemName, since, when } = useModerati
 
 const target = computed(() => String(route.params.target) as ReportTarget)
 
-const { data: detail, refresh } = await useFetch<ReportDetail>(
+const { data: detail, refresh } = await useModerationFetch<ReportDetail>(
   () => `/api/admin/reports/${route.params.target}/${route.params.id}`,
   { key: `moderation-report-${route.params.target}-${route.params.id}` }
 )

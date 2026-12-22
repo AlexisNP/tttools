@@ -23,7 +23,7 @@ function pageOf(key: "page" | "editedPage") {
 const page = pageOf("page")
 const editedPage = pageOf("editedPage")
 
-const { data } = await useFetch<ValidationQueue>("/api/admin/validation", {
+const { data } = await useModerationFetch<ValidationQueue>("/api/admin/validation", {
   key: "moderation-validation",
   query: computed(() => ({ page: page.value, editedPage: editedPage.value }))
 })

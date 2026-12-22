@@ -72,7 +72,7 @@ const query = computed(() => ({
   page: page.value
 }))
 
-const { data } = await useFetch<ReportedItemsPage>("/api/admin/reports", {
+const { data } = await useModerationFetch<ReportedItemsPage>("/api/admin/reports", {
   key: "moderation-reports",
   query
 })

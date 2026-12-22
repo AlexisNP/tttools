@@ -14,7 +14,7 @@ const { t, locale } = useI18n()
 const route = useRoute()
 const { times, since } = useModerationText()
 
-const { data, refresh } = await useFetch<CalendarReview>(
+const { data, refresh } = await useModerationFetch<CalendarReview>(
   () => `/api/admin/calendars/${route.params.id}`,
   { key: `moderation-calendar-${route.params.id}` }
 )

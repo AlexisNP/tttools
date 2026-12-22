@@ -13,11 +13,11 @@ const { t } = useI18n()
 const { times, reasonsText, historySentence, since, when } = useModerationText()
 
 const [{ data: reports }, { data: history }] = await Promise.all([
-  useFetch<ReportedItemsPage>("/api/admin/reports", {
+  useModerationFetch<ReportedItemsPage>("/api/admin/reports", {
     key: "moderation-overview-reports",
     query: { status: "open" }
   }),
-  useFetch<AdminPage<ModerationHistoryEntry>>("/api/admin/history", {
+  useModerationFetch<AdminPage<ModerationHistoryEntry>>("/api/admin/history", {
     key: "moderation-overview-history"
   })
 ])
