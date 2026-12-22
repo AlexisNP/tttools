@@ -61,24 +61,24 @@
 
     /* Links in the text only: the static pages' headings are anchors to themselves */
     :is(p, li, blockquote) a:not([class]) {
-      color: var(--color-primary-strong);
+      color: var(--primary-strong);
       text-decoration: underline;
       text-underline-offset: 4px;
 
       &:hover {
-        color: var(--color-foreground);
+        color: var(--foreground);
       }
     }
 
     blockquote {
-      border-left: 2px solid var(--color-foreground);
+      border-left: 2px solid var(--foreground);
       padding-left: 1rem;
-      color: var(--color-muted-foreground);
+      color: var(--muted-foreground);
     }
 
     code {
       border-radius: calc(var(--radius) - 6px);
-      background-color: var(--color-muted);
+      background-color: var(--muted);
       padding: 0.1em 0.3em;
       font-size: 0.9em;
     }
@@ -86,7 +86,7 @@
     pre {
       overflow-x: auto;
       border-radius: calc(var(--radius) - 6px);
-      background-color: var(--color-muted);
+      background-color: var(--muted);
       padding: 0.75rem 1rem;
 
       code {
@@ -97,7 +97,7 @@
 
     hr {
       margin-block: 2rem;
-      border-top: 1px solid var(--color-border);
+      border-top: 1px solid var(--border);
     }
   }
 

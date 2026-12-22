@@ -98,7 +98,7 @@ async function request() {
       <div v-if="moderation.note" class="grid gap-1">
         <p>{{ t("moderationNotice.note") }}</p>
         <RichText
-          class="content max-h-48 overflow-y-auto wrap-break-word"
+          class="content max-h-48 overflow-y-auto pb-1 wrap-break-word"
           :html="moderation.note"
           data-testid="moderation-notice-note"
         />

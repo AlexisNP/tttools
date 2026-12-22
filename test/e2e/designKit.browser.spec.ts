@@ -2,6 +2,8 @@ import { mkdirSync } from "node:fs"
 import { resolve } from "node:path"
 import { describe, expect, inject, it } from "vitest"
 import { createPage, setup, url } from "@nuxt/test-utils/e2e"
+import { contrastRatio, type Rgba } from "../../app/kit/color"
+import { rpgColors } from "../../models/Color"
 import { violations, waitForCalm } from "./helpers/a11y"
 
 /**
@@ -150,6 +152,52 @@ describe("design kit", async () => {
     ).toEqual([])
     await page.close()
   })
+
+  it.each(["light", "dark"] as const)(
+    "keeps the faded text of every coloured card readable in %s mode",
+    async (mode) => {
+      const { page } = await open(mode)
+      await page.addStyleTag({ content: "* { transition: none !important }" })
+      const card = page.getByTestId("kit-section-cards").locator(".card-color").first()
+
+      const measure = async () => {
+        const colours = await card.evaluate((element, names) => {
+          const context = document.createElement("canvas").getContext("2d")!
+          const read = (colour: string) => {
+            context.fillStyle = colour
+            context.fillRect(0, 0, 1, 1)
+            return [...context.getImageData(0, 0, 1, 1).data.slice(0, 3), 1]
+          }
+          const text = element.querySelector('[data-testid="calendar-card-meta"]')!
+          const kept = element.getAttribute("class")!
+          const found = names.map((name) => {
+            element.setAttribute("class", kept.replace(/element-\w+/, `element-${name}`))
+            return {
+              name,
+              text: read(getComputedStyle(text).color),
+              card: read(getComputedStyle(element).backgroundColor)
+            }
+          })
+          element.setAttribute("class", kept)
+          return found
+        }, rpgColors)
+        return colours.map(({ name, text, card }) => ({
+          name,
+          card: card.join(),
+          ratio: contrastRatio(text as Rgba, card as Rgba)
+        }))
+      }
+
+      const rest = await measure()
+      await card.hover()
+      const hovered = await measure()
+
+      expect(new Set(rest.map((colour) => colour.card)).size).toBe(rpgColors.length)
+      expect(hovered.map((colour) => colour.card)).not.toEqual(rest.map((colour) => colour.card))
+      expect([...rest, ...hovered].filter(({ ratio }) => ratio < 4.5)).toEqual([])
+      await page.close()
+    }
+  )
 
   it.each(["light", "dark"] as const)("passes axe in %s mode", async (mode) => {
     const { page } = await open(mode)

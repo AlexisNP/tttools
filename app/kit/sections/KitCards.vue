@@ -57,6 +57,11 @@ const authorId = "00000000-0000-4000-8000-000000000000"
             show-actions
           />
           <CalendarPreviewCard :calendar="{ ...calendar, color: undefined }" />
+          <CalendarPreviewCard
+            :calendar="{ ...calendar, color: 'white' }"
+            :gm-id="user?.sub"
+            show-actions
+          />
           <CalendarPreviewCard :calendar="{ ...calendar, name: longName }" />
           <CalendarPreviewCard
             :calendar="calendar"
@@ -78,6 +83,8 @@ const authorId = "00000000-0000-4000-8000-000000000000"
           <WorldPreviewCard :world="world" />
           <WorldPreviewCard :world="{ ...world, color: undefined, state: 'draft' }" />
           <WorldPreviewCard :world="{ ...world, name: longName, color: 'emerald' }" />
+          <WorldPreviewCard :world="{ ...world, color: 'white' }" />
+          <WorldPreviewCard :world="{ ...world, color: 'black' }" />
         </div>
       </KitThemed>
     </div>

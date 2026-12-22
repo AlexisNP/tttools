@@ -217,7 +217,7 @@ function deployDeleteModal() {
       <template v-if="event.description">
         <hr class="border-border mt-2" />
 
-        <div class="max-h-48 overflow-y-auto mt-2 text-sm">
+        <div class="max-h-48 overflow-y-auto mt-2 pb-1 text-sm">
           <RichText class="content" :html="event.description" />
         </div>
       </template>

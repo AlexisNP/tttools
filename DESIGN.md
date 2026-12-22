@@ -111,6 +111,10 @@ Rules:
 
 - A tint barely differs from the sheet (about 1.2:1), so the hue alone tells categories apart.
   The "white" tile needs a 1px `--input` border to show at all.
+- **Faded ink on a coloured card** is its own ink mixed into its tint, 84% at rest and 90% on
+  hover: the sheet's faded ink drops under 4.5:1 there.
+- **White cards at night** are light sheets on a dark page: the text, links and buttons on them
+  take the light theme's values (the second selector of `:root` in `theme.css`).
 - **Hover** darkens the tint one step toward the ink: it never lightens it, and it keeps the
   ink. Today's hover mixes in the background and drops sky to 2.7:1.
 - **Private events** keep today's dashed border, drawn in the ink colour on the sheet.
