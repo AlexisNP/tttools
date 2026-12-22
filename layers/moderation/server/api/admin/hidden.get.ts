@@ -72,7 +72,9 @@ export default defineEventHandler(async (event) => {
   const hides = ids.length
     ? await client
         .from("moderation_actions")
-        .select("target, targetId:target_id, actor:users (username)")
+        .select(
+          "target, targetId:target_id, actor:users!moderation_actions_actor_id_fkey (username)"
+        )
         .eq("action", "hide")
         .in("target_id", ids)
         .order("created_at", { ascending: false })

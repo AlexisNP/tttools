@@ -1,12 +1,12 @@
 /**
  * USERS AND ROLES
- * Profiles mirroring auth.users, role-based access control (RBAC) and the
+ * Profiles mirroring auth.users, role-based access control (RBAC), closed accounts and the
  * custom access token hook that puts the user's role in the JWT.
  */
 
 -- Users
 create table public.users (
-  id              uuid references auth.users not null primary key, -- UUID from auth.users
+  id              uuid references auth.users on delete cascade not null primary key, -- UUID from auth.users
   username        text
 );
 comment on table public.users is 'Profile data for each user.';
@@ -95,29 +95,6 @@ create trigger on_auth_user_created
   for each row execute procedure public.handle_new_user();
 
 /**
- * HELPER FUNCTIONS
- * Create test user helper method.
- */
-create or replace function public.create_user(
-    email text
-) returns uuid
-    security definer
-    set search_path = auth
-as $$
-  declare
-  user_id uuid;
-begin
-  user_id := extensions.uuid_generate_v4();
-
-  insert into auth.users (id, email)
-    values (user_id, email)
-    returning id into user_id;
-
-    return user_id;
-end;
-$$ language plpgsql;
-
-/**
  * AUTH HOOK
  * Add the user's role as a custom claim (user_role) to the access token JWT.
  * Enabled in config.toml: [auth.hook.custom_access_token]
@@ -174,4 +151,39 @@ revoke all
 create policy "Allow auth admin to read user roles" ON public.user_roles
 as permissive for select
 to supabase_auth_admin
-using (true)
+using (true);
+
+create function public.account_deletion_days()
+returns int
+language sql
+immutable
+set search_path = ''
+as $$ select 14 $$;
+
+create table public.account_deletions (
+  user_id         uuid primary key default auth.uid() references public.users on delete cascade,
+  requested_at    timestamptz not null default now(),
+  due_at          timestamptz not null default now() + make_interval(days => public.account_deletion_days())
+);
+create index account_deletions_due_at_idx on public.account_deletions (due_at);
+alter table public.account_deletions enable row level security;
+revoke all on public.account_deletions from anon;
+revoke insert, update on public.account_deletions from authenticated;
+grant insert (user_id) on public.account_deletions to authenticated;
+
+create policy "Allow users to see their account deletion" on public.account_deletions
+  for select to authenticated using ( user_id = (select auth.uid()) );
+create policy "Allow users to close their account" on public.account_deletions
+  for insert to authenticated with check ( user_id = (select auth.uid()) );
+create policy "Allow users to restore their account" on public.account_deletions
+  for delete to authenticated using ( user_id = (select auth.uid()) );
+
+create function public.is_account_closing(account uuid)
+returns boolean
+language sql
+stable
+security definer
+set search_path = ''
+as $$
+  select exists (select 1 from public.account_deletions d where d.user_id = account)
+$$;

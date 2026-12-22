@@ -56,7 +56,9 @@ export default defineEventHandler(async (event) => {
       .limit(LATEST_EVENTS),
     client
       .from("moderation_actions")
-      .select(`${MODERATION_ACTION_FIELDS}, actor:users (id, username)`)
+      .select(
+        `${MODERATION_ACTION_FIELDS}, actor:users!moderation_actions_actor_id_fkey (id, username)`
+      )
       .eq("target", "calendar")
       .eq("target_id", params.id)
       .neq("action", "request_review")
