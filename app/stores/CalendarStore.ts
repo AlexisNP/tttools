@@ -7,6 +7,7 @@ import { useCalendarDates } from "./calendar/dates"
 import { useCalendarView } from "./calendar/view"
 import { useCalendarEvents } from "./calendar/events"
 import { useCalendarEventEditing } from "./calendar/eventEditing"
+import { useCalendarModeration } from "./calendar/moderation"
 import { useCalendarDialogs } from "./calendar/dialogs"
 import type { Calendar } from "@@/models/CalendarConfig"
 import { sortEras } from "@@/models/Era"
@@ -31,6 +32,7 @@ export const useCalendar = defineStore("calendar", () => {
   })
   const events = useCalendarEvents({ ...structure, ...display, ...dates, ...view, viewBounds })
   const eventEditing = useCalendarEventEditing({ ...structure, ...events })
+  const moderation = useCalendarModeration({ ...structure, ...events })
   const dialogs = useCalendarDialogs({
     ...view,
     currentMonth,
@@ -50,11 +52,17 @@ export const useCalendar = defineStore("calendar", () => {
       id: calendarData.id,
       shortId: calendarData.shortId,
       name: calendarData.name,
-      isPublic: calendarData.state === "published" && calendarData.world?.state === "published",
+      isPublic:
+        calendarData.state === "published" &&
+        calendarData.world?.state === "published" &&
+        !calendarData.moderation?.hiddenAt &&
+        !calendarData.world.moderation?.hiddenAt,
       today: calendarData.today,
       gmId: calendarData.world?.gmId,
       worldId: calendarData.world?.id,
-      worldName: calendarData.world?.name
+      worldName: calendarData.world?.name,
+      moderation: calendarData.moderation ?? null,
+      worldModeration: calendarData.world?.moderation ?? null
     }
 
     structure.setReadStatus(structure.activeCalendar.value.gmId!)
@@ -86,6 +94,7 @@ export const useCalendar = defineStore("calendar", () => {
     ...view,
     ...events,
     ...eventEditing,
+    ...moderation,
     ...dialogs,
     setActiveCalendar
   }

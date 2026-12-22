@@ -82,7 +82,13 @@ async function copyUrl() {
         class="text-xs text-muted-foreground"
         data-testid="calendar-sidebar-draft-hint"
       >
-        {{ t("entity.calendar.sidebar.draftHint") }}
+        {{
+          t(
+            calendar.moderation?.hiddenAt || calendar.worldModeration?.hiddenAt
+              ? "moderationNotice.linkHint"
+              : "entity.calendar.sidebar.draftHint"
+          )
+        }}
       </p>
     </div>
 

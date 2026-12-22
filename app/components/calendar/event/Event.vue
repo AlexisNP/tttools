@@ -1,4 +1,5 @@
 <script lang="ts" setup>
+import { PhEyeSlash } from "@phosphor-icons/vue"
 import { cn } from "@/lib/utils"
 import { seriesOf, type CalendarEvent } from "@@/models/CalendarEvent"
 import { isPrivateEvent } from "@@/models/Category"
@@ -22,6 +23,8 @@ const isDetailsOpen = computed(
   () =>
     isEventDetailsOpen.value && Boolean(buttonRef.value) && detailsAnchor.value === buttonRef.value
 )
+
+const isModerated = computed(() => !!props.event.moderation?.hiddenAt)
 
 const titleCharLimit = 50
 const eventTitle = computed<string>(() =>
@@ -74,7 +77,8 @@ function handleDragEnd() {
       cn(
         `element-${event.category?.color ?? 'none'}`,
         {
-          'is-hidden': isPrivateEvent(event)
+          'is-hidden': isPrivateEvent(event) && !isModerated,
+          'is-moderated': isModerated
         },
         {
           'opacity-60': isTileDragging,
@@ -89,7 +93,12 @@ function handleDragEnd() {
     @dragend="handleDragEnd"
   >
     <!-- One line: a multi-day bar has room for the whole title, a single day gets "…" -->
-    <div class="truncate">
+    <div v-if="isModerated" class="flex items-center gap-1">
+      <PhEyeSlash size="12" weight="bold" class="shrink-0" aria-hidden="true" />
+      <span class="truncate">{{ eventTitle }}</span>
+      <span class="sr-only">{{ $t("moderationNotice.hidden.event") }}</span>
+    </div>
+    <div v-else class="truncate">
       {{ eventTitle }}
     </div>
   </button>

@@ -25,7 +25,8 @@ const {
   getRelativeString,
   getDurationString,
   revealEditEventModal,
-  revealDeleteEventModal
+  revealDeleteEventModal,
+  setReviewRequested
 } = useCalendar()
 const { lastActiveEvent, isReadOnly, defaultDate, activeCalendar } = storeToRefs(useCalendar())
 
@@ -67,6 +68,7 @@ const dateDuration = computed<string | null>(() =>
  * Repeated events: the rule in words ("Every 2 months, 12 times") and which occurrence this is
  */
 const series = computed(() => seriesOf(props.event))
+const moderation = computed(() => series.value.moderation)
 const occurrenceNumber = computed(() => (props.event.occurrence ?? 0) + 1)
 
 /** Only game masters see it: it is hidden, or its category is */
@@ -150,6 +152,15 @@ function deployDeleteModal() {
           </template>
         </div>
       </header>
+
+      <ModerationNotice
+        v-if="!isReadOnly && event.id && moderation?.hiddenAt"
+        target="event"
+        :target-id="event.id"
+        :moderation
+        class="mb-2"
+        @requested="(at) => event.id && setReviewRequested('event', event.id, at)"
+      />
 
       <div class="mb-1 space-y-1">
         <template v-if="event.location">

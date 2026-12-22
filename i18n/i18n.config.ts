@@ -1085,6 +1085,44 @@ export default defineI18nConfig(() => ({
           }
         }
       },
+      moderationNotice: {
+        hidden: {
+          world: "This world is hidden by moderation",
+          calendar: "This calendar is hidden by moderation",
+          event: "Hidden by moderation"
+        },
+        onlyYou: {
+          world: "Only you can see it and its calendars.",
+          worldCount:
+            "Only you can see it. | Only you can see it and its calendar. | Only you can see it and its {count} calendars.",
+          calendar: "Only you can see it."
+        },
+        notListed: {
+          title: "Not listed on Explore",
+          text: "Its link still works for your players."
+        },
+        note: "The moderator's note:",
+        whatToDo: "Fix what the note asks, then ask for a new review.",
+        request: "Request a new review",
+        requestedOn: "Review requested on {date}",
+        waiting: "A moderator will answer here.",
+        linkHint: "Hidden by moderation: only you can open this link.",
+        explore: {
+          title: "Explore",
+          waiting:
+            "Waiting for review. Your players can already open it; it appears on Explore once a moderator approves it.",
+          listed: "Listed on Explore.",
+          listedSince: "Listed on Explore since {date}."
+        },
+        errors: {
+          title: "The review was not requested",
+          target_not_found: "This content no longer exists.",
+          review_already_requested:
+            "You already asked for a new review. Reload the page to see it.",
+          review_not_needed: "A moderator has already answered. Reload the page to see it.",
+          unknown: "Something went wrong. Try again in a moment."
+        }
+      },
       report: {
         title: {
           event: "Report this event",
@@ -2299,6 +2337,45 @@ export default defineI18nConfig(() => ({
             target_not_found: "Ce contenu n'existe plus.",
             unknown: "Une erreur est survenue. Réessayez dans un moment."
           }
+        }
+      },
+      moderationNotice: {
+        hidden: {
+          world: "Ce monde est masqué par la modération",
+          calendar: "Ce calendrier est masqué par la modération",
+          event: "Masqué par la modération"
+        },
+        onlyYou: {
+          world: "Vous seul pouvez le voir, ainsi que ses calendriers.",
+          worldCount:
+            "Vous seul pouvez le voir. | Vous seul pouvez le voir, ainsi que son calendrier. | Vous seul pouvez le voir, ainsi que ses {count} calendriers.",
+          calendar: "Vous seul pouvez le voir."
+        },
+        notListed: {
+          title: "Non listé dans Explorer",
+          text: "Son lien fonctionne toujours pour vos joueurs."
+        },
+        note: "La note du modérateur :",
+        whatToDo: "Corrigez ce que demande la note, puis demandez une nouvelle vérification.",
+        request: "Demander une nouvelle vérification",
+        requestedOn: "Vérification demandée le {date}",
+        waiting: "Un modérateur vous répondra ici.",
+        linkHint: "Masqué par la modération : vous seul pouvez ouvrir ce lien.",
+        explore: {
+          title: "Explorer",
+          waiting:
+            "En attente de vérification. Vos joueurs peuvent déjà l'ouvrir ; il apparaîtra dans Explorer une fois approuvé par un modérateur.",
+          listed: "Listé dans Explorer.",
+          listedSince: "Listé dans Explorer depuis le {date}."
+        },
+        errors: {
+          title: "La vérification n'a pas été demandée",
+          target_not_found: "Ce contenu n'existe plus.",
+          review_already_requested:
+            "Vous avez déjà demandé une nouvelle vérification. Rechargez la page pour la voir.",
+          review_not_needed:
+            "Un modérateur a déjà répondu. Rechargez la page pour voir sa réponse.",
+          unknown: "Une erreur est survenue. Réessayez dans un moment."
         }
       },
       report: {

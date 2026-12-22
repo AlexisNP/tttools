@@ -29,3 +29,17 @@ export function dayOffset(iso: string, now = new Date()): DayOffset {
 export function formatTime(iso: string, locale: string): string {
   return new Date(iso).toLocaleTimeString(locale, { hour: "numeric", minute: "2-digit" })
 }
+
+export function formatDay(
+  iso: string | null | undefined,
+  locale: string,
+  now = new Date()
+): string {
+  const date = new Date(iso ?? "")
+  if (Number.isNaN(date.getTime())) return ""
+  return date.toLocaleDateString(locale, {
+    day: "numeric",
+    month: "long",
+    ...(date.getFullYear() !== now.getFullYear() && { year: "numeric" })
+  })
+}

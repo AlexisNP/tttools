@@ -273,6 +273,8 @@ async function exportAs(format: CalendarExportFormat) {
         </UiTabsContent>
       </UiTabs>
 
+      <ModerationExploreStatus />
+
       <section
         v-if="isReadOnly && activeCalendar"
         class="grid gap-3 border-t border-border pt-4"

@@ -1,6 +1,7 @@
 import type { RPGDate } from "@@/models/Date"
 import type { CalendarMonth } from "@@/models/CalendarMonth"
 import type { Category } from "@@/models/Category"
+import type { Moderation } from "@@/models/Moderation"
 import type { Era } from "@@/models/Era"
 import type { LeapRule } from "@@/models/LeapRule"
 import type { Moon } from "@@/models/Moon"
@@ -26,6 +27,8 @@ export interface ActiveCalendar {
   gmId: string | undefined
   worldId: number | undefined
   worldName: string | undefined
+  moderation: Moderation | null
+  worldModeration: Moderation | null
 }
 
 /** The calendar's data and the shape of its years: months, leap rules, eras' cuts, weeks */

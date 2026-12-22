@@ -35,7 +35,8 @@ export default defineEventHandler(async (event) => {
       id,
       name,
       gmId:gm_id,
-      state
+      state,
+      moderation
     )
   `
 
@@ -63,7 +64,8 @@ export default defineEventHandler(async (event) => {
       id,
       name,
       gmId:gm_id,
-      state
+      state,
+      moderation
     )
   `
 
