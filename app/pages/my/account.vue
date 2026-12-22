@@ -1,5 +1,6 @@
 <script lang="ts" setup>
 import type { AccountDeletion, AccountOverview } from "@@/models/Account"
+import type { OwnProfile } from "@@/models/Profile"
 
 definePageMeta({
   middleware: ["auth-guard"],
@@ -30,6 +31,10 @@ async function setDeletion(deletion: AccountDeletion | null) {
   page.value?.querySelector<HTMLElement>(deletion ? "h2" : "h1")?.focus()
 }
 
+function setProfile(profile: OwnProfile) {
+  if (overview.value) overview.value = { ...overview.value, profile }
+}
+
 watch(overview, (current) => {
   if (current) keep({ deletion: current.deletion })
 })
@@ -51,6 +56,13 @@ watch(overview, (current) => {
 
     <div class="grid max-w-5xl gap-6">
       <AccountClosedNotice v-if="overview?.deletion" :date @restored="setDeletion(null)" />
+
+      <UiSkeleton v-if="!overview && status !== 'error'" class="h-80 w-full rounded-lg" />
+      <AccountPublicName
+        v-else-if="overview && !overview.deletion"
+        :profile="overview.profile"
+        @saved="setProfile"
+      />
 
       <AccountExport />
 

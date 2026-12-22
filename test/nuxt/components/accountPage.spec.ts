@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { mockNuxtImport, mountSuspended, registerEndpoint } from "@nuxt/test-utils/runtime"
 import { flushPromises } from "@vue/test-utils"
-import { createError, type EventHandler } from "h3"
+import { createError, readBody, type EventHandler } from "h3"
 import type { AccountDeletion, AccountOverview } from "@@/models/Account"
 import AccountPage from "~/pages/my/account.vue"
 import { useToast } from "~/components/ui/toast"
@@ -36,10 +36,21 @@ let downloads: Download[] = []
 let overview: AccountOverview
 let post: EventHandler
 let del: EventHandler
+let patch: EventHandler
+let sentNames: unknown[]
 
 async function openPage() {
   mounted = await mountSuspended(AccountPage, { attachTo: document.body })
   await vi.waitFor(() => expect(byTestId("account-loading")).toBeNull())
+}
+
+async function saveName(name: string) {
+  const input = byTestId<HTMLInputElement>("public-name-input")!
+  input.value = name
+  input.dispatchEvent(new Event("input"))
+  await flushPromises()
+  byTestId("public-name-save")!.click()
+  await flushPromises()
 }
 
 async function openDialog() {
@@ -66,6 +77,13 @@ beforeEach(() => {
   }
   post = () => ({ deletion: closed })
   del = () => ({ deletion: null })
+  sentNames = []
+  patch = async (event) => {
+    const { name } = await readBody(event)
+    sentNames.push(name)
+    return { name, nameRemoved: false }
+  }
+  registerEndpoint("/api/account/profile", { method: "PATCH", handler: (event) => patch(event) })
   registerEndpoint("/api/account", () => overview)
   registerEndpoint("/api/account/deletion", { method: "GET", handler: () => ({ deletion: null }) })
   registerEndpoint("/api/account/deletion", { method: "POST", handler: (event) => post(event) })
@@ -194,5 +212,94 @@ describe("account page", () => {
     expect(byTestId("card-error")).not.toBeNull()
     expect(byTestId("account-delete")).toBeNull()
     expect(byTestId("account-export")).not.toBeNull()
+  })
+})
+
+describe("public name", () => {
+  const input = () => byTestId<HTMLInputElement>("public-name-input")!
+  const describedBy = () =>
+    input()
+      .getAttribute("aria-describedby")!
+      .split(" ")
+      .map((id) => text(document.getElementById(id)))
+
+  it("comes first, with the saved name and a link to the profile", async () => {
+    overview = { ...overview, profile: { name: "Tarn Hollow", nameRemoved: false } }
+    await openPage()
+
+    expect(text(document.body.querySelector("h2"))).toBe("Your public profile")
+    expect(input().value).toBe("Tarn Hollow")
+    expect(input().labels?.[0]?.textContent?.trim()).toBe("Public name")
+    expect(describedBy()).toEqual([
+      "2 to 40 characters. Leave it empty to stay “an unnamed author”."
+    ])
+    expect(byTestId("public-name-see")!.getAttribute("href")).toBe(`/users/${GM_ID}`)
+    expect(byTestId("public-name-removed")).toBeNull()
+  })
+
+  it("saves the name as others will see it, then clears it", async () => {
+    await openPage()
+    await saveName("  Tarn   Hollow ")
+    await vi.waitFor(() => expect(toasts()).toContain("Public name saved."))
+    expect(sentNames).toEqual(["Tarn Hollow"])
+    expect(input().value).toBe("Tarn Hollow")
+
+    await saveName("  ")
+    await vi.waitFor(() => expect(sentNames).toEqual(["Tarn Hollow", null]))
+    await vi.waitFor(() => expect(input().value).toBe(""))
+  })
+
+  it("explains a refused name and sends nothing until it is fixed", async () => {
+    await openPage()
+    await saveName("tarn@example.org")
+    expect(text(byTestId("public-name-error"))).toBe(
+      "Error: Choose a name without “@”: everyone will see it."
+    )
+    expect(input().getAttribute("aria-invalid")).toBe("true")
+    expect(describedBy()).toHaveLength(2)
+    expect(document.activeElement).toBe(input())
+
+    await saveName("T")
+    expect(text(byTestId("public-name-error"))).toBe("Error: Use 2 to 40 characters.")
+    expect(sentNames).toEqual([])
+
+    await saveName("Tarn")
+    await vi.waitFor(() => expect(sentNames).toEqual(["Tarn"]))
+    expect(byTestId("public-name-error")).toBeNull()
+    expect(input().getAttribute("aria-invalid")).toBeNull()
+  })
+
+  it("says a moderator removed the name until another one is saved", async () => {
+    overview = { ...overview, profile: { name: null, nameRemoved: true } }
+    await openPage()
+    const notice = byTestId("public-name-removed")!
+    expect(text(notice)).toContain("it went against the rules of the site")
+    expect(notice.querySelector("a")!.getAttribute("href")).toBe("/rules")
+
+    await saveName("Tarn")
+    await vi.waitFor(() => expect(byTestId("public-name-removed")).toBeNull())
+    expect(input().value).toBe("Tarn")
+  })
+
+  it("keeps what was typed when saving fails", async () => {
+    patch = () => {
+      throw createError({ statusCode: 500 })
+    }
+    await openPage()
+    await saveName("Tarn")
+    await vi.waitFor(() =>
+      expect(toasts()).toContain("This could not be done. Try again in a few minutes.")
+    )
+    expect(input().value).toBe("Tarn")
+    expect(byTestId<HTMLButtonElement>("public-name-save")!.disabled).toBe(false)
+  })
+
+  it("is absent while the account is closed", async () => {
+    overview = { ...overview, deletion: closed }
+    await openPage()
+    expect(byTestId("public-name")).toBeNull()
+
+    byTestId("account-restore")!.click()
+    await vi.waitFor(() => expect(byTestId("public-name")).not.toBeNull())
   })
 })

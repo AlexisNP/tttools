@@ -808,6 +808,21 @@ export default defineI18nConfig(() => ({
       account: {
         title: "Account settings",
         signedInAs: "Signed in as {email}",
+        publicName: {
+          title: "Your public profile",
+          text: "This name is shown on your public calendars and on your profile, which lists them all. Your e-mail address and your Google name never are.",
+          label: "Public name",
+          hint: "2 to 40 characters. Leave it empty to stay “an unnamed author”.",
+          save: "Save",
+          saved: "Public name saved.",
+          see: "See my profile",
+          errors: {
+            name_length: "Use 2 to 40 characters.",
+            name_at: "Choose a name without “{'@'}”: everyone will see it."
+          },
+          removed:
+            "A moderator removed your public name: it went against the {rules}. Choose another one."
+        },
         delete: {
           title: "Delete your account",
           intro:
@@ -2203,6 +2218,21 @@ export default defineI18nConfig(() => ({
       account: {
         title: "Paramètres du compte",
         signedInAs: "Connecté avec {email}",
+        publicName: {
+          title: "Votre profil public",
+          text: "Ce nom apparaît sur vos calendriers publics et sur votre profil, qui les liste tous. Votre adresse e-mail et votre nom Google n'y sont jamais.",
+          label: "Nom public",
+          hint: "De 2 à 40 caractères. Laissez vide pour rester «\u00a0un auteur anonyme\u00a0».",
+          save: "Enregistrer",
+          saved: "Nom public enregistré.",
+          see: "Voir mon profil",
+          errors: {
+            name_length: "Utilisez de 2 à 40 caractères.",
+            name_at: "Choisissez un nom sans «\u00a0{'@'}\u00a0»\u00a0: tout le monde le verra."
+          },
+          removed:
+            "Un modérateur a retiré votre nom public\u00a0: il était contraire aux {rules}. Choisissez-en un autre."
+        },
         delete: {
           title: "Supprimer votre compte",
           intro:
