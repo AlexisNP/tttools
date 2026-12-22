@@ -287,10 +287,11 @@ describe("ban notice", () => {
     await openPage()
     const notice = byTestId("account-banned")!
     expect(byTestId("account-closed")!.nextElementSibling).toBe(notice)
+    expect(text(notice)).not.toContain("You can still")
 
     byTestId("account-restore")!.click()
     await vi.waitFor(() => expect(byTestId("account-closed")).toBeNull())
-    expect(byTestId("account-banned")).not.toBeNull()
+    expect(text(byTestId("account-banned"))).toContain("You can still download your data")
     expect(byTestId("public-name")).toBeNull()
     expect(toasts()).toContain("Account restored.")
   })

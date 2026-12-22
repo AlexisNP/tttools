@@ -61,7 +61,11 @@ watch(overview, (current) => {
         :is-banned="!!overview.ban"
         @restored="setDeletion(null)"
       />
-      <ModerationAccountNotice v-if="overview?.ban" :ban="overview.ban" />
+      <ModerationAccountNotice
+        v-if="overview?.ban"
+        :ban="overview.ban"
+        :is-closed="!!overview.deletion"
+      />
 
       <UiSkeleton v-if="!overview && status !== 'error'" class="h-80 w-full rounded-lg" />
       <AccountPublicName

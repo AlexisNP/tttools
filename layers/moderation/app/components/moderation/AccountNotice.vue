@@ -6,7 +6,7 @@ import { textLink } from "@/lib/interactive"
 
 const TWO_DAYS = 2 * 24 * 60 * 60 * 1000
 
-const { ban } = defineProps<{ ban: AccountBan }>()
+const { ban, isClosed } = defineProps<{ ban: AccountBan; isClosed?: boolean }>()
 
 const { t, locale } = useI18n()
 
@@ -66,7 +66,7 @@ const appeal = computed(
       </i18n-t>
     </div>
 
-    <p class="max-w-prose">{{ $t("account.banned.still") }}</p>
+    <p v-if="!isClosed" class="max-w-prose">{{ $t("account.banned.still") }}</p>
 
     <i18n-t keypath="account.banned.appeal" tag="p" scope="global">
       <template #email>
