@@ -21,6 +21,7 @@ describe("moderation", async () => {
   let gm: TestUser
   let reporter: TestUser
   let moderator: TestUser
+  let otherModerator: TestUser
   let worldId: number
   let calendar: { id: number; short_id: string; name: string }
   let eventId: number
@@ -44,10 +45,11 @@ describe("moderation", async () => {
     page.locator("button.event-button", { hasText: title }).first()
 
   beforeAll(async () => {
-    ;[gm, reporter, moderator] = await Promise.all([
+    ;[gm, reporter, moderator, otherModerator] = await Promise.all([
       createUser("Moderated GM"),
       createUser("Reporter"),
-      createUser("Moderator", "moderator")
+      createUser("Moderator", "moderator"),
+      createUser("Other Moderator", "moderator")
     ])
     worldId = (await createWorld(gm)).id
     calendar = await createCalendar(worldId)
@@ -58,7 +60,7 @@ describe("moderation", async () => {
   afterAll(async () => {
     await Promise.all(pages.map((page) => page.close()))
     await clearModeration(worldId)
-    await Promise.all([gm, reporter, moderator].map(deleteUser))
+    await Promise.all([gm, reporter, moderator, otherModerator].map(deleteUser))
   })
 
   it("keeps the dashboard from other users", async () => {
@@ -134,6 +136,47 @@ describe("moderation", async () => {
 
     await explore.reload({ waitUntil: "networkidle" })
     await explore.getByText(calendar.name).first().waitFor()
+  })
+
+  it("tells a moderator when another one decides on the open report", async () => {
+    const path = `/admin/reports/event/${eventId}`
+    const page = await open(path, moderator)
+    const other = await open(path, otherModerator)
+    const note = page.getByTestId("review-panel").locator(".tiptap")
+    await note.fill("My unfinished note")
+
+    await other.getByTestId("review-panel").locator(".tiptap").fill("Still advertising.")
+    await other.getByTestId("review-hide").click()
+    await other.getByTestId("review-restore").waitFor()
+
+    await page
+      .getByTestId("other-decision")
+      .getByText(`${otherModerator.email} hid the event “${EVENT}”.`)
+      .waitFor()
+    await page.getByTestId("review-restore").waitFor()
+    expect(await note.innerText()).toBe("My unfinished note")
+    expect(await other.getByTestId("other-decision").count()).toBe(0)
+
+    await page.getByTestId("review-restore").click()
+    await page.getByTestId("review-hide").waitFor()
+    await page.getByTestId("other-decision").waitFor({ state: "detached" })
+    await other.getByTestId("other-decision").getByText("restored the event").waitFor()
+  })
+
+  it("tells a moderator when another one decides on the open calendar", async () => {
+    const page = await open(`/admin/calendars/${calendar.id}`, moderator)
+    const other = await open(`/admin/calendars/${calendar.id}`, otherModerator)
+
+    await other.getByTestId("calendar-review-panel").locator(".tiptap").fill("Not ready yet.")
+    await other.getByTestId("calendar-reject").click()
+    await other.getByTestId("calendar-review-status").getByText("Not listed since").waitFor()
+
+    await page
+      .getByTestId("other-decision")
+      .getByText(`${otherModerator.email} turned down the calendar “${calendar.name}”.`)
+      .waitFor()
+    await page.getByTestId("calendar-approve").waitFor()
+    expect(await other.getByTestId("other-decision").count()).toBe(0)
   })
 
   it("fits the dashboard on a phone", async () => {

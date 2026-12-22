@@ -183,7 +183,11 @@ async function decided() {
           </section>
         </div>
 
-        <ModerationCalendarReviewPanel :calendar @done="decided" />
+        <ModerationCalendarReviewPanel
+          :calendar
+          :last-decision="data?.lastDecision ?? null"
+          @done="decided"
+        />
       </div>
     </div>
   </div>

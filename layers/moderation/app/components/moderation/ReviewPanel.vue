@@ -2,7 +2,7 @@
 import { PhCircleNotch, PhEye, PhEyeSlash } from "@phosphor-icons/vue"
 import { MODERATION_NOTE_MAX, type ModerationAction, type ReportDetail } from "@@/models/Moderation"
 import { textLink } from "@/lib/interactive"
-import { detailCalendar } from "../../utils/reportDetail"
+import { detailCalendar, detailName } from "../../utils/reportDetail"
 
 const { detail } = defineProps<{ detail: ReportDetail }>()
 const emit = defineEmits<{ done: [action: ModerationAction] }>()
@@ -21,6 +21,10 @@ const openCount = computed(() => detail.reports.filter((r) => r.status === "open
 const hiddenAt = computed(() => detail.item?.moderation?.hiddenAt ?? null)
 const calendar = computed(() => (detail.target === "event" ? detailCalendar(detail) : null))
 
+const lastDecision = computed(
+  () => detail.history.find((entry) => entry.action !== "request_review") ?? null
+)
+
 function decide(action: ModerationAction) {
   return send(detail.target, detail.targetId, action)
 }
@@ -33,7 +37,10 @@ function decide(action: ModerationAction) {
     class="grid content-start gap-4 rounded-lg border border-border bg-card p-5 md:p-6"
     data-testid="review-panel"
   >
-    <Heading id="review-title" level="h2">{{ t("admin.detail.review") }}</Heading>
+    <div>
+      <Heading id="review-title" level="h2">{{ t("admin.detail.review") }}</Heading>
+      <ModerationOtherDecision :decision="lastDecision" :name="detailName(detail)" />
+    </div>
 
     <template v-if="detail.item">
       <div class="grid gap-2">

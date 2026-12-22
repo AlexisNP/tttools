@@ -3,10 +3,14 @@ import { PhCheck, PhCircleNotch, PhEye, PhEyeSlash } from "@phosphor-icons/vue"
 import {
   MODERATION_NOTE_MAX,
   type CalendarUnderReview,
-  type ModerationAction
+  type ModerationAction,
+  type ModerationDecision
 } from "@@/models/Moderation"
 
-const { calendar } = defineProps<{ calendar: CalendarUnderReview }>()
+const { calendar, lastDecision } = defineProps<{
+  calendar: CalendarUnderReview
+  lastDecision: ModerationDecision | null
+}>()
 const emit = defineEmits<{ done: [action: ModerationAction] }>()
 
 const { t, locale } = useI18n()
@@ -41,7 +45,10 @@ function send(action: ModerationAction) {
     class="grid content-start gap-4 rounded-lg border border-border bg-card p-5 md:p-6"
     data-testid="calendar-review-panel"
   >
-    <Heading id="review-title" level="h2">{{ t("admin.detail.review") }}</Heading>
+    <div>
+      <Heading id="review-title" level="h2">{{ t("admin.detail.review") }}</Heading>
+      <ModerationOtherDecision :decision="lastDecision" :name="calendar.name" />
+    </div>
 
     <p v-if="statusLine" class="text-sm" data-testid="calendar-review-status">{{ statusLine }}</p>
 

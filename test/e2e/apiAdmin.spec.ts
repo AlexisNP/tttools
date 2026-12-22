@@ -183,6 +183,7 @@ describe("admin API", async () => {
       calendar: [{ reason: "copyright", count: 1 }],
       events: 1
     })
+    expect(res.body.lastDecision).toBeNull()
   })
 
   it("refuses a decision without its note, or not allowed on the item", async () => {
@@ -262,6 +263,12 @@ describe("admin API", async () => {
     expect((await moderate({ target: "event", targetId: eventId, action: "restore" })).status).toBe(
       200
     )
+
+    const detail = await call(moderator, "GET", `/api/admin/reports/event/${eventId}`)
+    expect(detail.body.history[0]).toMatchObject({
+      action: "restore",
+      actor: { id: moderator.id, username: moderator.email }
+    })
   })
 
   it("approves a calendar, and queues it again once edited", async () => {
@@ -277,6 +284,12 @@ describe("admin API", async () => {
       editedSinceReview: true
     })
     expect(await queued("waiting")).toBeUndefined()
+
+    const review = await call(moderator, "GET", `/api/admin/calendars/${calendarId}`)
+    expect(review.body.lastDecision).toMatchObject({
+      action: "approve",
+      actor: { id: moderator.id, username: moderator.email }
+    })
 
     const history = (await call(moderator, "GET", "/api/admin/history")).body
     expect(history.items.slice(0, 3)).toEqual([

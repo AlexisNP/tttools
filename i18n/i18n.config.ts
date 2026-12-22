@@ -1048,6 +1048,7 @@ export default defineI18nConfig(() => ({
             world: "Nothing was decided on this world yet."
           },
           review: "Review",
+          otherDecision: "The page is up to date.",
           note: "Note to the owner",
           noteHint:
             "Needed to hide. The owner reads it on their calendar. {count} of {max} characters.",
@@ -2309,6 +2310,7 @@ export default defineI18nConfig(() => ({
             world: "Rien n'a encore été décidé sur ce monde."
           },
           review: "Décision",
+          otherDecision: "La page est à jour.",
           note: "Note au propriétaire",
           noteHint:
             "Obligatoire pour masquer. Le propriétaire la lit sur son calendrier. {count} sur {max} caractères.",

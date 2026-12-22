@@ -71,6 +71,10 @@ export interface ModerationHistoryLine {
   createdAt: string
 }
 
+export interface ModerationDecision extends ModerationHistoryLine {
+  actor: { id: string; username: string | null } | null
+}
+
 export interface ReasonCount {
   reason: ReportReason
   count: number
@@ -238,6 +242,7 @@ export interface CalendarUnderReview {
 export interface CalendarReview {
   calendar: CalendarUnderReview | null
   events: CalendarEvent[]
+  lastDecision: ModerationDecision | null
   openReports: { world: ReasonCount[]; calendar: ReasonCount[]; events: number } | null
 }
 
@@ -248,7 +253,7 @@ export interface ReportDetail {
   targetId: number
   item: ReportDetailItem | null
   reports: ReportOnItem[]
-  history: (ModerationHistoryLine & { actor: { username: string | null } | null })[]
+  history: ModerationDecision[]
 }
 
 export const reportSchema = z.object({

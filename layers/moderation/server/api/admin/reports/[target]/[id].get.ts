@@ -66,7 +66,7 @@ export default defineEventHandler(async (event) => {
       .order("created_at", { ascending: false }),
     client
       .from("moderation_actions")
-      .select(`${MODERATION_ACTION_FIELDS}, actor:users (username)`)
+      .select(`${MODERATION_ACTION_FIELDS}, actor:users (id, username)`)
       .eq("target", params.target)
       .eq("target_id", params.id)
       .order("created_at", { ascending: false })

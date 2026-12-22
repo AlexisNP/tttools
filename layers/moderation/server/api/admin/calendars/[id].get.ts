@@ -28,7 +28,7 @@ export default defineEventHandler(async (event) => {
   }
 
   const client = await serverSupabaseClient(event)
-  const [calendar, events] = await Promise.all([
+  const [calendar, events, lastDecision] = await Promise.all([
     client
       .from("calendars")
       .select(
@@ -53,10 +53,19 @@ export default defineEventHandler(async (event) => {
       .is("moderation_hidden_at", null)
       .order("created_at", { ascending: false })
       .order("id", { ascending: false })
-      .limit(LATEST_EVENTS)
+      .limit(LATEST_EVENTS),
+    client
+      .from("moderation_actions")
+      .select(`${MODERATION_ACTION_FIELDS}, actor:users (id, username)`)
+      .eq("target", "calendar")
+      .eq("target_id", params.id)
+      .neq("action", "request_review")
+      .order("id", { ascending: false })
+      .limit(1)
+      .maybeSingle()
   ])
-  if (calendar.error || events.error) throw unknownError()
-  if (!calendar.data) return { calendar: null, events: [], openReports: null }
+  if (calendar.error || events.error || lastDecision.error) throw unknownError()
+  if (!calendar.data) return { calendar: null, events: [], lastDecision: null, openReports: null }
 
   const worldId = calendar.data.world?.id
   const reports = worldId
@@ -75,6 +84,7 @@ export default defineEventHandler(async (event) => {
   return {
     calendar: calendar.data,
     events: events.data,
+    lastDecision: lastDecision.data,
     openReports: {
       world: reasons((r) => r.target === "world"),
       calendar: reasons((r) => r.target === "calendar" && r.calendarId === params.id),

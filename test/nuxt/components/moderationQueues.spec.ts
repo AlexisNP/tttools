@@ -282,6 +282,7 @@ describe("calendar review page", () => {
         category: { id: 1, name: "fête", color: "teal" }
       }
     ],
+    lastDecision: null,
     openReports: { world: [{ reason: "copyright", count: 2 }], calendar: [], events: 1 }
   })
 
