@@ -837,7 +837,7 @@ export default defineI18nConfig(() => ({
             title: "After {days} days",
             intro: "This is erased and cannot be recovered:",
             identity: "your e-mail address, name and sign-in history",
-            reports: "reports and moderators' decisions about your content"
+            reports: "reports and moderators' decisions about your content and account"
           },
           stays: {
             title: "What stays",
@@ -902,11 +902,11 @@ export default defineI18nConfig(() => ({
           failed: "Your data could not be downloaded. Try again in a few minutes.",
           readme: {
             title: "This is everything TTTools stores about you, as of {date}.",
-            data: "data.json: your account, sign-in history, worlds, characters, calendars and events, the reports you sent, and the moderators' decisions about your content.",
+            data: "data.json: your account, sign-in history, worlds, characters, calendars and events, the reports you sent, and the moderators' decisions about your content and account.",
             calendars: "calendars: each calendar as a file you can import into a TTTools world.",
             banners: "banners: the images of your worlds.",
             reports:
-              "If someone reported your content, their report is not in this file, to protect them."
+              "If someone reported your content or your account, their report is not in this file, to protect them."
           }
         }
       },
@@ -2373,7 +2373,8 @@ export default defineI18nConfig(() => ({
             title: "Au bout de {days} jours",
             intro: "Ceci est effacé et ne peut pas être récupéré :",
             identity: "votre adresse e-mail, votre nom et votre historique de connexion",
-            reports: "les signalements et les décisions des modérateurs sur votre contenu"
+            reports:
+              "les signalements et les décisions des modérateurs sur votre contenu et votre compte"
           },
           stays: {
             title: "Ce qui reste",
@@ -2442,12 +2443,12 @@ export default defineI18nConfig(() => ({
           failed: "Vos données n'ont pas pu être téléchargées. Réessayez dans quelques minutes.",
           readme: {
             title: "Voici tout ce que TTTools conserve sur vous, au {date}.",
-            data: "data.json : votre compte, votre historique de connexion, vos mondes, personnages, calendriers et évènements, les signalements que vous avez envoyés et les décisions des modérateurs sur votre contenu.",
+            data: "data.json : votre compte, votre historique de connexion, vos mondes, personnages, calendriers et évènements, les signalements que vous avez envoyés et les décisions des modérateurs sur votre contenu et votre compte.",
             calendars:
               "calendars : chaque calendrier dans un fichier que vous pouvez importer dans un monde TTTools.",
             banners: "banners : les images de vos mondes.",
             reports:
-              "Si quelqu'un a signalé votre contenu, son signalement n'est pas dans ce fichier, pour le protéger."
+              "Si quelqu'un a signalé votre contenu ou votre compte, son signalement n'est pas dans ce fichier, pour le protéger."
           }
         }
       },

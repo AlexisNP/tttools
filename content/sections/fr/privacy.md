@@ -17,7 +17,7 @@ Si vous créez un compte, le site conserve :
 - **Votre compte.** Google transmet à TTTools votre adresse e-mail, votre nom, l'adresse de votre photo de profil et votre identifiant Google. Ils servent à vous connecter et à vous reconnaître. Vous pouvez aussi choisir un nom public, que tout le monde peut voir. TTTools ne voit jamais votre mot de passe Google. *Base légale : le contrat entre nous, c'est-à-dire les [conditions générales d'utilisation](/about).*
 - **Votre contenu.** Vos mondes, personnages, calendriers, évènements et images de bannière sont conservés pour que vous puissiez les utiliser et les partager. *Base légale : le contrat.*
 - **Vos connexions.** La date, l'adresse IP et le navigateur de vos connexions servent à repérer et à empêcher l'usage abusif des comptes. *Base légale : notre intérêt légitime à protéger le site.*
-- **Les signalements et la modération.** Il s'agit des signalements que vous envoyez, des signalements sur votre compte, et des décisions des modérateurs sur votre compte et votre contenu. Ils servent à retirer ce qui enfreint la loi, les conditions d'utilisation ou les [règles du site](/rules), et à expliquer pourquoi. *Base légale : notre intérêt légitime à garder un site sûr, et nos obligations légales quand le contenu signalé est illégal.*
+- **Les signalements et la modération.** Il s'agit des signalements que vous envoyez, des signalements sur votre compte, et des décisions des modérateurs sur votre compte et votre contenu. Ces décisions comprennent les bannissements et leurs raisons. Ils servent à retirer ce qui enfreint la loi, les conditions d'utilisation ou les [règles du site](/rules), et à expliquer pourquoi. *Base légale : notre intérêt légitime à garder un site sûr, et nos obligations légales quand le contenu signalé est illégal.*
 
 Pour toute personne qui visite le site, avec ou sans compte :
 
@@ -39,7 +39,7 @@ Vos données peuvent aussi être transmises à un tribunal ou à une autorité p
 
 ## Combien de temps elles sont conservées
 
-- **Votre compte, votre contenu, vos connexions et vos signalements :** jusqu'à l'effacement de votre compte. Vous pouvez supprimer vos contenus plus tôt.
+- **Votre compte, votre contenu, vos connexions, vos signalements et les décisions qui vous concernent :** jusqu'à l'effacement de votre compte. Vous pouvez supprimer vos contenus plus tôt.
 - **Après la suppression de votre compte :** il est fermé aussitôt, puis effacé 14 jours plus tard. Vous pouvez le restaurer d'ici là. Les signalements que vous avez envoyés et que les modérateurs n'ont pas encore traités sont conservés sans votre nom.
 - **Les sauvegardes :** 14 jours. Un compte supprimé a donc disparu des sauvegardes 28 jours après sa fermeture. Les sauvegardes ne servent qu'à réparer le site après une panne.
 - **Les journaux du serveur :** 30 jours.

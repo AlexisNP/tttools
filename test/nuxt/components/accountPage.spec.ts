@@ -112,7 +112,7 @@ describe("account page", () => {
       "1 calendar",
       "148 events",
       "your e-mail address, name and sign-in history",
-      "reports and moderators' decisions about your content"
+      "reports and moderators' decisions about your content and account"
     ])
     expect(byTestId("account-closed")).toBeNull()
   })

@@ -61,13 +61,14 @@ codes one step at a time, and reports.
   - **Never `supabase db reset`**: the local database holds the user's hand-edited data.
   - Database functions are `security invoker`, so RLS decides who may write. RLS policy
     subqueries also go through the RLS of the tables they read.
-- **Account bans** (from plan 011): a banned account's content is hidden from others and it can post
+- **Account bans:** a banned account's content is hidden from others and it can post
   nothing. **Any new content type, or one that gets its first pages or write routes (characters,
   for instance), must be covered too:**
   - the restrictive policy "Banned accounts cannot post" on each of its tables;
   - a public read policy that goes through `worlds` under RLS, or tests
     `private.is_account_banned`;
   - `assertCanPost` first in its create and edit routes (deleting stays allowed);
+  - `tellIfBanned` (`useAccountBan`) first on a failed save, in each form that writes;
   - `owner_banned` left out of the public lists moderators see (Explore), and the content listed
     on the account's page in the dashboard;
   - its cases in the ban tests (pgTAP and API).

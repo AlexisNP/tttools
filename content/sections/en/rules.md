@@ -27,6 +27,7 @@ Any content or profile can be reported. A person reviews every report. The perso
 - Hide an event, a calendar, or a world.
 - Remove a calendar from Explorer.
 - Remove a public name.
+- Ban an account, temporarily or permanently.
 
 You’ll see every decision in the app, along with an explicit explanation.
 

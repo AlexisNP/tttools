@@ -48,6 +48,19 @@ describe("server-rendered pages", async () => {
     expect(await $fetch<string>("/about", inLang("fr"))).toContain("Mentions légales")
   })
 
+  it("says in the terms and the rules that accounts can be banned", async () => {
+    expect(await $fetch<string>("/about", inLang("en"))).toContain(
+      "Ban an account, for up to 90 days"
+    )
+    expect(await $fetch<string>("/about", inLang("fr"))).toContain(
+      "Bannir un compte, pour 90 jours"
+    )
+    expect(await $fetch<string>("/rules", inLang("en"))).toContain("Ban an account, temporarily")
+    expect(await $fetch<string>("/rules", inLang("fr"))).toContain(
+      "Bannir un compte, temporairement"
+    )
+  })
+
   it("renders the privacy policy to visitors, per language", async () => {
     const en = await $fetch<string>("/privacy", inLang("en"))
     const fr = await $fetch<string>("/privacy", inLang("fr"))
@@ -74,7 +87,7 @@ describe("server-rendered pages", async () => {
     for (const lang of ["en", "fr"] as const) {
       const about = await $fetch<string>("/about", inLang(lang))
       const privacy = await $fetch<string>("/privacy", inLang(lang))
-      expect(about.match(/href="\/rules"/g)).toHaveLength(3)
+      expect(about.match(/href="\/rules"/g)).toHaveLength(5)
       expect(privacy.match(/href="\/rules"/g)).toHaveLength(2)
     }
   })

@@ -248,26 +248,32 @@ describe("history page", () => {
     expect(text(byTestId("removed-name"))).toBe("The name was “Crude <b>name</b>”.")
   })
 
-  it("tells how long an account is banned, and why", async () => {
+  it("tells how long an account is banned, and why, with a link to it", async () => {
     const decision = (id: number, overrides: Partial<ModerationHistoryEntry>) => ({
       ...entry(id, "2026-01-02T10:00:00Z"),
       target: "account" as const,
       targetId: null,
-      owner: { username: "vel@example.org", profile: { name: "ashgrove" } },
+      owner: { id: OWNER_ID, username: "vel@example.org", profile: { name: "ashgrove" } },
       event: null,
       ...overrides
     })
     registerEndpoint("/api/admin/history", () => ({
       items: [
-        decision(3, { action: "unban" }),
-        decision(2, { action: "ban", banReasons: ["spam"] }),
+        decision(4, { action: "unban" }),
+        decision(3, { action: "ban", banReasons: ["spam"] }),
+        decision(2, {
+          action: "ban",
+          banReasons: ["insults"],
+          banExpiresAt: "2026-01-03T10:00:00Z",
+          note: "<p>Insults in <b>two</b> calendars.</p>"
+        }),
         decision(1, {
           action: "ban",
           banReasons: ["personal_data", "harassment"],
           banExpiresAt: "2027-01-21T12:00:00Z"
         })
       ],
-      total: 3,
+      total: 4,
       page: 1,
       pageSize: 20
     }))
@@ -278,6 +284,13 @@ describe("history page", () => {
     expect(history.text()).toContain("Morgane banned the account “ashgrove” for good, for spam.")
     expect(history.text()).toMatch(
       /Morgane banned the account “ashgrove” until (January 21, 2027|21 January 2027), for personal data and harassment\./
+    )
+    expect(text(allByTestId("history-entry")[2])).toMatch(
+      /“ashgrove” until January 3, 2026 at \d{1,2}:00 [AP]M, for insults\. See the account ?Insults in two calendars\.$/
+    )
+    expect(allByTestId("history-entry")[2]!.querySelector("b")!.textContent).toBe("two")
+    expect(allByTestId("see-account").map((link) => link.getAttribute("href"))).toEqual(
+      Array(4).fill(`/admin/accounts/${OWNER_ID}`)
     )
   })
 

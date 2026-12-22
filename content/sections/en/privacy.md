@@ -17,7 +17,7 @@ If you create an account, the site stores:
 - **Your account.** Google gives TTTools your e-mail address, your name, the address of your profile picture and your Google identifier. They are used to sign you in and to recognise you. You may also choose a public name, which everyone can see. TTTools never sees your Google password. *Legal basis: the contract between us, which is the [Terms of Use](/about).*
 - **Your content.** Your worlds, characters, calendars, events and banner images are stored so that you can use them and share them. *Legal basis: the contract.*
 - **Your sign-ins.** The date, IP address and browser of your sign-ins are used to spot and stop misuse of accounts. *Legal basis: our legitimate interest in keeping the site secure.*
-- **Reports and moderation.** This covers the reports you send, the reports about your account, and the moderators' decisions about your account and your content. They are used to remove what breaks the law, the terms or the [Rules](/rules), and to explain why. *Legal basis: our legitimate interest in keeping the site safe, and our legal obligations when reported content is illegal.*
+- **Reports and moderation.** This covers the reports you send, the reports about your account, and the moderators' decisions about your account and your content. Those decisions include bans and their reasons. They are used to remove what breaks the law, the terms or the [Rules](/rules), and to explain why. *Legal basis: our legitimate interest in keeping the site safe, and our legal obligations when reported content is illegal.*
 
 For everyone who visits the site, with or without an account:
 
@@ -39,7 +39,7 @@ Your data can also be given to a court or a public authority, only when the law 
 
 ## How long it is kept
 
-- **Your account, your content, your sign-ins and your reports:** until your account is erased. You can delete any of your content earlier.
+- **Your account, your content, your sign-ins, your reports and the decisions about you:** until your account is erased. You can delete any of your content earlier.
 - **After you delete your account:** it closes at once, and is erased 14 days later. You can restore it until then. Reports you sent that moderators have not handled yet are kept without your name.
 - **Backups:** 14 days. A deleted account is therefore gone from the backups 28 days after you close it. Backups are only used to repair the site after a failure.
 - **Server logs:** 30 days.

@@ -67,6 +67,19 @@ Il est interdit de :
 
 Les [règles du site](/rules) disent aussi comment se comporter envers les autres.
 
+#### 5.3 Modération
+Quand un contenu ou un compte enfreint les présentes conditions, les [règles du site](/rules) ou la loi, nous pouvons :
+- Masquer un évènement, un calendrier ou un monde aux autres personnes
+- Retirer un calendrier d'Explorer
+- Retirer un nom public
+- Bannir un compte, pour 90 jours au plus ou définitivement
+
+Les autres personnes ne voient pas le contenu d'un compte banni. Le propriétaire du compte ne peut rien publier ni modifier. Il peut toujours se connecter, télécharger ses données, et supprimer ses contenus ou son compte.
+
+Une personne prend chaque décision. Aucune décision n'est automatique. L'Application vous montre chaque décision qui vous concerne et sa raison. Si un bannissement est temporaire, elle montre aussi sa date de fin.
+
+Pour contester une décision, écrivez à [rpg@alexcreates.fr](mailto:rpg@alexcreates.fr). Une personne la réexaminera et vous répondra.
+
 ### 6. Confidentialité et Données Personnelles
 
 Notre [politique de confidentialité](/privacy) indique quelles données l'Application conserve sur vous, pourquoi, pendant combien de temps, et comment les consulter, les emporter ou les effacer.
@@ -79,7 +92,7 @@ Nous nous réservons le droit de modifier, suspendre ou interrompre tout aspect 
 #### 7.2 Résiliation
 Vous pouvez supprimer votre compte vous-même, à tout moment, dans les [paramètres de votre compte](/my/account). Il est fermé aussitôt, puis effacé 14 jours plus tard avec tout son contenu. Vous pouvez le restaurer d'ici là.
 
-Nous pouvons résilier ou suspendre votre accès à l'Application immédiatement, sans préavis ni responsabilité, pour toute raison, y compris, sans limitation, si vous enfreignez les présentes conditions.
+Si vous enfreignez les présentes conditions, les [règles du site](/rules) ou la loi, nous pouvons bannir votre compte. La partie 5.3 explique comment.
 
 ### 8. Limitation de Responsabilité
 

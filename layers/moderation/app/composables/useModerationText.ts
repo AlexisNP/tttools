@@ -6,7 +6,7 @@ import {
   type ReportTarget,
   type ReportedItem
 } from "@@/models/Moderation"
-import { dayOffset, formatTime, relativeTime } from "../utils/moderationTime"
+import { dayOffset, formatBanEnd, formatTime, relativeTime } from "../utils/moderationTime"
 
 export function useModerationText() {
   const { t, locale } = useI18n()
@@ -69,7 +69,7 @@ export function useModerationText() {
   function actionSentence(
     entry: Pick<
       ModerationHistoryEntry,
-      "action" | "target" | "actor" | "banReasons" | "banExpiresAt"
+      "action" | "target" | "actor" | "banReasons" | "banExpiresAt" | "createdAt"
     >,
     name: string | null | undefined
   ): string {
@@ -83,7 +83,10 @@ export function useModerationText() {
     const reasons = (entry.banReasons ?? []).map((reason) => t(`report.reasonsInline.${reason}`))
     return t(`admin.history.ban.${entry.banExpiresAt ? "until" : "definitive"}`, {
       ...params,
-      date: formatFullDay(entry.banExpiresAt, locale.value),
+      date: formatBanEnd(
+        { expiresAt: entry.banExpiresAt, createdAt: entry.createdAt },
+        locale.value
+      ),
       reasons: new Intl.ListFormat(locale.value, { type: "conjunction" }).format(reasons)
     })
   }

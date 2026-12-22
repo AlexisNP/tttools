@@ -27,6 +27,7 @@ Chaque contenu et profil peut être signalé. Une personne lit chaque signalemen
 - Masquer un évènement, un calendrier ou un monde.
 - Retirer un calendrier d'Explorer.
 - Retirer un nom public.
+- Bannir un compte, temporairement ou définitivement.
 
 Vous voyez chaque décision dans l'application, avec sa raison explicite.
 
