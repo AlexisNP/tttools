@@ -595,3 +595,5 @@ as $$
     )
   )
 $$;
+
+alter publication supabase_realtime add table public.content_reports, public.moderation_actions;

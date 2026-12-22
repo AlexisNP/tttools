@@ -378,5 +378,13 @@ select pg_temp.as_user('00000000-0000-0000-0000-00000000e003', 'moderator');
 select results_eq('select id from public.calendars where id = 9814', array[9814::bigint],
   'moderators still read a hidden calendar its owner made a draft');
 
+-- Live updates -----------------------------------------------------------------------------
+select set_eq(
+  $$ select tablename::text from pg_publication_tables
+     where pubname = 'supabase_realtime' and schemaname = 'public'
+       and tablename in ('worlds', 'calendars', 'content_reports', 'moderation_actions') $$,
+  array['worlds', 'calendars', 'content_reports', 'moderation_actions'],
+  'what the dashboard shows is sent in real time');
+
 select * from finish();
 rollback;
