@@ -1,6 +1,7 @@
 import { afterAll, beforeAll, describe, expect, inject, it } from "vitest"
 import { createPage, setup, url } from "@nuxt/test-utils/e2e"
 import {
+  admin,
   clearModeration,
   createCalendar,
   createEvent,
@@ -29,6 +30,7 @@ describe("accessibility", async () => {
   let shortId: string
   let moderator: TestUser
   let reporter: TestUser
+  let leaver: TestUser
   let reportedId: number
 
   beforeAll(async () => {
@@ -39,9 +41,10 @@ describe("accessibility", async () => {
     shortId = calendar.short_id
     const reported = await createEvent(calendar.id, "Market day", { day: 3, month: 1, year: 5 })
     reportedId = reported.id
-    ;[moderator, reporter] = await Promise.all([
+    ;[moderator, reporter, leaver] = await Promise.all([
       createUser("A11y moderator", "moderator"),
-      createUser("A11y reporter")
+      createUser("A11y reporter"),
+      createUser("A11y leaver")
     ])
     await reportContent(reporter, "event", reportedId)
     // An orphan: the header has its button, and the orphaned events page a card
@@ -54,7 +57,7 @@ describe("accessibility", async () => {
   })
   afterAll(async () => {
     await clearModeration(worldId)
-    await Promise.all([gm, moderator, reporter].map(deleteUser))
+    await Promise.all([gm, moderator, reporter, leaver].map(deleteUser))
   })
 
   async function open(
@@ -80,6 +83,7 @@ describe("accessibility", async () => {
       for (const path of [
         "/",
         "/explore",
+        "/privacy",
         `/calendars/${await seedCalendarShortId()}`,
         "/no-such-page"
       ]) {
@@ -96,6 +100,26 @@ describe("accessibility", async () => {
         await page.goto(url(path), { waitUntil: "hydration" })
         expect({ path, violations: await violations(page) }).toEqual({ path, violations: [] })
       }
+      await page.close()
+    })
+
+    it("passes on the account page, open, asking to delete, then closed", async () => {
+      const page = await open(viewport, leaver)
+      await page.goto(url("/my/account"), { waitUntil: "hydration" })
+      await page.getByTestId("account-delete").waitFor()
+      expect(await violations(page)).toEqual([])
+
+      await page.getByTestId("account-delete").click()
+      await page.getByTestId("account-delete-dialog").waitFor()
+      expect(await violations(page, '[role="alertdialog"]')).toEqual([])
+
+      const { error } = await admin.from("account_deletions").insert({ user_id: leaver.id })
+      expect(error).toBeNull()
+      await page.goto(url("/my/account"), { waitUntil: "hydration" })
+      await page.getByTestId("account-closed").waitFor()
+      expect(await violations(page)).toEqual([])
+
+      await admin.from("account_deletions").delete().eq("user_id", leaver.id)
       await page.close()
     })
 

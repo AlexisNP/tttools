@@ -61,12 +61,10 @@ describe("user menu", () => {
     login.click()
     await flushPromises()
 
-    expect(auth.signInWithOAuth).toHaveBeenCalledWith(
-      expect.objectContaining({
-        provider: "google",
-        options: expect.objectContaining({ redirectTo: expect.stringMatching(/\/my\/$/) })
-      })
-    )
+    expect(auth.signInWithOAuth).toHaveBeenCalledWith({
+      provider: "google",
+      options: { redirectTo: expect.stringMatching(/\/my\/$/) }
+    })
   })
 
   it("shows visitors an Account button", async () => {

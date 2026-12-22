@@ -40,10 +40,6 @@ async function handleGoogleLogin() {
   const { error } = await auth.signInWithOAuth({
     provider: "google",
     options: {
-      queryParams: {
-        access_type: "offline",
-        prompt: "consent"
-      },
       redirectTo: profileUrl
     }
   })
