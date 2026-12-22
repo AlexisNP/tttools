@@ -115,10 +115,8 @@ export interface AccountBan {
   createdAt: string
 }
 
-export interface ModeratedAccount {
+export interface ModeratedAccount extends Person {
   id: string
-  username: string | null
-  name: string | null
   ban: AccountBan | null
 }
 
@@ -362,7 +360,7 @@ export const banSchema = z.object({
 })
 export type BanRequest = z.infer<typeof banSchema>
 
-export const unbanSchema = z.object({ accountId: z.uuid(), note: z.string().optional() })
+export const unbanSchema = z.object({ accountId: z.uuid() })
 export type UnbanRequest = z.infer<typeof unbanSchema>
 
 export interface ReportIssue {
@@ -442,10 +440,6 @@ export function banIssues({
   const isSpamOnly = reasons.length > 0 && reasons.every((reason) => reason === "spam")
   const issues = noteIssues(note, !isSpamOnly)
   return reasons.length ? issues : [{ code: "reason_required", field: "reasons" }, ...issues]
-}
-
-export function unbanIssues({ note }: Pick<UnbanRequest, "note">): ModerationIssue[] {
-  return noteIssues(note, false)
 }
 
 export function canModerate(role: string | null | undefined): boolean {

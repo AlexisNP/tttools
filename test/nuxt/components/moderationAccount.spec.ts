@@ -12,6 +12,7 @@ import AccountsPage from "#layers/moderation/app/pages/admin/accounts/index.vue"
 import AccountPage from "#layers/moderation/app/pages/admin/accounts/[id].vue"
 import { useToast } from "~/components/ui/toast"
 import { claims, OTHER_USER_ID } from "../fixtures"
+import { allByTestId, byTestId } from "../helpers"
 
 const { user } = await vi.hoisted(async () => {
   const { ref } = await import("vue")
@@ -22,9 +23,6 @@ mockNuxtImport("useSupabaseUser", () => () => user)
 const ACCOUNT_ID = "00000000-0000-4000-8000-00000000a001"
 const PATH = `/admin/accounts/${ACCOUNT_ID}`
 
-const byTestId = <T extends HTMLElement = HTMLElement>(id: string) =>
-  document.body.querySelector<T>(`[data-testid="${id}"]`)
-const allByTestId = (id: string) => [...document.body.querySelectorAll(`[data-testid="${id}"]`)]
 function text(element: Element | null | undefined): string {
   if (!element) return ""
   const parts: string[] = []
@@ -53,7 +51,7 @@ const empty = (): AccountDetail => ({
   account: {
     id: ACCOUNT_ID,
     username: "vel@example.org",
-    name: null,
+    profile: { name: null },
     ban: null,
     isStaff: false,
     hasProfile: false
@@ -68,7 +66,7 @@ const full = (): AccountDetail => ({
   account: {
     id: ACCOUNT_ID,
     username: "vel@example.org",
-    name: "velmaster",
+    profile: { name: "velmaster" },
     ban: null,
     isStaff: false,
     hasProfile: true
@@ -262,7 +260,7 @@ describe("account page of the dashboard", () => {
     expect(text(byTestId("account-panel"))).not.toContain("close as resolved")
 
     moderate = () => {
-      detail = { ...detail, account: { ...detail.account, name: null } }
+      detail = { ...detail, account: { ...detail.account, profile: { name: null } } }
       return {}
     }
     byTestId("account-remove-name")!.click()
@@ -595,13 +593,13 @@ describe("accounts page of the dashboard", () => {
   const banned: ModeratedAccount = {
     id: ACCOUNT_ID,
     username: "ashgrove@example.org",
-    name: "ashgrove",
+    profile: { name: "ashgrove" },
     ban: BAN
   }
   const free: ModeratedAccount = {
     id: OTHER_USER_ID,
     username: "marsh.ash@example.org",
-    name: null,
+    profile: { name: null },
     ban: null
   }
   let queries: Record<string, unknown>[]

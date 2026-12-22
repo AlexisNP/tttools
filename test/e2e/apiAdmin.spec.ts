@@ -1,6 +1,7 @@
 import { afterAll, beforeAll, describe, expect, inject, it } from "vitest"
-import { fetch, setup } from "@nuxt/test-utils/e2e"
+import { setup } from "@nuxt/test-utils/e2e"
 import { DEFINITIVE_BAN_ROLES, MODERATOR_ROLES } from "@@/models/Moderation"
+import { call } from "./helpers/api"
 import {
   admin,
   clearModeration,
@@ -11,19 +12,6 @@ import {
   deleteUser,
   type TestUser
 } from "./helpers/supabase"
-
-async function call(user: TestUser | null, method: string, path: string, body?: unknown) {
-  const res = await fetch(path, {
-    method,
-    headers: {
-      "content-type": "application/json",
-      ...(user ? { cookie: user.cookie } : {})
-    },
-    body: body === undefined ? undefined : JSON.stringify(body)
-  })
-  const text = await res.text()
-  return { status: res.status, body: text ? JSON.parse(text) : null }
-}
 
 interface Page<T> {
   items: T[]

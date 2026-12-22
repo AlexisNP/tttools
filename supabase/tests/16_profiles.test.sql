@@ -151,7 +151,7 @@ select throws_ok($$ select public.moderate_account('00000000-0000-0000-0000-0000
   '42501', null, 'visitors decide nothing');
 
 select pg_temp.as_user('00000000-0000-0000-0000-00000000a003', 'moderator');
-select throws_ok($$ select public.moderate_account('00000000-0000-0000-0000-00000000a001', 'hide', 'Note') $$,
+select throws_ok($$ select public.moderate_account('00000000-0000-0000-0000-00000000a001', 'hide') $$,
   '22023', 'action_not_allowed', 'an account is not hidden');
 select throws_ok($$ select public.moderate_account('00000000-0000-0000-0000-00000000a009', 'dismiss') $$,
   'P0002', 'account_not_found', 'an unknown account gets no decision');

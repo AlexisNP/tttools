@@ -277,7 +277,7 @@ select lives_ok(pg_temp.ban('{spam}', 30), 'a moderator changes the duration');
 select results_eq(
   $$ select created_at, expires_at - now() from public.account_bans where user_id = '00000000-0000-0000-0000-00000000c001' $$,
   $$ values (now(), interval '30 days') $$, 'another duration counts from now');
-select is((public.unban_account('00000000-0000-0000-0000-00000000c001', ' ')).note, null, 'a moderator lifts the ban');
+select is((public.unban_account('00000000-0000-0000-0000-00000000c001')).action::text, 'unban', 'a moderator lifts the ban');
 select pg_temp.as_anon();
 select is(pg_temp.visible(), pg_temp.everything(), 'the content is back');
 select pg_temp.as_user('00000000-0000-0000-0000-00000000c001');
@@ -303,7 +303,7 @@ select throws_ok($$ select public.unban_account('00000000-0000-0000-0000-0000000
 select is_empty($$ update public.account_bans set expires_at = now() returning user_id $$, 'nor by updating the table');
 select is_empty($$ delete from public.account_bans returning user_id $$, 'nor by deleting from it');
 select pg_temp.as_user('00000000-0000-0000-0000-00000000c004', 'admin');
-select is((public.unban_account('00000000-0000-0000-0000-00000000c001', 'Sorry')).note, 'Sorry', 'an admin lifts it');
+select is((public.unban_account('00000000-0000-0000-0000-00000000c001')).action::text, 'unban', 'an admin lifts it');
 select results_eq(
   $$ select action::text, ban_reasons::text[], ban_expires_at - now(), note from public.moderation_actions
      where owner_id = '00000000-0000-0000-0000-00000000c001' order by id $$,
@@ -315,7 +315,7 @@ select results_eq(
     ('unban', null, null, null),
     ('ban', '{insults}', null, 'Again'),
     ('ban', '{insults}', null, 'Corrected'),
-    ('unban', null, null, 'Sorry') $$,
+    ('unban', null, null, null) $$,
   'the history holds each decision, its reasons and its end');
 
 -- The end of a ban -----------------------------------------------------------------------------

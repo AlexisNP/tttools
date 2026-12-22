@@ -7,7 +7,7 @@ import type { AccountBan } from "@@/models/Moderation"
 import AccountPage from "~/pages/my/account.vue"
 import { useToast } from "~/components/ui/toast"
 import { claims, GM_ID } from "../fixtures"
-import { spyDownloads, type Download } from "../helpers"
+import { spyDownloads, type Download, byTestId, text } from "../helpers"
 
 const { user, auth } = await vi.hoisted(async () => {
   const { ref } = await import("vue")
@@ -25,10 +25,6 @@ const closed: AccountDeletion = {
   dueAt: "2027-01-05T12:00:00Z"
 }
 
-const byTestId = <T extends HTMLElement = HTMLElement>(id: string) =>
-  document.body.querySelector<T>(`[data-testid="${id}"]`)
-const text = (element: Element | null | undefined) =>
-  element?.textContent?.replace(/\s+/g, " ").trim() ?? ""
 const items = (id: string) => [...(byTestId(id)?.querySelectorAll("li") ?? [])].map(text)
 const toasts = () => useToast().toasts.value.map(({ title }) => title)
 

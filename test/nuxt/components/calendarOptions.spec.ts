@@ -7,7 +7,7 @@ import type { Calendar } from "@@/models/CalendarConfig"
 import type { CalendarEvent } from "@@/models/CalendarEvent"
 import type { Moon } from "@@/models/Moon"
 import { calendar, claims, events, GM_ID, OTHER_USER_ID } from "../fixtures"
-import { setWindowWidth, spyDownloads, type Download } from "../helpers"
+import { setWindowWidth, spyDownloads, type Download, byTestId } from "../helpers"
 
 const { user } = await vi.hoisted(async () => {
   const { ref } = await import("vue")
@@ -60,8 +60,6 @@ async function mountGear(
 }
 
 const dialog = () => document.body.querySelector<HTMLElement>('[role="dialog"]')
-const byTestId = <T extends HTMLElement = HTMLElement>(id: string) =>
-  document.body.querySelector<T>(`[data-testid="${id}"]`)
 
 async function openOptions() {
   byTestId("calendar-options")!.click()

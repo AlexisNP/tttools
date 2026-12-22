@@ -30,7 +30,7 @@ export default defineEventHandler(async (event): Promise<AdminPage<ModeratedAcco
         .order("username")
         .order("id")
         .range(from, to)
-        .overrideTypes<AccountRow[], { merge: false }>()
+        .overrideTypes<ModeratedAccount[], { merge: false }>()
     : await client
         .from("account_bans")
         .select(`${BAN_FIELDS}, user:users (${PERSON_FIELDS})`, { count: "exact" })
@@ -42,9 +42,12 @@ export default defineEventHandler(async (event): Promise<AdminPage<ModeratedAcco
   if (found.error) throw unknownError()
 
   const items = found.data.map((row) => {
-    if (!("user" in row)) return toModeratedAccount(row)
-    const { user, ...ban } = row
-    return toModeratedAccount({ ...user, ban })
+    if ("user" in row) {
+      const { user, ...ban } = row
+      return { ...user, ban }
+    }
+    const { id, username, profile, ban } = row
+    return { id, username, profile, ban }
   })
   return { items, total: found.count ?? 0, page: query.page, pageSize: ADMIN_PAGE_SIZE }
 })

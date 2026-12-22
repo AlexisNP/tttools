@@ -1,10 +1,12 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { mountSuspended, registerEndpoint } from "@nuxt/test-utils/runtime"
+import { enableAutoUnmount, flushPromises } from "@vue/test-utils"
 import { readBody } from "h3"
 import {
   CalendarFormCreateEvent,
   CalendarFormDeleteEvent,
-  CalendarFormUpdateEvent
+  CalendarFormUpdateEvent,
+  CalendarStateMonthlyDayTile
 } from "#components"
 import { useToast } from "~/components/ui/toast"
 import { calendar } from "../fixtures"
@@ -21,8 +23,10 @@ beforeEach(() => {
 })
 
 afterEach(() => {
+  vi.restoreAllMocks()
   document.body.innerHTML = ""
 })
+enableAutoUnmount(afterEach)
 
 describe("create event form", () => {
   async function mountForm() {
@@ -164,5 +168,70 @@ describe("update event form", () => {
       description: "The end date is before the start date.",
       variant: "destructive"
     })
+  })
+
+  const failed = {
+    title: "Event wasn't updated.",
+    description: "Something went wrong. Try again in a moment.",
+    variant: "destructive"
+  }
+
+  function editHarvest() {
+    const store = useCalendar()
+    store.eventSkeleton = { ...store.baseEvents.find((e) => e.id === 3)! }
+    return store
+  }
+
+  it.each([
+    ["the server fails", 500, undefined],
+    ["the refusal has no text", 401, { errors: [{ path: ["event", "title"], code: "odd" }] }]
+  ])("says the event was not saved when %s, and can be sent again", async (_, statusCode, data) => {
+    const sent = vi.fn()
+    registerEndpoint("/api/calendars/events/3", {
+      method: "PATCH",
+      handler: () => {
+        sent()
+        throw createError({ statusCode, data })
+      }
+    })
+    const store = editHarvest()
+    const wrapper = await mountSuspended(CalendarFormUpdateEvent, { attachTo: document.body })
+
+    await wrapper.find("form").trigger("submit")
+    await vi.waitFor(() => expect(useToast().toasts.value).toHaveLength(1))
+    expect(useToast().toasts.value[0]).toMatchObject(failed)
+
+    await wrapper.find("form").trigger("submit")
+    await vi.waitFor(() => expect(sent).toHaveBeenCalledTimes(2))
+    await vi.waitFor(() => expect(store.isUpdatingEvent).toBe(false))
+  })
+
+  it("says nothing when the save is cancelled", async () => {
+    const store = editHarvest()
+    const cause = new DOMException("The user aborted a request.", "AbortError")
+    vi.spyOn(store, "updateEventFromSkeleton").mockRejectedValueOnce(
+      Object.assign(new Error("<no response>"), { name: "FetchError", cause })
+    )
+    const wrapper = await mountSuspended(CalendarFormUpdateEvent, { attachTo: document.body })
+    await wrapper.find("form").trigger("submit")
+    await flushPromises()
+
+    expect(store.updateEventFromSkeleton).toHaveBeenCalledOnce()
+    expect(useToast().toasts.value).toHaveLength(0)
+    expect(wrapper.emitted("event-updated")).toBeUndefined()
+  })
+
+  it("says so when an event dropped on another day is not saved", async () => {
+    registerEndpoint("/api/calendars/events/3", {
+      method: "PATCH",
+      handler: failWith(500, "Oops")
+    })
+    editHarvest()
+    const wrapper = await mountSuspended(CalendarStateMonthlyDayTile, {
+      props: { date: { day: 20, month: 0, year: 5 } }
+    })
+    await wrapper.find(".tile").trigger("drop")
+    await vi.waitFor(() => expect(useToast().toasts.value).toHaveLength(1))
+    expect(useToast().toasts.value[0]).toMatchObject(failed)
   })
 })

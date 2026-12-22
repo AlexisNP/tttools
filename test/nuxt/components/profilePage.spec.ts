@@ -5,6 +5,7 @@ import { createError } from "h3"
 import type { PublicProfile } from "@@/models/Profile"
 import ProfilePage from "@/pages/users/[id].vue"
 import { claims, OTHER_USER_ID } from "../fixtures"
+import { byTestId } from "../helpers"
 
 const { user } = await vi.hoisted(async () => {
   const { ref } = await import("vue")
@@ -58,9 +59,6 @@ async function mountProfile() {
   await flushPromises()
   return page
 }
-
-const byTestId = (testId: string) =>
-  document.body.querySelector<HTMLElement>(`[data-testid="${testId}"]`)
 
 beforeEach(() => {
   id = `00000000-0000-4000-8000-${String(++nextId).padStart(12, "0")}`

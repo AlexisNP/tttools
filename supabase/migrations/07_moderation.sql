@@ -521,11 +521,7 @@ begin
 end;
 $$;
 
-create function public.moderate_account(
-  account uuid,
-  chosen_action public.moderation_action,
-  action_note text default null
-)
+create function public.moderate_account(account uuid, chosen_action public.moderation_action)
 returns public.moderation_actions
 language plpgsql
 security invoker
@@ -567,8 +563,8 @@ begin
     resolved_by = auth.uid()
   where r.target = 'account' and r.owner_id = account and r.status = 'open';
 
-  insert into public.moderation_actions (action, target, owner_id, note, removed_name)
-  values (chosen_action, 'account', account, nullif(btrim(action_note), ''),
+  insert into public.moderation_actions (action, target, owner_id, removed_name)
+  values (chosen_action, 'account', account,
     case when chosen_action = 'remove_name' then removed end)
   returning * into result;
   return result;
@@ -695,7 +691,7 @@ begin
 end;
 $$;
 
-create function public.unban_account(account uuid, ban_note text default null)
+create function public.unban_account(account uuid)
 returns public.moderation_actions
 language plpgsql
 security invoker
@@ -721,8 +717,8 @@ begin
   end if;
 
   delete from public.account_bans b where b.user_id = account;
-  insert into public.moderation_actions (action, target, owner_id, note)
-  values ('unban', 'account', account, nullif(btrim(ban_note), ''))
+  insert into public.moderation_actions (action, target, owner_id)
+  values ('unban', 'account', account)
   returning * into result;
   return result;
 end;

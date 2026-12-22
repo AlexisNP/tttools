@@ -7,6 +7,7 @@ import { ModerationReportDialog } from "#components"
 import { useToast } from "~/components/ui/toast"
 import type { ReportItem } from "#layers/moderation/app/composables/useModeration"
 import { claims, OTHER_USER_ID } from "../fixtures"
+import { byTestId } from "../helpers"
 
 const { user } = await vi.hoisted(async () => {
   const { ref } = await import("vue")
@@ -34,8 +35,6 @@ let asked: unknown[] = []
 let refusal: { code: string } | null = null
 
 const dialog = () => document.body.querySelector<HTMLElement>('[role="dialog"]')
-const byTestId = <T extends HTMLElement = HTMLElement>(id: string) =>
-  document.body.querySelector<T>(`[data-testid="${id}"]`)
 
 async function openReport(item: ReportItem = feast) {
   mounted = await mountSuspended(ModerationReportDialog, { attachTo: document.body })

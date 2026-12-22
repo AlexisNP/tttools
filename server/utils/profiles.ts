@@ -14,12 +14,5 @@ const PROFILE_ISSUE_MESSAGES: Record<ProfileIssue["code"], string> = {
 }
 
 export function profileIssuesError(issues: ProfileIssue[]) {
-  return validationError(
-    issues.map((issue) => ({
-      path: [issue.field],
-      code: issue.code,
-      message: PROFILE_ISSUE_MESSAGES[issue.code]
-    })),
-    "Le profil n'est pas valide."
-  )
+  return fieldIssuesError(issues, PROFILE_ISSUE_MESSAGES, "Le profil n'est pas valide.")
 }

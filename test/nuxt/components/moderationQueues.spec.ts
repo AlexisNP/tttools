@@ -13,6 +13,7 @@ import HiddenPage from "#layers/moderation/app/pages/admin/hidden.vue"
 import HistoryPage from "#layers/moderation/app/pages/admin/history.vue"
 import CalendarPage from "#layers/moderation/app/pages/admin/calendars/[id].vue"
 import { claims, OTHER_USER_ID } from "../fixtures"
+import { allByTestId, byTestId, text } from "../helpers"
 
 const { user } = await vi.hoisted(async () => {
   const { ref } = await import("vue")
@@ -21,11 +22,6 @@ const { user } = await vi.hoisted(async () => {
 mockNuxtImport("useSupabaseUser", () => () => user)
 
 let mounted: { unmount: () => void } | undefined
-
-const byTestId = (id: string) => document.body.querySelector<HTMLElement>(`[data-testid="${id}"]`)
-const allByTestId = (id: string) => [...document.body.querySelectorAll(`[data-testid="${id}"]`)]
-const text = (element: Element | null | undefined) =>
-  element?.textContent?.replace(/\s+/g, " ").trim() ?? ""
 
 const DAY = 86_400_000
 const OWNER_ID = "00000000-0000-4000-8000-00000000a001"

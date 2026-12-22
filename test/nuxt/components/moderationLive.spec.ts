@@ -6,6 +6,7 @@ import type { ModerationHistoryEntry } from "@@/models/Moderation"
 import HistoryPage from "#layers/moderation/app/pages/admin/history.vue"
 import ReportsPage from "#layers/moderation/app/pages/admin/reports/index.vue"
 import { claims, OTHER_USER_ID } from "../fixtures"
+import { allByTestId } from "../helpers"
 
 const { user, realtime } = await vi.hoisted(async () => {
   const { ref } = await import("vue")
@@ -37,7 +38,6 @@ mockNuxtImport("useSupabaseClient", () => () => ({
 let mounted: { unmount: () => void } | undefined
 let requests = 0
 
-const allByTestId = (id: string) => [...document.body.querySelectorAll(`[data-testid="${id}"]`)]
 const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
 
 async function mountLive(page: ReturnType<typeof defineComponent> | object, route: string) {

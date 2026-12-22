@@ -53,9 +53,7 @@ const hasActions = computed(() => isOwner.value && props.showActions)
 
 /** Downloads the calendar as a file, everything in it: only its GM has this menu */
 async function exportAs(format: CalendarExportFormat) {
-  const { error } = await tryCatch(
-    exportCalendar(props.calendar as Calendar, { format, withPrivate: true })
-  )
+  const { error } = await tryCatch(exportCalendar(props.calendar, { format, withPrivate: true }))
   if (error) {
     toast({
       title: t("entity.calendar.export.error"),

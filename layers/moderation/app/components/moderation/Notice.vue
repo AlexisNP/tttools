@@ -1,7 +1,6 @@
 <script lang="ts" setup>
 import { PhEyeSlash, PhShieldCheck } from "@phosphor-icons/vue"
 import type { Moderation, ContentTarget } from "@@/models/Moderation"
-import type { APIError } from "@@/models/Errors"
 import { useToast } from "~/components/ui/toast"
 import { ToastLifetime } from "~/components/ui/toast/use-toast"
 import { formatDay } from "../../utils/moderationTime"
@@ -58,7 +57,7 @@ async function request() {
 
   if (tellIfBanned(error)) return
 
-  const code = (error as { data?: APIError }).data?.data?.errors?.[0]?.code
+  const code = errorIssues(error)[0]?.code
   toast({
     title: t("moderationNotice.errors.title"),
     description: t(`moderationNotice.errors.${code && REFUSALS.includes(code) ? code : "unknown"}`),

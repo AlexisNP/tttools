@@ -7,6 +7,7 @@ import OverviewPage from "#layers/moderation/app/pages/admin/index.vue"
 import ReportsPage from "#layers/moderation/app/pages/admin/reports/index.vue"
 import ReportPage from "#layers/moderation/app/pages/admin/reports/[target]/[id].vue"
 import { claims, OTHER_USER_ID } from "../fixtures"
+import { allByTestId, byTestId, text } from "../helpers"
 
 const { user } = await vi.hoisted(async () => {
   const { ref } = await import("vue")
@@ -15,12 +16,6 @@ const { user } = await vi.hoisted(async () => {
 mockNuxtImport("useSupabaseUser", () => () => user)
 
 let mounted: { unmount: () => void } | undefined
-
-const byTestId = <T extends HTMLElement = HTMLElement>(id: string) =>
-  document.body.querySelector<T>(`[data-testid="${id}"]`)
-const allByTestId = (id: string) => [...document.body.querySelectorAll(`[data-testid="${id}"]`)]
-const text = (element: Element | null | undefined) =>
-  element?.textContent?.replace(/\s+/g, " ").trim() ?? ""
 
 function reportedItem(overrides: Partial<ReportedItem> = {}): ReportedItem {
   return {

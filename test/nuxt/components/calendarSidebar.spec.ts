@@ -5,7 +5,7 @@ import { CalendarMenu, CalendarSidebarPanel, Sidebar } from "#components"
 import { useToast } from "~/components/ui/toast"
 import type { Era } from "@@/models/Era"
 import { calendar, claims, GM_ID } from "../fixtures"
-import { setWindowWidth } from "../helpers"
+import { setWindowWidth, byTestId } from "../helpers"
 
 const { user } = await vi.hoisted(async () => {
   const { ref } = await import("vue")
@@ -21,9 +21,6 @@ async function mountPanel(route = "/calendars/abc123", data = calendar({ shortId
   mounted = await mountSuspended(CalendarSidebarPanel, { route, attachTo: document.body })
   await flushPromises()
 }
-
-const byTestId = <T extends HTMLElement = HTMLElement>(id: string) =>
-  document.body.querySelector<T>(`[data-testid="${id}"]`)
 
 /** Opens a tab of the panel: only the open one is rendered */
 async function openTab(tab: "date" | "math") {

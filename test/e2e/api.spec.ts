@@ -1,5 +1,6 @@
 import { afterAll, beforeAll, describe, expect, inject, it } from "vitest"
 import { fetch, setup } from "@nuxt/test-utils/e2e"
+import { call } from "./helpers/api"
 import {
   admin,
   anonClient,
@@ -24,19 +25,6 @@ import { CALENDAR_EVENTS_MAX, EVENT_DESCRIPTION_MAX } from "@@/models/CalendarEv
  * - deleting a row you cannot see answers 204, like a real deletion
  * - query routes return the raw Supabase envelope { data, error, … }
  */
-async function call(user: TestUser | null, method: string, path: string, body?: unknown) {
-  const res = await fetch(path, {
-    method,
-    headers: {
-      "content-type": "application/json",
-      ...(user ? { cookie: user.cookie } : {})
-    },
-    body: body === undefined ? undefined : JSON.stringify(body)
-  })
-  const text = await res.text()
-  return { status: res.status, body: text ? JSON.parse(text) : null }
-}
-
 /** Sends a banner file as the `banner` field of a multipart body (fetch sets the boundary) */
 async function upload(
   user: TestUser | null,

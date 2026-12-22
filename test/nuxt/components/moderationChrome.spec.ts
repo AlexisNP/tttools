@@ -4,6 +4,7 @@ import { flushPromises } from "@vue/test-utils"
 import { defineComponent, h, ref } from "vue"
 import { ColumnFilter, CountBadge, ModerationSidebarLink, SidebarMenu } from "#components"
 import { claims, OTHER_USER_ID } from "../fixtures"
+import { byTestId } from "../helpers"
 
 const { user } = await vi.hoisted(async () => {
   const { ref } = await import("vue")
@@ -12,9 +13,6 @@ const { user } = await vi.hoisted(async () => {
 mockNuxtImport("useSupabaseUser", () => () => user)
 
 let mounted: { unmount: () => void } | undefined
-
-const byTestId = <T extends HTMLElement = HTMLElement>(id: string) =>
-  document.body.querySelector<T>(`[data-testid="${id}"]`)
 
 beforeEach(() => {
   registerEndpoint("/api/admin/summary", () => ({

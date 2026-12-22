@@ -90,13 +90,12 @@ async function send() {
     return
   }
 
-  const refusal = (error as { data?: APIError }).data
-  if (refusal?.statusCode === 403) {
+  if ((error as { data?: APIError }).data?.statusCode === 403) {
     step.value = "signedOut"
     return
   }
 
-  const code = refusal?.statusCode === 401 ? refusal.data?.errors?.[0]?.code : undefined
+  const code = errorIssues(error)[0]?.code
   if (code === "report_limit") {
     step.value = "limit"
     return

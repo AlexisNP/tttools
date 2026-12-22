@@ -1,6 +1,5 @@
 <script lang="ts" setup>
 import { PhCircleNotch } from "@phosphor-icons/vue"
-import type { APIError } from "@@/models/Errors"
 import type { OwnProfile, ProfileIssue } from "@@/models/Profile"
 import { textLink } from "@/lib/interactive"
 import { useToast } from "~/components/ui/toast"
@@ -55,8 +54,7 @@ async function handleSubmit() {
 
   if (error) {
     if (tellIfBanned(error)) return
-    const issues = (error as { data?: APIError }).data?.data?.errors
-    if (issues?.some(({ code }) => code === "name_removed")) {
+    if (errorIssues(error).some(({ code }) => code === "name_removed")) {
       isNameRemoved.value = true
       input.value?.$el.focus()
       return

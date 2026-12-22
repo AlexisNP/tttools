@@ -25,13 +25,7 @@ if (!detail.value) {
 }
 
 const account = computed(() => detail.value?.account)
-const title = computed(
-  () =>
-    personName({
-      username: account.value?.username ?? null,
-      profile: { name: account.value?.name ?? null }
-    }) ?? itemName("account", null)
-)
+const title = computed(() => personName(account.value) ?? itemName("account", null))
 const intro = computed(() => {
   const ban = account.value?.ban
   const status = ban
@@ -39,7 +33,7 @@ const intro = computed(() => {
         date: formatBanEnd(ban, locale.value)
       })
     : t("admin.account.status.free")
-  return account.value?.name && account.value.username
+  return account.value?.profile?.name && account.value.username
     ? `${account.value.username}. ${status}`
     : status
 })

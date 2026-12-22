@@ -20,7 +20,6 @@ import {
   reportIssues,
   reportSchema,
   richTextLength,
-  unbanIssues,
   unbanSchema
 } from "@@/models/Moderation"
 
@@ -305,15 +304,12 @@ describe("banIssues", () => {
     expect(banIssues({ reasons: ["spam"] })).toEqual([])
   })
 
-  it("refuses a note over the text or the HTML limit, to lift a ban too", () => {
+  it("refuses a note over the text or the HTML limit", () => {
     const long = "a".repeat(MODERATION_NOTE_MAX + 1)
     const heavy = `<p>${"<b></b>".repeat(MODERATION_NOTE_HTML_MAX / 7)}a</p>`
 
     expect(banIssues({ reasons: ["spam"], note: long })).toEqual([tooLong])
     expect(banIssues({ reasons: ["insults"], note: heavy })).toEqual([tooLong])
-    expect(unbanIssues({ note: long })).toEqual([tooLong])
-    expect(unbanIssues({ note })).toEqual([])
-    expect(unbanIssues({})).toEqual([])
   })
 })
 

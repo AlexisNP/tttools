@@ -8,12 +8,6 @@ import {
   type FormBanIssue
 } from "../../utils/banForm"
 
-const FIRST_CONTROLS: Record<FormBanIssue["field"], string> = {
-  reasons: '[data-testid="ban-reasons"] button',
-  duration: '[data-testid="ban-duration"] button',
-  note: '[data-testid="ban-note"] [role="textbox"]'
-}
-
 const { issues, mayBanForGood, isChange } = defineProps<{
   issues: FormBanIssue[]
   mayBanForGood: boolean
@@ -24,7 +18,9 @@ const form = defineModel<FormBan>({ required: true })
 
 const { t } = useI18n()
 
-const root = useTemplateRef<HTMLElement>("root")
+const reasonsField = useTemplateRef<HTMLElement>("reasonsField")
+const durationField = useTemplateRef<HTMLElement>("durationField")
+const noteField = useTemplateRef<HTMLElement>("noteField")
 
 const issueOf = (field: FormBanIssue["field"]) => issues.find((issue) => issue.field === field)
 const reasonIssue = computed(() => issueOf("reasons"))
@@ -41,16 +37,22 @@ const durations = computed(() => [
 ])
 
 function focusFirstIssue() {
+  const controls = {
+    reasons: () => reasonsField.value?.querySelector("button"),
+    duration: () => durationField.value?.querySelector<HTMLElement>('[role="radio"]'),
+    note: () => noteField.value?.querySelector<HTMLElement>('[role="textbox"]')
+  }
   const [issue] = issues
-  if (issue) root.value?.querySelector<HTMLElement>(FIRST_CONTROLS[issue.field])?.focus()
+  if (issue) controls[issue.field]()?.focus()
 }
 
 defineExpose({ focusFirstIssue })
 </script>
 
 <template>
-  <div ref="root" class="grid gap-5">
+  <div class="grid gap-5">
     <fieldset
+      ref="reasonsField"
       class="grid min-w-0 gap-3"
       :aria-describedby="reasonIssue ? 'ban-reasons-error ban-reasons-hint' : 'ban-reasons-hint'"
       data-testid="ban-reasons"
@@ -86,7 +88,7 @@ defineExpose({ focusFirstIssue })
       </FieldError>
     </fieldset>
 
-    <div class="grid gap-3" data-testid="ban-duration">
+    <div ref="durationField" class="grid gap-3" data-testid="ban-duration">
       <p id="ban-duration-label" class="text-sm font-medium">{{ t("admin.account.duration") }}</p>
       <UiRadioGroup
         :model-value="form.duration"
@@ -117,7 +119,7 @@ defineExpose({ focusFirstIssue })
       </p>
     </div>
 
-    <div class="grid gap-2" data-testid="ban-note">
+    <div ref="noteField" class="grid gap-2" data-testid="ban-note">
       <span id="ban-note-label" class="text-sm font-medium">{{ t("admin.account.note") }}</span>
       <InputEditor
         :model-value="form.note"

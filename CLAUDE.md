@@ -91,8 +91,8 @@ codes one step at a time, and reports.
 
 ## Checks before reporting a step
 
-- `npx vitest run --maxWorkers=3` (unit + Nuxt). The default worker count times out when the
-  machine is busy.
+- `pnpm test --maxWorkers=3` (unit + Nuxt). The default worker count times out when the
+  machine is busy. `npx vitest run` alone also runs every e2e test (about 7 minutes).
 - The e2e tests the step touches: `npx vitest run --project e2e <files>`
   (`E2E_HOST=http://localhost:3000` to reuse a running server, `E2E_SKIP_BUILD=1` to reuse
   `.output/`).

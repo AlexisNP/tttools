@@ -52,10 +52,10 @@ const { data } = await useModerationFetch<AdminPage<ModeratedAccount>>("/api/adm
 
 const items = computed(() => data.value?.items ?? [])
 
-const titleOf = ({ username, name }: ModeratedAccount) =>
-  personName({ username, profile: { name } }) ?? t("admin.deletedItems.account")
-const subtitleOf = ({ username, name }: ModeratedAccount) =>
-  name ? username : t("admin.accounts.noName")
+const titleOf = (account: ModeratedAccount) =>
+  personName(account) ?? t("admin.deletedItems.account")
+const subtitleOf = ({ username, profile }: ModeratedAccount) =>
+  profile?.name ? username : t("admin.accounts.noName")
 </script>
 
 <template>

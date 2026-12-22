@@ -1,6 +1,7 @@
 import { afterAll, beforeAll, describe, expect, inject, it } from "vitest"
-import { fetch, setup } from "@nuxt/test-utils/e2e"
+import { setup } from "@nuxt/test-utils/e2e"
 import type { PublicProfile } from "@@/models/Profile"
+import { call } from "./helpers/api"
 import {
   admin,
   createCalendar,
@@ -11,19 +12,6 @@ import {
   uid,
   type TestUser
 } from "./helpers/supabase"
-
-async function call(user: TestUser | null, method: string, path: string, body?: unknown) {
-  const res = await fetch(path, {
-    method,
-    headers: {
-      "content-type": "application/json",
-      ...(user ? { cookie: user.cookie } : {})
-    },
-    body: body === undefined ? undefined : JSON.stringify(body)
-  })
-  const text = await res.text()
-  return { status: res.status, body: text ? JSON.parse(text) : null }
-}
 
 const issue = (code: string, path: unknown[]) => [{ path, code, message: expect.any(String) }]
 
@@ -287,7 +275,7 @@ describe("profiles API", async () => {
     expect(res.body.account).toEqual({
       id: author.id,
       username: author.email,
-      name: authorName,
+      profile: { name: authorName },
       ban: null,
       isStaff: false,
       hasProfile: true
@@ -348,7 +336,7 @@ describe("profiles API", async () => {
     })
 
     const detail = (await account(author.id)).body
-    expect(detail.account.name).toBeNull()
+    expect(detail.account.profile.name).toBeNull()
     expect(detail.reportedItems[0].status, "its content keeps its reports").toBe("open")
     expect(detail.history).toEqual([
       expect.objectContaining({

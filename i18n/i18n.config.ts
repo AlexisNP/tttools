@@ -460,7 +460,8 @@ export default defineI18nConfig(() => ({
               repeat_monthly_on_extra_days: "Days outside the months cannot repeat monthly.",
               repeat_too_small: "The repeat interval and number of times must be at least 1.",
               repeat_too_big: "The repeat interval and number of times must be at most 1000.",
-              repeat_custom: "A repeat ends on a date or after a number of times, not both."
+              repeat_custom: "A repeat ends on a date or after a number of times, not both.",
+              unknown: "Something went wrong. Try again in a moment."
             },
             deleteDialog: {
               title: "Delete this event",
@@ -1993,7 +1994,8 @@ export default defineI18nConfig(() => ({
               repeat_too_big:
                 "L'intervalle et le nombre de répétitions ne peuvent pas dépasser 1000.",
               repeat_custom:
-                "Une répétition se termine à une date ou après un nombre de fois, pas les deux."
+                "Une répétition se termine à une date ou après un nombre de fois, pas les deux.",
+              unknown: "Une erreur est survenue. Réessayez dans un moment."
             },
             deleteDialog: {
               title: "Supprimer l'évènement",

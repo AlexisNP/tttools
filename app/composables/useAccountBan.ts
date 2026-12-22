@@ -1,4 +1,3 @@
-import type { APIError } from "@@/models/Errors"
 import { useToast } from "~/components/ui/toast"
 import { ToastLifetime } from "~/components/ui/toast/use-toast"
 
@@ -7,8 +6,7 @@ export function useAccountBan() {
   const { toast } = useToast()
 
   function tellIfBanned(error: unknown): boolean {
-    const body = (error as { data?: APIError } | null)?.data
-    if (!body?.data?.errors?.some(({ code }) => code === "account_banned")) return false
+    if (!errorIssues(error).some(({ code }) => code === "account_banned")) return false
 
     toast({
       title: t("account.banned.refused.title"),

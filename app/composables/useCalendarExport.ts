@@ -17,14 +17,16 @@ async function zipped(json: string, fileName: string): Promise<Blob> {
   return new Blob([archive as Uint8Array<ArrayBuffer>], { type: "application/zip" })
 }
 
+function isFull(source: Partial<Calendar>): source is Calendar {
+  return !!source.events && !!source.categories && !!source.moons
+}
+
 /**
  * The calendar in full, as a file needs it: `source` itself when it has its events, categories
  * and moons, else (or given by id) read from the API
  */
-export async function fullCalendar(source: Calendar | number): Promise<Calendar> {
-  if (typeof source !== "number" && source.events && source.categories && source.moons) {
-    return source
-  }
+export async function fullCalendar(source: Partial<Calendar> | number): Promise<Calendar> {
+  if (typeof source !== "number" && isFull(source)) return source
 
   const id = typeof source === "number" ? source : source.id
   const response = await $fetch<{ data: Calendar | null }>("/api/calendars/query", {
@@ -48,7 +50,7 @@ export function useCalendarExport() {
    * being made; rejects when the file cannot be made (the caller says so).
    */
   async function exportCalendar(
-    source: Calendar | number,
+    source: Partial<Calendar> | number,
     { format, withPrivate }: ExportCalendarOptions
   ): Promise<void> {
     if (exporting.value) return

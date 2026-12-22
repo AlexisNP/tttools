@@ -35,7 +35,7 @@ export default defineEventHandler(async (event): Promise<AccountDetail> => {
       )
       .eq("id", params.id)
       .is("ban.is_active", true)
-      .maybeSingle<AccountRow & { isStaff: boolean; hasProfile: boolean }>(),
+      .maybeSingle<AccountDetail["account"]>(),
     client
       .from("worlds")
       .select(
@@ -83,11 +83,7 @@ export default defineEventHandler(async (event): Promise<AccountDetail> => {
   }
 
   return {
-    account: {
-      ...toModeratedAccount(account.data),
-      isStaff: account.data.isStaff,
-      hasProfile: account.data.hasProfile
-    },
+    account: account.data,
     worlds: worlds.data,
     reports: reports.data,
     reportedItems: groupReports(contentReports.data.reverse()),

@@ -1,8 +1,9 @@
 import { globSync } from "node:fs"
 import { fileURLToPath } from "node:url"
 import { afterAll, beforeAll, describe, expect, inject, it } from "vitest"
-import { fetch, setup } from "@nuxt/test-utils/e2e"
+import { setup } from "@nuxt/test-utils/e2e"
 import type { AdminPage, ModeratedAccount } from "@@/models/Moderation"
+import { call } from "./helpers/api"
 import {
   admin,
   createCalendar,
@@ -14,19 +15,6 @@ import {
   uid,
   type TestUser
 } from "./helpers/supabase"
-
-async function call(user: TestUser | null, method: string, path: string, body?: unknown) {
-  const res = await fetch(path, {
-    method,
-    headers: {
-      "content-type": "application/json",
-      ...(user ? { cookie: user.cookie } : {})
-    },
-    body: body === undefined ? undefined : JSON.stringify(body)
-  })
-  const text = await res.text()
-  return { status: res.status, body: text ? JSON.parse(text) : null }
-}
 
 const ALLOWED = [
   "DELETE /api/account/deletion",
@@ -303,10 +291,10 @@ describe("banned accounts in the API", async () => {
       expect(await search(person.email.toUpperCase().slice(0, -4))).toEqual([person.id])
       expect(await search(`  ${name.toLowerCase()} `)).toEqual([person.id])
       expect((await list(`?q=${person.email}`)).items).toEqual([
-        { id: person.id, username: person.email, name, ban: null }
+        { id: person.id, username: person.email, profile: { name }, ban: null }
       ])
       expect(await list(`?q=${encodeURIComponent(name)}`)).toEqual({
-        items: [{ id: person.id, username: person.email, name, ban: null }],
+        items: [{ id: person.id, username: person.email, profile: { name }, ban: null }],
         total: 1,
         page: 1,
         pageSize: 20
@@ -377,7 +365,7 @@ describe("banned accounts in the API", async () => {
       expect((await list()).items[0]).toEqual({
         id: person.id,
         username: person.email,
-        name,
+        profile: { name },
         ban
       })
       expect((await list(`?q=${person.email}`)).items[0]!.ban).toEqual(ban)

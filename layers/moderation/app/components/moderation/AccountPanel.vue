@@ -22,7 +22,7 @@ const {
   decideAccount,
   ban: sendBan,
   unban
-} = useModerationDecision(() => emit("done"))
+} = useModerationAccountDecision(() => emit("done"))
 
 const account = computed(() => detail.account)
 const ban = computed(() => account.value.ban)
@@ -41,11 +41,8 @@ const noForm = computed(() => {
   return null
 })
 
-const name = computed(
-  () =>
-    personName({ username: account.value.username, profile: { name: account.value.name } }) ??
-    undefined
-)
+const name = computed(() => personName(account.value) ?? undefined)
+const publicName = computed(() => account.value.profile?.name)
 const hasOpenReport = computed(() => detail.reports.some(({ status }) => status === "open"))
 const lastDecision = computed(
   () => detail.history.find(({ target }) => target === "account") ?? null
@@ -187,7 +184,7 @@ async function send() {
     </template>
 
     <div
-      v-if="!isOwn && (hasOpenReport || account.name)"
+      v-if="!isOwn && (hasOpenReport || publicName)"
       class="grid gap-4 border-t border-border pt-4"
       data-testid="account-less"
     >
@@ -210,7 +207,7 @@ async function send() {
         </p>
       </div>
 
-      <div v-if="account.name" class="grid gap-2">
+      <div v-if="publicName" class="grid gap-2">
         <UiButton
           variant="outline"
           class="gap-2"
