@@ -8,13 +8,15 @@ import {
   PhTrash
 } from "@phosphor-icons/vue"
 import type { Calendar } from "@@/models/CalendarConfig"
+import type { ProfileCalendar } from "@@/models/Profile"
 import { ghostOpen, itemDestructive } from "@/lib/interactive"
 import { useToast } from "~/components/ui/toast"
 import { ToastLifetime } from "~/components/ui/toast/use-toast"
 
 const props = defineProps<{
-  calendar: Calendar
+  calendar: ProfileCalendar & Partial<Calendar>
   gmId?: string
+  author?: { id: string; name?: string | null }
   showActions?: boolean
 }>()
 
@@ -32,7 +34,7 @@ const contentStates = ["published", "draft", "archived"]
 const meta = computed(() => {
   const count = props.calendar.eventNb?.[0]?.count ?? 0
   return [
-    contentStates.includes(props.calendar.state)
+    props.calendar.state && contentStates.includes(props.calendar.state)
       ? t(`ui.contentState.${props.calendar.state}`)
       : "",
     t(count > 1 ? "entity.calendar.hasXEvents" : "entity.calendar.hasXEvent", { count })
@@ -51,7 +53,9 @@ const hasActions = computed(() => isOwner.value && props.showActions)
 
 /** Downloads the calendar as a file, everything in it: only its GM has this menu */
 async function exportAs(format: CalendarExportFormat) {
-  const { error } = await tryCatch(exportCalendar(props.calendar, { format, withPrivate: true }))
+  const { error } = await tryCatch(
+    exportCalendar(props.calendar as Calendar, { format, withPrivate: true })
+  )
   if (error) {
     toast({
       title: t("entity.calendar.export.error"),
@@ -73,6 +77,18 @@ async function exportAs(format: CalendarExportFormat) {
       <UiCardTitle :class="cn({ 'pr-10': hasActions })">
         {{ calendar.name }}
       </UiCardTitle>
+      <i18n-t
+        v-if="author"
+        keypath="profile.by"
+        tag="p"
+        scope="global"
+        class="text-sm"
+        data-testid="calendar-card-author"
+      >
+        <template #author>
+          <AuthorLink :id="author.id" :name="author.name" class="relative z-20" />
+        </template>
+      </i18n-t>
       <p class="text-caption text-muted-foreground" data-testid="calendar-card-meta">
         {{ meta }}
       </p>

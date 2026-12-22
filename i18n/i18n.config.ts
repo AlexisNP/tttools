@@ -1203,6 +1203,21 @@ export default defineI18nConfig(() => ({
           unknown: "Something went wrong. Try again in a moment."
         }
       },
+      profile: {
+        unnamed: "an unnamed author",
+        unnamedTitle: "Unnamed author",
+        by: "By {author}",
+        counts: "{worlds} and {calendars}.",
+        empty: "No public calendar yet.",
+        report: "Report this account",
+        own: "This is your profile, as everyone sees it.",
+        change: "Change my public name",
+        notFound: {
+          title: "Profile not found",
+          text: "The link is wrong, or this person has nothing public.",
+          link: "Go to Explore"
+        }
+      },
       report: {
         title: {
           event: "Report this event",
@@ -1310,7 +1325,10 @@ export default defineI18nConfig(() => ({
           title: "Something wrong here?",
           calendar: "Report the calendar",
           world: "Report its world",
-          event: "Report the event"
+          event: "Report the event",
+          author: "Report its author",
+          authorTitle: "Author",
+          authorText: "{calendar} is a calendar by {author}."
         }
       },
       pages: {
@@ -2589,6 +2607,21 @@ export default defineI18nConfig(() => ({
           unknown: "Une erreur est survenue. Réessayez dans un moment."
         }
       },
+      profile: {
+        unnamed: "un auteur anonyme",
+        unnamedTitle: "Auteur anonyme",
+        by: "Par {author}",
+        counts: "{worlds} et {calendars}.",
+        empty: "Aucun calendrier public pour l'instant.",
+        report: "Signaler ce compte",
+        own: "Voici votre profil, tel que tout le monde le voit.",
+        change: "Changer mon nom public",
+        notFound: {
+          title: "Profil introuvable",
+          text: "Le lien est erroné, ou cette personne n'a rien de public.",
+          link: "Aller à Explorer"
+        }
+      },
       report: {
         title: {
           event: "Signaler cet évènement",
@@ -2696,7 +2729,10 @@ export default defineI18nConfig(() => ({
           title: "Un problème ici ?",
           calendar: "Signaler le calendrier",
           world: "Signaler son monde",
-          event: "Signaler l'évènement"
+          event: "Signaler l'évènement",
+          author: "Signaler son auteur",
+          authorTitle: "Auteur",
+          authorText: "{calendar} est un calendrier créé par {author}."
         }
       },
       pages: {

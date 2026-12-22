@@ -79,6 +79,24 @@ describe("server-rendered pages", async () => {
     }
   })
 
+  it("renders a profile to visitors, and answers 404 when there is none", async () => {
+    const world = await createWorld(gm)
+    const calendar = await createCalendar(world.id)
+
+    const profile = await fetch(`/users/${gm.id}`, inLang("en"))
+    expect(profile.status).toBe(200)
+    const html = await profile.text()
+    expect(html).toMatch(/<title>Unnamed author[^<]*<\/title>/)
+    expect(html).toContain(calendar.name)
+    expect(html).not.toContain(gm.email)
+    expect(html).not.toContain("Page Tester")
+
+    const unknown = await fetch("/users/00000000-0000-4000-8000-000000000000", inLang("en"))
+    expect(unknown.status).toBe(404)
+    expect(await unknown.text()).toContain("this person has nothing public")
+    expect((await fetch("/users/12", inLang("en"))).status).toBe(404)
+  })
+
   it("only serves the texts of the legal pages", async () => {
     expect((await fetch("/api/content/privacy?locale=en")).status).toBe(200)
     expect((await fetch("/api/content/other?locale=en")).status).toBe(401)

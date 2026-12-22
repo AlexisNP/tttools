@@ -68,6 +68,37 @@ describe("calendar card", () => {
   })
 })
 
+describe("calendar card's author", () => {
+  const mountAuthored = async (name?: string | null) => {
+    mounted = await mountSuspended(CalendarPreviewCard, {
+      props: { calendar: listed(), author: { id: GM_ID, name } },
+      attachTo: document.body
+    })
+  }
+
+  it("links to their profile, above the card's own link", async () => {
+    await mountAuthored("Tarn Hollow")
+
+    expect(item("author").textContent!.trim()).toBe("By Tarn Hollow")
+    const link = item("author").querySelector("a")!
+    expect(link.getAttribute("href")).toBe(`/users/${GM_ID}`)
+    expect(link.className).toContain("z-20")
+  })
+
+  it("links to someone without a public name too", async () => {
+    await mountAuthored(null)
+
+    expect(item("author").textContent!.trim()).toBe("By an unnamed author")
+    expect(item("author").querySelector("a")).not.toBeNull()
+  })
+
+  it("is not there unless the page asks for it", async () => {
+    await mountCard()
+
+    expect(item("author")).toBeNull()
+  })
+})
+
 describe("calendar card menu", () => {
   it("is always there for the calendar's GM, named after the calendar", async () => {
     await mountCard()

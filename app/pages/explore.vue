@@ -42,7 +42,15 @@ const { data: calendars, status } = useLazyAsyncData<{ data: Calendar[] }>(
         <template v-else-if="status === 'success' && calendars?.data">
           <ul class="grid grid-cols-1 lg:grid-cols-2 xl:grid-cols-3 gap-2">
             <li v-for="calendar in calendars.data" :key="calendar.shortId">
-              <LazyCalendarPreviewCard :calendar="calendar" :gm-id="calendar.world?.gmId" />
+              <LazyCalendarPreviewCard
+                :calendar="calendar"
+                :gm-id="calendar.world?.gmId"
+                :author="
+                  calendar.world?.gmId
+                    ? { id: calendar.world.gmId, name: calendar.world.authorName }
+                    : undefined
+                "
+              />
             </li>
           </ul>
         </template>

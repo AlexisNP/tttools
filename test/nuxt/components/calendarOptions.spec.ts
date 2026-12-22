@@ -208,11 +208,53 @@ describe("calendar options", () => {
     })
   })
 
+  it("tell visitors who made the calendar, and let them report its author", async () => {
+    await mountGear(OTHER_USER_ID, [], {
+      world: {
+        id: 7,
+        name: "Test world",
+        gmId: GM_ID,
+        authorName: "Tarn Hollow",
+        state: "published"
+      }
+    })
+    await openOptions()
+
+    const author = byTestId("options-author")!
+    expect(author.textContent).toContain("Test calendar is a calendar by Tarn Hollow.")
+    expect(author.querySelector("a")!.getAttribute("href")).toBe(`/users/${GM_ID}`)
+
+    byTestId("report-account")!.click()
+    await flushPromises()
+    expect(useModeration().reportItem.value).toEqual({
+      target: "account",
+      accountId: GM_ID,
+      name: "Tarn Hollow"
+    })
+  })
+
+  it("name an author without a public name, and nobody when the calendar has none", async () => {
+    await mountGear(OTHER_USER_ID)
+    await openOptions()
+    expect(byTestId("options-author")!.textContent).toContain("by an unnamed author.")
+    mounted!.unmount()
+    document.body.innerHTML = ""
+
+    await mountGear(OTHER_USER_ID, [], {
+      world: { id: 7, name: "Test world", state: "published" }
+    })
+    await openOptions()
+    expect(byTestId("options-author")).toBeNull()
+    expect(byTestId("report-account")).toBeNull()
+    expect(byTestId("report-world")).not.toBeNull()
+  })
+
   it("never offer the GM to report their own calendar", async () => {
     await mountGear()
     await openOptions()
 
     expect(byTestId("options-report")).toBeNull()
+    expect(byTestId("options-author")).toBeNull()
   })
 
   it("never lead visitors to the orphaned events", async () => {
