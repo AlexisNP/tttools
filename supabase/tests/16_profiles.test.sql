@@ -65,11 +65,36 @@ select throws_ok('delete from public.profiles', '42501', null, 'nobody deletes a
 
 -- What others see ----------------------------------------------------------------------------
 select pg_temp.as_anon();
-select is(pg_temp.names(), 'a001 Tarn Hollow, a002 -, a003 -', 'visitors read the names, and nobody renamed someone else');
+select is(pg_temp.names(), 'a001 Tarn Hollow', 'visitors read the names, not the profiles without a name or a world');
 select results_eq('select id, public.author_name(w) from public.worlds w where id in (9951, 9952) order by id',
   $$ values (9951::bigint, 'Tarn Hollow'), (9952, null) $$, 'a world names its author, when it has one');
 select throws_ok($$ update public.profiles set name = 'Visitor' $$, '42501', null, 'visitors rename nobody');
 select throws_ok('select public.my_profile()', '42501', null, 'visitors have no profile');
+
+-- Without a name -----------------------------------------------------------------------------
+select pg_temp.as_admin();
+insert into public.worlds (id, name, gm_id, state) values (9953, 'Other world', '00000000-0000-0000-0000-00000000a002', 'draft');
+select pg_temp.as_anon();
+select is(pg_temp.names(), 'a001 Tarn Hollow', 'a draft world shows no profile');
+select pg_temp.as_admin();
+update public.worlds set state = 'published' where id = 9953;
+select pg_temp.as_anon();
+select is(pg_temp.names(), 'a001 Tarn Hollow, a002 -', 'a published world shows the profile of its author');
+select pg_temp.as_admin();
+update public.worlds set moderation_hidden_at = now(), moderation_note = 'Note' where id = 9953;
+select pg_temp.as_anon();
+select is(pg_temp.names(), 'a001 Tarn Hollow', 'a world hidden by a moderator shows no profile');
+select pg_temp.as_user('00000000-0000-0000-0000-00000000a002');
+select is(pg_temp.names(), 'a001 Tarn Hollow, a002 -', 'a person still reads their own profile');
+select pg_temp.as_admin();
+delete from public.worlds where id = 9953;
+update public.profiles set name = 'Other' where user_id = '00000000-0000-0000-0000-00000000a002';
+select pg_temp.as_anon();
+select is(pg_temp.names(), 'a001 Tarn Hollow, a002 Other', 'a name shows the profile');
+select pg_temp.as_admin();
+update public.profiles set name = null where user_id = '00000000-0000-0000-0000-00000000a002';
+select pg_temp.as_anon();
+select is(pg_temp.names(), 'a001 Tarn Hollow', 'a removed name hides the profile again');
 
 -- Reports on an account ----------------------------------------------------------------------
 select throws_ok(
@@ -97,11 +122,15 @@ select throws_ok(
   $$ insert into public.content_reports (target, reason) values ('account', 'spam') $$,
   'P0002', 'report_target_not_found', 'a report on an account needs the account');
 select throws_ok(
-  $$ insert into public.content_reports (target, target_id, owner_id, reason) values ('account', 9951, '00000000-0000-0000-0000-00000000a003', 'spam') $$,
+  $$ insert into public.content_reports (target, target_id, owner_id, reason) values ('account', 9951, '00000000-0000-0000-0000-00000000a001', 'spam') $$,
   '23514', null, 'a report on an account holds no content');
 select throws_ok(
-  $$ insert into public.content_reports (target, owner_id, reason) values ('account', '00000000-0000-0000-0000-00000000a003', 'other') $$,
+  $$ insert into public.content_reports (target, owner_id, reason) values ('account', '00000000-0000-0000-0000-00000000a001', 'other') $$,
   '23514', null, 'another reason needs details');
+
+select throws_ok(
+  $$ insert into public.content_reports (target, owner_id, reason) values ('account', '00000000-0000-0000-0000-00000000a003', 'spam') $$,
+  'P0002', 'report_target_not_found', 'an account without a name or a world cannot be reported');
 
 insert into public.content_reports (target, target_id, owner_id, reason)
   values ('world', 9951, '00000000-0000-0000-0000-00000000a003', 'racism');
@@ -170,7 +199,7 @@ select pg_temp.as_user('00000000-0000-0000-0000-00000000a001');
 insert into public.account_deletions default values;
 select is(public.my_profile() ->> 'name', 'Wren Dale', 'the owner of a closed account still reads their name');
 select pg_temp.as_anon();
-select is(pg_temp.names(), 'a002 -, a003 -', 'visitors see no profile of a closed account');
+select is(pg_temp.names(), 'none', 'visitors see no profile of a closed account');
 select pg_temp.as_user('00000000-0000-0000-0000-00000000a002');
 select throws_ok(
   $$ insert into public.content_reports (target, owner_id, reason) values ('account', '00000000-0000-0000-0000-00000000a001', 'spam') $$,

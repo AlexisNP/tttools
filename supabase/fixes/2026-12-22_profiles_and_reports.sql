@@ -54,7 +54,16 @@ create trigger track_removed_name before update on public.profiles
 
 drop policy if exists "Allow public access to profiles" on public.profiles;
 create policy "Allow public access to profiles" on public.profiles
-  for select to anon, authenticated using ( not public.is_account_closing(user_id) );
+  for select to anon, authenticated using (
+    not public.is_account_closing(user_id)
+    and (
+      name is not null
+      or exists (
+        select 1 from public.worlds w
+        where w.gm_id = profiles.user_id and w.state = 'published' and w.moderation_hidden_at is null
+      )
+    )
+  );
 drop policy if exists "Allow users to see their profile" on public.profiles;
 create policy "Allow users to see their profile" on public.profiles
   for select to authenticated using ( user_id = (select auth.uid()) );

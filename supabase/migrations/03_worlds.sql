@@ -109,3 +109,15 @@ create function public.author_name(public.worlds)
 returns text language sql stable security invoker set search_path = '' as $$
   select p.name from public.profiles p where p.user_id = $1.gm_id
 $$;
+
+create policy "Allow public access to profiles" on public.profiles
+  for select to anon, authenticated using (
+    not public.is_account_closing(user_id)
+    and (
+      name is not null
+      or exists (
+        select 1 from public.worlds w
+        where w.gm_id = profiles.user_id and w.state = 'published' and w.moderation_hidden_at is null
+      )
+    )
+  );

@@ -218,8 +218,6 @@ $$;
 create trigger track_removed_name before update on public.profiles
   for each row execute procedure public.track_removed_name();
 
-create policy "Allow public access to profiles" on public.profiles
-  for select to anon, authenticated using ( not public.is_account_closing(user_id) );
 create policy "Allow users to see their profile" on public.profiles
   for select to authenticated using ( user_id = (select auth.uid()) );
 create policy "Allow moderators to read profiles" on public.profiles
