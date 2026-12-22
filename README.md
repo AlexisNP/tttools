@@ -127,7 +127,7 @@ The schema lives in `supabase/migrations`, split by domain and applied in order:
 
 ```
 01_base.sql             extensions, enum types
-02_users_and_roles.sql  users, roles, permissions, the JWT role hook
+02_users_and_roles.sql  users, public profiles, roles, permissions, the JWT role hook
 03_worlds.sql           worlds, world players
 04_calendars.sql        calendars, short ids, months
 05_calendar_events.sql  events, event categories
@@ -145,6 +145,16 @@ pnpm exec supabase db reset
 This wipes the local data and replays the migrations and `supabase/seed.sql`. Calendar short ids are random, so the seed calendar gets a new URL after each reset; find it on the Explore page.
 
 Production isn't linked to the CLI. Schema changes there are applied by hand from the SQL editor.
+
+`public.users.username` is the person's e-mail address: only moderators and the person may read it. What everyone sees is `public.profiles.name`, the public name people choose at `/my/account`. A profile is public once it has a name, or a published world that no moderator hid, and until the account is closed.
+
+## Rules of the site
+
+The `/rules` page is `content/sections/{en,fr}/rules.md`: edit both languages. The reasons people choose from in a report follow these rules. To add one:
+
+- `REASON_GROUPS` in `models/Moderation.ts` puts it in a group;
+- `report.reasons` and `report.reasonsInline` in `i18n/i18n.config.ts` name it, in both languages;
+- the `report_reason` type in `01_base.sql` must accept it, with a script in `supabase/fixes/` for existing databases.
 
 ## Erasing accounts
 
@@ -218,7 +228,7 @@ server/api/   API routes, all going through the Supabase client of the current u
 shared/       Code used by both the app and the server (calendar date math)
 models/       Shared types and Zod schemas
 layers/       Nuxt layers: moderation (the /admin pages, reports, owners' notices)
-content/      Markdown for the static pages (legal notice, privacy policy), per locale
+content/      Markdown for the static pages (legal notice, privacy policy, rules), per locale
 i18n/         Translations (en, fr)
 supabase/     Local Supabase config, migrations and seed
 ```

@@ -47,6 +47,7 @@ describe("accessibility", async () => {
       createUser("A11y leaver")
     ])
     await reportContent(reporter, "event", reportedId)
+    await admin.from("profiles").update({ name: "A11y author" }).eq("user_id", gm.id)
     // An orphan: the header has its button, and the orphaned events page a card
     await createEvent(
       calendar.id,
@@ -85,6 +86,7 @@ describe("accessibility", async () => {
         "/explore",
         "/privacy",
         "/rules",
+        `/users/${gm.id}`,
         `/calendars/${await seedCalendarShortId()}`,
         "/no-such-page"
       ]) {
@@ -131,6 +133,7 @@ describe("accessibility", async () => {
         "/admin",
         "/admin/reports",
         `/admin/reports/event/${reportedId}`,
+        `/admin/accounts/${gm.id}`,
         "/admin/validation",
         `/admin/calendars/${calendarId}`,
         "/admin/hidden",
@@ -139,6 +142,16 @@ describe("accessibility", async () => {
         await page.goto(url(path), { waitUntil: "hydration" })
         expect({ path, violations: await violations(page) }).toEqual({ path, violations: [] })
       }
+      await page.close()
+    })
+
+    it("passes on the report dialog, once a group of reasons is open", async () => {
+      const page = await open(viewport, reporter)
+      await page.goto(url(`/users/${gm.id}`), { waitUntil: "hydration" })
+      await page.getByRole("button", { name: "Report this account" }).click()
+      await page.getByTestId("report-group-hate").click()
+      await page.getByTestId("report-reason-transphobia").waitFor()
+      expect(await violations(page, '[role="dialog"]')).toEqual([])
       await page.close()
     })
 
