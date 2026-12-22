@@ -828,8 +828,10 @@ export default defineI18nConfig(() => ({
             title: "What stays",
             reports: "Reports you sent that moderators have not handled yet, without your name.",
             copies: "Copies other people already made of your public calendars.",
+            backups: "The site's backups for 14 more days, and its server logs for up to 30 days.",
             google: "TTTools in the list of apps linked to your Google account. You can {link}.",
-            googleLink: "remove it there"
+            googleLink: "remove it there",
+            privacy: "How your data is handled"
           },
           action: "Delete my account"
         },
@@ -1299,6 +1301,10 @@ export default defineI18nConfig(() => ({
           title: "About this app",
           metaTitle: "About this app",
           menuLabel: "About"
+        },
+        privacy: {
+          title: "Privacy policy",
+          menuLabel: "Privacy"
         }
       },
       footer: {
@@ -2155,9 +2161,12 @@ export default defineI18nConfig(() => ({
             reports:
               "Les signalements que vous avez envoyés et que les modérateurs n'ont pas encore traités, sans votre nom.",
             copies: "Les copies que d'autres personnes ont déjà faites de vos calendriers publics.",
+            backups:
+              "Les sauvegardes du site pendant 14 jours de plus, et ses journaux de serveur pendant 30 jours au plus.",
             google:
               "TTTools dans la liste des applications liées à votre compte Google. Vous pouvez {link}.",
-            googleLink: "l'y retirer"
+            googleLink: "l'y retirer",
+            privacy: "Comment vos données sont traitées"
           },
           action: "Supprimer mon compte"
         },
@@ -2632,6 +2641,10 @@ export default defineI18nConfig(() => ({
           title: "À propos",
           metaTitle: "À propos",
           menuLabel: "À propos"
+        },
+        privacy: {
+          title: "Politique de confidentialité",
+          menuLabel: "Confidentialité"
         }
       },
       footer: {

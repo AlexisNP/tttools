@@ -98,11 +98,12 @@ describe("account page", () => {
 
   it("mentions Google to people who sign in with it only", async () => {
     await openPage()
-    expect(items("account-kept")).toHaveLength(2)
+    expect(items("account-kept")).toHaveLength(3)
+    expect(byTestId("account-privacy")!.getAttribute("href")).toBe("/privacy")
 
     user.value = { ...claims(GM_ID), app_metadata: { provider: "google", providers: ["google"] } }
     await flushPromises()
-    expect(items("account-kept")[2]).toBe(
+    expect(items("account-kept")[3]).toBe(
       "TTTools in the list of apps linked to your Google account. You can remove it there ."
     )
     const link = byTestId("account-kept")!.querySelector("a")!
