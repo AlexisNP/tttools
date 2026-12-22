@@ -191,7 +191,8 @@ select policies_are('public', 'moderation_actions', array[
   'Allow moderators to read the history',
   'Allow owners to read the history of their content',
   'Allow moderators to write the history',
-  'Allow owners to log their review requests'
+  'Allow owners to log their review requests',
+  'Banned accounts cannot post'
 ], 'the history has exactly the expected policies');
 
 select pg_temp.as_anon();

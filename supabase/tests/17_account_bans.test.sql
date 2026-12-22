@@ -72,11 +72,38 @@ select policies_are('public', 'account_bans', array[
   'Allow moderators to change bans',
   'Allow moderators to lift bans'
 ], 'bans have exactly the expected policies');
+
+-- What a ban covers ---------------------------------------------------------------------------
 select is(
-  (select string_agg(tablename::text, ', ' order by tablename::text) from pg_policies
-   where policyname like 'Banned accounts cannot%' and permissive = 'RESTRICTIVE'),
-  'calendar_event_categories, calendar_events, calendar_months, calendar_moons, calendars, characters, content_reports, objects, profiles, worlds',
-  'a ban is checked on every table people write content to');
+  (with writes as (
+     select format('%s.%s', schemaname, tablename) as written, command, permissive, with_check
+     from pg_policies, unnest(array['INSERT', 'UPDATE']) command
+     where schemaname in ('public', 'storage') and cmd in (command, 'ALL')
+       and roles && array['authenticated', 'public']::name[]
+   ), unchecked as (
+     select distinct written, command from writes w
+     where permissive = 'PERMISSIVE' and not exists (
+       select 1 from writes ban
+       where ban.written = w.written and ban.command = w.command
+         and ban.permissive = 'RESTRICTIVE' and ban.with_check like '%can_post()%'
+     )
+   )
+   select string_agg(written || ' ' || command, ', ' order by written, command) from unchecked),
+  'public.account_bans INSERT, public.account_bans UPDATE, public.account_deletions INSERT, public.users INSERT',
+  'a ban is checked on every table people write to, but for bans, closing an account and signing up');
+select is_empty(
+  $$ select oid::regclass from pg_class
+     where relnamespace = 'public'::regnamespace and relkind in ('r', 'p') and not relrowsecurity $$,
+  'no table is without policies');
+select is(
+  (select string_agg(id, ', ' order by id) from storage.buckets), 'world-banners',
+  'the ban on files names every bucket');
+select is(
+  (select string_agg(proname::text, ', ' order by proname::text) from pg_proc
+   where pronamespace = 'public'::regnamespace and prosecdef and provolatile = 'v'
+     and has_function_privilege('authenticated', oid, 'execute')),
+  'authorize, handle_new_user',
+  'no other function people can call may write without the policies');
 
 -- Who may ban --------------------------------------------------------------------------------
 select pg_temp.as_anon();
@@ -209,6 +236,8 @@ from (values
   ('a character', $$ insert into public.characters (name, birth, world_id) values ('New', '{"day":1,"month":0,"year":1}', 97101) $$),
   ('editing a character', $$ update public.characters set name = 'New' where id = 97161 $$),
   ('a report', $$ insert into public.content_reports (target, target_id, reason) values ('world', 97102, 'spam') $$),
+  ('a line in the history', $$ insert into public.moderation_actions (action, target, target_id, world_id, owner_id)
+    values ('request_review', 'world', 97101, 97101, auth.uid()) $$),
   ('a public name', $$ update public.profiles set name = 'New' where user_id = auth.uid() $$),
   ('a banner', $$ insert into storage.objects (bucket_id, name) values ('world-banners', '97101/a.webp') $$)
 ) refused (case_name, statement);
@@ -313,6 +342,7 @@ select pg_temp.as_user('00000000-0000-0000-0000-00000000c001', 'moderator');
 select throws_ok($$ select public.unban_account(auth.uid()) $$, '22023', 'own_account', 'nobody lifts their own ban');
 select is_empty($$ delete from public.account_bans where user_id = auth.uid() returning user_id $$, 'nor by deleting it');
 select is_empty($$ update public.account_bans set expires_at = now() where user_id = auth.uid() returning user_id $$, 'nor by updating it');
+select throws_ok(pg_temp.ban('{spam}', 1, null, 'c002'), '42501', null, 'a banned moderator bans nobody');
 select pg_temp.as_user('00000000-0000-0000-0000-00000000c003', 'moderator');
 select lives_ok($$ select public.unban_account('00000000-0000-0000-0000-00000000c001') $$, 'another moderator lifts it');
 select pg_temp.as_admin();

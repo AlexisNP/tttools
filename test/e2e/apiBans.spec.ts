@@ -1,3 +1,5 @@
+import { globSync } from "node:fs"
+import { fileURLToPath } from "node:url"
 import { afterAll, beforeAll, describe, expect, inject, it } from "vitest"
 import { fetch, setup } from "@nuxt/test-utils/e2e"
 import type { AdminPage, ModeratedAccount } from "@@/models/Moderation"
@@ -26,6 +28,33 @@ async function call(user: TestUser | null, method: string, path: string, body?: 
   return { status: res.status, body: text ? JSON.parse(text) : null }
 }
 
+const ALLOWED = [
+  "DELETE /api/account/deletion",
+  "DELETE /api/calendars/[id]",
+  "DELETE /api/calendars/events/[id]",
+  "DELETE /api/worlds/[id]",
+  "POST /api/account/deletion"
+]
+const MODERATORS_ONLY = [
+  "POST /api/admin/accounts/ban",
+  "POST /api/admin/accounts/moderate",
+  "POST /api/admin/accounts/unban",
+  "POST /api/admin/moderate"
+]
+
+function writeRoutes() {
+  const cwd = fileURLToPath(new URL("../..", import.meta.url))
+  return globSync("{server,layers/*/server}/{api,routes}/**/*.ts", { cwd })
+    .map((file) => {
+      const [, path, method = "any"] = file.match(
+        /server\/(?:routes\/)?(.*?)(?:\.(get|head|post|put|patch|delete))?\.ts$/
+      )!
+      return `${method.toUpperCase()} /${path!.replace(/\/index$/, "")}`
+    })
+    .filter((route) => !/^(GET|HEAD) /.test(route))
+    .sort()
+}
+
 describe("banned accounts in the API", async () => {
   await setup({ host: inject("e2eHost") })
 
@@ -42,23 +71,28 @@ describe("banned accounts in the API", async () => {
   const month = () => ({ name: "Quarto", days: 30, position: 3, calendar_id: calendar.id })
   const newWorld = (user: TestUser) => ({ name: "New world", gmId: user.id })
 
-  function writes(): [method: string, path: string, body?: unknown][] {
+  function writes(): [route: string, body?: unknown, id?: number][] {
     return [
-      ["POST", "/api/worlds/create", newWorld(banned)],
-      ["PATCH", `/api/worlds/${world.id}`, newWorld(banned)],
-      ["POST", `/api/worlds/${world.id}/banner`],
-      ["DELETE", `/api/worlds/${world.id}/banner`],
-      ["POST", "/api/calendars/create", { name: "New calendar", worldId: world.id }],
-      ["PATCH", `/api/calendars/${calendar.id}`, { name: "Renamed", worldId: world.id }],
-      ["POST", "/api/calendars/events/create", { event: event(), calendarId: calendar.id }],
-      ["PATCH", `/api/calendars/events/${eventId}`, { event: event(), calendarId: calendar.id }],
-      ["POST", "/api/calendars/months/create", month()],
-      ["PATCH", `/api/calendars/months/${monthId}`, month()],
-      ["DELETE", `/api/calendars/months/${monthId}`],
-      ["PATCH", "/api/account/profile", { name: "New name" }],
-      ["POST", "/api/reports/create", { target: "world", targetId: world.id, reason: "spam" }],
-      ["POST", "/api/moderation/request-review", { target: "world", targetId: world.id }]
+      ["POST /api/worlds/create", newWorld(banned)],
+      ["PATCH /api/worlds/[id]", newWorld(banned), world.id],
+      ["POST /api/worlds/[id]/banner", undefined, world.id],
+      ["DELETE /api/worlds/[id]/banner", undefined, world.id],
+      ["POST /api/calendars/create", { name: "New calendar", worldId: world.id }],
+      ["PATCH /api/calendars/[id]", { name: "Renamed", worldId: world.id }, calendar.id],
+      ["POST /api/calendars/events/create", { event: event(), calendarId: calendar.id }],
+      ["PATCH /api/calendars/events/[id]", { event: event(), calendarId: calendar.id }, eventId],
+      ["POST /api/calendars/months/create", month()],
+      ["PATCH /api/calendars/months/[id]", month(), monthId],
+      ["DELETE /api/calendars/months/[id]", undefined, monthId],
+      ["PATCH /api/account/profile", { name: "New name" }],
+      ["POST /api/reports/create", { target: "world", targetId: world.id, reason: "spam" }],
+      ["POST /api/moderation/request-review", { target: "world", targetId: world.id }]
     ]
+  }
+
+  function callRoute(user: TestUser | null, [route, body, id]: ReturnType<typeof writes>[number]) {
+    const [method, path] = route.split(" ") as [string, string]
+    return call(user, method, path.replace("[id]", String(id)), body)
   }
 
   async function ban(expiresAt: string | null) {
@@ -84,10 +118,21 @@ describe("banned accounts in the API", async () => {
 
   afterAll(() => Promise.all([banned, other].map(deleteUser)))
 
+  it("knows every route that writes", () => {
+    const expected = [...writes().map(([route]) => route), ...ALLOWED, ...MODERATORS_ONLY]
+    expect(writeRoutes()).toEqual(expected.sort())
+  })
+
+  it("keeps the moderators' routes from everyone else", async () => {
+    for (const route of MODERATORS_ONLY) {
+      expect((await callRoute(banned, [route, {}])).status, route).toBe(403)
+    }
+  })
+
   it("tells visitors nothing about bans", async () => {
-    for (const [method, path, body] of writes()) {
-      const res = await call(null, method, path, body)
-      expect(JSON.stringify(res.body), `${method} ${path}`).not.toContain("account_banned")
+    for (const write of writes()) {
+      const res = await callRoute(null, write)
+      expect(JSON.stringify(res.body), write[0]).not.toContain("account_banned")
     }
     for (const path of ["/api/reports/create", "/api/moderation/request-review"]) {
       expect((await call(null, "POST", path, {})).status).toBe(403)
@@ -101,12 +146,10 @@ describe("banned accounts in the API", async () => {
   ])("refuses everything someone banned %s could post", async (_, expiresAt) => {
     await ban(expiresAt())
 
-    const refused = writes()
-    expect(refused).toHaveLength(14)
-    for (const [method, path, body] of refused) {
-      const res = await call(banned, method, path, body)
-      expect(res.status, `${method} ${path}`).toBe(403)
-      expect(res.body.data.errors, `${method} ${path}`).toEqual([
+    for (const write of writes()) {
+      const res = await callRoute(banned, write)
+      expect(res.status, write[0]).toBe(403)
+      expect(res.body.data.errors, write[0]).toEqual([
         { path: [], code: "account_banned", message: expect.any(String) }
       ])
     }

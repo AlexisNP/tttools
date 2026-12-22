@@ -844,6 +844,8 @@ create policy "Banned accounts cannot post" on public.content_reports
   as restrictive for all to authenticated using (true) with check ( (select public.can_post()) );
 create policy "Banned accounts cannot post" on public.profiles
   as restrictive for all to authenticated using (true) with check ( (select public.can_post()) );
+create policy "Banned accounts cannot post" on public.moderation_actions
+  as restrictive for all to authenticated using (true) with check ( (select public.can_post()) );
 create policy "Banned accounts cannot add banners" on storage.objects
   as restrictive for insert to authenticated
   with check ( bucket_id <> 'world-banners' or (select public.can_post()) );
