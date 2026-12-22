@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { cn } from "@/lib/utils"
 import { focusRing, navLink } from "@/lib/interactive"
-import { publicLinks } from "@/lib/publicLinks"
+import { footerLinks } from "@/lib/publicLinks"
 </script>
 
 <template>
@@ -12,8 +12,8 @@ import { publicLinks } from "@/lib/publicLinks"
     >
       <p>{{ $t("footer.line") }}</p>
       <nav :aria-label="$t('footer.nav')">
-        <ul class="flex flex-wrap gap-4">
-          <li v-for="link in publicLinks" :key="link.to">
+        <ul class="flex flex-wrap gap-x-4 gap-y-1">
+          <li v-for="link in footerLinks" :key="link.to">
             <NuxtLink :to="link.to" :class="cn('block p-1', navLink, focusRing)">
               {{ $t(link.label) }}
             </NuxtLink>

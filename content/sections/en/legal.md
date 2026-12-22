@@ -7,15 +7,17 @@ Alexis Pelé
 **Support Email** — rpg@alexcreates.fr
 
 ### Hosting provider
-Cloudflare US INC
+Hetzner Online GmbH
 
-**Adresse** — Townsend Street 101 San Francisco, California, United States
+**Address** — Industriestr. 25, 91710 Gunzenhausen, Germany
+
+**Phone** — +49 (0)9831 505-0
 
 -----
 
 ## Terms of Use
 
-**Effective date : May 5, 2025**
+**Effective date: December 22, 2026**
 
 ### 1. Acceptance of Terms
 
@@ -67,7 +69,7 @@ It is prohibited to:
 
 ### 6. Privacy and Personal Data
 
-The processing of your personal data is subject to our Privacy Policy, available separately. By using the Application, you consent to the collection and processing of your data in accordance with this policy.
+Our [Privacy Policy](/privacy) says what data the Application stores about you, why, for how long, and how to see it, take it with you or erase it.
 
 ### 7. Modification and Termination
 
@@ -75,6 +77,8 @@ The processing of your personal data is subject to our Privacy Policy, available
 We reserve the right to modify, suspend, or discontinue any aspect of the Application at any time, with or without notice.
 
 #### 7.2 Termination
+
+You can delete your account yourself, at any time, in your [account settings](/my/account). It closes at once and is erased 14 days later, with all its content. You can restore it until then.
 
 We may terminate or suspend your access to the Application immediately, without notice or liability, for any reason, including, without limitation, if you breach these terms.
 
@@ -102,14 +106,8 @@ You may not assign your rights or obligations under these terms and conditions w
 
 If you have any questions about these terms and conditions, please contact us at: rpg@alexcreates.fr
 
-### 10. Cookies & personal information
+### 10. Cookies
 
-Users are informed that when they visit the site, a cookie may be automatically installed on their browser.
+The site only uses the cookies it needs to work: they keep you signed in and remember your display choices. The session cookies identify your account. There are no analytics, tracking, or advertising cookies.
 
-A cookie is a block of data that does not identify users but is used to record information relating to their browsing on the site.
-
-The browser settings can be configured to notify the user of the presence of cookies and, if desired, to refuse them.
-
-Users have all of the above rights with regard to personal data communicated through cookies under the conditions indicated above.
-
-We do not use analytics, tracking, or advertising cookies.
+The [Privacy Policy](/privacy) lists them and says how long each one is kept.

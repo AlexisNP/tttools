@@ -61,12 +61,10 @@ describe("user menu", () => {
     login.click()
     await flushPromises()
 
-    expect(auth.signInWithOAuth).toHaveBeenCalledWith(
-      expect.objectContaining({
-        provider: "google",
-        options: expect.objectContaining({ redirectTo: expect.stringMatching(/\/my\/$/) })
-      })
-    )
+    expect(auth.signInWithOAuth).toHaveBeenCalledWith({
+      provider: "google",
+      options: { redirectTo: expect.stringMatching(/\/my\/$/) }
+    })
   })
 
   it("shows visitors an Account button", async () => {
@@ -98,6 +96,20 @@ describe("user menu", () => {
     expect(document.body.textContent).toContain(claims(GM_ID).email)
     expect(menuItems()).toContain("Log out")
     expect(menuItems()).not.toContain("Log in")
+  })
+
+  it("leads to the account settings, for logged-in users only", async () => {
+    await openMenu()
+    expect(menuItems()).not.toContain("Account settings")
+    mounted!.unmount()
+    document.body.innerHTML = ""
+
+    user.value = claims(GM_ID)
+    await openMenu()
+    const link = document.body.querySelector('[data-testid="account-link"]')!
+    expect(link.textContent!.trim()).toBe("Account settings")
+    expect(link.getAttribute("href")).toBe("/my/account")
+    expect(menuItems().slice(-2)).toEqual(["Account settings", "Log out"])
   })
 
   it("logs out", async () => {

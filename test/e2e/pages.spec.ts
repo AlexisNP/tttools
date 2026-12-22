@@ -48,6 +48,21 @@ describe("server-rendered pages", async () => {
     expect(await $fetch<string>("/about", inLang("fr"))).toContain("Mentions légales")
   })
 
+  it("renders the privacy policy to visitors, per language", async () => {
+    const en = await $fetch<string>("/privacy", inLang("en"))
+    const fr = await $fetch<string>("/privacy", inLang("fr"))
+
+    expect(en).toContain("Who is responsible")
+    expect(en).toMatch(/<title>Privacy policy[^<]*<\/title>/)
+    expect(fr).toContain("Qui est responsable")
+    expect(fr).toContain("Politique de confidentialité")
+  })
+
+  it("only serves the texts of the legal pages", async () => {
+    expect((await fetch("/api/content/privacy?locale=en")).status).toBe(200)
+    expect((await fetch("/api/content/other?locale=en")).status).toBe(401)
+  })
+
   it("lists published worlds on Explore, but not drafts", async () => {
     const html = await $fetch<string>("/explore", inLang("en"))
 

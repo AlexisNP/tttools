@@ -51,7 +51,7 @@ alter publication supabase_realtime add table worlds;
 create policy "Allow public access to published worlds" on public.worlds
     for select
     to authenticated, anon
-    using (state = 'published' and moderation_hidden_at is null);
+    using (state = 'published' and moderation_hidden_at is null and not public.is_account_closing(gm_id));
 create policy "Allow GMs to see their worlds" on public.worlds for select using ( ( auth.uid() = gm_id ) );
 create policy "Allow GMs to create worlds" on public.worlds for insert with check ( auth.uid() = gm_id );
 create policy "Allow GMs to edit their worlds" on public.worlds for update using ( auth.uid() = gm_id );

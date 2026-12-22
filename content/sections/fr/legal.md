@@ -7,15 +7,17 @@ Alexis Pelé
 **Email de support** — rpg@alexcreates.fr
 
 ### Hébergeur
-Cloudflare US INC
+Hetzner Online GmbH
 
-**Adresse** — Townsend Street 101 San Francisco, Californie, États-Unis
+**Adresse** — Industriestr. 25, 91710 Gunzenhausen, Allemagne
+
+**Téléphone** — +49 (0)9831 505-0
 
 -----
 
 ## Conditions Générales d'Utilisation
 
-**Date d'entrée en vigueur : 5 mai 2025**
+**Date d'entrée en vigueur : 22 décembre 2026**
 
 ### 1. Acceptation des Conditions
 
@@ -63,7 +65,7 @@ Il est interdit de :
 
 ### 6. Confidentialité et Données Personnelles
 
-Le traitement de vos données personnelles est soumis à notre Politique de Confidentialité, disponible séparément. En utilisant l'Application, vous consentez à la collecte et au traitement de vos données conformément à cette politique.
+Notre [politique de confidentialité](/privacy) indique quelles données l'Application conserve sur vous, pourquoi, pendant combien de temps, et comment les consulter, les emporter ou les effacer.
 
 ### 7. Modification et Résiliation
 
@@ -71,6 +73,8 @@ Le traitement de vos données personnelles est soumis à notre Politique de Conf
 Nous nous réservons le droit de modifier, suspendre ou interrompre tout aspect de l'Application à tout moment, avec ou sans préavis.
 
 #### 7.2 Résiliation
+Vous pouvez supprimer votre compte vous-même, à tout moment, dans les [paramètres de votre compte](/my/account). Il est fermé aussitôt, puis effacé 14 jours plus tard avec tout son contenu. Vous pouvez le restaurer d'ici là.
+
 Nous pouvons résilier ou suspendre votre accès à l'Application immédiatement, sans préavis ni responsabilité, pour toute raison, y compris, sans limitation, si vous enfreignez les présentes conditions.
 
 ### 8. Limitation de Responsabilité
@@ -95,14 +99,8 @@ Vous ne pouvez pas céder vos droits ou obligations en vertu des présentes cond
 
 Pour toute question concernant ces conditions d'utilisation, veuillez nous contacter à : rpg@alexcreates.fr
 
-### 10. Cookies & informations personnelles
+### 10. Cookies
 
-L’utilisateur est informé que lors de ses visites sur le site, un cookie peut s’installer automatiquement sur son logiciel de navigation.
+Le site n'utilise que les cookies nécessaires à son fonctionnement : ils vous gardent connecté·e et retiennent vos choix d'affichage. Les cookies de session identifient votre compte. Il n'y a aucun cookie de mesure d'audience, de suivi ou de publicité.
 
-Le cookie est un bloc de données qui ne permet pas d’identifier les utilisateurs mais sert à enregistrer des informations relatives à la navigation de celui-ci sur le site.
-
-Le paramétrage du logiciel de navigation permet d’informer de la présence de cookie et éventuellement, de la refuser.
-
-L’utilisateur dispose de l’ensemble des droits susvisés s’agissant des données à caractère personnel communiquées par le biais des cookies dans les conditions indiquées ci-dessus.
-
-Nous n'utilisons pas de cookie d'analyses, de tracking ou de régies publicitaires. Les cookies présents sur le site sont purement fonctionnels et ne sont pas partagés avec des tiers dans des buts commerciaux. Les cookies de l'application ne permettent pas de vous identifier.
+La [politique de confidentialité](/privacy) en donne la liste et la durée de conservation.

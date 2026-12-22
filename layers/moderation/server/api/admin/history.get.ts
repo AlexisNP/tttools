@@ -14,7 +14,7 @@ export default defineEventHandler(async (event) => {
     .from("moderation_actions")
     .select(
       `${MODERATION_ACTION_FIELDS},
-      actor:users (username),
+      actor:users!moderation_actions_actor_id_fkey (username),
       world:worlds (id, name),
       calendar:calendars (id, shortId:short_id, name),
       event:calendar_events (id, title)`,

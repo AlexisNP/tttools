@@ -4,6 +4,8 @@
  * (Started from https://github.com/supabase/supabase/tree/master/examples/slack-clone/nextjs-slack-clone)
  */
 create extension if not exists moddatetime schema extensions;
+create extension if not exists pg_cron with schema pg_catalog;
+create extension if not exists pg_net;
 
 -- Custom types
 create type public.app_permission as enum ('events.see.hidden', 'users.ban', 'content.moderate');

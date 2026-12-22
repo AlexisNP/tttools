@@ -4,6 +4,7 @@ import { computed } from "vue"
 import {
   PhCheckCircle,
   PhEnvelope,
+  PhGearSix,
   PhUser,
   PhMoon,
   PhPalette,
@@ -39,10 +40,6 @@ async function handleGoogleLogin() {
   const { error } = await auth.signInWithOAuth({
     provider: "google",
     options: {
-      queryParams: {
-        access_type: "offline",
-        prompt: "consent"
-      },
       redirectTo: profileUrl
     }
   })
@@ -197,6 +194,14 @@ async function handleLogout() {
         <UiDropdownMenuSeparator />
 
         <template v-if="user">
+          <UiDropdownMenuItem as-child class="flex gap-[.5ch] items-center rounded-none">
+            <NuxtLink to="/my/account" data-testid="account-link">
+              <PhGearSix size="20" weight="fill" />
+              <span>
+                {{ $t("account.title") }}
+              </span>
+            </NuxtLink>
+          </UiDropdownMenuItem>
           <UiDropdownMenuItem
             class="flex gap-[.5ch] items-center rounded-none"
             @click="handleLogout"

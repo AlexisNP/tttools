@@ -34,6 +34,32 @@ afterEach(() => {
 })
 
 describe("sidebar menu", () => {
+  const links = () =>
+    [...document.body.querySelectorAll("a")].map((a) => [
+      a.textContent!.trim(),
+      a.getAttribute("href"),
+      a.getAttribute("aria-current")
+    ])
+
+  it("lists the public pages, then the projects, then moderation", async () => {
+    user.value = { ...claims(OTHER_USER_ID), user_role: "moderator" }
+    mounted = await mountSuspended(SidebarMenu, { route: "/about", attachTo: document.body })
+
+    expect(links()).toEqual([
+      ["Home", "/", null],
+      ["Explore", "/explore", null],
+      ["About", "/about", "page"],
+      ["Projects", "/my", null],
+      ["Moderation", "/admin", null]
+    ])
+  })
+
+  it("gives visitors the public pages too, on a shared calendar", async () => {
+    mounted = await mountSuspended(SidebarMenu, { route: "/explore", attachTo: document.body })
+
+    expect(links().map(([name]) => name)).toEqual(["Home", "Explore", "About", "Projects"])
+  })
+
   it("has no moderation link for other users", async () => {
     user.value = claims(OTHER_USER_ID)
     mounted = await mountSuspended(SidebarMenu, { attachTo: document.body })

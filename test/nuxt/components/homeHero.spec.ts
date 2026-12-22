@@ -42,7 +42,8 @@ describe("PublicFooter", () => {
     expect(wrapper.findAll("nav a").map((link) => link.attributes("aria-current"))).toEqual([
       undefined,
       undefined,
-      "page"
+      "page",
+      undefined
     ])
   })
 })

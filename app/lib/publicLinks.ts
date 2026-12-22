@@ -4,3 +4,8 @@ export const publicLinks = [
   { to: "/explore", label: "pages.explore.menuLabel" },
   { to: "/about", label: "pages.about.menuLabel" }
 ] as const
+
+export const footerLinks = [
+  ...publicLinks,
+  { to: "/privacy", label: "pages.privacy.menuLabel" }
+] as const

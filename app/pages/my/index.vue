@@ -6,7 +6,9 @@ const supabase = useSupabaseClient()
 const user = useSupabaseUser()
 
 definePageMeta({
-  middleware: ["auth-guard", "reset-menu"]
+  middleware: ["auth-guard", "reset-menu"],
+  publicFooter: true,
+  layout: "sidebar"
 })
 
 const {

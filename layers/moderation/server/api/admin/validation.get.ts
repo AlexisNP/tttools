@@ -99,7 +99,9 @@ export default defineEventHandler(async (event) => {
   const decisions = requests.length
     ? await client
         .from("moderation_actions")
-        .select("target, targetId:target_id, action, createdAt:created_at, actor:users (username)")
+        .select(
+          "target, targetId:target_id, action, createdAt:created_at, actor:users!moderation_actions_actor_id_fkey (username)"
+        )
         .in("action", ["hide", "reject"])
         .in(
           "target_id",

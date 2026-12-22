@@ -133,6 +133,7 @@ The schema lives in `supabase/migrations`, split by domain and applied in order:
 05_calendar_events.sql  events, event categories
 06_characters.sql       characters, character categories
 07_moderation.sql       who moderates, hidden content, reports, moderation history
+08_accounts.sql         data export, erasing closed accounts and their banner files
 ```
 
 Each file holds its tables, RLS policies, triggers and functions. They're edited in place rather than appended to, so after changing one, rebuild the local database:
@@ -145,6 +146,70 @@ This wipes the local data and replays the migrations and `supabase/seed.sql`. Ca
 
 Production isn't linked to the CLI. Schema changes there are applied by hand from the SQL editor.
 
+## Erasing accounts
+
+People close their account at `/my/account`. Their content is hidden at once, and everything is erased 14 days later, unless they restore the account. Two `pg_cron` jobs in the database do the erasing, every hour:
+
+- `purge-closed-accounts` deletes the accounts that are due, with all their content.
+- `purge-orphaned-banners` deletes the banner files of worlds that no longer exist, through the Storage API. It reads the API's address and its secret key from Supabase Vault.
+
+### Setting up the Vault secrets
+
+The second job, and `test/e2e/apiAccount.spec.ts`, fail without them. Locally, run this once, and again after a `db reset`:
+
+```bash
+KEY=$(pnpm exec supabase status -o env 2>/dev/null | sed -n 's/^SECRET_KEY="\(.*\)"/\1/p')
+docker exec -i supabase_db_leim-tools psql -U postgres -d postgres -q -v key="$KEY" >/dev/null <<'SQL'
+delete from vault.secrets where name in ('project_url', 'secret_key');
+select vault.create_secret('http://kong:8000', 'project_url');
+select vault.create_secret(:'key', 'secret_key');
+SQL
+```
+
+On a server, create the same two secrets with that server's own key. `project_url` is the address of the Supabase API as seen from the database container. The key gets past every access rule, so it belongs in the Vault only: never in the app or its `.env`.
+
+### What a server needs
+
+- `pg_cron` and `pg_net` in `shared_preload_libraries`, as in Supabase's own Postgres image.
+- Both jobs in the list, and no failed run:
+
+  ```sql
+  select jobname, schedule, active from cron.job;
+  select status, return_message, start_time from cron.job_run_details order by start_time desc limit 10;
+  ```
+
+- No row here. A row is an account that should have been erased and was not:
+
+  ```sql
+  select user_id, due_at from public.account_deletions where due_at < now() - interval '1 day';
+  ```
+
+- Only status 200 here, once a banner has been erased. The answers are kept for a few hours:
+
+  ```sql
+  select status_code, error_msg, created from net._http_response order by created desc limit 10;
+  ```
+
+### What the privacy policy promises
+
+`content/sections/{en,fr}/privacy.md` states these, so the server has to do them:
+
+- **Backups** are deleted after 14 days, and stay in the European Union.
+- **Logs that hold IP addresses** are deleted after 30 days: the web server's, and those of the Supabase containers. Docker's own log rotation goes by size, not by age, so it is not enough alone.
+- **Hetzner** hosts the data under a signed data processing agreement.
+
+The sign-in history in `auth.audit_log_entries` is not one of these logs: it is kept as long as the account, and erased with it.
+
+### After restoring a backup
+
+- Accounts that were already erased come back, and the hourly job erases them again. This works because an account closes 14 days before it is erased, so a backup of 14 days or less already holds its closing date. **Do not keep backups longer than an account stays closed.**
+- Accounts closed after the backup was made come back open. If the old database can still be read, copy its `public.account_deletions` rows before switching over.
+- Check that both jobs and both Vault secrets are still there.
+
+### Changing the 14 days
+
+Change `account_deletion_days()` in `02_users_and_roles.sql`. The account page follows by itself. The number is also written in the privacy policy and the terms (`content/sections/`), in both languages. Accounts that are already closed keep their date.
+
 ## Project layout
 
 ```
@@ -153,7 +218,7 @@ server/api/   API routes, all going through the Supabase client of the current u
 shared/       Code used by both the app and the server (calendar date math)
 models/       Shared types and Zod schemas
 layers/       Nuxt layers: moderation (the /admin pages, reports, owners' notices)
-content/      Markdown for the static pages (legal notice), per locale
+content/      Markdown for the static pages (legal notice, privacy policy), per locale
 i18n/         Translations (en, fr)
 supabase/     Local Supabase config, migrations and seed
 ```

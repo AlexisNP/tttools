@@ -805,6 +805,74 @@ export default defineI18nConfig(() => ({
           namePlural: "Characters"
         }
       },
+      account: {
+        title: "Account settings",
+        signedInAs: "Signed in as {email}",
+        delete: {
+          title: "Delete your account",
+          intro:
+            "Your account closes as soon as you confirm, and is erased {days} days later. You can restore it until then.",
+          now: {
+            title: "As soon as you confirm",
+            hidden: "Nobody else can see your worlds and calendars. Links you shared stop working.",
+            signIn:
+              "You can still sign in, only to restore your account or download your data. Signing in does not cancel the deletion."
+          },
+          later: {
+            title: "After {days} days",
+            intro: "This is erased and cannot be recovered:",
+            identity: "your e-mail address, name and sign-in history",
+            reports: "reports and moderators' decisions about your content"
+          },
+          stays: {
+            title: "What stays",
+            reports: "Reports you sent that moderators have not handled yet, without your name.",
+            copies: "Copies other people already made of your public calendars.",
+            backups: "The site's backups for 14 more days, and its server logs for up to 30 days.",
+            google: "TTTools in the list of apps linked to your Google account. You can {link}.",
+            googleLink: "remove it there",
+            privacy: "How your data is handled"
+          },
+          action: "Delete my account"
+        },
+        dialog: {
+          title: "Delete your account?",
+          text: "It closes now and is erased on {date}. You can restore it until then."
+        },
+        closed: {
+          title: "Your account is closed",
+          text: "It is erased on {date}. Until then, only you can see your content.",
+          erased: "What is erased on {date}"
+        },
+        restore: {
+          action: "Restore my account",
+          done: "Account restored. Your published worlds and calendars are visible again."
+        },
+        failed: "This could not be done. Try again in a few minutes.",
+        count: {
+          worlds: "1 world | {n} worlds",
+          calendars: "1 calendar | {n} calendars",
+          events: "1 event | {n} events",
+          characters: "1 character | {n} characters",
+          banners: "1 banner image | {n} banner images"
+        },
+        export: {
+          title: "Your data",
+          text: "Download everything TTTools stores about you in one ZIP file: account details, sign-in history, worlds, characters, calendars, events and banners, private content included. Each calendar is also saved as a file you can import again.",
+          action: "Download my data",
+          done: "Data downloaded",
+          skipped: "These files could not be read and are missing: {files}",
+          failed: "Your data could not be downloaded. Try again in a few minutes.",
+          readme: {
+            title: "This is everything TTTools stores about you, as of {date}.",
+            data: "data.json: your account, sign-in history, worlds, characters, calendars and events, the reports you sent, and the moderators' decisions about your content.",
+            calendars: "calendars: each calendar as a file you can import into a TTTools world.",
+            banners: "banners: the images of your worlds.",
+            reports:
+              "If someone reported your content, their report is not in this file, to protect them."
+          }
+        }
+      },
       admin: {
         title: "Moderation",
         sectionsLabel: "Moderation pages",
@@ -1233,6 +1301,10 @@ export default defineI18nConfig(() => ({
           title: "About this app",
           metaTitle: "About this app",
           menuLabel: "About"
+        },
+        privacy: {
+          title: "Privacy policy",
+          menuLabel: "Privacy"
         }
       },
       footer: {
@@ -2064,6 +2136,79 @@ export default defineI18nConfig(() => ({
           namePlural: "Personnages"
         }
       },
+      account: {
+        title: "Paramètres du compte",
+        signedInAs: "Connecté avec {email}",
+        delete: {
+          title: "Supprimer votre compte",
+          intro:
+            "Votre compte est fermé dès que vous confirmez, puis effacé {days} jours plus tard. Vous pouvez le restaurer d'ici là.",
+          now: {
+            title: "Dès que vous confirmez",
+            hidden:
+              "Plus personne d'autre ne voit vos mondes et vos calendriers. Les liens que vous avez partagés ne fonctionnent plus.",
+            signIn:
+              "Vous pouvez encore vous connecter, uniquement pour restaurer votre compte ou télécharger vos données. Vous connecter n'annule pas la suppression."
+          },
+          later: {
+            title: "Au bout de {days} jours",
+            intro: "Ceci est effacé et ne peut pas être récupéré :",
+            identity: "votre adresse e-mail, votre nom et votre historique de connexion",
+            reports: "les signalements et les décisions des modérateurs sur votre contenu"
+          },
+          stays: {
+            title: "Ce qui reste",
+            reports:
+              "Les signalements que vous avez envoyés et que les modérateurs n'ont pas encore traités, sans votre nom.",
+            copies: "Les copies que d'autres personnes ont déjà faites de vos calendriers publics.",
+            backups:
+              "Les sauvegardes du site pendant 14 jours de plus, et ses journaux de serveur pendant 30 jours au plus.",
+            google:
+              "TTTools dans la liste des applications liées à votre compte Google. Vous pouvez {link}.",
+            googleLink: "l'y retirer",
+            privacy: "Comment vos données sont traitées"
+          },
+          action: "Supprimer mon compte"
+        },
+        dialog: {
+          title: "Supprimer votre compte ?",
+          text: "Il est fermé maintenant et sera effacé le {date}. Vous pouvez le restaurer d'ici là."
+        },
+        closed: {
+          title: "Votre compte est fermé",
+          text: "Il sera effacé le {date}. D'ici là, vous seul·e voyez votre contenu.",
+          erased: "Ce qui sera effacé le {date}"
+        },
+        restore: {
+          action: "Restaurer mon compte",
+          done: "Compte restauré. Vos mondes et calendriers publiés sont de nouveau visibles."
+        },
+        failed: "L'opération a échoué. Réessayez dans quelques minutes.",
+        count: {
+          worlds: "1 monde | {n} mondes",
+          calendars: "1 calendrier | {n} calendriers",
+          events: "1 évènement | {n} évènements",
+          characters: "1 personnage | {n} personnages",
+          banners: "1 image de bannière | {n} images de bannière"
+        },
+        export: {
+          title: "Vos données",
+          text: "Téléchargez tout ce que TTTools conserve sur vous dans un fichier ZIP : informations du compte, historique de connexion, mondes, personnages, calendriers, évènements et bannières, contenu privé compris. Chaque calendrier est aussi enregistré dans un fichier que vous pourrez réimporter.",
+          action: "Télécharger mes données",
+          done: "Données téléchargées",
+          skipped: "Ces fichiers n'ont pas pu être lus et manquent : {files}",
+          failed: "Vos données n'ont pas pu être téléchargées. Réessayez dans quelques minutes.",
+          readme: {
+            title: "Voici tout ce que TTTools conserve sur vous, au {date}.",
+            data: "data.json : votre compte, votre historique de connexion, vos mondes, personnages, calendriers et évènements, les signalements que vous avez envoyés et les décisions des modérateurs sur votre contenu.",
+            calendars:
+              "calendars : chaque calendrier dans un fichier que vous pouvez importer dans un monde TTTools.",
+            banners: "banners : les images de vos mondes.",
+            reports:
+              "Si quelqu'un a signalé votre contenu, son signalement n'est pas dans ce fichier, pour le protéger."
+          }
+        }
+      },
       admin: {
         title: "Modération",
         sectionsLabel: "Pages de modération",
@@ -2496,6 +2641,10 @@ export default defineI18nConfig(() => ({
           title: "À propos",
           metaTitle: "À propos",
           menuLabel: "À propos"
+        },
+        privacy: {
+          title: "Politique de confidentialité",
+          menuLabel: "Confidentialité"
         }
       },
       footer: {
