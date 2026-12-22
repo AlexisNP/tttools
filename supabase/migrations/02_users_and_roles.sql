@@ -42,7 +42,6 @@ alter table public.users replica identity full;
 -- Policies
 create policy "Allow individual read access" on public.users for select using ( auth.uid() = id );
 create policy "Allow individual insert access" on public.users for insert with check ( auth.uid() = id );
-create policy "Allow individual update access" on public.users for update using ( auth.uid() = id );
 create policy "Allow individual read access" on public.user_roles for select using ( auth.uid() = user_id );
 
 -- authorize with role-based access control (RBAC)
