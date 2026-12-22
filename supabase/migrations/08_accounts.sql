@@ -26,7 +26,8 @@ as $$
     'deletion', (
       select jsonb_build_object('requestedAt', d.requested_at, 'dueAt', d.due_at)
       from public.account_deletions d where d.user_id = auth.uid()
-    )
+    ),
+    'profile', public.my_profile()
   )
 $$;
 
@@ -42,6 +43,7 @@ as $$
       'id', u.id, 'email', u.email, 'phone', u.phone, 'createdAt', u.created_at,
       'lastSignInAt', u.last_sign_in_at, 'metadata', u.raw_user_meta_data,
       'profile', (select to_jsonb(p) from public.users p where p.id = u.id),
+      'publicProfile', (select to_jsonb(p) - 'user_id' from public.profiles p where p.user_id = u.id),
       'roles', (select coalesce(jsonb_agg(r.role), '[]') from public.user_roles r where r.user_id = u.id),
       'deletion', (select to_jsonb(d) from public.account_deletions d where d.user_id = u.id)
     ),

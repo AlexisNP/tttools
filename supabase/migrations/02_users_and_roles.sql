@@ -84,6 +84,8 @@ begin
   values (new.id, new.email);
   insert into public.user_roles (role, user_id)
   values ('user', new.id);
+  insert into public.profiles (user_id)
+  values (new.id);
 
   return new;
 end;
@@ -187,3 +189,51 @@ set search_path = ''
 as $$
   select exists (select 1 from public.account_deletions d where d.user_id = account)
 $$;
+
+create table public.profiles (
+  user_id         uuid primary key references public.users on delete cascade,
+  name            text,
+  name_removed_at timestamptz,
+  constraint profiles_name_check check (
+    name is null
+    or (char_length(name) between 2 and 40 and name = btrim(name) and strpos(name, '@') = 0)
+  )
+);
+alter table public.profiles enable row level security;
+revoke all on public.profiles from anon, authenticated;
+grant select (user_id, name) on public.profiles to anon, authenticated;
+grant update (name) on public.profiles to authenticated;
+
+create function public.track_removed_name()
+returns trigger language plpgsql security invoker set search_path = '' as $$
+begin
+  if new.name is not null then
+    new.name_removed_at := null;
+  elsif old.name is not null and new.user_id is distinct from auth.uid() then
+    new.name_removed_at := now();
+  end if;
+  return new;
+end;
+$$;
+create trigger track_removed_name before update on public.profiles
+  for each row execute procedure public.track_removed_name();
+
+create policy "Allow public access to profiles" on public.profiles
+  for select to anon, authenticated using ( not public.is_account_closing(user_id) );
+create policy "Allow users to see their profile" on public.profiles
+  for select to authenticated using ( user_id = (select auth.uid()) );
+create policy "Allow moderators to read profiles" on public.profiles
+  for select to authenticated using ( (select public.can_moderate()) );
+create policy "Allow users to change their name" on public.profiles
+  for update to authenticated
+  using ( user_id = (select auth.uid()) ) with check ( user_id = (select auth.uid()) );
+create policy "Allow moderators to remove names" on public.profiles
+  for update to authenticated
+  using ( (select public.can_moderate()) ) with check ( (select public.can_moderate()) and name is null );
+
+create function public.my_profile()
+returns jsonb language sql stable security definer set search_path = '' as $$
+  select jsonb_build_object('name', p.name, 'nameRemoved', p.name_removed_at is not null)
+  from public.profiles p where p.user_id = auth.uid()
+$$;
+revoke execute on function public.my_profile from public, anon;

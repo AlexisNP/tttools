@@ -79,7 +79,8 @@ describe("account API", async () => {
       characters: 0,
       banners: 0,
       deletionDays: 14,
-      deletion: null
+      deletion: null,
+      profile: { name: null, nameRemoved: false }
     } satisfies AccountOverview)
   })
 

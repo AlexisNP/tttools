@@ -104,3 +104,8 @@ create policy "Allow GMs to delete their world banners" on storage.objects
             and w.gm_id = auth.uid()
         )
     );
+
+create function public.author_name(public.worlds)
+returns text language sql stable security invoker set search_path = '' as $$
+  select p.name from public.profiles p where p.user_id = $1.gm_id
+$$;

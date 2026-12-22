@@ -1,3 +1,5 @@
+import type { OwnProfile } from "./Profile"
+
 export interface AccountDeletion {
   requestedAt: string
   dueAt: string
@@ -14,6 +16,7 @@ export interface AccountCounts {
 export interface AccountOverview extends AccountCounts {
   deletionDays: number
   deletion: AccountDeletion | null
+  profile: OwnProfile
 }
 
 export interface AccountExportWorld {
