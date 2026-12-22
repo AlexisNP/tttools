@@ -114,6 +114,23 @@ describe("account bans", async () => {
       expect(await exploreLists()).toBe(true)
     })
 
+    it("lists accounts that are not banned, or only the banned ones", async () => {
+      const page = await open(`/admin/accounts?q=${reporter.email}&page=99`, moderator)
+      const account = page.getByRole("link", { name: reporter.email }).filter({ visible: true })
+      await account.waitFor()
+      await page.waitForURL(url(`/admin/accounts?q=${reporter.email}`))
+      await fits(page)
+
+      await page.getByTestId("accounts-status-banned").click()
+      await page.getByTestId("accounts-empty").waitFor()
+      expect(await account.count()).toBe(0)
+      await fits(page)
+
+      await page.getByTestId("accounts-status-all").click()
+      await account.click()
+      await page.waitForURL(url(`/admin/accounts/${reporter.id}`))
+    })
+
     it("lets a moderator ban the owner of a reported event for a week", async () => {
       const page = await open("/admin/reports", moderator)
       await page

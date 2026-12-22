@@ -604,6 +604,7 @@ describe("accounts page of the dashboard", () => {
   }
   let queries: Record<string, unknown>[]
   let answer: (query: Record<string, unknown>) => ModeratedAccount[]
+  let total: number | undefined
 
   const lastQuery = () => queries.at(-1)
 
@@ -613,7 +614,7 @@ describe("accounts page of the dashboard", () => {
       const asked = getQuery(event)
       queries.push(asked)
       const items = answer(asked)
-      return { items, total: items.length, page: 1, pageSize: 20 }
+      return { items, total: total ?? items.length, page: Number(asked.page), pageSize: 20 }
     })
     mounted = await mountSuspended(AccountsPage, {
       route: `/admin/accounts${query}`,
@@ -630,14 +631,22 @@ describe("accounts page of the dashboard", () => {
 
   beforeEach(() => {
     clearNuxtData("moderation-accounts")
-    answer = ({ q }) => (q ? [banned, free] : [banned])
+    answer = ({ status }) => (status === "banned" ? [banned] : [banned, free])
+    total = undefined
   })
 
-  it("lists the accounts banned now", async () => {
+  it("lists every account, and says who is not banned", async () => {
     await openList()
 
-    const [row, ...others] = allByTestId("account-row")
+    const [row, other, ...others] = allByTestId("account-row")
     expect(others).toEqual([])
+    expect([...other!.children].map(text)).toEqual([
+      "marsh.ash@example.org No public name",
+      "Not banned",
+      "–",
+      "–",
+      "–"
+    ])
     expect([...row!.children].map(text)).toEqual([
       "ashgrove ashgrove@example.org",
       "Harassment Personal data",
@@ -648,7 +657,39 @@ describe("accounts page of the dashboard", () => {
     expect(row!.querySelector("a")!.getAttribute("href")).toBe(`/admin/accounts/${ACCOUNT_ID}`)
     expect(text(byTestId("account-card"))).toContain("Until January 21, 2027")
     expect(text(byTestId("account-card"))).toContain("Since December 22, 2026")
-    expect(lastQuery()).not.toHaveProperty("q")
+    expect(lastQuery()).toEqual({ status: "all", page: "1" })
+  })
+
+  it("keeps only the banned ones on demand, within the search", async () => {
+    await openList("?q=ash&page=2")
+    byTestId("accounts-status-banned")!.dispatchEvent(new MouseEvent("mousedown", { button: 0 }))
+    await vi.waitFor(() => expect(allByTestId("account-row")).toHaveLength(1))
+    expect(lastQuery()).toEqual({ status: "banned", q: "ash", page: "1" })
+    expect(useRoute().query).toEqual({ status: "banned", q: "ash" })
+
+    byTestId("accounts-status-all")!.dispatchEvent(new MouseEvent("mousedown", { button: 0 }))
+    await vi.waitFor(() => expect(allByTestId("account-row")).toHaveLength(2))
+    expect(useRoute().query).toEqual({ q: "ash" })
+  })
+
+  it("opens on the choice of its address", async () => {
+    await openList("?status=banned")
+    expect(byTestId("accounts-status-banned")!.getAttribute("aria-selected")).toBe("true")
+    expect(allByTestId("account-row")).toHaveLength(1)
+  })
+
+  it("has pages, and goes to the last one from past the end", async () => {
+    total = 45
+    answer = ({ page }) => (Number(page) > 3 ? [] : [free])
+    await openList("?page=9")
+    expect(byTestId("accounts-empty")).toBeNull()
+    await vi.waitFor(() => expect(allByTestId("account-row")).toHaveLength(1))
+    expect(useRoute().query.page).toBe("3")
+
+    const buttons = [...byTestId("moderation-pagination")!.querySelectorAll("button")]
+    buttons.find((button) => text(button) === "2")!.click()
+    await vi.waitFor(() => expect(lastQuery()).toMatchObject({ page: "2" }))
+    expect(useRoute().query.page).toBe("2")
   })
 
   it("says so for a definitive ban without a note", async () => {
@@ -661,7 +702,8 @@ describe("accounts page of the dashboard", () => {
     ])
   })
 
-  it("searches from 3 characters, and says who is not banned", async () => {
+  it("searches from 3 characters", async () => {
+    answer = ({ q }) => (q ? [banned, free] : [banned])
     await openList()
     await search("as")
     await search(" ash ")
@@ -670,13 +712,6 @@ describe("accounts page of the dashboard", () => {
     expect(lastQuery()).toMatchObject({ q: "ash" })
     expect(queries.some(({ q }) => q === "as")).toBe(false)
     expect(useRoute().query.q).toBe("ash")
-    expect([...allByTestId("account-row")[1]!.children].map(text)).toEqual([
-      "marsh.ash@example.org No public name",
-      "Not banned",
-      "–",
-      "–",
-      "–"
-    ])
 
     await search("a")
     await vi.waitFor(() => expect(allByTestId("account-row")).toHaveLength(1))
@@ -695,7 +730,7 @@ describe("accounts page of the dashboard", () => {
 
   it("says when nobody is banned, or when nothing matches", async () => {
     answer = () => []
-    await openList()
+    await openList("?status=banned")
     expect(text(byTestId("accounts-empty"))).toBe("No account is banned.")
     await search("nobody")
     await vi.waitFor(() => expect(text(byTestId("accounts-empty"))).toBe("No account matches."))

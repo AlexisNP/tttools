@@ -1126,7 +1126,13 @@ export default defineI18nConfig(() => ({
           empty: "Nothing was decided yet."
         },
         accounts: {
-          intro: "Accounts banned now. Search a name or an e-mail address to find any other.",
+          intro:
+            "Every account, banned ones first. Search a name or an e-mail address to find one.",
+          statusLabel: "Status",
+          statuses: {
+            all: "All",
+            banned: "Banned"
+          },
           search: "Name or e-mail address (3 characters at least)",
           table: "Accounts",
           columns: {
@@ -2675,7 +2681,12 @@ export default defineI18nConfig(() => ({
         },
         accounts: {
           intro:
-            "Les comptes bannis en ce moment. Cherchez un nom ou une adresse e-mail pour en trouver un autre.",
+            "Tous les comptes, les bannis en premier. Cherchez un nom ou une adresse e-mail pour en trouver un.",
+          statusLabel: "État",
+          statuses: {
+            all: "Tous",
+            banned: "Bannis"
+          },
           search: "Nom ou adresse e-mail (3 caractères au moins)",
           table: "Comptes",
           columns: {

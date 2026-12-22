@@ -307,4 +307,11 @@ describe("admin API", async () => {
       })
     ])
   })
+
+  it("answers an empty page past the end of the history", async () => {
+    const { status, body } = await call(moderator, "GET", "/api/admin/history?page=99999")
+    expect(status).toBe(200)
+    expect(body).toEqual({ items: [], total: expect.any(Number), page: 99999, pageSize: 20 })
+    expect(body.total).toBeGreaterThan(0)
+  })
 })
