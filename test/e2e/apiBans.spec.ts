@@ -1,5 +1,6 @@
 import { afterAll, beforeAll, describe, expect, inject, it } from "vitest"
 import { fetch, setup } from "@nuxt/test-utils/e2e"
+import type { AdminPage, ModeratedAccount } from "@@/models/Moderation"
 import {
   admin,
   createCalendar,
@@ -8,6 +9,7 @@ import {
   createWorld,
   deleteUser,
   today,
+  uid,
   type TestUser
 } from "./helpers/supabase"
 
@@ -172,5 +174,228 @@ describe("banned accounts in the API", async () => {
     expect((await call(banned, "GET", "/api/account")).body.ban).toBeNull()
     const body = { event: event(), calendarId: calendar.id }
     expect((await call(banned, "POST", "/api/calendars/events/create", body)).status).toBe(200)
+  })
+
+  describe("the moderators' side", () => {
+    const UNKNOWN = "00000000-0000-4000-8000-000000000000"
+    const note = "<p>Three events insult a player.</p>"
+    const name = `Ash_100% ${uid()}`
+
+    let person: TestUser
+    let moderator: TestUser
+    let boss: TestUser
+    let calendarId: number
+
+    const banFor = (days: unknown, overrides: object = {}, by = moderator) =>
+      call(by, "POST", "/api/admin/accounts/ban", {
+        accountId: person.id,
+        reasons: ["insults"],
+        days,
+        note,
+        ...overrides
+      })
+    const lift = (by = moderator, accountId = person.id) =>
+      call(by, "POST", "/api/admin/accounts/unban", { accountId })
+    const list = async (query = ""): Promise<AdminPage<ModeratedAccount>> =>
+      (await call(moderator, "GET", `/api/admin/accounts${query}`)).body
+    const search = async (q: string) =>
+      (await list(`?q=${encodeURIComponent(q)}`)).items.map(({ id }) => id)
+    const account = async () =>
+      (await call(moderator, "GET", `/api/admin/accounts/${person.id}`)).body
+    const errors = (res: { body: { data: { errors: { path: unknown[]; code: string }[] } } }) =>
+      res.body.data.errors.map(({ path, code }) => [path.join("."), code])
+
+    async function isExplored(user: TestUser | null) {
+      const { data } = (await call(user, "GET", "/api/calendars/query?listed=true")).body
+      return data.some(({ id }: { id: number }) => id === calendarId)
+    }
+
+    async function isQueued() {
+      for (let page = 1; ; page++) {
+        const { edited } = (
+          await call(moderator, "GET", `/api/admin/validation?editedPage=${page}`)
+        ).body
+        if (edited.items.some(({ id }: { id: number }) => id === calendarId)) return true
+        if (page * edited.pageSize >= edited.total) return false
+      }
+    }
+
+    beforeAll(async () => {
+      ;[person, moderator, boss] = await Promise.all([
+        createUser("Person"),
+        createUser("Moderator", "moderator"),
+        createUser("Boss", "admin")
+      ])
+      calendarId = (await createCalendar((await createWorld(person)).id)).id
+      await createEvent(calendarId, "Edited since the review")
+      for (const { error } of await Promise.all([
+        admin
+          .from("calendars")
+          .update({ review_status: "approved", reviewed_at: "2020-01-01T00:00:00Z" })
+          .eq("id", calendarId),
+        admin.from("profiles").update({ name }).eq("user_id", person.id)
+      ])) {
+        expect(error).toBeNull()
+      }
+    })
+
+    afterAll(() => Promise.all([person, moderator, boss].map(deleteUser)))
+
+    it("is closed to visitors and users", async () => {
+      for (const user of [null, person]) {
+        for (const [method, path, body] of [
+          ["GET", "/api/admin/accounts"],
+          ["GET", `/api/admin/accounts?q=${person.email}`],
+          ["POST", "/api/admin/accounts/ban", { accountId: other.id, reasons: ["spam"], days: 1 }],
+          ["POST", "/api/admin/accounts/unban", { accountId: other.id }]
+        ] as const) {
+          const res = await call(user, method, path, body)
+          expect(res.status, `${method} ${path}`).toBe(403)
+        }
+      }
+    })
+
+    it("finds an account by its e-mail address or its public name", async () => {
+      expect(await search(person.email)).toEqual([person.id])
+      expect(await search(person.email.toUpperCase().slice(0, -4))).toEqual([person.id])
+      expect(await search(`  ${name.toLowerCase()} `)).toEqual([person.id])
+      expect((await list(`?q=${person.email}`)).items).toEqual([
+        { id: person.id, username: person.email, name, ban: null }
+      ])
+      expect(await list(`?q=${encodeURIComponent(name)}`)).toEqual({
+        items: [{ id: person.id, username: person.email, name, ban: null }],
+        total: 1,
+        page: 1,
+        pageSize: 20
+      })
+    })
+
+    it("takes the signs of a search as they are", async () => {
+      expect(await search(name.slice(0, 8))).toContain(person.id)
+      expect(await search(name.replace("_", "x"))).toEqual([])
+      expect(await search(name.replace("_", "%"))).toEqual([])
+      for (const odd of ["%%%", "___", 'a"b,c', "a),id.not.is.null,(b", "a\\b\\"]) {
+        expect(await search(odd), odd).toEqual([])
+      }
+    })
+
+    it("asks for 3 characters at least", async () => {
+      const short = await call(moderator, "GET", "/api/admin/accounts?q=ab")
+      expect(short.status).toBe(401)
+      expect(errors(short)).toEqual([["q", "too_small"]])
+      expect((await call(moderator, "GET", "/api/admin/accounts?q=%20")).status).toBe(200)
+    })
+
+    it("explains a refused ban", async () => {
+      for (const [res, status, expected] of [
+        [await banFor(7, { reasons: [] }), 401, ["reasons", "reason_required"]],
+        [await banFor(7, { note: "<p></p>" }), 401, ["note", "note_required"]],
+        [await banFor(7, { reasons: ["other"] }), 401, ["reasons.0", "invalid_value"]],
+        [await banFor(undefined), 401, ["days", "invalid_type"]],
+        [await banFor(91), 401, ["days", "too_big"]],
+        [await banFor(null), 403, ["", "admins_only"]],
+        [await banFor(7, { accountId: UNKNOWN }), 401, ["accountId", "account_not_found"]],
+        [await banFor(7, { accountId: boss.id }), 401, ["accountId", "staff_account"]],
+        [await banFor(7, { accountId: moderator.id }), 401, ["accountId", "own_account"]],
+        [await lift(), 401, ["accountId", "not_banned"]],
+        [await lift(moderator, moderator.id), 401, ["accountId", "own_account"]]
+      ] as const) {
+        expect([res.status, errors(res)]).toEqual([status, [expected]])
+      }
+      expect((await account()).account).toMatchObject({ ban: null, isStaff: false })
+    })
+
+    it("bans for a time: the account is listed, its content is gone", async () => {
+      expect(await isExplored(moderator)).toBe(true)
+      expect(await isQueued()).toBe(true)
+
+      const res = await banFor(7, { reasons: ["transphobia", "insults", "insults"] })
+      expect(res.status).toBe(200)
+      expect(res.body).toMatchObject({
+        action: "ban",
+        target: "account",
+        targetId: null,
+        note,
+        banReasons: ["insults", "transphobia"]
+      })
+      const days = (new Date(res.body.banExpiresAt).getTime() - Date.now()) / 86_400_000
+      expect(days).toBeGreaterThan(6.9)
+      expect(days).toBeLessThanOrEqual(7)
+
+      const ban = {
+        reasons: ["insults", "transphobia"],
+        note,
+        expiresAt: res.body.banExpiresAt,
+        createdAt: expect.any(String)
+      }
+      expect((await list()).items[0]).toEqual({
+        id: person.id,
+        username: person.email,
+        name,
+        ban
+      })
+      expect((await list(`?q=${person.email}`)).items[0]!.ban).toEqual(ban)
+      const detail = await account()
+      expect(detail.account.ban).toEqual(ban)
+      expect(detail.worlds, "moderators still read its content").toHaveLength(1)
+      expect(detail.history[0]).toMatchObject({
+        action: "ban",
+        banReasons: ["insults", "transphobia"],
+        banExpiresAt: res.body.banExpiresAt,
+        owner: { id: person.id }
+      })
+
+      expect(await isExplored(null)).toBe(false)
+      expect(await isExplored(moderator)).toBe(false)
+      expect(await isQueued()).toBe(false)
+      const profile = await call(other, "GET", `/api/users/${person.id}`)
+      expect(errors(profile)).toEqual([["id", "profile_not_found"]])
+      expect((await call(person, "GET", "/api/account")).body.ban).toEqual(ban)
+    })
+
+    it("changes the ban, then lifts it", async () => {
+      const changed = await banFor(1, { reasons: ["spam"], note: "<p></p>" })
+      expect(changed.body).toMatchObject({ action: "ban", banReasons: ["spam"], note: null })
+      expect((await account()).account.ban).toMatchObject({ reasons: ["spam"], note: null })
+
+      const lifted = await lift()
+      expect(lifted.status).toBe(200)
+      expect(lifted.body).toMatchObject({ action: "unban", banReasons: null, banExpiresAt: null })
+      expect((await account()).account.ban).toBeNull()
+      expect((await list()).items.map(({ id }) => id)).not.toContain(person.id)
+      expect(await isExplored(null)).toBe(true)
+      expect(await isExplored(moderator)).toBe(true)
+      expect(await isQueued()).toBe(true)
+    })
+
+    it("leaves definitive bans to admins", async () => {
+      const res = await banFor(null, {}, boss)
+      expect(res.status).toBe(200)
+      expect(res.body.banExpiresAt).toBeNull()
+
+      for (const refused of [await banFor(7), await lift()]) {
+        expect([refused.status, errors(refused)]).toEqual([403, [["", "admins_only"]]])
+      }
+      expect((await account()).account.ban.expiresAt).toBeNull()
+      expect((await lift(boss)).status).toBe(200)
+    })
+
+    it("does not show a ban that has ended", async () => {
+      expect((await banFor(1)).status).toBe(200)
+      const { error } = await admin
+        .from("account_bans")
+        .update({ expires_at: new Date(Date.now() - 1000).toISOString() })
+        .eq("user_id", person.id)
+      expect(error).toBeNull()
+
+      expect((await list()).items.map(({ id }) => id)).not.toContain(person.id)
+      expect((await list(`?q=${person.email}`)).items[0]!.ban).toBeNull()
+      expect((await account()).account.ban).toBeNull()
+    })
+
+    it("knows who has a role", async () => {
+      const res = await call(moderator, "GET", `/api/admin/accounts/${boss.id}`)
+      expect(res.body.account.isStaff).toBe(true)
+    })
   })
 })

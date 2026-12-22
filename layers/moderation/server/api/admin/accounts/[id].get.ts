@@ -4,7 +4,6 @@ import type {
   AccountDetail,
   AccountWorld,
   ModerationHistoryEntry,
-  Person,
   ReportOnItem
 } from "@@/models/Moderation"
 
@@ -30,9 +29,9 @@ export default defineEventHandler(async (event): Promise<AccountDetail> => {
   const [account, worlds, reports, contentReports, history] = await Promise.all([
     client
       .from("users")
-      .select(PERSON_FIELDS)
+      .select(`${PERSON_FIELDS}, isStaff:is_staff, ban:account_bans (${BAN_FIELDS})`)
       .eq("id", params.id)
-      .maybeSingle<Person & { id: string }>(),
+      .maybeSingle<AccountRow & { isStaff: boolean }>(),
     client
       .from("worlds")
       .select(
@@ -80,11 +79,7 @@ export default defineEventHandler(async (event): Promise<AccountDetail> => {
   }
 
   return {
-    account: {
-      id: account.data.id,
-      username: account.data.username,
-      name: account.data.profile?.name ?? null
-    },
+    account: { ...toModeratedAccount(account.data), isStaff: account.data.isStaff },
     worlds: worlds.data,
     reports: reports.data,
     reportedItems: groupReports(contentReports.data.reverse()),

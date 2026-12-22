@@ -3,8 +3,11 @@ import type { PostgrestError, SupabaseClient } from "@supabase/supabase-js"
 import { z } from "zod"
 import { serverSupabaseUser } from "#supabase/server"
 import {
+  BAN_DAYS_MAX,
   canModerate,
   personName,
+  type AccountBan,
+  type ModeratedAccount,
   type ModerationIssue,
   type Person,
   type ReasonCount,
@@ -80,6 +83,7 @@ export function reviewQueueQuery(
     .is("moderation_hidden_at", null)
     .eq("world.state", "published")
     .is("world.moderation_hidden_at", null)
+    .not("owner_banned", "is", true)
     .or(queues.map((queue) => REVIEW_QUEUES[queue]).join(","))
 }
 
@@ -90,6 +94,27 @@ export function countReasons(reasons: ReportReason[]): ReasonCount[] {
 }
 
 export const PERSON_FIELDS = "id, username, profile:profiles (name)"
+
+export const BAN_FIELDS = "reasons, note, expiresAt:expires_at, createdAt:created_at"
+
+export type AccountRow = Person & { id: string; ban: AccountBan | null }
+
+export function toModeratedAccount({ id, username, profile, ban }: AccountRow): ModeratedAccount {
+  const isOver = !!ban?.expiresAt && new Date(ban.expiresAt).getTime() <= Date.now()
+  return { id, username, name: profile?.name ?? null, ban: isOver ? null : ban }
+}
+
+export function searchAccounts(client: SupabaseClient, text: string) {
+  const pattern = `%${text.replace(/[\\%_]/g, "\\$&")}%`
+  const quoted = `"${pattern.replace(/[\\"]/g, "\\$&")}"`
+  return client
+    .from("users")
+    .select(`${PERSON_FIELDS}, ban:account_bans (${BAN_FIELDS}), named:profiles (user_id)`, {
+      count: "exact"
+    })
+    .ilike("named.name", pattern)
+    .or(`username.ilike.${quoted},named.not.is.null`)
+}
 
 export const REPORT_FIELDS = `
   id,
@@ -107,6 +132,8 @@ export const MODERATION_ACTION_FIELDS = `
   target,
   targetId:target_id,
   note,
+  banReasons:ban_reasons,
+  banExpiresAt:ban_expires_at,
   createdAt:created_at
 `
 
@@ -331,15 +358,37 @@ const ACCOUNT_DATABASE_ISSUES: Record<string, string> = {
   account_not_found: "Ce compte n'existe pas.",
   no_public_name: "Ce compte n'a pas de nom public.",
   no_open_report: "Aucun signalement n'est ouvert sur ce compte.",
-  own_account: "Un autre modérateur doit décider pour votre compte."
+  own_account: "Un autre modérateur doit décider pour votre compte.",
+  staff_account: "Un modérateur ne peut pas être banni : retirez-lui d'abord son rôle.",
+  not_banned: "Ce compte n'est pas banni.",
+  duration_not_allowed: `Un bannissement temporaire dure de 1 à ${BAN_DAYS_MAX} jours.`
 }
+
+const ADMINS_ONLY_MESSAGE =
+  "Seul un administrateur peut bannir définitivement ou modifier un bannissement définitif."
 
 export function accountDatabaseError(error: PostgrestError) {
   if (error.message === "moderation_only") return forbiddenError()
+  if (error.message === "admins_only") {
+    return forbiddenError(ADMINS_ONLY_MESSAGE, [
+      { path: [], code: "admins_only", message: ADMINS_ONLY_MESSAGE }
+    ])
+  }
+  if (error.message === "reason_required" || error.message === "note_required") {
+    return moderationIssuesError([
+      { code: error.message, field: error.message === "note_required" ? "note" : "reasons" }
+    ])
+  }
   const message = ACCOUNT_DATABASE_ISSUES[error.message]
   if (!message) return unknownError()
   return validationError(
-    [{ path: ["accountId"], code: error.message, message }],
+    [
+      {
+        path: [error.message === "duration_not_allowed" ? "days" : "accountId"],
+        code: error.message,
+        message
+      }
+    ],
     "La décision n'est pas valide."
   )
 }

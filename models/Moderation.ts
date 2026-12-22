@@ -47,6 +47,7 @@ export type BanReason = (typeof BAN_REASONS)[number]
 
 export const BAN_DAYS = [1, 7, 30, 90] as const
 export const BAN_DAYS_MAX = 90
+export const ACCOUNT_SEARCH_MIN = 3
 
 export const REVIEW_STATUSES = ["pending", "approved", "rejected"] as const
 export type ReviewStatus = (typeof REVIEW_STATUSES)[number]
@@ -319,7 +320,7 @@ export interface AccountWorld {
 }
 
 export interface AccountDetail {
-  account: { id: string; username: string | null; name: string | null }
+  account: ModeratedAccount & { isStaff: boolean }
   worlds: AccountWorld[]
   reports: ReportOnItem[]
   reportedItems: ReportedItem[]

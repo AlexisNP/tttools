@@ -102,7 +102,10 @@ export default defineEventHandler(async (event) => {
   }
 
   if (query.listed) {
-    output = output.eq("state", "published").eq("review_status", "approved")
+    output = output
+      .eq("state", "published")
+      .eq("review_status", "approved")
+      .not("owner_banned", "is", true)
   }
 
   const result = await output.overrideTypes<Calendar[], { merge: false }>()

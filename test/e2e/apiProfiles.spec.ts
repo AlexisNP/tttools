@@ -284,7 +284,13 @@ describe("profiles API", async () => {
 
     const res = await account(author.id)
     expect(res.status).toBe(200)
-    expect(res.body.account).toEqual({ id: author.id, username: author.email, name: authorName })
+    expect(res.body.account).toEqual({
+      id: author.id,
+      username: author.email,
+      name: authorName,
+      ban: null,
+      isStaff: false
+    })
     expect(res.body.reports).toEqual([
       expect.objectContaining({
         reason: "insults",

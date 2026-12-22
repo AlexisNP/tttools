@@ -43,7 +43,13 @@ const report = (overrides: Partial<ReportOnItem> = {}): ReportOnItem => ({
 })
 
 const empty = (): AccountDetail => ({
-  account: { id: ACCOUNT_ID, username: "vel@example.org", name: null },
+  account: {
+    id: ACCOUNT_ID,
+    username: "vel@example.org",
+    name: null,
+    ban: null,
+    isStaff: false
+  },
   worlds: [],
   reports: [],
   reportedItems: [],
@@ -51,7 +57,13 @@ const empty = (): AccountDetail => ({
 })
 
 const full = (): AccountDetail => ({
-  account: { id: ACCOUNT_ID, username: "vel@example.org", name: "velmaster" },
+  account: {
+    id: ACCOUNT_ID,
+    username: "vel@example.org",
+    name: "velmaster",
+    ban: null,
+    isStaff: false
+  },
   worlds: [
     {
       id: 7,
