@@ -1207,11 +1207,13 @@ export default defineI18nConfig(() => ({
         title: {
           event: "Report this event",
           calendar: "Report this calendar",
-          world: "Report this world"
+          world: "Report this world",
+          account: "Report this account"
         },
         eventIn: "{name}, in {calendar}",
         loading: "Loading",
-        reason: "What is wrong with it?",
+        reason: "What is wrong?",
+        which: "{group}: which one?",
         groups: {
           respect: "Insults, harassment or threats",
           hate: "Hate or discrimination",
@@ -1262,10 +1264,13 @@ export default defineI18nConfig(() => ({
         details: "Details, if you want",
         detailsHint: "Needed when you pick “Something else”.",
         issues: {
+          reason_required: "Choose what it is exactly.",
           details_required: "Tell us what is wrong and we'll review the content.",
           too_long: "Keep the details under 1000 characters."
         },
-        anonymous: "The owner is not told who reported it.",
+        anonymous:
+          "The person you report is not told who you are. The {rules} say what is not allowed.",
+        rules: "rules of the site",
         send: "Send the report",
         sent: {
           title: "Report sent",
@@ -1275,13 +1280,18 @@ export default defineI18nConfig(() => ({
           title: "The report was not sent",
           report_target_not_found: "This content no longer exists or is no longer public.",
           report_own_content: "You cannot report your own content.",
+          account: {
+            report_target_not_found: "This account no longer exists or is no longer public.",
+            report_own_content: "You cannot report yourself."
+          },
           unknown: "Something went wrong. Try again in a moment."
         },
         already: {
           title: {
             event: "You already reported this event",
             calendar: "You already reported this calendar",
-            world: "You already reported this world"
+            world: "You already reported this world",
+            account: "You already reported this account"
           },
           when: "You reported it on {date}, for {reason}.",
           text: "A moderator will look at it; there is no need to send it again."
@@ -2583,11 +2593,13 @@ export default defineI18nConfig(() => ({
         title: {
           event: "Signaler cet évènement",
           calendar: "Signaler ce calendrier",
-          world: "Signaler ce monde"
+          world: "Signaler ce monde",
+          account: "Signaler ce compte"
         },
         eventIn: "{name}, dans {calendar}",
         loading: "Chargement",
         reason: "Quel est le problème ?",
+        which: "{group} : de quoi s'agit-il ?",
         groups: {
           respect: "Insultes, harcèlement ou menaces",
           hate: "Haine ou discrimination",
@@ -2638,10 +2650,13 @@ export default defineI18nConfig(() => ({
         details: "Précisions, si vous le souhaitez",
         detailsHint: "Obligatoires si vous choisissez « Autre chose ».",
         issues: {
+          reason_required: "Précisez de quoi il s'agit.",
           details_required: "Dites-nous ce qui ne va pas, et nous examinerons le contenu.",
           too_long: "Les précisions doivent faire 1000 caractères au plus."
         },
-        anonymous: "Le propriétaire ne sait pas qui l'a signalé.",
+        anonymous:
+          "La personne que vous signalez ne sait pas qui vous êtes. Les {rules} disent ce qui n'est pas permis.",
+        rules: "règles du site",
         send: "Envoyer le signalement",
         sent: {
           title: "Signalement envoyé",
@@ -2651,13 +2666,18 @@ export default defineI18nConfig(() => ({
           title: "Le signalement n'a pas été envoyé",
           report_target_not_found: "Ce contenu n'existe plus ou n'est plus public.",
           report_own_content: "Vous ne pouvez pas signaler votre propre contenu.",
+          account: {
+            report_target_not_found: "Ce compte n'existe plus ou n'est plus public.",
+            report_own_content: "Vous ne pouvez pas vous signaler vous-même."
+          },
           unknown: "Une erreur est survenue. Réessayez dans un moment."
         },
         already: {
           title: {
             event: "Vous avez déjà signalé cet évènement",
             calendar: "Vous avez déjà signalé ce calendrier",
-            world: "Vous avez déjà signalé ce monde"
+            world: "Vous avez déjà signalé ce monde",
+            account: "Vous avez déjà signalé ce compte"
           },
           when: "Vous l'avez signalé le {date}, pour {reason}.",
           text: "Un modérateur va l'examiner : inutile de l'envoyer à nouveau."

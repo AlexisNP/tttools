@@ -1,6 +1,6 @@
 <script lang="ts" setup>
 import { PhCircleNotch } from "@phosphor-icons/vue"
-import { REPORT_REASONS, type OwnReport } from "@@/models/Moderation"
+import { REASON_GROUPS, type OwnReport, type ReasonGroup } from "@@/models/Moderation"
 import type { APIError } from "@@/models/Errors"
 import { useToast } from "~/components/ui/toast"
 import { ToastLifetime } from "~/components/ui/toast/use-toast"
@@ -21,9 +21,15 @@ const ownReport = ref<OwnReport | null>(null)
 const triedSending = ref(false)
 const sending = ref(false)
 
-const detailsIssue = computed(() =>
-  triedSending.value ? formReportIssues(form.value)[0] : undefined
-)
+const REASON_GROUP_NAMES = Object.keys(REASON_GROUPS) as ReasonGroup[]
+
+const issue = computed(() => (triedSending.value ? formReportIssues(form.value)[0] : undefined))
+const reasonIssue = computed(() => (issue.value?.field === "reason" ? issue.value : undefined))
+const detailsIssue = computed(() => (issue.value?.field === "details" ? issue.value : undefined))
+
+function pickGroup(group: ReasonGroup) {
+  form.value = withReasonGroup(form.value, group)
+}
 
 const subtitle = computed(() => {
   const item = reportItem.value
@@ -96,10 +102,11 @@ async function send() {
     return
   }
 
+  const refusals = item.target === "account" ? "report.errors.account" : "report.errors"
   toast({
     title: t("report.errors.title"),
     description: t(
-      code && REFUSAL_CODES.includes(code) ? `report.errors.${code}` : "report.errors.unknown"
+      code && REFUSAL_CODES.includes(code) ? `${refusals}.${code}` : "report.errors.unknown"
     ),
     variant: "destructive",
     duration: ToastLifetime.MEDIUM
@@ -145,21 +152,59 @@ async function signIn() {
               {{ $t("report.reason") }}
             </legend>
             <UiRadioGroup
-              v-model="form.reason"
+              :model-value="form.group"
               aria-labelledby="report-reason-legend"
               class="gap-2.5"
-              data-testid="report-reasons"
+              data-testid="report-groups"
+              @update:model-value="pickGroup($event as ReasonGroup)"
             >
-              <div v-for="reason in REPORT_REASONS" :key="reason" class="flex items-center gap-2">
-                <UiRadioGroupItem
-                  :id="`report-reason-${reason}`"
-                  :value="reason"
-                  :data-testid="`report-reason-${reason}`"
-                />
-                <UiLabel :for="`report-reason-${reason}`" class="font-normal">
-                  {{ $t(`report.reasons.${reason}`) }}
-                </UiLabel>
-              </div>
+              <template v-for="group in REASON_GROUP_NAMES" :key="group">
+                <div class="flex items-center gap-2">
+                  <UiRadioGroupItem
+                    :id="`report-group-${group}`"
+                    :value="group"
+                    :data-testid="`report-group-${group}`"
+                  />
+                  <UiLabel :for="`report-group-${group}`" class="font-normal">
+                    {{ $t(`report.groups.${group}`) }}
+                  </UiLabel>
+                </div>
+                <div
+                  v-if="group === form.group && REASON_GROUPS[group].length > 1"
+                  class="mb-1 ml-6 grid gap-2 border-l-2 border-border pl-3"
+                >
+                  <UiRadioGroup
+                    v-model="form.reason"
+                    :aria-label="$t('report.which', { group: $t(`report.groups.${group}`) })"
+                    :aria-describedby="reasonIssue ? 'report-reason-error' : undefined"
+                    :aria-invalid="reasonIssue ? 'true' : undefined"
+                    class="gap-x-3 gap-y-2.5 sm:grid-cols-2"
+                    data-testid="report-reasons"
+                  >
+                    <div
+                      v-for="reason in REASON_GROUPS[group]"
+                      :key="reason"
+                      class="flex items-center gap-2"
+                    >
+                      <UiRadioGroupItem
+                        :id="`report-reason-${reason}`"
+                        :value="reason"
+                        :data-testid="`report-reason-${reason}`"
+                      />
+                      <UiLabel :for="`report-reason-${reason}`" class="font-normal">
+                        {{ $t(`report.reasons.${reason}`) }}
+                      </UiLabel>
+                    </div>
+                  </UiRadioGroup>
+                  <FieldError
+                    v-if="reasonIssue"
+                    id="report-reason-error"
+                    data-testid="report-reason-error"
+                  >
+                    {{ $t(`report.issues.${reasonIssue.code}`) }}
+                  </FieldError>
+                </div>
+              </template>
             </UiRadioGroup>
           </fieldset>
 
@@ -186,7 +231,23 @@ async function signIn() {
             </p>
           </div>
 
-          <p class="text-sm text-muted-foreground">{{ $t("report.anonymous") }}</p>
+          <i18n-t
+            keypath="report.anonymous"
+            tag="p"
+            scope="global"
+            class="text-sm text-muted-foreground"
+          >
+            <template #rules>
+              <NuxtLink
+                to="/rules"
+                target="_blank"
+                class="underline underline-offset-4"
+                data-testid="report-rules"
+              >
+                {{ $t("report.rules") }}
+              </NuxtLink>
+            </template>
+          </i18n-t>
 
           <UiDialogFooter class="gap-2">
             <UiButton type="button" variant="link" @click="closeReport">
@@ -195,7 +256,7 @@ async function signIn() {
             <UiButton
               type="submit"
               class="gap-2"
-              :disabled="!form.reason || sending"
+              :disabled="!form.group || sending"
               data-testid="report-send"
             >
               <PhCircleNotch v-if="sending" size="16" class="animate-spin" aria-hidden="true" />

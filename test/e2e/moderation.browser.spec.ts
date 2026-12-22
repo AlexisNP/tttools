@@ -73,7 +73,7 @@ describe("moderation", async () => {
     const page = await open(`/calendars/${calendar.short_id}`, reporter)
     await tile(page, EVENT).click()
     await page.getByRole("button", { name: "Report the event" }).click()
-    await page.getByTestId("report-reason-spam").click()
+    await page.getByTestId("report-group-spam").click()
     await page.getByTestId("report-send").click()
     await page.getByText("A moderator will look at it.").first().waitFor()
   })

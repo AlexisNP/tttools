@@ -3,16 +3,11 @@ import type {
   ModerationRequest,
   OwnReport,
   Report,
-  ContentTarget,
   ReviewRequest
 } from "@@/models/Moderation"
+import { toReportSubject, type ReportSubject } from "../utils/reportForm"
 
-export interface ReportItem {
-  target: ContentTarget
-  targetId: number
-  name: string
-  calendarName?: string
-}
+export type ReportItem = ReportSubject & { name: string; calendarName?: string }
 
 export function useModeration() {
   const reportItem = useState<ReportItem | null>("moderation-report-item", () => null)
@@ -27,9 +22,9 @@ export function useModeration() {
     reportOpen.value = false
   }
 
-  async function fetchOwnReport(item: Pick<ReportItem, "target" | "targetId">) {
+  async function fetchOwnReport(item: ReportSubject) {
     const { report } = await $fetch<{ report: OwnReport | null }>("/api/reports/mine", {
-      query: { target: item.target, targetId: item.targetId }
+      query: toReportSubject(item)
     })
     return report
   }
