@@ -17,18 +17,18 @@ Ici, chacun partage les mondes qu'il imagine. Ces règles dictent la conduite à
 - Pas de données personnelles : noms, adresses, numéros de téléphone ou photos de vraies personnes, vous compris (évitez de vous doxxer).
 - Rien que vous ayez copié sans en avoir le droit, et rien que la loi interdise.
 
-## No Spam
-No ads, no suspicious links, no mass copies of the same calendar.
+## Pas de spam
+Pas de publicité, pas de liens douteux, pas de copies en série du même calendrier.
 
-## Report Something
-Any content or profile can be reported. A person reviews every report. The person you report does not know who you are.
+## Signaler quelque chose
+Chaque contenu et profil peut être signalé. Une personne lit chaque signalement. Celle que vous signalez ne sait pas qui vous êtes.
 
-## What We Can Do
-- Hide an event, a calendar, or a world.
-- Remove a calendar from Explorer.
-- Remove a public name.
+## Ce que nous pouvons faire
+- Masquer un évènement, un calendrier ou un monde.
+- Retirer un calendrier d'Explorer.
+- Retirer un nom public.
 
-You’ll see every decision in the app, along with an explicit explanation.
+Vous voyez chaque décision dans l'application, avec sa raison explicite.
 
-## Appeal a decision
-Email [rpg@alexcreates.fr](mailto:rpg@alexcreates.fr). A staff member will review the decision and respond to you.
+## Contester une décision
+Écrivez à [rpg@alexcreates.fr](mailto:rpg@alexcreates.fr). Une personne réexaminera la décision et vous répondra.

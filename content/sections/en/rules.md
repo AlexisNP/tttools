@@ -16,3 +16,19 @@ People share the worlds they imagine here. These rules say what cannot be shared
 - No gratuitous violence or gore. Wars, diseases, and physical deformities are acceptable.
 - No personal information: names, addresses, phone numbers, or photos of real people, including yourself (avoid doxxing yourself).
 - Nothing you’ve copied without permission, and nothing prohibited by law.
+
+## No Spam
+No ads, no suspicious links, no mass copies of the same calendar.
+
+## Report Something
+Any content or profile can be reported. A person reviews every report. The person you report does not know who you are.
+
+## What We Can Do
+- Hide an event, a calendar, or a world.
+- Remove a calendar from Explorer.
+- Remove a public name.
+
+You’ll see every decision in the app, along with an explicit explanation.
+
+## Appeal a decision
+Email [rpg@alexcreates.fr](mailto:rpg@alexcreates.fr). A staff member will review the decision and respond to you.
