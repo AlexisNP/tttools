@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import type { ReviewRequestItem, ValidationQueue, WaitingCalendar } from "@@/models/Moderation"
+import type { ReviewRequestItem, ValidationQueue } from "@@/models/Moderation"
 import { textLink } from "@/lib/interactive"
 
 definePageMeta({ layout: "moderation", middleware: ["moderator"] })
@@ -7,24 +7,28 @@ definePageMeta({ layout: "moderation", middleware: ["moderator"] })
 const { t, locale } = useI18n()
 const route = useRoute()
 const router = useRouter()
-const { times, since, when } = useModerationText()
+const { when } = useModerationText()
 
-const page = computed<number>({
-  get: () => {
-    const value = Number(route.query.page)
-    return Number.isInteger(value) && value > 0 ? value : 1
-  },
-  set: (value) =>
-    router.replace({ query: { ...route.query, page: value > 1 ? String(value) : undefined } })
-})
+function pageOf(key: "page" | "editedPage") {
+  return computed<number>({
+    get: () => {
+      const value = Number(route.query[key])
+      return Number.isInteger(value) && value > 0 ? value : 1
+    },
+    set: (value) =>
+      router.replace({ query: { ...route.query, [key]: value > 1 ? String(value) : undefined } })
+  })
+}
+
+const page = pageOf("page")
+const editedPage = pageOf("editedPage")
 
 const { data } = await useFetch<ValidationQueue>("/api/admin/validation", {
   key: "moderation-validation",
-  query: computed(() => ({ page: page.value }))
+  query: computed(() => ({ page: page.value, editedPage: editedPage.value }))
 })
 
 const requests = computed(() => data.value?.requests ?? [])
-const waiting = computed(() => data.value?.waiting.items ?? [])
 
 function requestLink(item: ReviewRequestItem) {
   return item.target === "calendar"
@@ -50,19 +54,6 @@ function decisionLine(item: ReviewRequestItem) {
   return item.decidedBy
     ? t(`admin.validation.${kind}By`, { name: item.decidedBy, date })
     : t(`admin.validation.${kind}On`, { date })
-}
-
-function notes(calendar: WaitingCalendar) {
-  const { world, calendar: own, events } = calendar.openReports
-  const reported = [
-    ...(world ? [t("admin.validation.notes.world", { times: times(world) })] : []),
-    ...(own ? [t("admin.validation.notes.calendar", { times: times(own) })] : []),
-    ...(events ? [t("admin.validation.notes.events", events)] : [])
-  ]
-  return {
-    reported,
-    edited: calendar.reviewStatus === "approved" && calendar.editedSinceReview
-  }
 }
 </script>
 
@@ -128,7 +119,7 @@ function notes(calendar: WaitingCalendar) {
                   item.moderation.reviewRequestedAt && when(item.moderation.reviewRequestedAt)
                 }}</span>
                 <span v-if="item.editedSinceDecision" class="text-caption text-muted-foreground">
-                  {{ t("admin.validation.edited") }}
+                  {{ t("admin.validation.editedSince") }}
                 </span>
               </div>
             </td>
@@ -136,68 +127,10 @@ function notes(calendar: WaitingCalendar) {
         </ModerationTable>
       </section>
 
-      <section aria-labelledby="waiting-review" class="grid gap-3">
-        <Heading id="waiting-review" level="h2">
-          {{ t("admin.validation.waiting", { count: data?.waiting.total ?? 0 }) }}
-        </Heading>
-        <p
-          v-if="!waiting.length"
-          class="rounded-lg border border-border bg-card px-5 py-4 text-muted-foreground"
-        >
-          {{ t("admin.validation.noWaiting") }}
-        </p>
-        <ModerationTable
-          v-else
-          :caption="t('admin.validation.waiting', { count: data?.waiting.total ?? 0 })"
-        >
-          <template #head>
-            <th scope="col" class="w-[30%]">
-              {{ t("admin.validation.waitingColumns.calendar") }}
-            </th>
-            <th scope="col" class="w-[26%]">{{ t("admin.validation.waitingColumns.world") }}</th>
-            <th scope="col" class="w-[16%]">
-              {{ t("admin.validation.waitingColumns.published") }}
-            </th>
-            <th scope="col" class="w-[12%]">{{ t("admin.validation.waitingColumns.events") }}</th>
-            <th scope="col" class="w-[16%]">{{ t("admin.validation.waitingColumns.notes") }}</th>
-          </template>
-          <tr v-for="calendar in waiting" :key="calendar.id" data-testid="validation-waiting">
-            <th scope="row">
-              <NuxtLink :to="`/admin/calendars/${calendar.id}`" :class="[textLink, 'font-medium']">
-                {{ calendar.name }}
-              </NuxtLink>
-            </th>
-            <td>
-              {{
-                t("admin.validation.worldBy", {
-                  world: calendar.world.name,
-                  owner: calendar.world.owner?.username || t("admin.detail.unknownOwner")
-                })
-              }}
-            </td>
-            <td>{{ since(calendar.createdAt) }}</td>
-            <td class="tabular-nums">{{ calendar.eventNb }}</td>
-            <td>
-              <ul class="grid gap-0.5">
-                <li
-                  v-for="line in notes(calendar).reported"
-                  :key="line"
-                  class="font-medium text-warning-foreground"
-                >
-                  {{ line }}
-                </li>
-                <li v-if="notes(calendar).edited">{{ t("admin.validation.notes.edited") }}</li>
-              </ul>
-            </td>
-          </tr>
-        </ModerationTable>
-        <ModerationPagination
-          v-if="data"
-          v-model:page="page"
-          :total="data.waiting.total"
-          :page-size="data.waiting.pageSize"
-        />
-      </section>
+      <template v-if="data">
+        <ModerationCalendarQueue v-model:page="page" kind="waiting" :queue="data.waiting" />
+        <ModerationCalendarQueue v-model:page="editedPage" kind="edited" :queue="data.edited" />
+      </template>
     </div>
   </div>
 </template>

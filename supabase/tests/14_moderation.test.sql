@@ -285,6 +285,11 @@ select pg_temp.as_user('00000000-0000-0000-0000-00000000e003', 'moderator');
 select lives_ok($$ select public.moderate('event', 9862, 'dismiss') $$, 'moderators can dismiss reports');
 select results_eq($$ select r.status::text, e.moderation_hidden_at from public.content_reports r join public.calendar_events e on e.id = r.target_id where r.target = 'event' and r.target_id = 9862 $$,
   $$ values ('dismissed', null::timestamptz) $$, 'a dismissal leaves the event as it was');
+select is((select updated_at from public.calendar_events where id = 9862), null,
+  'a dismissal does not count as an edit');
+select public.moderate('event', 9862, 'restore');
+select is((select updated_at from public.calendar_events where id = 9862), null,
+  'nor does restoring an event that is not hidden');
 
 select pg_temp.as_admin();
 insert into public.calendar_events (id, title, start_date, calendar_id) values

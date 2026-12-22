@@ -195,6 +195,7 @@ export interface WaitingCalendar {
 export interface ValidationQueue {
   requests: ReviewRequestItem[]
   waiting: AdminPage<WaitingCalendar>
+  edited: AdminPage<WaitingCalendar>
 }
 
 export interface HiddenItem {

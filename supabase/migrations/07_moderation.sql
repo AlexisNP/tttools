@@ -448,7 +448,8 @@ begin
   elsif chosen_action = 'restore' then
     execute format(
       'update public.%I set moderation_hidden_at = null, moderation_note = %s, '
-      'review_requested_at = null where id = $1',
+      'review_requested_at = null where id = $1 '
+      'and (moderation_hidden_at is not null or review_requested_at is not null)',
       item_table,
       case when item_target = 'calendar'
         then 'case when review_status = ''rejected'' then moderation_note end'
@@ -456,8 +457,10 @@ begin
       end
     ) using item_id;
   else
-    execute format('update public.%I set review_requested_at = null where id = $1', item_table)
-      using item_id;
+    execute format(
+      'update public.%I set review_requested_at = null where id = $1 and review_requested_at is not null',
+      item_table
+    ) using item_id;
   end if;
 
   update public.content_reports r set

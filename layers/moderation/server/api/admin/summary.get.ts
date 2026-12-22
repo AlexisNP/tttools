@@ -33,7 +33,10 @@ export default defineEventHandler(async (event): Promise<ModerationSummary> => {
         .range(from, to)
     ),
     count(
-      waitingForReviewQuery(client, "id, world:worlds!inner(id)", { count: "exact", head: true })
+      reviewQueueQuery(client, ["waiting", "edited"], "id, world:worlds!inner(id)", {
+        count: "exact",
+        head: true
+      })
     ),
     countEach("review_requested_at"),
     countEach("moderation_hidden_at")

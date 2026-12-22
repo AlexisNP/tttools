@@ -57,8 +57,14 @@ export async function fetchAll<T>(
   }
 }
 
-export function waitingForReviewQuery(
+const REVIEW_QUEUES = {
+  waiting: "review_status.eq.pending",
+  edited: "and(review_status.eq.approved,edited_since_review.is.true)"
+}
+
+export function reviewQueueQuery(
   client: SupabaseClient,
+  queues: (keyof typeof REVIEW_QUEUES)[],
   fields: string,
   options?: { count?: "exact"; head?: boolean }
 ) {
@@ -69,7 +75,7 @@ export function waitingForReviewQuery(
     .is("moderation_hidden_at", null)
     .eq("world.state", "published")
     .is("world.moderation_hidden_at", null)
-    .or("review_status.eq.pending,and(review_status.eq.approved,edited_since_review.is.true)")
+    .or(queues.map((queue) => REVIEW_QUEUES[queue]).join(","))
 }
 
 export function countReasons(reasons: ReportReason[]): ReasonCount[] {

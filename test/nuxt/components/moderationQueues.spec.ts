@@ -81,7 +81,14 @@ describe("validation page", () => {
             eventNb: 42,
             world: { id: 2, name: "Shattered Coast", owner: { username: "coastkeeper" } },
             openReports: { world: 2, calendar: 0, events: 1 }
-          },
+          }
+        ],
+        total: 1,
+        page: 1,
+        pageSize: 20
+      },
+      edited: {
+        items: [
           {
             id: 12,
             shortId: "sun",
@@ -96,7 +103,7 @@ describe("validation page", () => {
             openReports: { world: 0, calendar: 0, events: 0 }
           }
         ],
-        total: 2,
+        total: 1,
         page: 1,
         pageSize: 20
       }
@@ -106,7 +113,7 @@ describe("validation page", () => {
       route: "/admin/validation",
       attachTo: document.body
     })
-    await vi.waitFor(() => expect(allByTestId("validation-waiting")).toHaveLength(2))
+    await vi.waitFor(() => expect(allByTestId("validation-waiting")).toHaveLength(1))
 
     const [request] = allByTestId("validation-request")
     expect(request!.querySelector("a")!.getAttribute("href")).toBe("/admin/reports/world/4")
@@ -115,7 +122,8 @@ describe("validation page", () => {
     expect(text(request)).toContain("Yesterday at")
     expect(text(request)).toContain("Edited since then")
 
-    const [coast, sun] = allByTestId("validation-waiting")
+    const [coast] = allByTestId("validation-waiting")
+    const [sun] = allByTestId("validation-edited")
     expect(coast!.querySelector("a")!.getAttribute("href")).toBe("/admin/calendars/11")
     expect(text(coast)).toContain("Shattered Coast, by coastkeeper")
     expect(text(coast)).toContain("5 days ago")
@@ -123,8 +131,9 @@ describe("validation page", () => {
     expect(text(coast)).toContain("World reported twice")
     expect(text(coast)).toContain("1 event reported")
     expect(text(sun)).toContain("Greenmoor, by a deleted account")
-    expect(text(sun)).toContain("Edited since review")
-    expect(text(document.body)).toContain("Waiting for review, 2")
+    expect(text(sun)).toContain("yesterday")
+    expect(text(document.body)).toContain("Waiting for review, 1")
+    expect(text(document.body)).toContain("Edited since review, 1")
   })
 })
 

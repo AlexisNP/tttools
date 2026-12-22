@@ -921,13 +921,21 @@ export default defineI18nConfig(() => ({
           hiddenOn: "Hidden on {date}.",
           rejectedBy: "Not listed by {name} on {date}.",
           rejectedOn: "Not listed on {date}.",
-          edited: "Edited since then",
-          waiting: "Waiting for review, {count}",
-          noWaiting: "No calendar is waiting for review.",
-          waitingColumns: {
+          editedSince: "Edited since then",
+          waiting: {
+            title: "Waiting for review, {count}",
+            none: "No calendar is waiting for review.",
+            date: "Published"
+          },
+          edited: {
+            title: "Edited since review, {count}",
+            intro: "Still on Explore. Check what changed, then approve them again.",
+            none: "No approved calendar was edited since its review.",
+            date: "Reviewed"
+          },
+          calendarColumns: {
             calendar: "Calendar",
             world: "World and owner",
-            published: "Published",
             events: "Public events",
             notes: "Notes"
           },
@@ -935,8 +943,7 @@ export default defineI18nConfig(() => ({
           notes: {
             world: "World reported {times}",
             calendar: "Calendar reported {times}",
-            events: "no event reported | 1 event reported | {count} events reported",
-            edited: "Edited since review"
+            events: "no event reported | 1 event reported | {count} events reported"
           },
           context: {
             world: "World of {owner}",
@@ -2174,13 +2181,22 @@ export default defineI18nConfig(() => ({
           hiddenOn: "Masqué le {date}.",
           rejectedBy: "Non listé par {name} le {date}.",
           rejectedOn: "Non listé le {date}.",
-          edited: "Modifié depuis",
-          waiting: "En attente de vérification, {count}",
-          noWaiting: "Aucun calendrier n'attend de vérification.",
-          waitingColumns: {
+          editedSince: "Modifié depuis",
+          waiting: {
+            title: "En attente de vérification, {count}",
+            none: "Aucun calendrier n'attend de vérification.",
+            date: "Publié"
+          },
+          edited: {
+            title: "Modifiés depuis la vérification, {count}",
+            intro:
+              "Toujours dans Explorer. Vérifiez ce qui a changé, puis approuvez-les à nouveau.",
+            none: "Aucun calendrier approuvé n'a été modifié depuis sa vérification.",
+            date: "Vérifié"
+          },
+          calendarColumns: {
             calendar: "Calendrier",
             world: "Monde et propriétaire",
-            published: "Publié",
             events: "Événements publics",
             notes: "Remarques"
           },
@@ -2188,8 +2204,7 @@ export default defineI18nConfig(() => ({
           notes: {
             world: "Monde signalé {times}",
             calendar: "Calendrier signalé {times}",
-            events: "aucun événement signalé | 1 événement signalé | {count} événements signalés",
-            edited: "Modifié depuis la vérification"
+            events: "aucun événement signalé | 1 événement signalé | {count} événements signalés"
           },
           context: {
             world: "Monde de {owner}",

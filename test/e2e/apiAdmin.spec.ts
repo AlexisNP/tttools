@@ -33,7 +33,7 @@ interface Page<T> {
 async function findInPages<T>(
   user: TestUser,
   path: (page: number) => string,
-  list: (body: Page<T> & { waiting: Page<T> }) => Page<T>,
+  list: (body: Page<T> & { waiting: Page<T>; edited: Page<T> }) => Page<T>,
   found: (item: T) => boolean
 ): Promise<T | undefined> {
   for (let page = 1; ; page++) {
@@ -64,11 +64,11 @@ describe("admin API", async () => {
       (item: { target: string; targetId: number }) =>
         item.target === "event" && item.targetId === eventId
     )
-  const waiting = () =>
+  const queued = (queue: "waiting" | "edited") =>
     findInPages(
       moderator,
-      (page) => `/api/admin/validation?page=${page}`,
-      (body) => body.waiting,
+      (page) => `/api/admin/validation?page=${page}&editedPage=${page}`,
+      (body) => body[queue],
       (item: { id: number }) => item.id === calendarId
     )
 
@@ -167,7 +167,7 @@ describe("admin API", async () => {
   })
 
   it("queues the calendar for review, with the reports on it and its events", async () => {
-    expect(await waiting()).toMatchObject({
+    expect(await queued("waiting")).toMatchObject({
       reviewStatus: "pending",
       editedSinceReview: false,
       eventNb: 1,
@@ -269,10 +269,15 @@ describe("admin API", async () => {
     expect(
       (await moderate({ target: "calendar", targetId: calendarId, action: "approve" })).status
     ).toBe(200)
-    expect(await waiting()).toBeUndefined()
+    expect(await queued("waiting")).toBeUndefined()
+    expect(await queued("edited")).toBeUndefined()
 
     await createEvent(calendarId, "Added after the review")
-    expect(await waiting()).toMatchObject({ reviewStatus: "approved", editedSinceReview: true })
+    expect(await queued("edited")).toMatchObject({
+      reviewStatus: "approved",
+      editedSinceReview: true
+    })
+    expect(await queued("waiting")).toBeUndefined()
 
     const history = (await call(moderator, "GET", "/api/admin/history")).body
     expect(history.items.slice(0, 3)).toEqual([
