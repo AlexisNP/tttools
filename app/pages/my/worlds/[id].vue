@@ -136,7 +136,7 @@ function hideEditModal() {
 </script>
 
 <template>
-  <div class="py-8 px-5 md:px-8">
+  <div class="px-4 py-4 md:px-14 md:py-8">
     <template v-if="status === 'pending'">
       <Head>
         <Title>{{ $t("entity.world.namePlural") }}</Title>
