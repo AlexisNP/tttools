@@ -1,7 +1,7 @@
 import { afterAll, beforeAll, describe, expect, inject, it } from "vitest"
 import { fetch, setup } from "@nuxt/test-utils/e2e"
 import {
-  admin,
+  clearModeration,
   createCalendar,
   createEvent,
   createUser,
@@ -92,8 +92,7 @@ describe("admin API", async () => {
   })
 
   afterAll(async () => {
-    await admin.from("content_reports").delete().eq("world_id", worldId)
-    await admin.from("moderation_actions").delete().eq("world_id", worldId)
+    await clearModeration(worldId)
     await Promise.all([deleteUser(gm), deleteUser(reporter), deleteUser(moderator)])
   })
 

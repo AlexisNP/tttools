@@ -946,7 +946,6 @@ export default defineI18nConfig(() => ({
             events: "no event reported | 1 event reported | {count} events reported"
           },
           context: {
-            world: "World of {owner}",
             calendar: "Calendar of the world {world}",
             event: "Event in {calendar}"
           }
@@ -2207,7 +2206,6 @@ export default defineI18nConfig(() => ({
             events: "aucun événement signalé | 1 événement signalé | {count} événements signalés"
           },
           context: {
-            world: "Monde de {owner}",
             calendar: "Calendrier du monde {world}",
             event: "Événement de {calendar}"
           }

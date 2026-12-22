@@ -147,6 +147,27 @@ export async function createEvent(
   })
 }
 
+export async function reportContent(
+  user: TestUser,
+  target: "world" | "calendar" | "event",
+  targetId: number
+) {
+  const client = anonClient()
+  const { error: sessionError } = await client.auth.setSession(user.session)
+  if (sessionError) throw sessionError
+  const { error } = await client
+    .from("content_reports")
+    .insert({ target, target_id: targetId, reason: "spam" })
+  if (error) throw error
+}
+
+export async function clearModeration(...worldIds: number[]) {
+  for (const table of ["content_reports", "moderation_actions"]) {
+    const { error } = await admin.from(table).delete().in("world_id", worldIds)
+    if (error) throw error
+  }
+}
+
 /** Names of a world's banner files in storage (deleting users does not delete them) */
 export async function bannerFiles(worldId: number): Promise<string[]> {
   const { data, error } = await admin.storage.from("world-banners").list(String(worldId))

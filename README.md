@@ -42,6 +42,17 @@ In dev, the user menu (bottom of the sidebar) has a "Log in with email" entry th
 
 Google login also works locally if you put `GOOGLE_AUTH_ID` and `GOOGLE_AUTH_SECRET` in `supabase/.env` and restart Supabase. The redirect URI to register on the Google side is `http://127.0.0.1:54421/auth/v1/callback`.
 
+### Giving someone the moderator role
+
+The moderation pages are at `/admin`, for the `moderator`, `admin` and `sa` roles; anyone else gets a 404. A role is set in SQL (Studio locally, the SQL editor in production):
+
+```sql
+update public.user_roles set role = 'moderator'
+where user_id = (select id from auth.users where email = 'someone@example.com');
+```
+
+The role is in the session's token, so they have to sign out and in again. To take it back, set the role to `user`: it can keep working for up to an hour, until their token expires.
+
 ### Local services
 
 The Supabase ports are moved to 544xx so they don't clash with other local Supabase projects.
@@ -121,6 +132,7 @@ The schema lives in `supabase/migrations`, split by domain and applied in order:
 04_calendars.sql        calendars, short ids, months
 05_calendar_events.sql  events, event categories
 06_characters.sql       characters, character categories
+07_moderation.sql       who moderates, hidden content, reports, moderation history
 ```
 
 Each file holds its tables, RLS policies, triggers and functions. They're edited in place rather than appended to, so after changing one, rebuild the local database:
@@ -140,6 +152,7 @@ app/          Nuxt app (pages, components, Pinia stores, assets)
 server/api/   API routes, all going through the Supabase client of the current user
 shared/       Code used by both the app and the server (calendar date math)
 models/       Shared types and Zod schemas
+layers/       Nuxt layers: moderation (the /admin pages, reports, owners' notices)
 content/      Markdown for the static pages (legal notice), per locale
 i18n/         Translations (en, fr)
 supabase/     Local Supabase config, migrations and seed
