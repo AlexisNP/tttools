@@ -864,6 +864,12 @@ export default defineI18nConfig(() => ({
           done: "Account restored. Your published worlds and calendars are visible again."
         },
         failed: "This could not be done. Try again in a few minutes.",
+        banned: {
+          refused: {
+            title: "Not saved",
+            text: "Your account is banned. See your account settings."
+          }
+        },
         count: {
           worlds: "1 world | {n} worlds",
           calendars: "1 calendar | {n} calendars",
@@ -2311,6 +2317,12 @@ export default defineI18nConfig(() => ({
           done: "Compte restauré. Vos mondes et calendriers publiés sont de nouveau visibles."
         },
         failed: "L'opération a échoué. Réessayez dans quelques minutes.",
+        banned: {
+          refused: {
+            title: "Non enregistré",
+            text: "Votre compte est banni. Consultez les paramètres de votre compte."
+          }
+        },
         count: {
           worlds: "1 monde | {n} mondes",
           calendars: "1 calendrier | {n} calendriers",

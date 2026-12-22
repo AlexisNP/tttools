@@ -21,6 +21,7 @@ const paramsSchema = z.object({
  */
 export default defineEventHandler(async (event) => {
   const client = await serverSupabaseClient(event)
+  await assertCanPost(client)
 
   const { data: params, error: paramsError } = await getValidatedRouterParams(
     event,

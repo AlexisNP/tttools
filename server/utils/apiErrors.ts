@@ -32,13 +32,17 @@ export function invalidBodyError(error: z.ZodError) {
   )
 }
 
-export function forbiddenError(message = "Vous n'avez pas accès à cette page.") {
+export function forbiddenError(
+  message = "Vous n'avez pas accès à cette page.",
+  errors?: RequestIssue[]
+) {
   return createError({
     cause: "Utilisateur",
     fatal: false,
     statusCode: 403,
     statusMessage: "Forbidden",
-    message
+    message,
+    ...(errors && { data: { errors } })
   })
 }
 

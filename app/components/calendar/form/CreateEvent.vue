@@ -12,6 +12,7 @@ import {
 import { isPrivateEvent } from "@@/models/Category"
 
 const { t } = useI18n()
+const { tellIfBanned } = useAccountBan()
 
 const emit = defineEmits(["event-created"])
 
@@ -41,7 +42,7 @@ async function handleSubmit() {
   const { error } = await tryCatch(submitSkeleton())
 
   if (error) {
-    formErrors.message = error.message
+    formErrors.message = tellIfBanned(error) ? null : error.message
     isLoading.value = false
     return
   }

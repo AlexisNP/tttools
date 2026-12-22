@@ -4,6 +4,7 @@ import { postWorldSchema } from "@@/models/World"
 
 export default defineEventHandler(async (event) => {
   const client = await serverSupabaseClient(event)
+  await assertCanPost(client)
   const { data: bodyData, error: schemaError } = await readValidatedBody(event, (body) =>
     postWorldSchema.safeParse(body)
   )

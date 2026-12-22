@@ -5,6 +5,9 @@ export default defineEventHandler(async (event) => {
   const user = await serverSupabaseUser(event)
   if (!user) throw accountForbiddenError()
 
+  const client = await serverSupabaseClient(event)
+  await assertCanPost(client)
+
   const { data: body, error: bodyError } = await readValidatedBody(event, (body) =>
     profileSchema.safeParse(body)
   )
@@ -14,7 +17,6 @@ export default defineEventHandler(async (event) => {
   const issues = profileIssues(name)
   if (issues.length) throw profileIssuesError(issues)
 
-  const client = await serverSupabaseClient(event)
   const { error: updateError } = await client
     .from("profiles")
     .update({ name } as never)

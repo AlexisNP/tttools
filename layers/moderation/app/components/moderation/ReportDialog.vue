@@ -11,6 +11,7 @@ const REFUSAL_CODES = ["report_target_not_found", "report_own_content"]
 
 const { t, locale } = useI18n()
 const { toast } = useToast()
+const { tellIfBanned } = useAccountBan()
 const user = useSupabaseUser()
 const { auth } = useSupabaseClient()
 const { reportItem, reportOpen, closeReport, fetchOwnReport, sendReport } = useModeration()
@@ -81,6 +82,11 @@ async function send() {
       variant: "success",
       duration: ToastLifetime.MEDIUM
     })
+    return
+  }
+
+  if (tellIfBanned(error)) {
+    closeReport()
     return
   }
 

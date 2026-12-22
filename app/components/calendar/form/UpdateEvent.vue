@@ -20,6 +20,7 @@ const { eventSkeleton, lastActiveEvent } = storeToRefs(useCalendar())
 
 const { toast } = useToast()
 const { t } = useI18n()
+const { tellIfBanned } = useAccountBan()
 
 const isLoading = ref(false)
 
@@ -35,6 +36,11 @@ async function handleAction() {
   const { error } = await tryCatch(updateEventFromSkeleton())
 
   if (error) {
+    if (tellIfBanned(error)) {
+      isLoading.value = false
+      return
+    }
+
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const apiError = (error as any).data as APIError
 

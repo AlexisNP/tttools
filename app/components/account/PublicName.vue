@@ -16,6 +16,7 @@ const emit = defineEmits<{ saved: [profile: OwnProfile] }>()
 
 const { t } = useI18n()
 const { toast } = useToast()
+const { tellIfBanned } = useAccountBan()
 const user = useSupabaseUser()
 
 const id = useId()
@@ -41,6 +42,7 @@ async function handleSubmit() {
   isSaving.value = false
 
   if (error) {
+    if (tellIfBanned(error)) return
     toast({ title: t("account.failed"), variant: "destructive", duration: ToastLifetime.LONG })
     return
   }

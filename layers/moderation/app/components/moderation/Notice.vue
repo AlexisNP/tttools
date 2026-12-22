@@ -19,6 +19,7 @@ const emit = defineEmits<{ requested: [at: string] }>()
 
 const { t, locale } = useI18n()
 const { toast } = useToast()
+const { tellIfBanned } = useAccountBan()
 const { requestReview } = useModeration()
 
 const titleId = useId()
@@ -54,6 +55,8 @@ async function request() {
     emit("requested", data.createdAt)
     return
   }
+
+  if (tellIfBanned(error)) return
 
   const code = (error as { data?: APIError }).data?.data?.errors?.[0]?.code
   toast({

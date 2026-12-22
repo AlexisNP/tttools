@@ -4,6 +4,7 @@ import { postEventBodySchema } from "@@/models/CalendarEvent"
 
 export default defineEventHandler(async (event) => {
   const client = await serverSupabaseClient(event)
+  await assertCanPost(client)
   const { data: bodyData, error: schemaError } = await readValidatedBody(event, (body) =>
     postEventBodySchema.safeParse(body)
   )

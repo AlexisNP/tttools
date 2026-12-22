@@ -127,6 +127,7 @@ const validSkeleton = computed(
 
 /** Send the data to the store for validation */
 const isCreatingCalendar = ref<boolean>(false)
+const { tellIfBanned } = useAccountBan()
 
 async function handleSubmit() {
   isCreatingCalendar.value = true
@@ -148,6 +149,7 @@ async function handleSubmit() {
   )
 
   if (error) {
+    tellIfBanned(error)
     console.log(error.message)
     isCreatingCalendar.value = false
     return

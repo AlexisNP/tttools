@@ -339,4 +339,25 @@ describe("report dialog", () => {
     )
     expect(byTestId("report-form")).not.toBeNull()
   })
+
+  it("closes for a banned account, which is told so in one toast", async () => {
+    user.value = claims(OTHER_USER_ID)
+    registerEndpoint("/api/reports/create", {
+      method: "POST",
+      handler: () => {
+        throw createError({
+          statusCode: 403,
+          data: { errors: [{ path: [], code: "account_banned", message: "Refusé" }] }
+        })
+      }
+    })
+    await openReport()
+    await pickGroup("spam")
+    await send()
+
+    await vi.waitFor(() => expect(useModeration().reportOpen.value).toBe(false))
+    expect(byTestId("report-sign-in")).toBeNull()
+    expect(useToast().toasts.value[0]).toMatchObject({ title: "Not saved", variant: "destructive" })
+    expect(useToast().toasts.value.filter(({ open }) => open)).toHaveLength(1)
+  })
 })

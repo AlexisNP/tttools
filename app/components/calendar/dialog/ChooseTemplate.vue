@@ -32,6 +32,7 @@ const emit = defineEmits<{
 
 const { t } = useI18n()
 const { toast } = useToast()
+const { tellIfBanned } = useAccountBan()
 const { creatingTemplate, templateLocale, createFromTemplate } = useCalendarTemplates()
 const { importing, importCalendar } = useCalendarImport()
 
@@ -77,7 +78,7 @@ async function chooseTemplate(template: CalendarTemplate) {
   if (!props.world.id) return
 
   const { error } = await tryCatch(createFromTemplate(template, props.world.id))
-  if (error) {
+  if (error && !tellIfBanned(error)) {
     toast({
       title: t("entity.calendar.templatesDialog.createError"),
       variant: "destructive",

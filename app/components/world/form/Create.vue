@@ -4,6 +4,7 @@ import { PhCircleNotch } from "@phosphor-icons/vue"
 import type { World } from "@@/models/World"
 
 const user = useSupabaseUser()
+const { tellIfBanned } = useAccountBan()
 
 const defaultWorld: World = {
   name: "",
@@ -39,6 +40,7 @@ async function handleSubmit() {
   )
 
   if (error) {
+    tellIfBanned(error)
     console.log(error.message)
     isLoading.value = false
     return
