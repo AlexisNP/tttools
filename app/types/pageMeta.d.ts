@@ -5,6 +5,7 @@ declare module "#app" {
      * the calendar's ids the route's `id` param is (see `CalendarSidebarPanel`)
      */
     calendarSidebar?: "shortId" | "id"
+    publicFooter?: boolean
   }
 }
 

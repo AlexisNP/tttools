@@ -18,7 +18,9 @@ watch(user, (n) => {
 })
 
 definePageMeta({
-  middleware: ["auth-guard"]
+  middleware: ["auth-guard"],
+  publicFooter: true,
+  layout: "sidebar"
 })
 
 // useFetch forwards the user's cookies during SSR: a bare $fetch would query as a visitor,
