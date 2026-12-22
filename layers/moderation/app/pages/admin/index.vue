@@ -1,16 +1,12 @@
 <script setup lang="ts">
-import type {
-  AdminPage,
-  ModerationHistoryEntry,
-  ReportedItem,
-  ReportedItemsPage
-} from "@@/models/Moderation"
+import type { AdminPage, ModerationHistoryEntry, ReportedItemsPage } from "@@/models/Moderation"
 import { textLink } from "@/lib/interactive"
+import { reportedItemKey, reportedItemLink } from "../../utils/reportedItem"
 
 definePageMeta({ layout: "moderation", middleware: ["moderator"] })
 
 const { t } = useI18n()
-const { times, reasonsText, historySentence, since, when } = useModerationText()
+const { reasonsText, kindLine, lastReported, historySentence, when } = useModerationText()
 
 const [{ data: reports }, { data: history }] = await Promise.all([
   useModerationFetch<ReportedItemsPage>("/api/admin/reports", {
@@ -24,24 +20,6 @@ const [{ data: reports }, { data: history }] = await Promise.all([
 
 const oldestReports = computed(() => reports.value?.items.slice(0, 3) ?? [])
 const latestActions = computed(() => history.value?.items.slice(0, 4) ?? [])
-
-function kindLine(item: ReportedItem): string {
-  if (item.target === "event" && item.calendar) {
-    return t("admin.overview.eventIn", { calendar: item.calendar.name })
-  }
-  if (item.target === "calendar" && item.world) {
-    return t("admin.overview.calendarIn", { world: item.world.name })
-  }
-  return t(`admin.kinds.${item.target}`)
-}
-
-function metaLine(item: ReportedItem): string {
-  const reported = t("admin.overview.reportedMeta", {
-    times: times(item.reportCount),
-    when: since(item.lastReportedAt)
-  })
-  return `${reported} ${reasonsText(item.reasons)}`
-}
 </script>
 
 <template>
@@ -74,11 +52,11 @@ function metaLine(item: ReportedItem): string {
           <ul v-else>
             <li
               v-for="item in oldestReports"
-              :key="`${item.target}-${item.targetId}`"
+              :key="reportedItemKey(item)"
               class="border-t border-border"
             >
               <NuxtLink
-                :to="`/admin/reports/${item.target}/${item.targetId}`"
+                :to="reportedItemLink(item)"
                 class="grid gap-0.5 px-6 py-3.5 transition-colors hover:bg-muted focus-visible:bg-muted focus-visible:outline-hidden"
                 data-testid="overview-report"
               >
@@ -86,7 +64,9 @@ function metaLine(item: ReportedItem): string {
                   <span class="font-medium">{{ item.title }}</span>
                   <span class="text-xs text-muted-foreground">{{ kindLine(item) }}</span>
                 </span>
-                <span class="text-caption text-muted-foreground">{{ metaLine(item) }}</span>
+                <span class="text-caption text-muted-foreground"
+                  >{{ lastReported(item) }} {{ reasonsText(item.reasons) }}</span
+                >
               </NuxtLink>
             </li>
           </ul>
@@ -116,7 +96,10 @@ function metaLine(item: ReportedItem): string {
               class="grid gap-0.5 border-t border-border px-6 py-3.5"
               data-testid="overview-action"
             >
-              <span class="text-sm">{{ historySentence(entry) }}</span>
+              <span class="text-sm wrap-anywhere">
+                {{ historySentence(entry) }}
+                <ModerationAccountLink :entry />
+              </span>
               <span class="text-caption text-muted-foreground">{{ when(entry.createdAt) }}</span>
             </li>
           </ul>

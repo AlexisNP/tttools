@@ -32,6 +32,7 @@ export function useModerationText() {
 
   function contextLine(item: ReportedItem): string {
     if (item.deleted) return t("admin.context.deleted")
+    if (item.account && item.account.username !== item.title) return item.account.username ?? ""
     if (item.target === "event" && item.calendar) {
       return t("admin.context.event", { calendar: item.calendar.name, world: item.world?.name })
     }
@@ -39,6 +40,23 @@ export function useModerationText() {
       return t("admin.context.calendar", { world: item.world.name })
     }
     return ""
+  }
+
+  function kindLine(item: ReportedItem): string {
+    if (item.target === "event" && item.calendar) {
+      return t("admin.overview.eventIn", { calendar: item.calendar.name })
+    }
+    if (item.target === "calendar" && item.world) {
+      return t("admin.overview.calendarIn", { world: item.world.name })
+    }
+    return t(`admin.kinds.${item.target}`)
+  }
+
+  function lastReported(item: ReportedItem): string {
+    return t("admin.overview.reportedMeta", {
+      times: times(item.reportCount),
+      when: since(item.lastReportedAt)
+    })
   }
 
   function entryName(entry: ModerationHistoryEntry): string | undefined {
@@ -79,6 +97,8 @@ export function useModerationText() {
     reasonsText,
     itemName,
     contextLine,
+    kindLine,
+    lastReported,
     actionSentence,
     historySentence,
     since,

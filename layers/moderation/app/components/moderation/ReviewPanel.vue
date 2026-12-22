@@ -5,7 +5,7 @@ import { textLink } from "@/lib/interactive"
 import { detailCalendar, detailName } from "../../utils/reportDetail"
 
 const { detail } = defineProps<{ detail: ReportDetail }>()
-const emit = defineEmits<{ done: [action: ModerationAction] }>()
+const emit = defineEmits<{ done: [] }>()
 
 const { t, locale } = useI18n()
 const {
@@ -15,7 +15,7 @@ const {
   noteIssue,
   noteLength,
   decide: send
-} = useModerationDecision((action) => emit("done", action))
+} = useModerationDecision(() => emit("done"))
 
 const openCount = computed(() => detail.reports.filter((r) => r.status === "open").length)
 const hiddenAt = computed(() => detail.item?.moderation?.hiddenAt ?? null)

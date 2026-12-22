@@ -251,6 +251,7 @@ export interface CalendarUnderReview {
     description: string | null
     bannerPath: string | null
     moderation: Moderation | null
+    gmId: string | null
     owner: Person | null
   } | null
 }

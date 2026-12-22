@@ -3,12 +3,10 @@ import { PhFlag } from "@phosphor-icons/vue"
 import type { APIError } from "@@/models/Errors"
 import type { PublicProfile } from "@@/models/Profile"
 import { textLink } from "@/lib/interactive"
+import { isUuid } from "~/utils/Regex"
 
 definePageMeta({
-  validate: (route) =>
-    /^[\da-f]{8}-[\da-f]{4}-[1-8][\da-f]{3}-[89ab][\da-f]{3}-[\da-f]{12}$/i.test(
-      String(route.params.id)
-    )
+  validate: (route) => isUuid(String(route.params.id))
 })
 
 const { t } = useI18n()

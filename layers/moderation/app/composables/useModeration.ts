@@ -1,4 +1,5 @@
 import type {
+  AccountDecisionRequest,
   ModerationHistoryLine,
   ModerationRequest,
   OwnReport,
@@ -37,6 +38,13 @@ export function useModeration() {
     return $fetch<ModerationHistoryLine>("/api/admin/moderate", { method: "POST", body: request })
   }
 
+  function moderateAccount(request: AccountDecisionRequest) {
+    return $fetch<ModerationHistoryLine>("/api/admin/accounts/moderate", {
+      method: "POST",
+      body: request
+    })
+  }
+
   function requestReview(request: ReviewRequest) {
     return $fetch<ModerationHistoryLine>("/api/moderation/request-review", {
       method: "POST",
@@ -52,6 +60,7 @@ export function useModeration() {
     fetchOwnReport,
     sendReport,
     moderate,
+    moderateAccount,
     requestReview
   }
 }

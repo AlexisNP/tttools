@@ -982,7 +982,6 @@ export default defineI18nConfig(() => ({
           searchAll: "Search a type or a reason",
           noMatch: "Nothing found.",
           types: "Types",
-          reasons: "Reasons",
           typesPlural: {
             world: "Worlds",
             calendar: "Calendars",
@@ -1096,6 +1095,32 @@ export default defineI18nConfig(() => ({
           older: "Show older actions",
           empty: "Nothing was decided yet."
         },
+        account: {
+          see: "See the account",
+          seeProfile: "See the profile",
+          reports: "Reports on this account, {count}",
+          contentReports: "Reports on their content, {count}",
+          content: "Worlds and calendars",
+          private: "Private worlds and calendars are not listed here.",
+          hidden: "Hidden",
+          dismiss: "Dismiss the reports",
+          dismissHint: "Closes them and leaves the account as it is.",
+          removeName: "Remove their public name",
+          removeNameHint:
+            "They become “an unnamed author”, are told why, and can choose another name.",
+          removeNameReports: "The reports on the account close as resolved.",
+          nameWas: "The name was “{name}”.",
+          nothing: "There is nothing to decide.",
+          done: {
+            dismiss: "Reports dismissed.",
+            remove_name: "Public name removed."
+          },
+          errors: {
+            account_not_found: "This account no longer exists.",
+            no_public_name: "This account no longer has a public name.",
+            no_open_report: "No report is open on this account any more."
+          }
+        },
         detail: {
           intro: {
             event: "An event of the calendar {calendar}, in the world {world}, owned by {owner}.",
@@ -1133,7 +1158,8 @@ export default defineI18nConfig(() => ({
           noHistory: {
             event: "Nothing was decided on this event yet.",
             calendar: "Nothing was decided on this calendar yet.",
-            world: "Nothing was decided on this world yet."
+            world: "Nothing was decided on this world yet.",
+            account: "Nothing was decided on this account or its content yet."
           },
           review: "Review",
           otherDecision: "The page is up to date.",
@@ -2398,7 +2424,6 @@ export default defineI18nConfig(() => ({
           searchAll: "Chercher un type ou un motif",
           noMatch: "Aucun résultat.",
           types: "Types",
-          reasons: "Motifs",
           typesPlural: {
             world: "Mondes",
             calendar: "Calendriers",
@@ -2513,6 +2538,32 @@ export default defineI18nConfig(() => ({
           older: "Afficher les actions plus anciennes",
           empty: "Rien n'a encore été décidé."
         },
+        account: {
+          see: "Voir le compte",
+          seeProfile: "Voir le profil",
+          reports: "Signalements sur ce compte, {count}",
+          contentReports: "Signalements sur son contenu, {count}",
+          content: "Mondes et calendriers",
+          private: "Les mondes et calendriers privés n'apparaissent pas ici.",
+          hidden: "Masqué",
+          dismiss: "Classer les signalements",
+          dismissHint: "Les clôt et laisse le compte tel quel.",
+          removeName: "Retirer son nom public",
+          removeNameHint:
+            "Cette personne devient «\u00a0un auteur anonyme\u00a0», sait pourquoi et peut choisir un autre nom.",
+          removeNameReports: "Les signalements sur le compte sont clos comme résolus.",
+          nameWas: "Le nom était «\u00a0{name}\u00a0».",
+          nothing: "Il n'y a rien à décider.",
+          done: {
+            dismiss: "Signalements classés.",
+            remove_name: "Nom public retiré."
+          },
+          errors: {
+            account_not_found: "Ce compte n'existe plus.",
+            no_public_name: "Ce compte n'a plus de nom public.",
+            no_open_report: "Plus aucun signalement n'est ouvert sur ce compte."
+          }
+        },
         detail: {
           intro: {
             event:
@@ -2551,7 +2602,8 @@ export default defineI18nConfig(() => ({
           noHistory: {
             event: "Rien n'a encore été décidé sur cet évènement.",
             calendar: "Rien n'a encore été décidé sur ce calendrier.",
-            world: "Rien n'a encore été décidé sur ce monde."
+            world: "Rien n'a encore été décidé sur ce monde.",
+            account: "Rien n'a encore été décidé sur ce compte ni sur son contenu."
           },
           review: "Décision",
           otherDecision: "La page est à jour.",

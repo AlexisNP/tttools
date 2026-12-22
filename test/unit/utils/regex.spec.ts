@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import { isDigit, isInt, isSignedInt } from "~/utils/Regex"
+import { isDigit, isInt, isSignedInt, isUuid } from "~/utils/Regex"
 
 describe("isDigit", () => {
   it("accepts a single digit only", () => {
@@ -42,5 +42,15 @@ describe("isSignedInt", () => {
     expect(isSignedInt("-")).toBe(false)
     expect(isSignedInt("1.5")).toBe(false)
     expect(isSignedInt("")).toBe(false)
+  })
+})
+
+describe("isUuid", () => {
+  it("accepts an account id only", () => {
+    expect(isUuid("3f2504e0-4f89-41d3-9a0c-0305e82c3301")).toBe(true)
+    expect(isUuid("3F2504E0-4F89-41D3-9A0C-0305E82C3301")).toBe(true)
+    for (const id of ["", "12", "3f2504e0-4f89-41d3-9a0c-0305e82c330", "../3f2504e0"]) {
+      expect(isUuid(id)).toBe(false)
+    }
   })
 })

@@ -40,7 +40,7 @@ export default defineEventHandler(async (event) => {
         moderation, editedSinceReview:edited_since_review,
         world:worlds (
           id, name, description, color, bannerPath:banner_path, state, updatedAt:updated_at,
-          moderation, owner:users!worlds_gm_id_fkey (${PERSON_FIELDS})
+          moderation, gmId:gm_id, owner:users!worlds_gm_id_fkey (${PERSON_FIELDS})
         )`
       )
       .eq("id", params.id)

@@ -25,6 +25,7 @@ describe("moderationSection", () => {
   it("lights the parent of a detail page", () => {
     expect(moderationSection("/admin/reports/event/12")).toBe("reports")
     expect(moderationSection("/admin/calendars/4")).toBe("validation")
+    expect(moderationSection("/admin/accounts/a1")).toBe("reports")
   })
 
   it("is none outside the dashboard", () => {

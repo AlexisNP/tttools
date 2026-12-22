@@ -108,12 +108,11 @@ async function showOlder() {
               {{ formatTime(entry.createdAt, locale) }}
             </span>
             <div class="grid min-w-0 gap-1">
-              <span>{{ historySentence(entry) }}</span>
-              <RichText
-                v-if="entry.note"
-                class="content max-w-prose border-l-2 border-border pl-3 text-sm text-muted-foreground"
-                :html="entry.note"
-              />
+              <span class="wrap-anywhere">
+                {{ historySentence(entry) }}
+                <ModerationAccountLink :entry />
+              </span>
+              <ModerationHistoryNote :entry class="text-muted-foreground" />
             </div>
           </li>
         </ol>

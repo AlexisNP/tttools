@@ -18,7 +18,7 @@ definePageMeta({
 
 const { t } = useI18n()
 const route = useRoute()
-const { times, reasonText, actionSentence, itemName, since, when } = useModerationText()
+const { times, actionSentence, itemName, since, when } = useModerationText()
 
 const target = computed(() => String(route.params.target) as ContentTarget)
 
@@ -36,7 +36,6 @@ const title = computed(() => name.value ?? itemName(target.value, null))
 const world = computed(() => (detail.value ? detailWorld(detail.value) : null))
 const calendar = computed(() => (detail.value ? detailCalendar(detail.value) : null))
 const first = computed(() => (detail.value ? firstReport(detail.value) : undefined))
-const owner = computed(() => world.value?.owner?.username || t("admin.detail.unknownOwner"))
 
 const reportedLine = computed(() =>
   first.value && detail.value
@@ -76,7 +75,9 @@ async function decided() {
               }}</NuxtLink>
             </template>
             <template #world>{{ world?.name }}</template>
-            <template #owner>{{ owner }}</template>
+            <template #owner>
+              <ModerationOwnerLink :id="world?.gmId" :person="world?.owner" />
+            </template>
           </i18n-t>
           <i18n-t
             v-else-if="detail.item && detail.target === 'calendar'"
@@ -84,11 +85,15 @@ async function decided() {
             scope="global"
           >
             <template #world>{{ world?.name }}</template>
-            <template #owner>{{ owner }}</template>
+            <template #owner>
+              <ModerationOwnerLink :id="world?.gmId" :person="world?.owner" />
+            </template>
           </i18n-t>
-          <template v-else-if="detail.item">
-            {{ t("admin.detail.intro.world", { owner }) }}
-          </template>
+          <i18n-t v-else-if="detail.item" keypath="admin.detail.intro.world" scope="global">
+            <template #owner>
+              <ModerationOwnerLink :id="world?.gmId" :person="world?.owner" />
+            </template>
+          </i18n-t>
           {{ reportedLine }}
         </p>
         <a href="#review" :class="[textLink, 'w-fit text-sm lg:hidden']" data-testid="go-to-review">
@@ -104,32 +109,7 @@ async function decided() {
             <Heading id="report-list" level="h2">
               {{ t("admin.detail.reports", { count: detail.reports.length }) }}
             </Heading>
-            <ul class="rounded-lg border border-border bg-card" data-testid="report-list">
-              <li
-                v-for="report in detail.reports"
-                :key="report.id"
-                class="grid gap-1 border-b border-border px-5 py-4 last:border-b-0 md:px-6"
-                data-testid="report-entry"
-              >
-                <span class="flex flex-wrap items-center gap-2 font-medium">
-                  {{ reasonText(report.reason) }}
-                  <UiBadge v-if="report.status !== 'open'" variant="secondary">
-                    {{ t(`admin.reports.statuses.${report.status}`) }}
-                  </UiBadge>
-                </span>
-                <span v-if="report.details" class="max-w-prose whitespace-pre-line">
-                  {{ report.details }}
-                </span>
-                <span class="text-caption text-muted-foreground">
-                  {{
-                    t("admin.detail.by", {
-                      name: report.reporter?.username || t("admin.detail.unknownOwner"),
-                      date: when(report.createdAt)
-                    })
-                  }}
-                </span>
-              </li>
-            </ul>
+            <ModerationReportEntries :reports="detail.reports" />
           </section>
 
           <section aria-labelledby="item-history" class="grid gap-2">
@@ -141,11 +121,7 @@ async function decided() {
               <li v-for="entry in detail.history" :key="entry.id" class="grid gap-1">
                 <span class="text-caption text-muted-foreground">{{ when(entry.createdAt) }}</span>
                 <span>{{ actionSentence(entry, name) }}</span>
-                <RichText
-                  v-if="entry.note"
-                  class="content max-w-prose border-l-2 border-border pl-3 text-sm"
-                  :html="entry.note"
-                />
+                <ModerationHistoryNote :entry />
               </li>
             </ul>
           </section>

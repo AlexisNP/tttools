@@ -28,6 +28,7 @@ const text = (element: Element | null | undefined) =>
   element?.textContent?.replace(/\s+/g, " ").trim() ?? ""
 
 const DAY = 86_400_000
+const OWNER_ID = "00000000-0000-4000-8000-00000000a001"
 const ago = (ms: number) => new Date(Date.now() - ms).toISOString()
 
 beforeEach(() => {
@@ -219,12 +220,13 @@ describe("history page", () => {
       action: "remove_name" as const,
       target: "account" as const,
       targetId: null,
+      note: "Crude <b>name</b>",
       owner,
       event: null
     })
     registerEndpoint("/api/admin/history", () => ({
       items: [
-        account(2, { username: "river@example.org", profile: { name: null } }),
+        account(2, { id: OWNER_ID, username: "river@example.org", profile: { name: null } }),
         account(1, { username: "wren@example.org", profile: { name: "Wren Dale" } })
       ],
       total: 2,
@@ -238,6 +240,10 @@ describe("history page", () => {
       "Morgane removed the public name of the account “river@example.org”."
     )
     expect(history.text()).toContain("Morgane removed the public name of the account “Wren Dale”.")
+    expect(allByTestId("see-account").map((link) => link.getAttribute("href"))).toEqual([
+      `/admin/accounts/${OWNER_ID}`
+    ])
+    expect(text(byTestId("removed-name"))).toBe("The name was “Crude <b>name</b>”.")
   })
 
   it("groups the actions by day and loads older ones", async () => {
@@ -299,7 +305,8 @@ describe("calendar review page", () => {
         description: "<p>Drowned keeps</p>",
         bannerPath: null,
         moderation: null,
-        owner: { username: "coastkeeper" }
+        gmId: OWNER_ID,
+        owner: { username: "coast@example.org", profile: { name: "coastkeeper" } }
       }
     },
     events: [
@@ -323,6 +330,7 @@ describe("calendar review page", () => {
     await vi.waitFor(() => expect(byTestId("calendar-review-intro")).not.toBeNull())
 
     expect(text(byTestId("calendar-review-intro"))).toBe("Published 5 days ago by coastkeeper.")
+    expect(byTestId("owner-link")!.getAttribute("href")).toBe(`/admin/accounts/${OWNER_ID}`)
     expect(text(byTestId("calendar-review-world"))).toContain("Drowned keeps")
     expect(text(byTestId("calendar-review-world-reports"))).toBe(
       "This world was reported twice: someone else's work. See the reports"
