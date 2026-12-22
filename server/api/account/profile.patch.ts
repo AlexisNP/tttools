@@ -21,6 +21,9 @@ export default defineEventHandler(async (event) => {
     .from("profiles")
     .update({ name } as never)
     .eq("user_id", user.sub)
+  if (updateError?.message === "name_removed") {
+    throw profileIssuesError([{ code: "name_removed", field: "name" }])
+  }
   if (updateError) throw unknownError()
 
   const { data, error } = await client.rpc("my_profile")

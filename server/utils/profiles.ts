@@ -9,7 +9,8 @@ export function visitorSupabaseClient(event: H3Event) {
 
 const PROFILE_ISSUE_MESSAGES: Record<ProfileIssue["code"], string> = {
   name_length: `Le nom public doit faire de ${PROFILE_NAME_MIN} à ${PROFILE_NAME_MAX} caractères.`,
-  name_at: "Le nom public ne peut pas contenir de « @ »."
+  name_at: "Le nom public ne peut pas contenir de « @ ».",
+  name_removed: "Un modérateur a retiré ce nom public."
 }
 
 export function profileIssuesError(issues: ProfileIssue[]) {

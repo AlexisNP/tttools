@@ -278,6 +278,9 @@ create function public.track_removed_name()
 returns trigger language plpgsql security invoker set search_path = '' as $$
 begin
   if new.name is not null then
+    if new.name is distinct from old.name and private.is_removed_name(new.user_id, new.name) then
+      raise exception 'name_removed' using errcode = '22023';
+    end if;
     new.name_removed_at := null;
   elsif old.name is not null and new.user_id is distinct from auth.uid() then
     new.name_removed_at := now();

@@ -379,6 +379,31 @@ describe("public name", () => {
     expect(input().value).toBe("Tarn")
   })
 
+  it("explains that a removed name cannot come back, until it changes", async () => {
+    patch = () => {
+      throw createError({
+        statusCode: 401,
+        data: { errors: [{ path: ["name"], code: "name_removed", message: "Refusé" }] }
+      })
+    }
+    overview = { ...overview, profile: { ...overview.profile, nameRemoved: true } }
+    await openPage()
+    await saveName("Tarn")
+    await vi.waitFor(() =>
+      expect(text(byTestId("public-name-error"))).toBe(
+        "Error: A moderator removed this name. Choose another one."
+      )
+    )
+    expect(toasts()).not.toContain("This could not be done. Try again in a few minutes.")
+    expect(input().value).toBe("Tarn")
+    expect(document.activeElement).toBe(input())
+    expect(byTestId("public-name-removed")).not.toBeNull()
+
+    input().value = "Wren"
+    input().dispatchEvent(new Event("input"))
+    await vi.waitFor(() => expect(byTestId("public-name-error")).toBeNull())
+  })
+
   it("keeps what was typed when saving fails", async () => {
     patch = () => {
       throw createError({ statusCode: 500 })

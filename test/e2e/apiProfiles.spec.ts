@@ -373,16 +373,26 @@ describe("profiles API", async () => {
     expect((await decide(author.id, "hide")).status).toBe(401)
   })
 
+  it("refuses a name a moderator removed", async () => {
+    for (const name of [authorName, `  ${authorName.toUpperCase()} `]) {
+      const refused = await rename(author, name)
+      expect(refused.status).toBe(401)
+      expect(refused.body.data.errors).toEqual(issue("name_removed", ["name"]))
+    }
+    expect((await call(author, "GET", "/api/account")).body.profile.nameRemoved).toBe(true)
+  })
+
   it("dismisses the reports on an account", async () => {
-    expect((await rename(author, authorName)).body).toEqual({
-      name: authorName,
+    const newName = `Other ${uid()}`
+    expect((await rename(author, newName)).body).toEqual({
+      name: newName,
       nameRemoved: false,
       hasPublicWorld: true
     })
     expect((await report(unnamed, author.id, "impersonation")).status).toBe(200)
     expect((await decide(author.id, "dismiss")).status).toBe(200)
     expect(await ownReport(unnamed, author.id)).toEqual({ report: null })
-    expect((await profile(null, author.id)).body.name).toBe(authorName)
+    expect((await profile(null, author.id)).body.name).toBe(newName)
   })
 
   it("leaves the decision about a moderator to another one", async () => {

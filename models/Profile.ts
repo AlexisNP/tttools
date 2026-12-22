@@ -32,7 +32,7 @@ export const profileSchema = z.object({ name: z.string().nullable() })
 export type ProfileRequest = z.infer<typeof profileSchema>
 
 export interface ProfileIssue {
-  code: "name_length" | "name_at"
+  code: "name_length" | "name_at" | "name_removed"
   field: "name"
 }
 

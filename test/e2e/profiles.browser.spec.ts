@@ -136,6 +136,11 @@ describe("public profiles", async () => {
         .getByTestId("public-name-removed")
         .getByRole("link", { name: "rules of the site" })
         .waitFor()
+      await page.getByTestId("public-name-input").fill(firstName.toUpperCase())
+      await page.getByTestId("public-name-save").click()
+      await page.getByTestId("public-name-error").getByText("Choose another one").waitFor()
+      await fits(page)
+
       await saveName(page, secondName)
       await page.getByTestId("public-name-removed").waitFor({ state: "detached" })
 

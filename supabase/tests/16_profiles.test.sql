@@ -184,6 +184,11 @@ select is(public.export_account() -> 'account' -> 'publicProfile' ->> 'name_remo
   'the export holds the profile');
 select is(jsonb_path_query_array(public.export_account(), '$.moderationDecisions[*].note'), '["Tarn Hollow"]',
   'the export holds the decision');
+select throws_ok(
+  format('update public.profiles set name = %L where user_id = auth.uid()', refused),
+  '22023', 'name_removed', format('%L was removed by a moderator', refused)
+) from unnest(array['Tarn Hollow', 'tarn hollow', 'TARN  HOLLOW', 'Ta rn Hollow', 'TarnHollow']) refused;
+select is(public.my_profile() -> 'nameRemoved', 'true', 'a refused name leaves the notice');
 update public.profiles set name = 'Wren Dale' where user_id = auth.uid();
 select is(public.my_profile(), '{"name": "Wren Dale", "nameRemoved": false, "hasPublicWorld": true}', 'a new name ends the notice');
 update public.profiles set name = null where user_id = auth.uid();
@@ -194,6 +199,9 @@ select pg_temp.as_user('00000000-0000-0000-0000-00000000a002');
 select lives_ok(
   $$ insert into public.content_reports (target, owner_id, reason) values ('account', '00000000-0000-0000-0000-00000000a001', 'insults') $$,
   'an account can be reported again after a decision');
+select lives_ok($$ update public.profiles set name = 'Tarn Hollow' where user_id = auth.uid() $$,
+  'a name removed from one account stays free for another');
+update public.profiles set name = null where user_id = auth.uid();
 select pg_temp.as_user('00000000-0000-0000-0000-00000000a003', 'moderator');
 select is((public.moderate_account('00000000-0000-0000-0000-00000000a001', 'dismiss')).note, null, 'a moderator dismisses the reports');
 select is((select status::text from public.content_reports where target = 'account' order by id desc limit 1),

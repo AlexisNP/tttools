@@ -356,6 +356,19 @@ describe("banned accounts in the API", async () => {
       expect((await call(person, "GET", "/api/account")).body.ban).toEqual(ban)
     })
 
+    it("keeps the dates of a ban when only its reasons or note change", async () => {
+      const { expiresAt, createdAt } = (await account()).account.ban
+      const corrected = await banFor(7, { reasons: ["threats"], note: "<p>Corrected</p>" })
+      expect(corrected.status).toBe(200)
+      expect(corrected.body.banExpiresAt).toBe(expiresAt)
+      expect((await account()).account.ban).toEqual({
+        reasons: ["threats"],
+        note: "<p>Corrected</p>",
+        expiresAt,
+        createdAt
+      })
+    })
+
     it("changes the ban, then lifts it", async () => {
       const changed = await banFor(1, { reasons: ["spam"], note: "<p></p>" })
       expect(changed.body).toMatchObject({ action: "ban", banReasons: ["spam"], note: null })

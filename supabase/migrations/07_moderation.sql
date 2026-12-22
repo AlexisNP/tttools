@@ -574,6 +574,15 @@ end;
 $$;
 revoke execute on function public.moderate_account from public, anon;
 
+create function private.is_removed_name(account uuid, new_name text)
+returns boolean language sql stable security definer set search_path = '' as $$
+  select exists (
+    select 1 from public.moderation_actions m
+    where m.owner_id = account and m.action = 'remove_name'
+      and lower(regexp_replace(m.note, '\s', '', 'g')) = lower(regexp_replace(new_name, '\s', '', 'g'))
+  )
+$$;
+
 create function public.request_review(item_target public.report_target, item_id bigint)
 returns public.moderation_actions
 language plpgsql
@@ -624,7 +633,9 @@ security invoker
 set search_path = ''
 as $$
 declare
+  current_ban public.account_bans;
   result public.moderation_actions;
+  since timestamptz := now();
   until timestamptz := now() + make_interval(days => days);
 begin
   if not public.authorize('users.ban.temporary') then
@@ -650,17 +661,26 @@ begin
   if private.is_staff(account) then
     raise exception 'staff_account' using errcode = '22023';
   end if;
-  if not public.authorize('users.ban') and (days is null or exists (
-    select 1 from public.account_bans b where b.user_id = account and b.expires_at is null
-  )) then
+  select * into current_ban from public.account_bans b
+  where b.user_id = account and (b.expires_at is null or b.expires_at > now());
+  if found then
+    if current_ban.expires_at is null and not public.authorize('users.ban') then
+      raise exception 'admins_only' using errcode = '42501';
+    end if;
+    if current_ban.expires_at is not distinct from current_ban.created_at + make_interval(days => days) then
+      since := current_ban.created_at;
+      until := current_ban.expires_at;
+    end if;
+  end if;
+  if days is null and not public.authorize('users.ban') then
     raise exception 'admins_only' using errcode = '42501';
   end if;
 
-  insert into public.account_bans (user_id, reasons, note, expires_at)
-  values (account, chosen_reasons, ban_note, until)
+  insert into public.account_bans (user_id, reasons, note, expires_at, created_at)
+  values (account, chosen_reasons, ban_note, until, since)
   on conflict (user_id) do update set
     reasons = excluded.reasons, note = excluded.note,
-    expires_at = excluded.expires_at, created_at = now();
+    expires_at = excluded.expires_at, created_at = excluded.created_at;
 
   update public.content_reports r set
     status = 'resolved', resolved_at = now(), resolved_by = auth.uid()

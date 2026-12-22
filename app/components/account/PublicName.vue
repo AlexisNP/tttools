@@ -1,6 +1,7 @@
 <script lang="ts" setup>
 import { PhCircleNotch } from "@phosphor-icons/vue"
-import type { OwnProfile } from "@@/models/Profile"
+import type { APIError } from "@@/models/Errors"
+import type { OwnProfile, ProfileIssue } from "@@/models/Profile"
 import { textLink } from "@/lib/interactive"
 import { useToast } from "~/components/ui/toast"
 import { ToastLifetime } from "~/components/ui/toast/use-toast"
@@ -24,8 +25,19 @@ const input = useTemplateRef<{ $el: HTMLInputElement }>("input")
 const form = ref(toFormProfile(profile))
 const isSaving = ref(false)
 const showIssues = ref(false)
+const isNameRemoved = ref(false)
 
-const issue = computed(() => (showIssues.value ? formProfileIssues(form.value)[0] : undefined))
+const issueCode = computed<ProfileIssue["code"] | undefined>(() => {
+  if (isNameRemoved.value) return "name_removed"
+  return showIssues.value ? formProfileIssues(form.value)[0]?.code : undefined
+})
+
+watch(
+  () => form.value.name,
+  () => {
+    isNameRemoved.value = false
+  }
+)
 
 async function handleSubmit() {
   if (isSaving.value) return
@@ -43,6 +55,12 @@ async function handleSubmit() {
 
   if (error) {
     if (tellIfBanned(error)) return
+    const issues = (error as { data?: APIError }).data?.data?.errors
+    if (issues?.some(({ code }) => code === "name_removed")) {
+      isNameRemoved.value = true
+      input.value?.$el.focus()
+      return
+    }
     toast({ title: t("account.failed"), variant: "destructive", duration: ToastLifetime.LONG })
     return
   }
@@ -89,12 +107,12 @@ async function handleSubmit() {
           v-model="form.name"
           type="text"
           autocomplete="nickname"
-          :aria-invalid="issue ? true : undefined"
-          :aria-describedby="issue ? `${id}-error ${id}-hint` : `${id}-hint`"
+          :aria-invalid="issueCode ? true : undefined"
+          :aria-describedby="issueCode ? `${id}-error ${id}-hint` : `${id}-hint`"
           data-testid="public-name-input"
         />
-        <FieldError v-if="issue" :id="`${id}-error`" data-testid="public-name-error">
-          {{ $t(`account.publicName.errors.${issue.code}`) }}
+        <FieldError v-if="issueCode" :id="`${id}-error`" data-testid="public-name-error">
+          {{ $t(`account.publicName.errors.${issueCode}`) }}
         </FieldError>
         <p :id="`${id}-hint`" class="text-caption text-muted-foreground">
           {{ $t("account.publicName.hint") }}

@@ -229,6 +229,20 @@ select results_eq(
   $$ select reasons::text[], note, expires_at - now() from public.account_bans where user_id = '00000000-0000-0000-0000-00000000c001' $$,
   $$ values ('{spam}'::text[], null, interval '90 days') $$, 'the new ban replaces the first');
 select throws_ok('update public.account_bans set expires_at = null', '42501', null, 'a moderator does not make it definitive');
+select pg_temp.as_admin();
+update public.account_bans set created_at = now() - interval '80 days', expires_at = now() + interval '10 days'
+where user_id = '00000000-0000-0000-0000-00000000c001';
+select pg_temp.as_user('00000000-0000-0000-0000-00000000c003', 'moderator');
+select is(b.ban_expires_at - now(), interval '10 days', 'correcting a ban keeps its end in the history')
+from public.ban_account('00000000-0000-0000-0000-00000000c001', '{insults}', 90, 'Corrected') b;
+select results_eq(
+  $$ select reasons::text[], note, now() - created_at, expires_at - now() from public.account_bans where user_id = '00000000-0000-0000-0000-00000000c001' $$,
+  $$ values ('{insults}'::text[], 'Corrected', interval '80 days', interval '10 days') $$,
+  'and its dates, with the new reasons and note');
+select lives_ok(pg_temp.ban('{spam}', 30), 'a moderator changes the duration');
+select results_eq(
+  $$ select created_at, expires_at - now() from public.account_bans where user_id = '00000000-0000-0000-0000-00000000c001' $$,
+  $$ values (now(), interval '30 days') $$, 'another duration counts from now');
 select is((public.unban_account('00000000-0000-0000-0000-00000000c001', ' ')).note, null, 'a moderator lifts the ban');
 select pg_temp.as_anon();
 select is(pg_temp.visible(), pg_temp.everything(), 'the content is back');
@@ -239,6 +253,13 @@ select is(public.account_overview() -> 'ban', 'null'::jsonb, 'the overview has n
 -- A definitive ban -----------------------------------------------------------------------------
 select pg_temp.as_user('00000000-0000-0000-0000-00000000c004', 'admin');
 select lives_ok(pg_temp.ban('{insults}', null, 'Again'), 'an admin bans for good');
+select pg_temp.as_admin();
+update public.account_bans set created_at = now() - interval '5 days' where user_id = '00000000-0000-0000-0000-00000000c001';
+select pg_temp.as_user('00000000-0000-0000-0000-00000000c004', 'admin');
+select lives_ok(pg_temp.ban('{insults}', null, 'Corrected'), 'an admin corrects a definitive ban');
+select results_eq(
+  $$ select now() - created_at, expires_at from public.account_bans where user_id = '00000000-0000-0000-0000-00000000c001' $$,
+  $$ values (interval '5 days', null::timestamptz) $$, 'which keeps its date');
 select pg_temp.as_anon();
 select is(pg_temp.visible(), pg_temp.nothing(), 'a definitive ban hides everything too');
 select pg_temp.as_user('00000000-0000-0000-0000-00000000c003', 'moderator');
@@ -255,8 +276,11 @@ select results_eq(
   $$ values
     ('ban', '{insults,transphobia}'::text[], interval '7 days', '<p>Why</p>'),
     ('ban', '{spam}', interval '90 days', null),
+    ('ban', '{insults}', interval '10 days', 'Corrected'),
+    ('ban', '{spam}', interval '30 days', null),
     ('unban', null, null, null),
     ('ban', '{insults}', null, 'Again'),
+    ('ban', '{insults}', null, 'Corrected'),
     ('unban', null, null, 'Sorry') $$,
   'the history holds each decision, its reasons and its end');
 
@@ -275,7 +299,12 @@ select pg_temp.as_user('00000000-0000-0000-0000-00000000c003', 'moderator');
 select is(public.owner_banned(c), false, 'the owner is no longer banned') from public.calendars c where id = 97111;
 select throws_ok($$ select public.unban_account('00000000-0000-0000-0000-00000000c001') $$,
   '22023', 'not_banned', 'an ended ban is not lifted');
+select pg_temp.as_admin();
+update public.account_bans set created_at = now() - interval '7 days', expires_at = now() where user_id = '00000000-0000-0000-0000-00000000c001';
+select pg_temp.as_user('00000000-0000-0000-0000-00000000c003', 'moderator');
 select lives_ok(pg_temp.ban('{spam}', 7), 'an ended ban can be followed by another');
+select is(expires_at - now(), interval '7 days', 'which starts from now, even for as long')
+from public.account_bans where user_id = '00000000-0000-0000-0000-00000000c001';
 
 -- A banned person who gets a role ----------------------------------------------------------------
 select pg_temp.as_admin();

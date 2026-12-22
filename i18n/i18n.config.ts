@@ -818,7 +818,8 @@ export default defineI18nConfig(() => ({
           see: "See my profile",
           errors: {
             name_length: "Use 2 to 40 characters.",
-            name_at: "Choose a name without “{'@'}”: everyone will see it."
+            name_at: "Choose a name without “{'@'}”: everyone will see it.",
+            name_removed: "A moderator removed this name. Choose another one."
           },
           removed:
             "A moderator removed your public name: it went against the {rules}. Choose another one."
@@ -1178,7 +1179,7 @@ export default defineI18nConfig(() => ({
             spam: "Advertising"
           },
           duration: "Duration",
-          durationHint: "Counted from now.",
+          durationHint: "Counted from now if you change it. Otherwise the ban keeps its dates.",
           durationRequired: "Choose a duration.",
           days: "1 day | {count} days",
           definitive: "Definitive",
@@ -2355,7 +2356,8 @@ export default defineI18nConfig(() => ({
           see: "Voir mon profil",
           errors: {
             name_length: "Utilisez de 2 à 40 caractères.",
-            name_at: "Choisissez un nom sans «\u00a0{'@'}\u00a0»\u00a0: tout le monde le verra."
+            name_at: "Choisissez un nom sans «\u00a0{'@'}\u00a0»\u00a0: tout le monde le verra.",
+            name_removed: "Un modérateur a retiré ce nom. Choisissez-en un autre."
           },
           removed:
             "Un modérateur a retiré votre nom public\u00a0: il était contraire aux {rules}. Choisissez-en un autre."
@@ -2727,7 +2729,8 @@ export default defineI18nConfig(() => ({
             spam: "Publicité"
           },
           duration: "Durée",
-          durationHint: "À compter de maintenant.",
+          durationHint:
+            "À compter de maintenant si vous la changez. Sinon, le bannissement garde ses dates.",
           durationRequired: "Choisissez une durée.",
           days: "1 jour | {count} jours",
           definitive: "Définitif",

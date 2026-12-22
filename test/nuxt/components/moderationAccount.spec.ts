@@ -408,7 +408,7 @@ describe("ban form", () => {
     expect(isOn("spam")).toBe("false")
     expect(byTestId("ban-duration-30")!.getAttribute("aria-checked")).toBe("true")
     expect(byTestId("ban-note")!.querySelector("strong")!.textContent).toBe("real")
-    expect(text(byTestId("ban-duration"))).toContain("Counted from now.")
+    expect(text(byTestId("ban-duration"))).toContain("Counted from now if you change it.")
     expect(text(byTestId("account-ban"))).not.toContain("Note")
     expect(text(panel())).not.toContain("Hides all their content")
 
