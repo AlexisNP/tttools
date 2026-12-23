@@ -13,6 +13,15 @@ const eras = [
 const today = "Today, 1452"
 const caption = "From the founding of Vel in 612 to today, 1452"
 
+const bands = [
+  {
+    drawing: "explore",
+    title: "Explore worlds",
+    text: "Calendars other people have published."
+  },
+  { drawing: "pines", title: "The Shattered Coast", text: "Published, 42 events" }
+] as const
+
 const grounds = [
   { name: "Paper", class: "bg-background" },
   { name: "Sheet", class: "rounded-lg border bg-card" },
@@ -86,6 +95,70 @@ const grounds = [
         <div class="grain max-w-160 overflow-hidden rounded-lg border bg-card text-card-foreground">
           <p class="p-6 text-sm">town, 640px wide</p>
           <SceneFoot scene="town" />
+        </div>
+      </KitThemed>
+    </div>
+
+    <div class="space-y-2">
+      <h3 class="text-sm font-semibold">Page header bands</h3>
+      <p class="max-w-prose text-xs text-muted-foreground">
+        <code>SceneBand</code>: the constellations for the explore page, the pines for a world
+        without a banner. The band grows with its text, which never sits on the drawing. Below 768px
+        the drawing goes under the text.
+      </p>
+      <KitThemed v-for="band in bands" :key="band.drawing" stack>
+        <SceneBand :drawing="band.drawing">
+          <h2 class="font-display text-title">{{ band.title }}</h2>
+          <p class="text-muted-foreground">{{ band.text }}</p>
+        </SceneBand>
+      </KitThemed>
+      <KitThemed v-for="band in bands" :key="band.drawing">
+        <KitPhoneFrame>
+          <SceneBand :drawing="band.drawing">
+            <h2 class="font-display text-title">{{ band.title }}</h2>
+            <p class="text-muted-foreground">{{ band.text }}</p>
+          </SceneBand>
+        </KitPhoneFrame>
+      </KitThemed>
+    </div>
+
+    <div class="space-y-2">
+      <h3 class="text-sm font-semibold">Dividers</h3>
+      <p class="max-w-prose text-xs text-muted-foreground">
+        <code>SceneDivider</code>: the moons go between two worlds of a profile, the line that
+        climbs into the range on top of the public footer.
+      </p>
+      <KitThemed stack>
+        <div class="grid gap-12 py-4" data-testid="kit-motif-dividers">
+          <SceneDivider drawing="moons" />
+          <SceneDivider drawing="ridge" />
+        </div>
+      </KitThemed>
+      <KitThemed>
+        <KitPhoneFrame>
+          <div class="grid gap-12 py-4">
+            <SceneDivider drawing="moons" />
+            <SceneDivider drawing="ridge" />
+          </div>
+        </KitPhoneFrame>
+      </KitThemed>
+    </div>
+
+    <div class="space-y-2">
+      <h3 class="text-sm font-semibold">Icon pattern</h3>
+      <p class="max-w-prose text-xs text-muted-foreground">
+        The <code>icon-pattern</code> class, on kraft, behind the pages that were not found. Text
+        never sits on it, only on a sheet.
+      </p>
+      <KitThemed>
+        <div
+          class="icon-pattern grid min-h-96 place-items-center rounded-xl bg-muted p-6"
+          data-testid="kit-motif-pattern"
+        >
+          <div class="max-w-sm space-y-3 rounded-lg border bg-card p-6 text-card-foreground">
+            <Heading level="h3">World not found</Heading>
+            <p class="text-sm">The link is not valid or the world has been deleted / archived.</p>
+          </div>
         </div>
       </KitThemed>
     </div>

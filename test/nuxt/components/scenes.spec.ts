@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest"
 import { mountSuspended } from "@nuxt/test-utils/runtime"
-import { CalendarPreviewCard, SceneFoot } from "#components"
+import { CalendarPreviewCard, SceneBand, SceneDivider, SceneFoot } from "#components"
 import { WORLD_SCENES } from "@@/models/World"
 import { calendar } from "../fixtures"
 
@@ -33,5 +33,36 @@ describe("calendar card", () => {
       props: { calendar: calendar(), scene: "tide" }
     })
     expect(drawn.get("[data-scene]").attributes("data-scene")).toBe("tide")
+  })
+})
+
+describe("SceneBand", () => {
+  it("shows its text, with a drawing hidden from screen readers", async () => {
+    for (const [drawing, nb] of [
+      ["explore", 2],
+      ["pines", 1]
+    ] as const) {
+      const wrapper = await mountSuspended(SceneBand, {
+        props: { drawing },
+        slots: { default: () => "The Shattered Coast" }
+      })
+
+      expect(wrapper.get(`[data-testid="scene-band-${drawing}"]`).text()).toBe(
+        "The Shattered Coast"
+      )
+      expect(wrapper.findAll('svg[aria-hidden="true"]')).toHaveLength(nb)
+      expect(wrapper.findAll("svg")).toHaveLength(nb)
+    }
+  })
+})
+
+describe("SceneDivider", () => {
+  it("is hidden from screen readers", async () => {
+    for (const drawing of ["moons", "ridge"] as const) {
+      const wrapper = await mountSuspended(SceneDivider, { props: { drawing } })
+
+      expect(wrapper.attributes("aria-hidden")).toBe("true")
+      expect(wrapper.findAll("svg")).toHaveLength(1)
+    }
   })
 })

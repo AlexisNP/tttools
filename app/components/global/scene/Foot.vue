@@ -25,7 +25,10 @@ const drawings: Record<WorldScene, Component> = {
 </script>
 
 <template>
-  <div class="@container overflow-hidden in-[.card-color]:mix-blend-multiply" :data-scene="scene">
+  <div
+    class="@container overflow-hidden in-[.card-color]:mix-blend-multiply dark:in-[.card-color:not(.element-white)]:mix-blend-screen"
+    :data-scene="scene"
+  >
     <component
       :is="drawings[scene]"
       class="ml-auto block h-auto w-full max-w-lg @lg:mask-l-from-70%"
