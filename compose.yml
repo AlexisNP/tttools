@@ -1,0 +1,27 @@
+name: tttools
+
+services:
+  app:
+    build:
+      context: .
+      target: app
+      args:
+        RELEASE: ${RELEASE:-}
+    image: tttools-app:${RELEASE:-local}
+    init: true
+    network_mode: host
+    environment:
+      PORT: ${PORT:-3000}
+      NUXT_PUBLIC_SITE_URL: http://localhost:${PORT:-3000}
+      NUXT_PUBLIC_SUPABASE_URL: ${SUPABASE_URL:?}
+      NUXT_PUBLIC_SUPABASE_KEY: ${SUPABASE_KEY:?}
+
+  migrate:
+    profiles: [migrate]
+    build:
+      context: .
+      target: migrate
+    image: tttools-migrate:${RELEASE:-local}
+    network_mode: host
+    environment:
+      DATABASE_URL: ${DATABASE_URL:-}

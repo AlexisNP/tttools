@@ -92,3 +92,50 @@ jobs:
         run: pnpm exec playwright-core install --with-deps chromium
       - name: End-to-end tests
         run: pnpm test:e2e --shard=${{ matrix.shard }}/3
+
+  image:
+    if: github.ref_name == 'main' || github.ref_name == 'dev' || startsWith(github.ref_name, 'hotfix/')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    env:
+      RELEASE: ${{ github.sha }}
+    steps:
+      - name: Keep Supabase's ports free
+        run: sudo sysctl -w net.ipv4.ip_local_reserved_ports=54420-54429
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup
+      - name: Use Postgres 17, like production
+        run: |
+          sed -i 's/^major_version = .*/major_version = 17/' supabase/config.toml
+          grep -qx 'major_version = 17' supabase/config.toml
+      - name: Start Supabase with an empty database
+        run: |
+          mv supabase/migrations supabase/seed.sql "$RUNNER_TEMP"
+          pnpm exec supabase start -x studio,postgres-meta,imgproxy,edge-runtime,logflare,vector,supavisor
+          mv "$RUNNER_TEMP/migrations" "$RUNNER_TEMP/seed.sql" supabase
+      - name: Write .env
+        run: |
+          pnpm exec supabase status -o env > "$RUNNER_TEMP/supabase.env"
+          . "$RUNNER_TEMP/supabase.env"
+          printf 'SUPABASE_URL=%s\nSUPABASE_KEY=%s\nDATABASE_URL=%s\n' "$API_URL" "$PUBLISHABLE_KEY" "$DB_URL?sslmode=disable" > .env
+      - name: Build the images
+        run: docker compose --profile migrate build
+      - name: Migrate the database
+        run: docker compose run --rm migrate
+      - name: Start the app
+        run: docker compose up --detach --wait --wait-timeout 90 app
+      - name: Check the pages
+        run: |
+          health=$(curl -fsS http://localhost:3000/api/health)
+          echo "$health"
+          [ "$health" = "{\"ok\":true,\"release\":\"$RELEASE\"}" ]
+          for page in /:200 /explore:200 /about:200 /kit:404; do
+            status=$(curl -sS -o /dev/null -w '%{http_code}' "http://localhost:3000${page%:*}")
+            echo "${page%:*} $status"
+            [ "$status" = "${page#*:}" ]
+          done
+      - name: Show the app's logs
+        if: failure()
+        run: docker compose logs app

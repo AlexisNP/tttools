@@ -118,8 +118,32 @@ The e2e and database tests need the local Supabase stack (`pnpm exec supabase st
 | `checks`   | all                        | ESLint, Prettier, types, unit and nuxt tests                   |
 | `database` | `dev`, `hotfix/**`, `main` | the migrations, the seed and the pgTAP tests                   |
 | `e2e`      | `dev`, `hotfix/**`, `main` | the e2e suite, split in three, each part with its own Supabase |
+| `image`    | `dev`, `hotfix/**`, `main` | both Docker images, run together on an empty database          |
 
-`database` and `e2e` run on Postgres 17, like production, while the local database is on Postgres 15. A newer push to a branch cancels its previous run, except on `main`. The workflow holds no secret.
+`database`, `e2e` and `image` run on Postgres 17, like production, while the local database is on Postgres 15. A newer push to a branch cancels its previous run, except on `main`. The workflow holds no secret.
+
+## Docker
+
+The `Dockerfile` makes two images: `app`, the built site, and `migrate`, which applies the migrations to the database it is given. To try the app's image on the local Supabase, with the addresses in `.env`:
+
+```bash
+docker compose up --build --wait   # http://localhost:3000, or another port with PORT=3001
+docker compose down
+```
+
+The site reads its settings when it starts, so the same image runs anywhere:
+
+| Variable                   | What it is                                                           |
+| -------------------------- | -------------------------------------------------------------------- |
+| `NUXT_PUBLIC_SITE_URL`     | The site's address                                                   |
+| `NUXT_PUBLIC_SUPABASE_URL` | Supabase's address, which both the server and the browser must reach |
+| `NUXT_PUBLIC_SUPABASE_KEY` | Supabase's publishable key                                           |
+
+`/api/health` reads the database as a visitor would. It answers 200 with the commit the image was built from, or 500 when Supabase does not answer or refuses.
+
+`migrate` only runs when asked by name (`docker compose run --rm --build migrate`), on the database in `DATABASE_URL`. For the local database, use `supabase db push` instead. The image leaves out the seed.
+
+`compose.yml` uses the host's network, which needs Linux. It is for trying the images, not for the server.
 
 ## Design kit
 

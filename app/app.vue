@@ -2,6 +2,7 @@
 import { ConfigProvider } from "reka-ui"
 
 const { locale } = useI18n()
+const { siteUrl } = useRuntimeConfig().public
 
 /**
  * The page's language on <html>, following the one chosen: screen readers pick their voice
@@ -22,7 +23,7 @@ useHead({
     { name: "msapplication-TileColor", content: "00aba9" },
     { name: "theme-color", content: "00aba9" },
     { name: "og:type", content: "tabletop-tools" },
-    { name: "og:url", content: "ttt.alexcreates.fr" },
+    { name: "og:url", content: siteUrl },
     { name: "robots", content: "noindex, nofollow" }
   ],
   link: [

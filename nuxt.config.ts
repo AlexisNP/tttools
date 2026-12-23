@@ -17,6 +17,13 @@ export default defineNuxtConfig({
 
   css: ["@/assets/main.css"],
 
+  runtimeConfig: {
+    release: "",
+    public: {
+      siteUrl: "http://localhost:3000"
+    }
+  },
+
   app: {
     head: {
       // The two faces every page shows first; the other weights and subsets load when used

@@ -110,6 +110,13 @@ describe("server-rendered pages", async () => {
     expect((await fetch("/users/12", inLang("en"))).status).toBe(404)
   })
 
+  it("answers the health check", async () => {
+    const res = await fetch("/api/health")
+
+    expect(res.status).toBe(200)
+    expect(await res.json()).toMatchObject({ ok: true })
+  })
+
   it("only serves the texts of the legal pages", async () => {
     expect((await fetch("/api/content/privacy?locale=en")).status).toBe(200)
     expect((await fetch("/api/content/other?locale=en")).status).toBe(401)
