@@ -212,6 +212,17 @@ export default defineI18nConfig(() => ({
           deletedToast: {
             title: 'The world "{world}" has been successfuly deleted.'
           },
+          scene: {
+            label: "Landscape",
+            help: "Drawn on the world's card, and on its calendars in Explore.",
+            pines: "Pines",
+            moon: "Moon",
+            stones: "Standing stones",
+            tide: "Tide",
+            dunes: "Dunes",
+            camp: "Camp",
+            town: "Town"
+          },
           banner: {
             label: "Banner",
             choose: "Choose an image",
@@ -1742,6 +1753,17 @@ export default defineI18nConfig(() => ({
           },
           deletedToast: {
             title: 'Le monde "{world}" a été supprimé avec succès.'
+          },
+          scene: {
+            label: "Paysage",
+            help: "Dessiné sur la carte du monde, et sur ses calendriers dans Explorer.",
+            pines: "Pins",
+            moon: "Lune",
+            stones: "Pierres dressées",
+            tide: "Marée",
+            dunes: "Dunes",
+            camp: "Campement",
+            town: "Bourg"
           },
           banner: {
             label: "Bannière",

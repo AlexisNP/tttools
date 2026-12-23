@@ -113,16 +113,20 @@ const exploreCards = WORLD_SCENES.map((scene, index) => ({
     <div class="space-y-2">
       <h3 class="text-sm font-semibold">World preview card (without a banner)</h3>
       <p class="max-w-prose text-xs text-muted-foreground">
-        Its edit and delete buttons show on hover or focus. A banner needs a stored file, so the kit
-        has none.
+        At its foot, the landscape its GM chose. Its edit and delete buttons show on hover or focus.
+        A banner needs a stored file, so the kit has none.
       </p>
       <KitThemed>
         <div class="grid gap-4 sm:grid-cols-2">
           <WorldPreviewCard :world="world" />
-          <WorldPreviewCard :world="{ ...world, color: undefined, state: 'draft' }" />
-          <WorldPreviewCard :world="{ ...world, name: longName, color: 'emerald' }" />
-          <WorldPreviewCard :world="{ ...world, color: 'white' }" />
-          <WorldPreviewCard :world="{ ...world, color: 'black' }" />
+          <WorldPreviewCard
+            :world="{ ...world, color: undefined, state: 'draft', scene: 'moon' }"
+          />
+          <WorldPreviewCard
+            :world="{ ...world, name: longName, color: 'emerald', scene: 'camp' }"
+          />
+          <WorldPreviewCard :world="{ ...world, color: 'white', scene: 'town' }" />
+          <WorldPreviewCard :world="{ ...world, color: 'black', scene: 'dunes' }" />
         </div>
       </KitThemed>
     </div>

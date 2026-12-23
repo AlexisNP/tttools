@@ -162,6 +162,22 @@ function handleFormCancel() {
             <InputColor id="new-world-color" v-model="worldSkeleton.color" />
           </div>
 
+          <fieldset class="-mx-1 min-w-0">
+            <legend id="new-world-scene-label" class="mb-3 text-sm font-medium">
+              {{ $t("entity.world.scene.label") }}
+            </legend>
+
+            <WorldInputScene
+              v-model="worldSkeleton.scene"
+              aria-labelledby="new-world-scene-label"
+              aria-describedby="new-world-scene-help"
+            />
+
+            <p id="new-world-scene-help" class="mt-3 text-sm text-muted-foreground">
+              {{ $t("entity.world.scene.help") }}
+            </p>
+          </fieldset>
+
           <div class="-mx-1 grid gap-3">
             <UiLabel for="new-world-banner">
               {{ $t("entity.world.banner.label") }}

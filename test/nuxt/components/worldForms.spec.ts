@@ -3,7 +3,7 @@ import { mockNuxtImport, mountSuspended, registerEndpoint } from "@nuxt/test-uti
 import { flushPromises } from "@vue/test-utils"
 import { createError, getMethod, readBody, readMultipartFormData, type H3Event } from "h3"
 import { WorldFormUpdate, WorldInputBanner } from "#components"
-import type { World } from "@@/models/World"
+import { WORLD_SCENES, type World } from "@@/models/World"
 import type { FormBanner } from "~/utils/worldBannerForm"
 import { claims, GM_ID } from "../fixtures"
 
@@ -201,6 +201,34 @@ describe("world edit form", () => {
     expect(wrapper.find("#new-world-name").exists()).toBe(false)
     expect(wrapper.find("#new-world-color").exists()).toBe(true)
     expect(wrapper.get("#new-world-banner").text()).toBe("Choose an image")
+  })
+
+  it("offers the landscapes in Appearance, and saves the chosen one", async () => {
+    const wrapper = await mountForm(world({ scene: "moon" }))
+    await openTab(wrapper, "appearance")
+
+    const options = wrapper.findAll('[data-testid^="world-scene-"]')
+    expect(options.map((option) => option.attributes("data-testid"))).toEqual(
+      WORLD_SCENES.map((scene) => `world-scene-${scene}`)
+    )
+    const checked = () =>
+      wrapper.findAll('[role="radio"][aria-checked="true"]').map((option) => option.element.id)
+    expect(checked()).toEqual([wrapper.get('[data-testid="world-scene-moon"]').element.id])
+
+    await wrapper.get('[data-testid="world-scene-tide"]').trigger("click")
+    await submit(wrapper)
+
+    expect(requests).toHaveLength(1)
+    expect(requests[0]!.body).toMatchObject({ scene: "tide" })
+  })
+
+  it("shows the pines for a world without a landscape, and sends none", async () => {
+    const wrapper = await mountForm()
+    await openTab(wrapper, "appearance")
+    expect(wrapper.get('[data-testid="world-scene-pines"]').attributes("aria-checked")).toBe("true")
+
+    await submit(wrapper)
+    expect(requests[0]!.body).not.toHaveProperty("scene")
   })
 
   it("saves the world alone when the banner did not change", async () => {

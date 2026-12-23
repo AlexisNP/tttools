@@ -8,11 +8,13 @@ import {
   InputEditor,
   InputHexColor,
   RichText,
-  UiLabel
+  UiLabel,
+  WorldInputScene
 } from "#components"
 import type { RPGColor } from "@@/models/Color"
 import type { RPGDate } from "@@/models/Date"
 import type { ContentState } from "@@/models/Entity"
+import type { WorldScene } from "@@/models/World"
 import { toFormCategories, type FormCategory } from "~/utils/categoryForm"
 import KitSection from "../components/KitSection.vue"
 import KitSpecimen from "../components/KitSpecimen.vue"
@@ -31,6 +33,7 @@ function sampleValues() {
     clearableColor: undefined as RPGColor | undefined,
     hex: "#7c3aed",
     state: "draft" as ContentState,
+    scene: "tide" as WorldScene,
     date: { ...defaultDate.value } as RPGDate | null,
     emptyDate: null as RPGDate | null,
     html: sampleHtml,
@@ -49,7 +52,7 @@ const values = reactive({ page: sampleValues(), dark: sampleValues() })
   <KitSection
     id="app-inputs"
     title="App inputs"
-    description="The app's own inputs: colours, publication state, rich text, calendar dates and event categories."
+    description="The app's own inputs: colours, publication state, world landscape, rich text, calendar dates and event categories."
   >
     <div class="space-y-2">
       <h3 class="text-sm font-semibold">Colour, state and hex colour</h3>
@@ -89,6 +92,19 @@ const values = reactive({ page: sampleValues(), dark: sampleValues() })
               />
             </div>
           </div>
+        </template>
+      </KitThemed>
+    </div>
+
+    <div class="space-y-2">
+      <h3 class="text-sm font-semibold">World landscape</h3>
+      <KitThemed>
+        <template #default="{ theme }">
+          <WorldInputScene
+            v-model="values[theme].scene"
+            :aria-label="`Landscape (${theme})`"
+            data-testid="kit-input-scene"
+          />
         </template>
       </KitThemed>
     </div>

@@ -1,7 +1,13 @@
 import { describe, expect, it } from "vitest"
 import { mountSuspended } from "@nuxt/test-utils/runtime"
-import { CalendarPreviewCard, SceneBand, SceneDivider, SceneFoot } from "#components"
-import { WORLD_SCENES } from "@@/models/World"
+import {
+  CalendarPreviewCard,
+  SceneBand,
+  SceneDivider,
+  SceneFoot,
+  WorldPreviewCard
+} from "#components"
+import { WORLD_SCENES, type WorldScene } from "@@/models/World"
 import { calendar } from "../fixtures"
 
 describe("SceneFoot", () => {
@@ -64,5 +70,18 @@ describe("SceneDivider", () => {
       expect(wrapper.attributes("aria-hidden")).toBe("true")
       expect(wrapper.findAll("svg")).toHaveLength(1)
     }
+  })
+})
+
+describe("world card", () => {
+  it("has its world's landscape, the pines by default", async () => {
+    const card = async (scene?: WorldScene) => {
+      const wrapper = await mountSuspended(WorldPreviewCard, {
+        props: { world: { id: 1, name: "Léïm", scene } }
+      })
+      return wrapper.get("[data-scene]").attributes("data-scene")
+    }
+    expect(await card("dunes")).toBe("dunes")
+    expect(await card()).toBe("pines")
   })
 })

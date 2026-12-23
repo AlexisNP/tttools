@@ -56,7 +56,7 @@ const grounds = [
     <div class="space-y-2">
       <h3 class="text-sm font-semibold">Foot ridge</h3>
       <p class="max-w-prose text-xs text-muted-foreground">
-        At the foot of a world card and of an empty list, 72px high, under the content.
+        At the foot of an empty list, 72px high, under its content.
       </p>
       <KitThemed>
         <div
@@ -64,8 +64,7 @@ const grounds = [
           class="grain max-w-sm overflow-hidden rounded-lg border bg-card text-card-foreground"
         >
           <div class="space-y-1 p-6">
-            <Heading level="h3">Vel and the Northern Reaches</Heading>
-            <p class="text-caption text-muted-foreground">3 calendars, 128 events</p>
+            <p>No calendar is shared yet.</p>
           </div>
           <Ridge variant="foot" />
         </div>

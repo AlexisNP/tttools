@@ -89,6 +89,6 @@ const stateLabel = computed(() =>
     </UiCardFooter>
 
     <!-- The card's border is 1px inside its radius -->
-    <Ridge variant="foot" class="rounded-b-[calc(var(--radius)-1px)]" />
+    <SceneFoot :scene="world.scene" class="rounded-b-[calc(var(--radius)-1px)]" />
   </UiCard>
 </template>
