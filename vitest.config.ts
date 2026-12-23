@@ -57,7 +57,8 @@ export default defineConfig({
           globalSetup: ["test/e2e/global-setup.ts"],
           fileParallelism: false,
           testTimeout: 60_000,
-          hookTimeout: 120_000
+          hookTimeout: 120_000,
+          expect: { poll: { timeout: 10_000 } }
         }
       }
     ],
