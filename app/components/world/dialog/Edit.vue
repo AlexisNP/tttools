@@ -19,7 +19,7 @@ function onChangedName(newName: string) {
   worldSkeletonName.value = newName
 }
 
-const emit = defineEmits(["on-close"])
+const emit = defineEmits(["on-close", "on-saved"])
 
 function handleClose() {
   emit("on-close")
@@ -57,7 +57,12 @@ function handleClose() {
         <PhX size="20" />
       </UiButton>
 
-      <WorldFormUpdate :world @on-changed-name="onChangedName" @on-close="handleClose" />
+      <WorldFormUpdate
+        :world
+        @on-changed-name="onChangedName"
+        @on-saved="emit('on-saved')"
+        @on-close="handleClose"
+      />
     </UiAlertDialogContent>
   </UiAlertDialog>
 </template>

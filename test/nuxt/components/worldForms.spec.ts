@@ -183,8 +183,11 @@ describe("world edit form", () => {
   /** Submits, and waits for the save to end: the world and the banner are two requests */
   async function submit(wrapper: Awaited<ReturnType<typeof mountForm>>) {
     await wrapper.get("form").trigger("submit")
-    const form = wrapper.vm as unknown as { isLoading: boolean }
-    await vi.waitFor(() => expect(form.isLoading).toBe(false))
+    await vi.waitFor(() =>
+      expect(
+        !!wrapper.emitted("on-saved") || wrapper.find('[data-testid="save-error"]').exists()
+      ).toBe(true)
+    )
     await flushPromises()
   }
 
@@ -239,7 +242,7 @@ describe("world edit form", () => {
     expect(requests.map((r) => r.method)).toEqual(["PATCH"])
     expect(requests[0]!.body).toMatchObject({ name: "Léïm", color: "emerald" })
     expect(requests[0]!.body).not.toHaveProperty("bannerPath")
-    expect(wrapper.emitted("on-close")).toHaveLength(1)
+    expect(wrapper.emitted("on-saved")).toHaveLength(1)
   })
 
   it("sends a new banner after the world", async () => {
@@ -260,7 +263,7 @@ describe("world edit form", () => {
       "POST /api/worlds/1/banner"
     ])
     expect(requests[1]!.body).toEqual([{ name: "banner", type: "image/webp", size: 2048 }])
-    expect(wrapper.emitted("on-close")).toHaveLength(1)
+    expect(wrapper.emitted("on-saved")).toHaveLength(1)
   })
 
   it("removes the stored banner after the world", async () => {
@@ -287,6 +290,7 @@ describe("world edit form", () => {
     expect(wrapper.get('[data-testid="save-error"]').text()).toBe(
       "Error: The world could not be saved."
     )
+    expect(wrapper.emitted("on-saved")).toBeUndefined()
     expect(wrapper.emitted("on-close")).toBeUndefined()
   })
 })

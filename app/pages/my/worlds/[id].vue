@@ -158,6 +158,10 @@ function deployEditModal() {
 function hideEditModal() {
   isEditWorldModalOpen.value = false
 }
+async function handleWorldSaved() {
+  await refresh()
+  hideEditModal()
+}
 </script>
 
 <template>
@@ -271,6 +275,7 @@ function hideEditModal() {
       <LazyWorldDialogEdit
         :world="world.data"
         :modal-state="isEditWorldModalOpen"
+        @on-saved="handleWorldSaved"
         @on-close="hideEditModal"
       />
       <LazyCalendarDialogChooseTemplate

@@ -88,8 +88,7 @@ async function handleSubmit() {
     duration: ToastLifetime.SHORT
   })
 
-  emit("on-close")
-  isLoading.value = false
+  emit("on-saved")
 }
 
 /**
@@ -97,6 +96,7 @@ async function handleSubmit() {
  */
 const emit = defineEmits<{
   "on-changed-name": [calendarName: string]
+  "on-saved": []
   "on-close": []
 }>()
 

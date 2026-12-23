@@ -82,6 +82,10 @@ function hideEditModal() {
   isEditWorldModalOpen.value = false
   markedWorld.value = null
 }
+async function handleWorldSaved() {
+  await refresh()
+  hideEditModal()
+}
 </script>
 
 <template>
@@ -137,6 +141,7 @@ function hideEditModal() {
     <WorldDialogEdit
       :world="markedWorld"
       :modal-state="isEditWorldModalOpen"
+      @on-saved="handleWorldSaved"
       @on-close="hideEditModal"
     />
     <WorldDialogDelete
