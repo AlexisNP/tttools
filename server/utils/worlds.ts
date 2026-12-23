@@ -8,6 +8,7 @@ export const WORLD_FIELDS = `
   description,
   color,
   bannerPath:banner_path,
+  scene,
   state,
   createdAt:created_at,
   updatedAt:updated_at,

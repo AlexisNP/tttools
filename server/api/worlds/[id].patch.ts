@@ -35,7 +35,8 @@ export default defineEventHandler(async (event) => {
         description: bodyData.description,
         state: bodyData.state,
         gm_id: bodyData.gmId,
-        color: bodyData.color
+        color: bodyData.color,
+        scene: bodyData.scene
       } as never)
       .eq("id", params.id)
       .select(WORLD_FIELDS)

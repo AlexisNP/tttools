@@ -18,6 +18,8 @@ export default defineEventHandler(async (event) => {
         name: bodyData.name,
         description: bodyData.description,
         color: bodyData.color,
+        scene: bodyData.scene,
+        state: bodyData.state,
         gm_id: bodyData.gmId
       } as never)
       .select(WORLD_FIELDS)

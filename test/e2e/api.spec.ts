@@ -112,6 +112,48 @@ describe("API", async () => {
       expect(await exists("worlds", created.body.id)).toBe(false)
     })
 
+    it("creates a world with the chosen state, a draft by default", async () => {
+      for (const [state, saved] of [
+        ["published", "published"],
+        ["archived", "archived"],
+        [undefined, "draft"]
+      ]) {
+        const created = await call(gm, "POST", "/api/worlds/create", {
+          name: "Léïm II",
+          gmId: gm.id,
+          state
+        })
+        expect([created.status, created.body.state]).toEqual([200, saved])
+      }
+    })
+
+    it("saves a world's landscape, and keeps it when the body has none", async () => {
+      const body = { name: "Léïm II", gmId: gm.id }
+      const drawn = await call(gm, "POST", "/api/worlds/create", { ...body, scene: "camp" })
+      expect(drawn.body.scene).toBe("camp")
+
+      const created = await call(gm, "POST", "/api/worlds/create", body)
+      expect(created.body.scene).toBe("pines")
+
+      const path = `/api/worlds/${created.body.id}`
+      expect((await call(gm, "PATCH", path, { ...body, scene: "tide" })).body.scene).toBe("tide")
+      expect((await call(gm, "PATCH", path, body)).body.scene).toBe("tide")
+
+      const refused = await call(gm, "PATCH", path, { ...body, scene: "volcano" })
+      expect(refused.status).toBe(401)
+      expect(refused.body.data.errors).toEqual([
+        { path: ["scene"], code: "invalid_value", message: expect.any(String) }
+      ])
+
+      const list = await call(gm, "GET", `/api/worlds/query?id=${created.body.id}`)
+      expect(list.body.data.scene).toBe("tide")
+      const calendar = await createCalendar(created.body.id)
+      for (const query of ["", "&full=true"]) {
+        const res = await call(gm, "GET", `/api/calendars/query?id=${calendar.id}${query}`)
+        expect(res.body.data.world.scene).toBe("tide")
+      }
+    })
+
     it("rejects an invalid body with 401, listing its issues", async () => {
       const res = await call(gm, "POST", "/api/worlds/create", { color: "chartreuse" })
 
