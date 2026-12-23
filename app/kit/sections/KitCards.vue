@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { CalendarPreviewCard, CardAdd, CardError, CardLoading, WorldPreviewCard } from "#components"
 import type { Calendar } from "@@/models/CalendarConfig"
-import type { World } from "@@/models/World"
+import { WORLD_SCENES, type World } from "@@/models/World"
 import { kitCalendar } from "../kitCalendar"
 import KitSection from "../components/KitSection.vue"
 import KitThemed from "../components/KitThemed.vue"
@@ -33,6 +33,22 @@ const world: World = {
 }
 
 const authorId = "00000000-0000-4000-8000-000000000000"
+
+const exploreColours = [undefined, "white", "emerald", undefined, "amber", "sky", "violet"] as const
+const exploreNames = [
+  "Reckoning of the Pinewardens",
+  "Moon count of Brumelune",
+  "The Standing Year",
+  "Tides of the Shattered Coast",
+  "Sand years",
+  "Marching calendar",
+  "Bells of Vel"
+]
+const exploreCards = WORLD_SCENES.map((scene, index) => ({
+  scene,
+  color: exploreColours[index],
+  name: exploreNames[index]!
+}))
 </script>
 
 <template>
@@ -69,6 +85,28 @@ const authorId = "00000000-0000-4000-8000-000000000000"
           />
           <CalendarPreviewCard :calendar="calendar" :author="{ id: authorId }" />
         </div>
+      </KitThemed>
+    </div>
+
+    <div class="space-y-2">
+      <h3 class="text-sm font-semibold">Trial: Explore cards with their world's landscape</h3>
+      <p class="max-w-prose text-xs text-muted-foreground">
+        The grid of the explore page, each card with the landscape of its world. Not on the page
+        yet.
+      </p>
+      <KitThemed stack>
+        <ul
+          class="grid grid-cols-1 gap-2 lg:grid-cols-2 xl:grid-cols-3"
+          data-testid="kit-explore-scenes"
+        >
+          <li v-for="card in exploreCards" :key="card.scene">
+            <CalendarPreviewCard
+              :calendar="{ ...calendar, name: card.name, color: card.color }"
+              :author="{ id: authorId, name: 'Tarn Hollow' }"
+              :scene="card.scene"
+            />
+          </li>
+        </ul>
       </KitThemed>
     </div>
 

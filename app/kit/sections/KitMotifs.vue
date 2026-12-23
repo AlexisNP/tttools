@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { WORLD_SCENES } from "@@/models/World"
 import KitSection from "../components/KitSection.vue"
 import KitThemed from "../components/KitThemed.vue"
 import KitPhoneFrame from "../components/KitPhoneFrame.vue"
@@ -46,7 +47,7 @@ const grounds = [
     <div class="space-y-2">
       <h3 class="text-sm font-semibold">Foot ridge</h3>
       <p class="max-w-prose text-xs text-muted-foreground">
-        At the foot of a world card, 72px high, under the card's content.
+        At the foot of a world card and of an empty list, 72px high, under the content.
       </p>
       <KitThemed>
         <div
@@ -58,6 +59,33 @@ const grounds = [
             <p class="text-caption text-muted-foreground">3 calendars, 128 events</p>
           </div>
           <Ridge variant="foot" />
+        </div>
+      </KitThemed>
+    </div>
+
+    <div class="space-y-2">
+      <h3 class="text-sm font-semibold">Card landscapes</h3>
+      <p class="max-w-prose text-xs text-muted-foreground">
+        <code>SceneFoot</code>: seven drawings in the ridge's colours, one per world. They keep
+        their proportions. On a card wider than 512px the drawing stays on the right and fades out
+        on its left.
+      </p>
+      <KitThemed>
+        <div class="grid gap-4 sm:grid-cols-2" data-testid="kit-motif-scenes">
+          <div
+            v-for="scene in WORLD_SCENES"
+            :key="scene"
+            class="grain overflow-hidden rounded-lg border bg-card text-card-foreground"
+          >
+            <p class="p-6 text-sm">{{ scene }}</p>
+            <SceneFoot :scene />
+          </div>
+        </div>
+      </KitThemed>
+      <KitThemed stack>
+        <div class="grain max-w-160 overflow-hidden rounded-lg border bg-card text-card-foreground">
+          <p class="p-6 text-sm">town, 640px wide</p>
+          <SceneFoot scene="town" />
         </div>
       </KitThemed>
     </div>

@@ -9,6 +9,7 @@ import {
 } from "@phosphor-icons/vue"
 import type { Calendar } from "@@/models/CalendarConfig"
 import type { ProfileCalendar } from "@@/models/Profile"
+import type { WorldScene } from "@@/models/World"
 import { ghostOpen, itemDestructive } from "@/lib/interactive"
 import { useToast } from "~/components/ui/toast"
 import { ToastLifetime } from "~/components/ui/toast/use-toast"
@@ -18,6 +19,7 @@ const props = defineProps<{
   gmId?: string
   author?: { id: string; name?: string | null }
   showActions?: boolean
+  scene?: WorldScene
 }>()
 
 const emit = defineEmits(["on-edit", "on-delete"])
@@ -157,5 +159,7 @@ async function exportAs(format: CalendarExportFormat) {
         </template>
       </p>
     </UiCardFooter>
+
+    <SceneFoot v-if="scene" :scene class="rounded-b-[calc(var(--radius)-1px)]" />
   </UiCard>
 </template>

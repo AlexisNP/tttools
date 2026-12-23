@@ -4,6 +4,10 @@ import { rpgColorSchema, type RPGColor } from "./Color"
 import type { ContentState } from "./Entity"
 import type { Moderation } from "./Moderation"
 
+export const WORLD_SCENES = ["pines", "moon", "stones", "tide", "dunes", "camp", "town"] as const
+
+export type WorldScene = (typeof WORLD_SCENES)[number]
+
 export interface World {
   id?: number
   name: string

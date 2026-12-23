@@ -59,6 +59,8 @@
   --ridge-1: #dce3dc;
   --ridge-2: #b9cbc4;
   --ridge-3: #7e9f98;
+  --ridge-lit: #fbf7ef;
+  --ridge-shade: #2f5d57;
   --grain-colour: #5c452b;
   --grain-strength: 0.14;
 
@@ -122,6 +124,8 @@
   --ridge-1: #26302f;
   --ridge-2: #34494a;
   --ridge-3: #4f7570;
+  --ridge-lit: #8fbdb3;
+  --ridge-shade: #26302f;
   --grain-colour: #f2ebdb;
   --grain-strength: 0.1;
 

@@ -49,6 +49,8 @@ export const THEME_TOKENS: ThemeToken[] = [
   { name: "--ridge-1", group: "Motifs", kind: "color" },
   { name: "--ridge-2", group: "Motifs", kind: "color" },
   { name: "--ridge-3", group: "Motifs", kind: "color" },
+  { name: "--ridge-lit", group: "Motifs", kind: "color" },
+  { name: "--ridge-shade", group: "Motifs", kind: "color" },
   { name: "--grain-colour", group: "Motifs", kind: "color" },
   { name: "--grain-strength", group: "Motifs", kind: "number" },
 
