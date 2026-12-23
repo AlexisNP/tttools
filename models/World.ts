@@ -15,6 +15,7 @@ export interface World {
   color?: RPGColor
   /** Path of the banner image in the `world-banners` bucket, `<world id>/<uuid>.<ext>`; null without a banner */
   bannerPath?: string | null
+  scene?: WorldScene
   calendars?: Calendar[]
   gmId?: string
   authorName?: string | null
@@ -84,6 +85,7 @@ export const postWorldSchema = z.object({
   name: z.string(),
   description: z.string().optional().nullable(),
   color: rpgColorSchema.default("white"),
+  scene: z.enum(WORLD_SCENES).optional(),
   gmId: z.string().optional().nullable(),
   state: z.string().optional().nullable().default("draft")
 })

@@ -10,6 +10,7 @@ create table public.worlds (
   description     text,
   color           app_colors default 'emerald',
   banner_path     text,
+  scene           text not null default 'pines',
   state           world_state default 'draft',
   moderation_hidden_at timestamptz,
   moderation_note text,
@@ -25,6 +26,10 @@ comment on column public.worlds.banner_path is
 -- another world's image
 alter table public.worlds add constraint worlds_banner_path_check
   check (banner_path is null or (split_part(banner_path, '/', 1) = id::text and char_length(banner_path) <= 128));
+comment on column public.worlds.scene is
+  'Landscape drawn on the cards and the page of the world.';
+alter table public.worlds add constraint worlds_scene_check
+  check (scene in ('pines', 'moon', 'stones', 'tide', 'dunes', 'camp', 'town'));
 alter table public.worlds add constraint worlds_moderation_note_check
   check (moderation_note is null or char_length(moderation_note) <= 4000);
 create trigger handle_updated_at before update on public.worlds

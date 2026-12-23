@@ -12,7 +12,7 @@ import { calendarMonthSchema } from "@@/models/CalendarMonth"
 import { isCharacter } from "@@/models/Characters"
 import { rpgColorSchema } from "@@/models/Color"
 import { DATE_SHIFT_MAX, dateSchema, dateShiftSchema } from "@@/models/Date"
-import { postWorldSchema } from "@@/models/World"
+import { postWorldSchema, WORLD_SCENES } from "@@/models/World"
 
 const issuePaths = (result: { success: boolean; error?: { issues: { path: PropertyKey[] }[] } }) =>
   result.error?.issues.map((issue) => issue.path.join(".")) ?? []
@@ -80,6 +80,19 @@ describe("postWorldSchema", () => {
     expect(postWorldSchema.parse({ name: "Léïm", bannerPath: "1/x.webp" })).not.toHaveProperty(
       "bannerPath"
     )
+  })
+
+  it("keeps a known landscape, and refuses the others", () => {
+    for (const scene of WORLD_SCENES) {
+      expect(postWorldSchema.parse({ name: "Léïm", scene }).scene).toBe(scene)
+    }
+    expect(issuePaths(postWorldSchema.safeParse({ name: "Léïm", scene: "volcano" }))).toEqual([
+      "scene"
+    ])
+  })
+
+  it("leaves a missing landscape out, so that the stored one is kept", () => {
+    expect(postWorldSchema.parse({ name: "Léïm" })).not.toHaveProperty("scene")
   })
 })
 
