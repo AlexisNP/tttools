@@ -171,6 +171,7 @@ export default defineI18nConfig(() => ({
           older: "Older",
           newer: "Newer",
           showCategories: "Show the categories",
+          eventsOnly: "Events only",
           ctaPlaceholder: "Search an event"
         },
         world: {
@@ -1711,6 +1712,7 @@ export default defineI18nConfig(() => ({
           older: "Plus ancien",
           newer: "Plus récent",
           showCategories: "Afficher les catégories",
+          eventsOnly: "Uniquement les évènements",
           ctaPlaceholder: "Rechercher un évènement"
         },
         world: {

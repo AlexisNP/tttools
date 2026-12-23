@@ -253,7 +253,10 @@ function handleCategoryUnselect(e: Category) {
               class="justify-start"
               @update:model-value="handleEntitySwitch()"
             >
-              <UiToggleGroupItem value="events" aria-label="Uniquement les évènements">
+              <UiToggleGroupItem
+                value="events"
+                :aria-label="$t('entity.advancedSearch.eventsOnly')"
+              >
                 {{ $t("entity.calendar.event.namePlural") }}
               </UiToggleGroupItem>
             </UiToggleGroup>

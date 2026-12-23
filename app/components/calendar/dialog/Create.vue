@@ -44,7 +44,7 @@ function handleClose() {
         size="icon"
         variant="ghost"
         class="absolute top-4 right-4"
-        title="Fermer la fenêtre"
+        :title="$t('ui.action.close')"
         @click="handleClose"
       >
         <PhX size="20" />
