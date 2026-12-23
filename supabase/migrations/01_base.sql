@@ -3,6 +3,13 @@
  * Extensions and enum types shared by every other migration.
  * (Started from https://github.com/supabase/supabase/tree/master/examples/slack-clone/nextjs-slack-clone)
  */
+alter default privileges for role postgres in schema public
+  grant all on tables to anon, authenticated, service_role;
+alter default privileges for role postgres in schema public
+  grant all on sequences to anon, authenticated, service_role;
+alter default privileges for role postgres in schema public
+  grant all on functions to anon, authenticated, service_role;
+
 create extension if not exists moddatetime schema extensions;
 create extension if not exists pg_cron with schema pg_catalog;
 create extension if not exists pg_net;

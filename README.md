@@ -44,7 +44,7 @@ Google login also works locally if you put `GOOGLE_AUTH_ID` and `GOOGLE_AUTH_SEC
 
 ### Giving someone the moderator role
 
-The moderation pages are at `/admin`, for the `moderator`, `admin` and `sa` roles; anyone else gets a 404. A role is set in SQL (Studio locally, the SQL editor in production):
+The moderation pages are at `/admin`, for the `moderator`, `admin` and `sa` roles; anyone else gets a 404. A role is set in SQL, in Studio:
 
 ```sql
 update public.user_roles set role = 'moderator'
@@ -62,7 +62,7 @@ Bans depend on the role:
 
 An account with one of these roles cannot be banned. Giving a role to a banned account does not end its ban: someone else with one of these roles has to lift it, from the account's page in the dashboard.
 
-To change the 90 days, change `max_ban_days()` in `02_users_and_roles.sql` (with a script in `supabase/fixes/` for existing databases) and `BAN_DAYS_MAX` in `models/Moderation.ts` together. `BAN_DAYS`, next to it, lists the durations the form offers.
+To change the 90 days, change `max_ban_days()` with a new migration and `BAN_DAYS_MAX` in `models/Moderation.ts` together. `BAN_DAYS`, next to it, lists the durations the form offers.
 
 ### Local services
 
@@ -147,15 +147,19 @@ The schema lives in `supabase/migrations`, split by domain and applied in order:
 08_accounts.sql         data export, erasing closed accounts and their banner files
 ```
 
-Each file holds its tables, RLS policies, triggers and functions. They're edited in place rather than appended to, so after changing one, rebuild the local database:
+Each of these files holds its tables, RLS policies, triggers and functions. They are the starting point, and never change: a database runs each migration once, so an edit would not reach the databases that already have it. Every later change is a new file:
 
 ```bash
-pnpm exec supabase db reset
+pnpm exec supabase migration new add_something   # creates an empty, dated file to fill in
+pnpm exec supabase db push --dry-run             # shows what would run on the local database
+pnpm exec supabase db push                       # runs it
 ```
 
-This wipes the local data and replays the migrations and `supabase/seed.sql`. Calendar short ids are random, so the seed calendar gets a new URL after each reset; find it on the Explore page.
+Production runs the same files, just before the new version of the app starts. The version already online keeps running meanwhile, and comes back if the new one fails, so a migration must work with both. To rename or remove a column, add the new one, release, move the code to it, release, and only then drop the old one.
 
-Production isn't linked to the CLI. Schema changes there are applied by hand from the SQL editor.
+To start over with an empty local database, `pnpm exec supabase db reset` **wipes the local data**, then replays the migrations and `supabase/seed.sql`. Calendar short ids are random, so the seed calendars get new URLs.
+
+`01_base.sql` starts by giving the API's roles access to every table, and row level security then decides what each person may read or write. Self-hosted Supabase removes that access by default. A new table therefore needs `enable row level security` and its policies in the migration that creates it, or anyone can read and change it.
 
 `public.users.username` is the person's e-mail address: only moderators and the person may read it. What everyone sees is `public.profiles.name`, the public name people choose at `/my/account`. A profile is public once it has a name, or a published world that no moderator hid, and until the account is closed. A banned account has none.
 
@@ -167,7 +171,7 @@ The `/rules` page is `content/sections/{en,fr}/rules.md`: edit both languages. T
 
 - `REASON_GROUPS` in `models/Moderation.ts` puts it in a group;
 - `report.reasons` and `report.reasonsInline` in `i18n/i18n.config.ts` name it, in both languages;
-- the `report_reason` type in `01_base.sql` must accept it, with a script in `supabase/fixes/` for existing databases.
+- a new migration adds it to the `report_reason` type.
 
 ## Erasing accounts
 
@@ -231,7 +235,7 @@ The sign-in history in `auth.audit_log_entries` is not one of these logs: it is 
 
 ### Changing the 14 days
 
-Change `account_deletion_days()` in `02_users_and_roles.sql`. The account page follows by itself. The number is also written in the privacy policy and the terms (`content/sections/`), in both languages. Accounts that are already closed keep their date.
+Change `account_deletion_days()` with a new migration. The account page follows by itself. The number is also written in the privacy policy and the terms (`content/sections/`), in both languages. Accounts that are already closed keep their date.
 
 ## Project layout
 

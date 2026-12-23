@@ -52,12 +52,15 @@ codes one step at a time, and reports.
   Other errors are 500 (`unknownError`, with a message when it says more). Select columns through
   shared constants (`MONTH_FIELDS`, `EVENT_FIELDS`, `CATEGORY_FIELDS`).
 - **Supabase:**
-  - Migrations are grouped by domain (`01_base` … `06_characters`) and edited in place.
-  - Each schema change also gets a re-runnable `supabase/fixes/<date>_<name>.sql` for existing
-    databases (production). Generate it from the migration so both stay identical.
-  - Apply fix scripts locally with
-    `docker exec -i supabase_db_leim-tools psql -U postgres -d postgres < <file>`. Run them twice
-    to prove they can be re-run.
+  - **Never edit an existing migration** (`01_base` … `08_accounts` included): a database runs each
+    file once, so an edit never reaches those that already have it. Each schema change is a new file:
+    `pnpm exec supabase migration new <name>`.
+  - Apply it locally with `pnpm exec supabase db push --dry-run`, then without `--dry-run`. Both
+    target the local database by default. Production gets the same file when it deploys.
+  - A migration must work with the app version already online, which keeps running while it applies,
+    and comes back if the deploy fails: add first, remove or rename in a later release.
+  - Prove a migration on a throwaway database before the local one: a mistake already applied there
+    needs another migration to undo.
   - **Never `supabase db reset`**: the local database holds the user's hand-edited data.
   - Database functions are `security invoker`, so RLS decides who may write. RLS policy
     subqueries also go through the RLS of the tables they read.
@@ -109,4 +112,4 @@ codes one step at a time, and reports.
 - Local Supabase runs on ports 54420–54429 (API 54421, DB 54422, Studio 54423).
 - The repo path must not contain glob characters such as parentheses: they break Nuxt
   auto-imports and i18n.
-- Production is updated by hand: when a step adds a fix script, remind the user to run it there.
+- Production is not online yet: `plans/014-production-vps-ci.md`.
