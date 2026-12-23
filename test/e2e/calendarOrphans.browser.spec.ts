@@ -105,7 +105,7 @@ describe("orphaned events", async () => {
       expect(await page.getByRole("heading", { level: 1 }).textContent()).toContain(
         "Orphaned events"
       )
-      const crumbs = page.locator("nav[aria-label='breadcrumb']")
+      const crumbs = page.locator("nav[aria-label='Breadcrumb']")
       expect(await crumbs.getByRole("link", { name: world.name }).getAttribute("href")).toBe(
         `/my/worlds/${world.id}`
       )

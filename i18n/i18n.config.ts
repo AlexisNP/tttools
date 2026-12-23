@@ -39,6 +39,10 @@ export default defineI18nConfig(() => ({
           close: "Close",
           clearDate: "Clear the date"
         },
+        breadcrumb: {
+          label: "Breadcrumb",
+          more: "More"
+        },
         field: {
           // Starts every field error, so the error does not rest on its colour alone
           errorPrefix: "Error:"
@@ -812,6 +816,8 @@ export default defineI18nConfig(() => ({
           }
         },
         character: {
+          birthDate: "Date of birth",
+          deathDate: "Date of death",
           nameSingular: "Character",
           namePlural: "Characters"
         }
@@ -1580,6 +1586,10 @@ export default defineI18nConfig(() => ({
           edit: "Modifier",
           close: "Fermer",
           clearDate: "Effacer la date"
+        },
+        breadcrumb: {
+          label: "Fil d'Ariane",
+          more: "Plus"
         },
         field: {
           errorPrefix: "Erreur :"
@@ -2366,6 +2376,8 @@ export default defineI18nConfig(() => ({
           }
         },
         character: {
+          birthDate: "Date de naissance",
+          deathDate: "Date de décès",
           nameSingular: "Personnage",
           namePlural: "Personnages"
         }

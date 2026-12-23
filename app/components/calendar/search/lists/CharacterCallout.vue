@@ -52,7 +52,7 @@ console.log(props.character.birth)
                 </Button>
               </TooltipTrigger>
               <TooltipContent :side="'bottom'" :align="'end'" :align-offset="20">
-                <p>Date de naissance</p>
+                <p>{{ $t("entity.character.birthDate") }}</p>
               </TooltipContent>
             </Tooltip>
           </TooltipProvider>
@@ -72,7 +72,7 @@ console.log(props.character.birth)
                 </Button>
               </TooltipTrigger>
               <TooltipContent :side="'bottom'" :align="'start'" :align-offset="20">
-                <p>Date de décès</p>
+                <p>{{ $t("entity.character.deathDate") }}</p>
               </TooltipContent>
             </Tooltip>
           </TooltipProvider>

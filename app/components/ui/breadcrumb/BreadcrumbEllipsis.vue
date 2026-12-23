@@ -17,6 +17,6 @@ const props = defineProps<{
     <slot>
       <PhArrowsHorizontal class="size-4" />
     </slot>
-    <span class="sr-only">More</span>
+    <span class="sr-only">{{ $t("ui.breadcrumb.more") }}</span>
   </span>
 </template>

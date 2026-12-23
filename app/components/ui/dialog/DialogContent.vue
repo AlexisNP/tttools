@@ -54,7 +54,7 @@ const forwarded = useForwardPropsEmits(delegatedProps, emits)
         "
       >
         <PhX class="w-4 h-4" />
-        <span class="sr-only">Close</span>
+        <span class="sr-only">{{ $t("ui.action.close") }}</span>
       </DialogClose>
     </DialogContent>
   </DialogPortal>
