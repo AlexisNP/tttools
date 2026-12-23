@@ -19,7 +19,7 @@ pnpm install
 pnpm exec supabase start
 ```
 
-The first `supabase start` pulls the images and takes a while. When it's done, it applies the migrations and the seed data.
+The first `supabase start` pulls the images and takes a while. When it's done, it applies the migrations and the seed data: a public "Demo world" with five ready-made calendars.
 
 Create a `.env` file at the root:
 
@@ -88,6 +88,7 @@ The Supabase ports are moved to 544xx so they don't clash with other local Supab
 | `pnpm typecheck`              | vue-tsc                                                |
 | `pnpm lint` / `pnpm lint:fix` | ESLint                                                 |
 | `pnpm lint:prettier`          | Prettier check (`pnpm exec prettier . --write` to fix) |
+| `pnpm seed:build`             | Writes `supabase/seed.sql` again from the templates    |
 
 Prettier handles formatting (double quotes, no semicolons), ESLint only checks code quality.
 
@@ -158,6 +159,8 @@ pnpm exec supabase db push                       # runs it
 Production runs the same files, just before the new version of the app starts. The version already online keeps running meanwhile, and comes back if the new one fails, so a migration must work with both. To rename or remove a column, add the new one, release, move the code to it, release, and only then drop the old one.
 
 To start over with an empty local database, `pnpm exec supabase db reset` **wipes the local data**, then replays the migrations and `supabase/seed.sql`. Calendar short ids are random, so the seed calendars get new URLs.
+
+`supabase/seed.sql` is generated from the calendar templates (`shared/utils/calendar/templates/`) by `scripts/seedSql.ts`: never edit it by hand. After a change to a template, run `pnpm seed:build`; a unit test fails until you do. The seed is for local databases and CI only: `supabase db push` leaves it out unless it is given `--include-seed`, which must never be used on production.
 
 `01_base.sql` starts by giving the API's roles access to every table, and row level security then decides what each person may read or write. Self-hosted Supabase removes that access by default. A new table therefore needs `enable row level security` and its policies in the migration that creates it, or anyone can read and change it.
 

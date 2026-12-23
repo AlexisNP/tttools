@@ -20,6 +20,7 @@
     "test:e2e": "vitest run --project e2e",
     "test:db": "supabase test db",
     "test:coverage": "vitest run --project unit --project nuxt --coverage",
+    "seed:build": "vitest run --project unit test/unit/seed.spec.ts --update",
     "test:all": "pnpm test && pnpm test:db && pnpm test:e2e",
     "prepare": "skills-npm"
   },

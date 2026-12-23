@@ -5,11 +5,11 @@ import {
   clearModeration,
   createCalendar,
   createEvent,
+  createShowcaseCalendar,
   createUser,
   createWorld,
   deleteUser,
   reportContent,
-  seedCalendarShortId,
   type TestUser
 } from "./helpers/supabase"
 import { showView } from "./helpers/calendarOptions"
@@ -28,6 +28,7 @@ describe("accessibility", async () => {
   let worldId: number
   let calendarId: number
   let shortId: string
+  let showcaseShortId: string
   let moderator: TestUser
   let reporter: TestUser
   let leaver: TestUser
@@ -40,6 +41,7 @@ describe("accessibility", async () => {
     const calendar = await createCalendar(worldId)
     calendarId = calendar.id
     shortId = calendar.short_id
+    showcaseShortId = (await createShowcaseCalendar(gm)).short_id
     const reported = await createEvent(calendar.id, "Market day", { day: 3, month: 1, year: 5 })
     reportedId = reported.id
     ;[moderator, reporter, leaver, banned] = await Promise.all([
@@ -96,7 +98,7 @@ describe("accessibility", async () => {
         "/privacy",
         "/rules",
         `/users/${gm.id}`,
-        `/calendars/${await seedCalendarShortId()}`,
+        `/calendars/${showcaseShortId}`,
         "/no-such-page"
       ]) {
         await page.goto(url(path), { waitUntil: "hydration" })

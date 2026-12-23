@@ -3,10 +3,10 @@ import { $fetch, createPage, setup, url } from "@nuxt/test-utils/e2e"
 import {
   createCalendar,
   createEvent,
+  createShowcaseCalendar,
   createUser,
   createWorld,
   deleteUser,
-  seedCalendarShortId,
   today,
   type TestUser
 } from "./helpers/supabase"
@@ -52,34 +52,37 @@ async function serverMarkup(path: string, cookie = "tttools_lang=en") {
   return html.split('id="__nuxt"')[1]!.split("<script")[0]!
 }
 
-describe("calendar server render and hydration, as a visitor (seed calendar)", async () => {
+describe("calendar server render and hydration, as a visitor", async () => {
   await setup({ host: inject("e2eHost"), browser: true })
 
+  let gm: TestUser
   let path: string
   beforeAll(async () => {
-    path = `/calendars/${await seedCalendarShortId()}`
+    gm = await createUser("Showcase GM")
+    path = `/calendars/${(await createShowcaseCalendar(gm)).short_id}`
   })
+  afterAll(() => deleteUser(gm))
 
   it("server-renders the viewed month, the date heading and the day numbers", async () => {
     const markup = await serverMarkup(path)
 
-    expect(markup).toContain("Farene 3209")
-    expect(markup).toMatch(/<h1[^>]*>[\s\S]*?\d+ Farene 3209/)
-    // The seed calendar has weeks: today, 23 Farene 3209, is a Dimanche. And eras: its year
-    // shows in the Moons' count
-    expect(markup).toMatch(/<h1[^>]*>[\s\S]*?Dimanche 23 Farene 3209 AL/)
+    expect(markup).toContain("Istren 3209")
+    expect(markup).toMatch(/<h1[^>]*>[\s\S]*?\d+ Istren 3209/)
+    // The calendar has weeks: today, 23 Istren 3209, is a Glima. And eras: its year shows in
+    // the Harbours' count
+    expect(markup).toMatch(/<h1[^>]*>[\s\S]*?Glima 23 Istren 3209 AH/)
     // Day numbers, previously client-only
     expect(markup).toMatch(/rounded-full[^>]*>\s*1\s*<\/span>/)
   })
 
   it("server-renders the occurrence of a repeated event falling in the month", async () => {
-    // The seed's monthly event starts in Jalen 3209: it is in Farene only as an occurrence
+    // The monthly event starts in Auren 3209: it is in Istren only as an occurrence
     expect(await serverMarkup(path)).toContain("Évènement récurrent")
   })
 
   it("server-renders in French when the cookie asks for it", async () => {
     const markup = await serverMarkup(path, "tttools_lang=fr")
-    expect(markup).toMatch(/<h1[^>]*>[\s\S]*?\d+ Farene 3209/)
+    expect(markup).toMatch(/<h1[^>]*>[\s\S]*?\d+ Istren 3209/)
   })
 
   for (const [name, viewport] of Object.entries(viewports)) {

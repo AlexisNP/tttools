@@ -2,10 +2,10 @@ import { afterAll, beforeAll, describe, expect, inject, it } from "vitest"
 import { $fetch, createPage, fetch, setup } from "@nuxt/test-utils/e2e"
 import {
   createCalendar,
+  createShowcaseCalendar,
   createUser,
   createWorld,
   deleteUser,
-  seedCalendarShortId,
   type TestUser
 } from "./helpers/supabase"
 
@@ -16,10 +16,12 @@ describe("server-rendered pages", async () => {
 
   let gm: TestUser
   let draftWorldName: string
+  let showcase: Awaited<ReturnType<typeof createShowcaseCalendar>>
 
   beforeAll(async () => {
     gm = await createUser("Page Tester")
     draftWorldName = (await createWorld(gm, "draft")).name
+    showcase = await createShowcaseCalendar(gm)
   })
 
   afterAll(async () => {
@@ -37,7 +39,7 @@ describe("server-rendered pages", async () => {
     expect(await $fetch<string>("/", inLang("en"))).toMatch(/<html[^>]*\slang="en"/)
     expect(await $fetch<string>("/", inLang("fr"))).toMatch(/<html[^>]*\slang="fr"/)
     // A calendar page too: it has its own layout
-    const calendar = `/calendars/${await seedCalendarShortId()}`
+    const calendar = `/calendars/${showcase.short_id}`
     expect(await $fetch<string>(calendar, inLang("fr"))).toMatch(/<html[^>]*\slang="fr"/)
   })
 
@@ -116,14 +118,14 @@ describe("server-rendered pages", async () => {
   it("lists published worlds on Explore, but not drafts", async () => {
     const html = await $fetch<string>("/explore", inLang("en"))
 
-    expect(html).toContain("Léïm")
+    expect(html).toContain(showcase.world.name)
     expect(html).not.toContain(draftWorldName)
   })
 
   it("renders a published calendar with its name as the title", async () => {
-    const html = await $fetch<string>(`/calendars/${await seedCalendarShortId()}`, inLang("en"))
+    const html = await $fetch<string>(`/calendars/${showcase.short_id}`, inLang("en"))
 
-    expect(html).toMatch(/<title>Calendrier solaire[^<]*<\/title>/)
+    expect(html).toContain(`<title>${showcase.name}`)
   })
 
   it("tells visitors when a calendar does not exist", async () => {

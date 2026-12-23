@@ -3,10 +3,10 @@ import { createPage, fetch, setup, url } from "@nuxt/test-utils/e2e"
 import { createClient } from "@supabase/supabase-js"
 import {
   admin,
+  createShowcaseCalendar,
   createUser,
   deleteUser,
   mailpitUrl,
-  seedCalendarShortId,
   sessionCookies,
   uid,
   type TestUser
@@ -87,6 +87,9 @@ describe("authentication", async () => {
   })
 
   it("logs out from the user menu", async () => {
+    const gm = await createUser("Showcase GM")
+    created.push(gm.id)
+    const calendar = await createShowcaseCalendar(gm)
     const user: TestUser = await createUser("Leaving User")
     created.push(user.id)
 
@@ -98,7 +101,7 @@ describe("authentication", async () => {
         { name: "tttools_lang", value: "en", url: url("/") }
       ])
     // The user menu lives in the app layout's sidebar (calendar pages, dashboard)
-    await page.goto(url(`/calendars/${await seedCalendarShortId()}`), { waitUntil: "hydration" })
+    await page.goto(url(`/calendars/${calendar.short_id}`), { waitUntil: "hydration" })
 
     const userMenu = page.locator('button[aria-haspopup="menu"]').first()
     await userMenu.click()

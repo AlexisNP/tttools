@@ -185,10 +185,149 @@ export async function removeBannerFiles(...worldIds: number[]) {
   }
 }
 
-/** Short id of the seed calendar (random on every `supabase db reset`) */
-export async function seedCalendarShortId() {
-  const { data } = await admin.from("calendars").select("short_id").eq("id", 1).single()
-  return data!.short_id as string
+export async function createShowcaseCalendar(gm: TestUser) {
+  const world = await createWorld(gm)
+  const calendar = await insert<{ id: number; short_id: string; name: string }>("calendars", {
+    name: `Showcase ${uid()}`,
+    world_id: world.id,
+    color: "white",
+    state: "published",
+    review_status: "approved",
+    reviewed_at: new Date().toISOString(),
+    today: { day: 23, month: 8, year: 3209 },
+    weekdays: ["Ambra", "Boreal", "Cindra", "Dorna", "Embra", "Frosta", "Glima"],
+    week_start: 0,
+    leap_rules: [{ month: 10, days: 1, every: 4, offset: 0 }],
+    seasons: [
+      { name: "Thaw", month: 2, color: "lime" },
+      { name: "Blaze", month: 4, color: "amber" },
+      { name: "Fall", month: 7, color: "orange" },
+      { name: "Frost", month: 9, day: 21, color: "sky" }
+    ],
+    eras: [
+      {
+        name: "Age of Settlers",
+        acronym: "AS",
+        start: { day: 1, month: 0, year: 0 },
+        end: { day: 1, month: 10, year: 2999 },
+        resetYears: false,
+        endsYear: false
+      },
+      {
+        name: "Age of Harbours",
+        acronym: "AH",
+        start: { day: 1, month: 0, year: 3000 },
+        end: { day: 12, month: 4, year: 3300 },
+        resetYears: false,
+        endsYear: true
+      },
+      {
+        name: "Age of Embers",
+        acronym: "AE",
+        start: { day: 1, month: 0, year: 3301 },
+        resetYears: true,
+        endsYear: false
+      }
+    ]
+  })
+
+  const months = [
+    "Auren",
+    "Belmar",
+    "Corvane",
+    "Dusken",
+    "Elwood",
+    "Fennor",
+    "Galdren",
+    "Hollin",
+    "Istren",
+    "Jorvale"
+  ]
+  const { error: monthsError } = await admin.from("calendar_months").insert([
+    ...months.map((name, position) => ({
+      name,
+      days: 32,
+      position,
+      kind: "month",
+      in_week: true,
+      calendar_id: calendar.id
+    })),
+    {
+      name: "Lantern Night",
+      days: 1,
+      position: months.length,
+      kind: "extra",
+      in_week: false,
+      calendar_id: calendar.id
+    }
+  ])
+  if (monthsError) throw monthsError
+
+  const { error: moonsError } = await admin.from("calendar_moons").insert(
+    [
+      {
+        name: "Oria",
+        cycle: 10,
+        shift: 0,
+        rounding: "floor",
+        color: "#fefce8",
+        shadow_color: "#5b5e3c",
+        hidden: false
+      },
+      {
+        name: "Velis",
+        cycle: 29.53,
+        shift: 7,
+        rounding: "round",
+        color: "#ddd6fe",
+        shadow_color: "#3b2f7a",
+        hidden: false
+      },
+      {
+        name: "Umbra",
+        cycle: 45,
+        shift: 12,
+        rounding: "ceil",
+        color: "#e2e8f0",
+        shadow_color: "#0f172a",
+        hidden: true
+      }
+    ].map((moon) => ({ ...moon, calendar_id: calendar.id }))
+  )
+  if (moonsError) throw moonsError
+
+  const birth = await createCategory(calendar.id, "Birth", "lime")
+  await Promise.all([
+    createEvent(
+      calendar.id,
+      "Évènement récurrent",
+      { day: 20, month: 0, year: 3209 },
+      { end_date: { day: 21, month: 0, year: 3209 }, repeat: { unit: "month", every: 1 } }
+    ),
+    createEvent(
+      calendar.id,
+      "Harvest fair",
+      { day: 23, month: 8, year: 3209 },
+      { end_date: { day: 26, month: 8, year: 3209 } }
+    ),
+    createEvent(
+      calendar.id,
+      "Birth of the heir",
+      { day: 5, month: 8, year: 3209 },
+      { category: birth.id }
+    ),
+    ...[
+      { day: 28, month: 7 },
+      { day: 32, month: 7 },
+      { day: 10, month: 8 },
+      { day: 19, month: 8 },
+      { day: 22, month: 8 }
+    ].map((date, index) =>
+      createEvent(calendar.id, `Sighting of the comet ${index + 1}`, { ...date, year: 3209 })
+    )
+  ])
+
+  return { ...calendar, world }
 }
 
 export const mailpitUrl = supabase.mailpitUrl

@@ -5,10 +5,10 @@ import {
   createCalendar,
   createCategory,
   createEvent,
+  createShowcaseCalendar,
   createUser,
   createWorld,
   deleteUser,
-  seedCalendarShortId,
   type TestUser
 } from "./helpers/supabase"
 import { subnav } from "./helpers/subnav"
@@ -46,35 +46,40 @@ const eventRow = async (calendarId: number, title: string) =>
   } | null
 
 // One setup() per top-level describe: its browser context does not survive nested suites
-describe("calendar in a browser, as a visitor (seed calendar)", async () => {
+describe("calendar in a browser, as a visitor", async () => {
   await setup({ host: inject("e2eHost"), browser: true })
 
   {
+    let gm: TestUser
     let page: Page
 
     beforeAll(async () => {
-      page = await openPage(`/calendars/${await seedCalendarShortId()}`)
+      gm = await createUser("Showcase GM")
+      page = await openPage(`/calendars/${(await createShowcaseCalendar(gm)).short_id}`)
     })
-    afterAll(() => page?.close())
+    afterAll(async () => {
+      await deleteUser(gm)
+      await page?.close()
+    })
 
     it("navigates month by month, across the year boundary", async () => {
       const viewed = subnav(page).viewed
       const next = subnav(page).next
       const previous = subnav(page).previous
-      await expect.poll(() => viewed.textContent()).toBe("Farene 3209 AL")
+      await expect.poll(() => viewed.textContent()).toBe("Istren 3209 AH")
 
       await next.click()
-      await expect.poll(() => viewed.textContent()).toBe("Dalvene 3209 AL")
-      // The seed's year ends with a block of extra days. Years show in the seed's era, the
-      // Moons, which carries on the plain count
+      await expect.poll(() => viewed.textContent()).toBe("Jorvale 3209 AH")
+      // The year ends with a block of extra days. Years show in the calendar's era, the
+      // Harbours, which carries on the plain count
       await next.click()
-      await expect.poll(() => viewed.textContent()).toBe("Nuit des Lunes 3209 AL")
+      await expect.poll(() => viewed.textContent()).toBe("Lantern Night 3209 AH")
       await next.click()
-      await expect.poll(() => viewed.textContent()).toBe("Jalen 3210 AL")
+      await expect.poll(() => viewed.textContent()).toBe("Auren 3210 AH")
       await previous.click()
       await previous.click()
       await previous.click()
-      await expect.poll(() => viewed.textContent()).toBe("Farene 3209 AL")
+      await expect.poll(() => viewed.textContent()).toBe("Istren 3209 AH")
     })
 
     it("opens the search with Ctrl + .", async () => {
@@ -88,14 +93,14 @@ describe("calendar in a browser, as a visitor (seed calendar)", async () => {
       await page.getByRole("button", { name: "Search" }).first().click()
       const dialog = page.getByRole("dialog")
 
-      await dialog.getByPlaceholder("Search an event").fill("disparition")
-      await expect.poll(() => dialog.getByText(/disparition/).count()).toBe(5)
+      await dialog.getByPlaceholder("Search an event").fill("comet")
+      await expect.poll(() => dialog.getByText(/comet/).count()).toBe(5)
 
       await dialog.getByPlaceholder("Search an event").fill("")
       await dialog.getByPlaceholder("Categories").click()
-      await page.getByRole("option", { name: "Naissance" }).click()
+      await page.getByRole("option", { name: "Birth" }).click()
       await expect
-        .poll(() => dialog.getByRole("button", { name: "Naissance", exact: true }).isVisible())
+        .poll(() => dialog.getByRole("button", { name: "Birth", exact: true }).isVisible())
         .toBe(true)
 
       await page.getByRole("button", { name: "Close" }).last().click()

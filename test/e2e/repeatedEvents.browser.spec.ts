@@ -4,10 +4,10 @@ import {
   admin,
   createCalendar,
   createEvent,
+  createShowcaseCalendar,
   createUser,
   createWorld,
   deleteUser,
-  seedCalendarShortId,
   type TestUser
 } from "./helpers/supabase"
 import { subnav } from "./helpers/subnav"
@@ -244,16 +244,22 @@ describe("repeated events, in the month view", async () => {
 describe("repeated events, in French", async () => {
   await setup({ host: inject("e2eHost"), browser: true })
 
+  let gm: TestUser
   let page: Page
   beforeAll(async () => {
+    gm = await createUser("Showcase GM")
+    const calendar = await createShowcaseCalendar(gm)
     page = await createPage(undefined, { viewport: { width: 1440, height: 900 } })
     await page.context().addCookies([{ name: "tttools_lang", value: "fr", url: url("/") }])
-    await page.goto(url(`/calendars/${await seedCalendarShortId()}`), { waitUntil: "hydration" })
+    await page.goto(url(`/calendars/${calendar.short_id}`), { waitUntil: "hydration" })
   })
-  afterAll(() => page?.close())
+  afterAll(async () => {
+    await deleteUser(gm)
+    await page?.close()
+  })
 
-  it("describes the seed's monthly event in its details and in the search", async () => {
-    // Every month from Jalen (1st month) 3209: Farene (9th) holds occurrence 9
+  it("describes a monthly event in its details and in the search", async () => {
+    // Every month from Auren (1st month) 3209: Istren (9th) holds occurrence 9
     await page.locator("button.event-button", { hasText: "Évènement récurrent" }).first().click()
     const details = page.locator(".event-popover")
     await expect.poll(() => details.textContent()).toContain("Tous les mois · Occurrence 9")
@@ -266,12 +272,12 @@ describe("repeated events, in French", async () => {
     await dialog.getByPlaceholder(/./).first().fill("récurrent")
     const result = dialog.locator("button.event-callout")
     await expect.poll(() => result.count()).toBe(1)
-    // "Today" is 23 Farene: the Farene occurrence (20 → 21) is over, the next is in Dalvene.
-    // The seed calendar has weeks, so dates start with their weekday, and eras: years end with
-    // the Moons' acronym
+    // "Today" is 23 Istren: the Istren occurrence (20 → 21) is over, the next is in Jorvale.
+    // The calendar has weeks, so dates start with their weekday, and eras: years end with
+    // the Harbours' acronym
     await expect
       .poll(() => result.textContent())
-      .toContain("Du Lundi 20 Dalvene 3209 AL au Mardi 21 Dalvene 3209 AL")
+      .toContain("Du Ambra 20 Jorvale 3209 AH au Boreal 21 Jorvale 3209 AH")
     expect(await result.textContent()).toContain("Tous les mois · Occurrence 10")
   })
 })
