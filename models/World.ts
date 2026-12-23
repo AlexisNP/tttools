@@ -25,9 +25,6 @@ export interface World {
   updatedAt?: string
 }
 
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-export type WorldChannelPayload = World & Record<string, any>
-
 /** The Supabase Storage bucket holding the banners, one folder per world (named by its id) */
 export const WORLD_BANNER_BUCKET = "world-banners"
 

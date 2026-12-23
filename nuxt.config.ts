@@ -107,5 +107,5 @@ export default defineNuxtConfig({
     compressPublicAssets: true
   },
 
-  compatibilityDate: "latest"
+  compatibilityDate: "2026-12-23"
 })

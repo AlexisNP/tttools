@@ -1,7 +1,7 @@
 <script lang="ts" setup>
 import type { RealtimeChannel } from "@supabase/supabase-js"
 import type { World } from "@@/models/World"
-import type { Calendar, CalendarChannelPayload } from "@@/models/CalendarConfig"
+import type { Calendar } from "@@/models/CalendarConfig"
 import { PhArrowBendDoubleUpLeft, PhPencil } from "@phosphor-icons/vue"
 
 const supabase = useSupabaseClient()
@@ -59,7 +59,7 @@ function setReviewRequested(reviewRequestedAt: string) {
 }
 
 const sortedCalendars = computed(() =>
-  calendars.value?.data ? calendars.value.data.sort((a, b) => (a.id ?? 0) - (b.id ?? 0)) : []
+  calendars.value?.data ? calendars.value.data.toSorted((a, b) => (a.id ?? 0) - (b.id ?? 0)) : []
 )
 
 const band = computed(() => {

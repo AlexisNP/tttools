@@ -1,6 +1,6 @@
 <script lang="ts" setup>
 import type { RealtimeChannel } from "@supabase/supabase-js"
-import type { World, WorldChannelPayload } from "@@/models/World"
+import type { World } from "@@/models/World"
 
 const supabase = useSupabaseClient()
 const user = useSupabaseUser()
@@ -21,7 +21,7 @@ const {
   keepalive: true
 })
 const sortedWorlds = computed(() =>
-  worlds.value?.data ? worlds.value.data.sort((a, b) => (a.id ?? 0) - (b.id ?? 0)) : []
+  worlds.value?.data ? worlds.value.data.toSorted((a, b) => (a.id ?? 0) - (b.id ?? 0)) : []
 )
 
 const isLoading = computed(() => worldStatus.value === "pending")
@@ -48,7 +48,7 @@ let worldChannel: RealtimeChannel
 onMounted(() => {
   worldChannel = supabase
     .channel("realtime-worlds-channel")
-    .on("postgres_changes", { event: "*", schema: "public", table: "worlds" }, async (payload) => {
+    .on("postgres_changes", { event: "*", schema: "public", table: "worlds" }, async () => {
       refresh()
     })
     .subscribe()

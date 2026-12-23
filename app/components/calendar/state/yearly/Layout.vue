@@ -1,13 +1,7 @@
 <script lang="ts" setup>
 import { useCalendar } from "@/stores/CalendarStore"
 
-const {
-  currentDate,
-  getVisibleMonths,
-  isLeapYear,
-  isShortYear,
-  getYearDays
-} = useCalendar()
+const { currentDate, getVisibleMonths, isLeapYear, isShortYear, getYearDays } = useCalendar()
 const { hasWeeks, weekLength } = storeToRefs(useCalendar())
 
 /** The months that have days this year (blocks of leap-only extra days are missing the others) */

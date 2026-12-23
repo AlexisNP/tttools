@@ -97,9 +97,8 @@ codes one step at a time, and reports.
   (`E2E_HOST=http://localhost:3000` to reuse a running server, `E2E_SKIP_BUILD=1` to reuse
   `.output/`).
 - `pnpm test:db` (pgTAP) when the database changed.
-- `npx nuxi typecheck` and ESLint on the changed files. Known old debt, not regressions:
-  - the TS2589 type error in `app/components/ui/toast/use-toast.ts`;
-  - other lint errors in files the step did not touch.
+- `npx nuxi typecheck`, `npx eslint --quiet .` and `pnpm lint:prettier`: all three pass on the whole repo, and must
+  stay that way.
 - In Vitest output, look for "Errors" as well as the "Tests" line: unhandled errors don't fail
   the count.
 - **UI changes:** check in a real browser with a temporary `test/e2e/zzTmp*.browser.spec.ts`

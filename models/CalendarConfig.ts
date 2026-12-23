@@ -95,9 +95,6 @@ export interface Calendar extends CalendarConfig {
   updatedAt?: string
 }
 
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-export type CalendarChannelPayload = Calendar & Record<string, any>
-
 const SEASON_ISSUE_MESSAGES: Record<SeasonIssue["code"], string> = {
   unknown_month: "A season starts in a month the calendar does not have",
   day_out_of_month: "A season starts on a day its month does not have",

@@ -2,7 +2,6 @@
 import type { AcceptableValue } from "reka-ui"
 import type { RPGDate } from "@@/models/Date"
 import { PhArrowRight, PhCalendarCheck, PhMinus, PhPlus } from "@phosphor-icons/vue"
-import { isRegularMonth } from "@@/models/CalendarMonth"
 import { compareEraDates, eraOf, plainYear } from "@@/models/Era"
 import { describeRelativeDate, stepMonth } from "#shared/utils/calendar"
 
