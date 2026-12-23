@@ -33,7 +33,7 @@ const grounds = [
   <KitSection
     id="motifs"
     title="Motifs"
-    description="The ridge, the ruler of ages, the grain and the mark. They belong to the front matter only: never in the calendar, the sidebar, forms or dialogs, except the grain of callouts."
+    description="The ridge and its family of drawings, the ruler of ages, the grain and the mark. They belong to the front matter only: never in the calendar, the sidebar, forms or dialogs, except the grain of callouts and the landscape picker."
   >
     <div class="space-y-2">
       <h3 class="text-sm font-semibold">Front page band</h3>

@@ -55,7 +55,7 @@
 
   --grid-line: #e3daca;
 
-  /* Front matter only: never in the calendar, forms or dialogs */
+  /* Front matter only: never in the calendar, forms or dialogs, except the landscape picker */
   --ridge-1: #dce3dc;
   --ridge-2: #b9cbc4;
   --ridge-3: #7e9f98;

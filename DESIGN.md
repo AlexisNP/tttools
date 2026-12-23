@@ -17,17 +17,18 @@ and a red-letter mark for the present day.
 The app has two registers, and they must not mix:
 
 - **The front matter** (home, explore, world pages, empty states) may be expressive. It owns
-  the paper grain, the sea-green ridge and the ruler of ages.
+  the paper grain, the sea-green ridge and its family of drawings, and the ruler of ages.
 - **The tool** (the calendar, the sidebar, forms, dialogs) is plain paper with hairlines. No
-  texture, no illustration. The events are the picture.
+  texture, no illustration. The events are the picture. One exception: the small previews of
+  the landscape picker, in the world form.
 
 Five rules decide most questions:
 
 1. **Colour means something.** Sea-green is "do this". Terracotta is "now" or "you are
    here". Brick is "this destroys" or "this is wrong". Pigments are event categories. No colour
    is used only to decorate.
-2. **One memorable thing per page.** On the front page it is the ridge and the ruler. On the
-   calendar page there is none.
+2. **One memorable thing per page.** On the front page it is the ridge and the ruler, on Explore
+   the constellations, on a world's page its header. On the calendar page there is none.
 3. **Hierarchy comes from size and space,** not from weight, colour or boxes.
 4. **Paper does not float.** Flat sheets with hairline edges. Only overlays (menus, popovers,
    dialogs) cast a shadow, because they really sit above the page.
@@ -186,7 +187,7 @@ Rules:
 ## Texture and motifs
 
 These belong to the front matter only. None of them goes in the calendar grid, the sidebar,
-forms or dialogs, except the grain of callouts (below).
+forms or dialogs, except the grain of callouts and the landscape picker (below).
 
 **Grain:**
 
@@ -207,10 +208,29 @@ forms or dialogs, except the grain of callouts (below).
   `#4F7570`.
 - Used on:
   - the front-page hero;
-  - the foot of world cards (72px high);
-  - page footers;
-  - empty states ("No events this month").
-- It is the brand's one picture. Use it as it is: no other landscapes, no stock art.
+  - the foot of empty states ("No events this month"), 72px high.
+- It is the brand's one picture, and the drawings below are its family: the same colours, the
+  same flat shapes. Use them as they are: no landscape outside this family, no stock art.
+
+**The ridge's family** (`app/components/global/scene/`):
+
+- Two more colours, for all of them: `--ridge-lit` (moon, tents, windows), `#FBF7EF` in light and
+  `#8FBDB3` in dark; `--ridge-shade` (the shaded side of pines), `#2F5D57` and `#26302F`.
+- **Card landscapes** (`SceneFoot`): pines, moon, standing stones, tide, dunes, camp, town. The GM
+  picks one per world; the pines are the default.
+  - They sit at the foot of world cards, and of the calendar cards of Explore. Not on the calendar
+    cards of a world's page or a profile, where they would all be the same.
+  - They keep their proportions. On a card wider than 512px they stay on the right and fade out on
+    their left.
+  - On a coloured card they take its colour: `multiply` in light and on white cards, `screen` on
+    the others in dark.
+- **Page headers** (`SceneBand`): the constellations on Explore, the pines on the page of a world
+  that has them and no banner. The band grows with its text, which never sits on the drawing.
+- **Dividers** (`SceneDivider`): the line that climbs into the range on top of page footers, the
+  phases of the moon between two worlds of a profile.
+- **Icon pattern** (`ScenePattern`): the app's icons on kraft, behind the error page and what was
+  not found. Text only sits on a plain sheet over it.
+- All are decorative, and hidden from screen readers.
 
 **The ruler of ages:**
 
@@ -286,7 +306,7 @@ style, and the rule that avoids each:
 | An eyebrow label above every heading                | A heading stands alone. A label only when it says something the heading doesn't.                                                                 |
 | Identical rounded cards with the same grey shadow   | Flat sheets with hairlines, radius by hierarchy, shadows only on overlays.                                                                       |
 | One accented word in a headline                     | No.                                                                                                                                              |
-| Gradient washes, glass panels                       | None. The only "image" is the ridge.                                                                                                             |
+| Gradient washes, glass panels                       | None. The only "images" are the ridge and its family.                                                                                            |
 | Numbered markers (01, 02, 03)                       | Only for real sequences, such as the steps of the calendar creation form.                                                                        |
 | Fade-up on every section                            | No entrance motion.                                                                                                                              |
 
