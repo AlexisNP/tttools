@@ -109,6 +109,18 @@ The e2e and database tests need the local Supabase stack (`pnpm exec supabase st
 
 `pnpm test:all` runs everything.
 
+## Continuous integration
+
+`.github/workflows/ci.yml` runs on GitHub at every push:
+
+| Job        | Branches                   | What it runs                                                   |
+| ---------- | -------------------------- | -------------------------------------------------------------- |
+| `checks`   | all                        | ESLint, Prettier, types, unit and nuxt tests                   |
+| `database` | `dev`, `hotfix/**`, `main` | the migrations, the seed and the pgTAP tests                   |
+| `e2e`      | `dev`, `hotfix/**`, `main` | the e2e suite, split in three, each part with its own Supabase |
+
+`database` and `e2e` run on Postgres 17, like production, while the local database is on Postgres 15. A newer push to a branch cancels its previous run, except on `main`. The workflow holds no secret.
+
 ## Design kit
 
 `/kit` shows every UI component the app uses, with its variants and states, on one page. It

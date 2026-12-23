@@ -1,0 +1,90 @@
+name: CI
+
+on:
+  push:
+    branches: ["**"]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+
+env:
+  GOOGLE_AUTH_ID: ci
+  GOOGLE_AUTH_SECRET: ci
+
+jobs:
+  checks:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup
+      - name: ESLint
+        run: pnpm lint --quiet
+      - name: Prettier
+        if: ${{ !cancelled() }}
+        run: pnpm lint:prettier
+      - name: Types
+        if: ${{ !cancelled() }}
+        run: pnpm typecheck
+      - name: Unit and Nuxt tests
+        if: ${{ !cancelled() }}
+        run: pnpm test --maxWorkers=3
+
+  database:
+    if: github.ref_name == 'main' || github.ref_name == 'dev' || startsWith(github.ref_name, 'hotfix/')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup
+      - name: Use Postgres 17, like production
+        run: |
+          sed -i 's/^major_version = .*/major_version = 17/' supabase/config.toml
+          grep -qx 'major_version = 17' supabase/config.toml
+      - name: Start the database
+        run: pnpm exec supabase db start
+      - name: Database tests
+        run: pnpm test:db
+
+  e2e:
+    if: github.ref_name == 'main' || github.ref_name == 'dev' || startsWith(github.ref_name, 'hotfix/')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup
+      - name: Use Postgres 17, like production
+        run: |
+          sed -i 's/^major_version = .*/major_version = 17/' supabase/config.toml
+          grep -qx 'major_version = 17' supabase/config.toml
+      - name: Start Supabase
+        run: pnpm exec supabase start -x studio,postgres-meta,imgproxy,edge-runtime,logflare,vector,supavisor
+      - name: Write .env and the Vault secrets
+        run: |
+          pnpm exec supabase status -o env > "$RUNNER_TEMP/supabase.env"
+          set -a
+          . "$RUNNER_TEMP/supabase.env"
+          set +a
+          printf 'SUPABASE_URL=%s\nSUPABASE_KEY=%s\n' "$API_URL" "$PUBLISHABLE_KEY" > .env
+          docker exec -i supabase_db_leim-tools psql -U postgres -d postgres -q -v ON_ERROR_STOP=1 -v key="$SECRET_KEY" > /dev/null <<'SQL'
+          select vault.create_secret('http://kong:8000', 'project_url');
+          select vault.create_secret(:'key', 'secret_key');
+          SQL
+      - name: Install Chromium
+        run: pnpm exec playwright-core install --with-deps chromium
+      - name: End-to-end tests
+        run: pnpm test:e2e --shard=${{ matrix.shard }}/3
