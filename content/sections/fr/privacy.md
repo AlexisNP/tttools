@@ -1,4 +1,4 @@
-**Dernière mise à jour : 22 décembre 2026**
+**Dernière mise à jour : 23 décembre 2026**
 
 TTTools conserve ce qu'il lui faut pour faire fonctionner votre compte et afficher vos mondes. Il n'y a ni publicité, ni mesure d'audience, ni traceur, et vos données ne sont jamais vendues.
 
@@ -32,7 +32,7 @@ Aucune décision vous concernant n'est prise automatiquement.
 - **Tout le monde** peut voir les mondes et les calendriers que vous publiez, avec leurs personnages, leurs évènements et leurs bannières, sauf ce que vous masquez. Le nom public que vous choisissez y est affiché, ainsi que sur une page de profil qui liste tout ce que vous publiez. Le nom transmis par Google et votre adresse e-mail ne le sont pas. Les images de bannière peuvent être ouvertes par toute personne qui a leur adresse exacte, même quand le monde est privé.
 - **Les modérateurs** travaillent sur des pages qui leur montrent les contenus publics ou signalés, ainsi que le nom public et l'adresse e-mail des personnes qui les ont publiés, qui les ont signalés ou qui ont été signalées.
 - **La personne qui gère le site** peut techniquement accéder à tout ce qui y est conservé, contenu privé compris. Cet accès ne sert qu'à faire fonctionner, réparer et protéger le site, ou à répondre à l'une de vos demandes.
-- **Hetzner Online GmbH**, une société allemande, héberge le site et sa base de données sur des serveurs situés dans l'Union européenne. Elle n'agit que sur nos instructions.
+- **OVH SAS**, une société française, héberge le site et sa base de données sur des serveurs situés dans l'Union européenne. Elle n'agit que sur nos instructions.
 - **Google** gère la connexion, selon [ses propres règles de confidentialité](https://policies.google.com/privacy?hl=fr). Quand vous êtes connecté·e, votre navigateur charge aussi votre photo de profil depuis Google, qui reçoit donc votre adresse IP.
 
 Vos données peuvent aussi être transmises à un tribunal ou à une autorité publique, uniquement quand la loi l'exige.
@@ -41,7 +41,7 @@ Vos données peuvent aussi être transmises à un tribunal ou à une autorité p
 
 - **Votre compte, votre contenu, vos connexions, vos signalements et les décisions qui vous concernent :** jusqu'à l'effacement de votre compte. Vous pouvez supprimer vos contenus plus tôt.
 - **Après la suppression de votre compte :** il est fermé aussitôt, puis effacé 14 jours plus tard. Vous pouvez le restaurer d'ici là. Les signalements que vous avez envoyés et que les modérateurs n'ont pas encore traités sont conservés sans votre nom.
-- **Les sauvegardes :** 14 jours. Un compte supprimé a donc disparu des sauvegardes 28 jours après sa fermeture. Les sauvegardes ne servent qu'à réparer le site après une panne.
+- **Les sauvegardes :** 14 jours. Un compte supprimé a donc disparu des sauvegardes 28 jours après sa fermeture. Les sauvegardes ne servent qu'à réparer le site après une panne. Elles sont chiffrées. Une copie est gardée en France, sur une machine de la personne qui gère le site, et supprimée dans les mêmes délais.
 - **Les journaux du serveur :** 30 jours.
 
 Les copies que d'autres personnes ont faites de vos contenus publics ne sont pas sur votre compte, et ne sont pas effacées avec lui.

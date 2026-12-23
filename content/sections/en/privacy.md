@@ -1,4 +1,4 @@
-**Last updated: December 22, 2026**
+**Last updated: December 23, 2026**
 
 TTTools stores what it needs to run your account and show your worlds. It has no ads, no analytics and no trackers, and your data is never sold.
 
@@ -32,7 +32,7 @@ No decision about you is made automatically.
 - **Everyone** can see the worlds and calendars you publish, with their characters, events and banners, except what you hide. The public name you choose is shown with them, and on a profile page that lists everything you publish. The name Google gives and your e-mail address are not. Banner images can be opened by anyone who has their exact address, even when the world is private.
 - **Moderators** work on pages that show them content that is public or was reported, and the public name and e-mail address of the people who published it, reported it or were reported.
 - **The person who runs the site** can technically reach everything stored on it, private content included. This access is only used to run, repair and secure the site, or to answer a request from you.
-- **Hetzner Online GmbH**, a German company, hosts the site and its database on servers in the European Union. It acts on our instructions only.
+- **OVH SAS**, a French company, hosts the site and its database on servers in the European Union. It acts on our instructions only.
 - **Google** handles the sign-in, under [its own privacy policy](https://policies.google.com/privacy). While you are signed in, your browser also loads your profile picture from Google, which therefore receives your IP address.
 
 Your data can also be given to a court or a public authority, only when the law requires it.
@@ -41,7 +41,7 @@ Your data can also be given to a court or a public authority, only when the law 
 
 - **Your account, your content, your sign-ins, your reports and the decisions about you:** until your account is erased. You can delete any of your content earlier.
 - **After you delete your account:** it closes at once, and is erased 14 days later. You can restore it until then. Reports you sent that moderators have not handled yet are kept without your name.
-- **Backups:** 14 days. A deleted account is therefore gone from the backups 28 days after you close it. Backups are only used to repair the site after a failure.
+- **Backups:** 14 days. A deleted account is therefore gone from the backups 28 days after you close it. Backups are only used to repair the site after a failure. They are encrypted. A copy is kept in France, on a machine owned by the person who runs the site, and is deleted on the same schedule.
 - **Server logs:** 30 days.
 
 Copies that other people made of your public content are not on your account, and are not erased with it.

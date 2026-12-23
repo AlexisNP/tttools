@@ -1,10 +1,16 @@
 # TTTools
 
-Fantasy calendars for tabletop RPGs. A game master creates worlds, gives each one or more calendars with their own months, and fills them with events and categories. Published calendars can be browsed by anyone; drafts stay visible only to their GM.
+Calendars for tabletop RPG worlds, at [ttt.alexcreates.fr](https://ttt.alexcreates.fr).
 
-The app is available in English and French.
+A game master creates a world and gives it calendars of its own: months of any length, weeks of any number of days, leap years, seasons, eras and moons with their phases. They fill them with events, repeated or not, sorted by category. Published calendars can be browsed by anyone; drafts stay visible only to their game master.
 
-Built with Nuxt 4, Supabase (auth, Postgres, row level security), Tailwind 4, shadcn-vue on Reka UI, Pinia and Nuxt Content (for the static pages).
+The app is in English and French. It is a personal project, built and run by one person:
+
+- **App:** Nuxt 4, Tailwind 4, shadcn-vue on Reka UI, Pinia, and Nuxt Content for the static pages.
+- **Data:** Supabase (sign-in, Postgres, storage, live updates). Row level security in the database decides who may read and write what.
+- **Moderation:** reports, bans and a dashboard for moderators, in [a Nuxt layer of its own](layers/moderation).
+- **Tests:** unit, component, end-to-end and database tests, [run at every push](#continuous-integration).
+- **Production:** self-hosted. A push to `main` [goes online](#production) once every test has passed.
 
 ## Requirements
 
@@ -154,6 +160,48 @@ The site reads its settings when it starts, so the same image runs anywhere:
 
 `compose.yml` uses the host's network, which needs Linux. It is for trying the images, not for the server.
 
+## Production
+
+The site and its Supabase run on one server. What is specific to that server (nginx, backups, keys, how to restore or open Studio) is documented in a separate, private repository.
+
+### An update
+
+Work on `dev`. When it is green on GitHub:
+
+```bash
+git switch main && git merge --ff-only dev && git push
+git switch dev
+```
+
+Everything is tested again on `main`, then deployed. The site is cut for a few seconds. If a step fails, the version online stays or comes back by itself, and the `deploy` job says which step it was.
+
+### A hotfix
+
+1. Is the site broken right now? Run the **Rollback** workflow first, then fix calmly.
+2. `git switch -c hotfix/<name> main`, fix it, push, and wait for green.
+3. `git switch main && git merge --ff-only hotfix/<name> && git push`: it is deployed.
+4. `git switch dev && git merge main && git push`, at once. Otherwise the next release can't be merged into `main`.
+
+### A database change
+
+Each change is a new migration, which must work with the version already online: see [Database](#database).
+
+A rollback does not undo a migration. Only restoring a backup does, and what people wrote since that backup is lost.
+
+### Every month
+
+- Update Supabase on the server, after a backup.
+- When its Postgres changes to a new major version, change `major_version` in `.github/workflows/ci.yml` too.
+- Update the packages on `dev`, like any other change.
+
+### Changing the domain
+
+1. DNS and certificates for the two new names, the site's and the API's.
+2. On the server, the addresses in Supabase's `.env` and in the app's.
+3. In Google Cloud, the origin and the redirect address of the sign-in client.
+4. Restart both, and check the sign-in. Everyone has to sign in again.
+5. Keep the old name redirecting to the new one.
+
 ## Design kit
 
 `/kit` shows every UI component the app uses, with its variants and states, on one page. It
@@ -269,9 +317,9 @@ On a server, create the same two secrets with that server's own key. `project_ur
 
 `content/sections/{en,fr}/privacy.md` states these, so the server has to do them:
 
-- **Backups** are deleted after 14 days, and stay in the European Union.
+- **Backups** are encrypted, deleted after 14 days with their copies, and stay in the European Union.
 - **Logs that hold IP addresses** are deleted after 30 days: the web server's, and those of the Supabase containers. Docker's own log rotation goes by size, not by age, so it is not enough alone.
-- **Hetzner** hosts the data under a signed data processing agreement.
+- **OVH** hosts the data, in the European Union, under its data processing agreement.
 
 The sign-in history in `auth.audit_log_entries` is not one of these logs: it is kept as long as the account, and erased with it.
 

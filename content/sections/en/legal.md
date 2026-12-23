@@ -7,11 +7,11 @@ Alexis Pelé
 **Support email:** rpg@alexcreates.fr
 
 ### Hosting provider
-Hetzner Online GmbH
+OVH SAS
 
-**Address:** Industriestr. 25, 91710 Gunzenhausen, Germany
+**Address:** 2 rue Kellermann, 59100 Roubaix, France
 
-**Phone:** +49 (0)9831 505-0
+**Phone:** +33 (0)9 72 10 10 07
 
 -----
 
