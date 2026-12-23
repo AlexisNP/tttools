@@ -113,14 +113,23 @@ The e2e and database tests need the local Supabase stack (`pnpm exec supabase st
 
 `.github/workflows/ci.yml` runs on GitHub at every push:
 
-| Job        | Branches                   | What it runs                                                   |
-| ---------- | -------------------------- | -------------------------------------------------------------- |
-| `checks`   | all                        | ESLint, Prettier, types, unit and nuxt tests                   |
-| `database` | `dev`, `hotfix/**`, `main` | the migrations, the seed and the pgTAP tests                   |
-| `e2e`      | `dev`, `hotfix/**`, `main` | the e2e suite, split in three, each part with its own Supabase |
-| `image`    | `dev`, `hotfix/**`, `main` | both Docker images, run together on an empty database          |
+| Job        | Branches                   | What it runs                                                      |
+| ---------- | -------------------------- | ----------------------------------------------------------------- |
+| `checks`   | all                        | the migration guard, ESLint, Prettier, types, unit and nuxt tests |
+| `database` | `dev`, `hotfix/**`, `main` | the migrations, the seed and the pgTAP tests                      |
+| `e2e`      | `dev`, `hotfix/**`, `main` | the e2e suite, split in three, each part with its own Supabase    |
+| `image`    | `dev`, `hotfix/**`, `main` | both Docker images, run together on an empty database             |
+| `deploy`   | `main`                     | puts the commit online, once every other job is green             |
 
-`database`, `e2e` and `image` run on Postgres 17, like production, while the local database is on Postgres 15. A newer push to a branch cancels its previous run, except on `main`. The workflow holds no secret.
+`database`, `e2e` and `image` run on Postgres 17, like production, while the local database is on Postgres 15. A newer push to a branch cancels its previous run, except on `main`.
+
+The migration guard fails when a branch changes, renames or deletes a migration that is already on `main`: production has run it, so the change would never reach it. Write a new migration instead.
+
+On `main`, `image` pushes the two images it has just tested to `ghcr.io/alexisnp/tttools`, named after the commit. `deploy` then connects to the server and asks for that commit. The server does the rest: backup, migration, start, and return to the previous version if the new one does not answer.
+
+To go back to the previous version by hand, run the **Rollback** workflow (Actions, Rollback, Run workflow). It needs no build and no test. The database stays as it is.
+
+Both use the secrets of the `production` environment, which only `main` may read: `DEPLOY_SSH_KEY`, `DEPLOY_HOST`, `DEPLOY_PORT` and `DEPLOY_KNOWN_HOSTS`. The key can do nothing on the server but deploy and roll back.
 
 ## Docker
 

@@ -1,0 +1,44 @@
+name: Server
+description: Sends one command to the production server
+
+inputs:
+  command:
+    description: deploy <commit> or rollback
+    required: true
+  key:
+    description: The private SSH key
+    required: true
+  host:
+    description: The server's address
+    required: true
+  port:
+    description: The SSH port
+    required: true
+  known-hosts:
+    description: The server's line in known_hosts
+    required: true
+
+runs:
+  using: composite
+  steps:
+    - shell: bash
+      env:
+        COMMAND: ${{ inputs.command }}
+        KEY: ${{ inputs.key }}
+        HOST: ${{ inputs.host }}
+        PORT: ${{ inputs.port }}
+        KNOWN_HOSTS: ${{ inputs.known-hosts }}
+      run: |
+        umask 077
+        files=$(mktemp -d)
+        trap 'rm -rf "$files"' EXIT
+        printf '%s\n' "$KEY" > "$files/key"
+        printf '%s\n' "$KNOWN_HOSTS" > "$files/known_hosts"
+        ssh -T -F none -i "$files/key" -p "$PORT" \
+          -o BatchMode=yes \
+          -o IdentitiesOnly=yes \
+          -o StrictHostKeyChecking=yes \
+          -o UserKnownHostsFile="$files/known_hosts" \
+          -o ConnectTimeout=20 \
+          -o ServerAliveInterval=15 \
+          "debian@$HOST" "$COMMAND"

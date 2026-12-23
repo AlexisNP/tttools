@@ -14,6 +14,7 @@ concurrency:
 env:
   GOOGLE_AUTH_ID: ci
   GOOGLE_AUTH_SECRET: ci
+  REGISTRY: ghcr.io/alexisnp/tttools
 
 jobs:
   checks:
@@ -23,6 +24,15 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+          fetch-depth: 0
+      - name: Migrations already on main stay as they are
+        if: github.ref_name != 'main'
+        run: |
+          changed=$(git diff --no-renames --diff-filter=a --name-only origin/main...HEAD -- supabase/migrations)
+          if [ -n "$changed" ]; then
+            echo "::error::Already on main, so production has run them. Put them back and write a new migration: ${changed//$'\n'/, }"
+            exit 1
+          fi
       - uses: ./.github/actions/setup
       - name: ESLint
         run: pnpm lint --quiet
@@ -97,6 +107,9 @@ jobs:
     if: github.ref_name == 'main' || github.ref_name == 'dev' || startsWith(github.ref_name, 'hotfix/')
     runs-on: ubuntu-24.04
     timeout-minutes: 20
+    permissions:
+      contents: read
+      packages: write
     env:
       RELEASE: ${{ github.sha }}
     steps:
@@ -139,3 +152,42 @@ jobs:
       - name: Show the app's logs
         if: failure()
         run: docker compose logs app
+      - name: Push the images
+        if: github.ref_name == 'main'
+        env:
+          TOKEN: ${{ github.token }}
+        run: |
+          echo "$TOKEN" | docker login ghcr.io --username "$GITHUB_ACTOR" --password-stdin
+          for image in migrate app; do
+            docker tag "tttools-$image:$RELEASE" "$REGISTRY/$image:$RELEASE"
+            docker push "$REGISTRY/$image:$RELEASE"
+          done
+
+  deploy:
+    if: github.ref_name == 'main'
+    needs: [checks, database, e2e, image]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    environment: production
+    concurrency:
+      group: production
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Check that the server can download the images
+        run: |
+          for image in migrate app; do
+            if ! docker manifest inspect "$REGISTRY/$image:$GITHUB_SHA" > /dev/null; then
+              echo "::error::$REGISTRY/$image can't be read without an account. Make the package public in its settings on GitHub, then run this job again."
+              exit 1
+            fi
+          done
+      - name: Deploy
+        uses: ./.github/actions/server
+        with:
+          command: deploy ${{ github.sha }}
+          key: ${{ secrets.DEPLOY_SSH_KEY }}
+          host: ${{ secrets.DEPLOY_HOST }}
+          port: ${{ secrets.DEPLOY_PORT }}
+          known-hosts: ${{ secrets.DEPLOY_KNOWN_HOSTS }}
