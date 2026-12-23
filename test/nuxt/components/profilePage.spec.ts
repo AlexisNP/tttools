@@ -91,6 +91,20 @@ describe("profile page", () => {
     expect(byTestId("profile-own")).toBeNull()
   })
 
+  it("puts the moons between two worlds only", async () => {
+    for (const nb of [0, 1, 3]) {
+      id = `00000000-0000-4000-8000-${String(++nextId).padStart(12, "0")}`
+      answer = {
+        worlds: Array.from({ length: nb }, (_, index) => ({ ...worlds()[1]!, id: index + 1 }))
+      }
+      const page = await mountProfile()
+
+      expect(page.findAll('[data-testid="scene-divider-moons"]')).toHaveLength(Math.max(0, nb - 1))
+      page.unmount()
+      mounted = undefined
+    }
+  })
+
   it("reports the account", async () => {
     user.value = claims(OTHER_USER_ID)
     await mountProfile()

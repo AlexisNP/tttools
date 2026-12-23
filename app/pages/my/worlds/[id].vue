@@ -1,14 +1,15 @@
 <script lang="ts" setup>
 import type { RealtimeChannel } from "@supabase/supabase-js"
-import type { World } from "@@/models/World"
+import type { World, WorldScene } from "@@/models/World"
 import type { Calendar, CalendarChannelPayload } from "@@/models/CalendarConfig"
-import { PhArrowBendDoubleUpLeft, PhGlobeHemisphereWest, PhPencil } from "@phosphor-icons/vue"
+import { PhArrowBendDoubleUpLeft, PhPencil } from "@phosphor-icons/vue"
 
 const supabase = useSupabaseClient()
 const route = useRoute()
 const id = route.params.id
 
 const user = useSupabaseUser()
+const { t } = useI18n()
 
 // Redirect user back home when they log out on the page
 watch(user, (n) => {
@@ -60,6 +61,25 @@ function setReviewRequested(reviewRequestedAt: string) {
 const sortedCalendars = computed(() =>
   calendars.value?.data ? calendars.value.data.sort((a, b) => (a.id ?? 0) - (b.id ?? 0)) : []
 )
+
+const sceneBands: Partial<Record<WorldScene, "pines">> = { pines: "pines" }
+const band = computed(() => {
+  const data = world.value?.data
+  return data && !data.bannerPath ? sceneBands[data.scene ?? "pines"] : undefined
+})
+
+const contentStates = ["published", "draft", "archived"]
+const meta = computed(() => {
+  const state = world.value?.data?.state
+  const list = calendars.value?.data
+  const count = list?.reduce((sum, { eventNb }) => sum + (eventNb?.[0]?.count ?? 0), 0) ?? 0
+  return [
+    state && contentStates.includes(state) ? t(`ui.contentState.${state}`) : "",
+    list ? t(count > 1 ? "entity.calendar.hasXEvents" : "entity.calendar.hasXEvent", { count }) : ""
+  ]
+    .filter(Boolean)
+    .join(", ")
+})
 
 /**
  * === Subscriptions ===
@@ -174,14 +194,12 @@ function hideEditModal() {
       </header>
     </template>
     <template v-else-if="status === 'error' || (status === 'success' && !world?.data)">
-      <div class="h-full w-full grid place-items-center">
-        <Head>
-          <Title>{{ $t("entity.world.notFound") }}</Title>
-        </Head>
+      <Head>
+        <Title>{{ $t("entity.world.notFound") }}</Title>
+      </Head>
 
-        <div class="grid justify-items-center opacity-80">
-          <PhGlobeHemisphereWest size="75" class="opacity-60" weight="fill" />
-
+      <ScenePattern class="min-h-96 rounded-xl">
+        <div class="grid justify-items-start gap-4" data-testid="world-not-found">
           <Heading level="h1">
             {{ $t("entity.world.notFound") }}
           </Heading>
@@ -190,7 +208,7 @@ function hideEditModal() {
             {{ $t("entity.world.notFoundDescription") }}
           </p>
 
-          <UiButton variant="default" class="mt-4 gap-2" as-child>
+          <UiButton variant="default" class="gap-2" as-child>
             <RouterLink to="/my">
               <PhArrowBendDoubleUpLeft size="24" />
 
@@ -198,7 +216,7 @@ function hideEditModal() {
             </RouterLink>
           </UiButton>
         </div>
-      </div>
+      </ScenePattern>
     </template>
     <template v-else-if="world?.data && status === 'success'">
       <Head>
@@ -217,32 +235,18 @@ function hideEditModal() {
         <Spacing size="lg">
           <Breadcrumb :items="[{ label: world.data.name }]" />
 
-          <div class="lg:max-w-2xl">
-            <div class="flex items-center gap-2 mb-2">
-              <div class="flex items-center gap-3">
-                <Heading level="h1">{{ world.data.name }}</Heading>
-              </div>
+          <SceneBand v-if="band" :drawing="band">
+            <WorldTitle :name="world.data.name" @on-edit="deployEditModal" />
+            <p class="text-muted-foreground" data-testid="world-meta">{{ meta }}</p>
+          </SceneBand>
 
-              <UiTooltipProvider :delay-duration="250">
-                <UiTooltip>
-                  <UiTooltipTrigger as-child>
-                    <UiButton
-                      size="icon-xs"
-                      class="rounded-full"
-                      :aria-label="$t('entity.world.editSingle')"
-                      @click="deployEditModal"
-                    >
-                      <PhPencil size="16" weight="fill" />
-                    </UiButton>
-                  </UiTooltipTrigger>
-                  <UiTooltipContent :side-offset="12" side="right">
-                    <p>
-                      {{ $t("entity.world.editSingle") }}
-                    </p>
-                  </UiTooltipContent>
-                </UiTooltip>
-              </UiTooltipProvider>
-            </div>
+          <div class="lg:max-w-2xl">
+            <WorldTitle
+              v-if="!band"
+              class="mb-2"
+              :name="world.data.name"
+              @on-edit="deployEditModal"
+            />
 
             <RichText class="content max-sm:text-sm" :html="world.data.description" />
           </div>
@@ -290,7 +294,7 @@ function hideEditModal() {
       />
     </template>
 
-    <section>
+    <section v-if="status === 'pending' || world?.data">
       <Spacing size="lg">
         <div class="flex items-center gap-3">
           <Heading level="h2">

@@ -1511,6 +1511,7 @@ export default defineI18nConfig(() => ({
         explore: {
           menuLabel: "Explore",
           title: "Explore worlds",
+          intro: "Calendars other people have published.",
           empty:
             "No calendar is shared yet. Publish one of yours from your projects and it will show here."
         },
@@ -3082,6 +3083,7 @@ export default defineI18nConfig(() => ({
         explore: {
           menuLabel: "Explorer",
           title: "Explorer les mondes",
+          intro: "Des calendriers publiés par d'autres personnes.",
           empty:
             "Aucun calendrier n'est encore partagé. Publiez l'un des vôtres depuis vos projets pour qu'il apparaisse ici."
         },

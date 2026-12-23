@@ -18,11 +18,14 @@ const { data: calendars, status } = useLazyAsyncData<{ data: Calendar[] }>(
     </Head>
 
     <Spacing size="lg">
-      <Heading level="h1">
-        {{ $t("pages.explore.title") }}
-      </Heading>
+      <SceneBand drawing="explore">
+        <Heading level="h1">
+          {{ $t("pages.explore.title") }}
+        </Heading>
+        <p class="text-muted-foreground">{{ $t("pages.explore.intro") }}</p>
+      </SceneBand>
 
-      <Spacing size="lg">
+      <Spacing size="lg" class="pt-4">
         <Heading level="h2">
           {{ $t("entity.calendar.namePublicPlural") }}
         </Heading>
@@ -50,6 +53,7 @@ const { data: calendars, status } = useLazyAsyncData<{ data: Calendar[] }>(
                     ? { id: calendar.world.gmId, name: calendar.world.authorName }
                     : undefined
                 "
+                :scene="calendar.world?.scene"
               />
             </li>
           </ul>

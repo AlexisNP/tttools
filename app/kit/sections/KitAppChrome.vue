@@ -139,8 +139,8 @@ const crumbs = [
     <div class="space-y-2">
       <h3 class="text-sm font-semibold">Footer (the public pages)</h3>
       <p class="max-w-prose text-xs text-muted-foreground">
-        The foot ridge, fading out to the right, sits on an ink rule; under it one line about the
-        site and the navbar's links.
+        An ink line that climbs into the range; under it one line about the site and the navbar's
+        links.
       </p>
       <KitThemed stack><PublicFooter /></KitThemed>
     </div>

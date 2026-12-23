@@ -49,13 +49,15 @@ const counts = computed(() => {
       <Meta name="robots" content="noindex, nofollow" />
     </Head>
 
-    <div v-if="!profile" class="grid justify-items-start gap-4" data-testid="profile-not-found">
-      <Heading level="h1">{{ $t("profile.notFound.title") }}</Heading>
-      <p>{{ $t("profile.notFound.text") }}</p>
-      <UiButton as-child>
-        <NuxtLink to="/explore">{{ $t("profile.notFound.link") }}</NuxtLink>
-      </UiButton>
-    </div>
+    <ScenePattern v-if="!profile" class="min-h-96 rounded-xl">
+      <div class="grid justify-items-start gap-4" data-testid="profile-not-found">
+        <Heading level="h1">{{ $t("profile.notFound.title") }}</Heading>
+        <p>{{ $t("profile.notFound.text") }}</p>
+        <UiButton as-child>
+          <NuxtLink to="/explore">{{ $t("profile.notFound.link") }}</NuxtLink>
+        </UiButton>
+      </div>
+    </ScenePattern>
 
     <div v-else class="grid gap-8">
       <header class="grid gap-4">
@@ -98,27 +100,28 @@ const counts = computed(() => {
         {{ $t("profile.empty") }}
       </p>
 
-      <section
-        v-for="world in worlds"
-        :key="world.id"
-        class="grid gap-3"
-        :aria-labelledby="`profile-world-${world.id}`"
-        data-testid="profile-world"
-      >
-        <Heading :id="`profile-world-${world.id}`" level="h2">
-          <span class="min-w-0 wrap-anywhere">{{ world.name }}</span>
-        </Heading>
-        <RichText
-          v-if="world.description"
-          class="content max-w-prose wrap-anywhere"
-          :html="world.description"
-        />
-        <ul class="grid grid-cols-1 gap-2 lg:grid-cols-2 xl:grid-cols-3">
-          <li v-for="calendar in world.calendars" :key="calendar.id">
-            <CalendarPreviewCard :calendar="calendar" />
-          </li>
-        </ul>
-      </section>
+      <template v-for="(world, index) in worlds" :key="world.id">
+        <SceneDivider v-if="index > 0" drawing="moons" />
+        <section
+          class="grid gap-3"
+          :aria-labelledby="`profile-world-${world.id}`"
+          data-testid="profile-world"
+        >
+          <Heading :id="`profile-world-${world.id}`" level="h2">
+            <span class="min-w-0 wrap-anywhere">{{ world.name }}</span>
+          </Heading>
+          <RichText
+            v-if="world.description"
+            class="content max-w-prose wrap-anywhere"
+            :html="world.description"
+          />
+          <ul class="grid grid-cols-1 gap-2 lg:grid-cols-2 xl:grid-cols-3">
+            <li v-for="calendar in world.calendars" :key="calendar.id">
+              <CalendarPreviewCard :calendar="calendar" />
+            </li>
+          </ul>
+        </section>
+      </template>
     </div>
 
     <LazyModerationReportDialog v-if="reportItem" />

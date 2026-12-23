@@ -6,9 +6,9 @@ import { footerLinks } from "@/lib/publicLinks"
 
 <template>
   <footer class="px-4 pt-12 pb-6 md:px-14" data-testid="public-footer">
-    <Ridge variant="foot" class="max-w-md mask-r-from-60%" />
+    <SceneDivider drawing="ridge" />
     <div
-      class="flex flex-wrap items-center justify-between gap-x-6 gap-y-2 border-t border-foreground pt-3 text-caption text-muted-foreground"
+      class="flex flex-wrap items-center justify-between gap-x-6 gap-y-2 pt-3 text-caption text-muted-foreground"
     >
       <p>{{ $t("footer.line") }}</p>
       <nav :aria-label="$t('footer.nav')">

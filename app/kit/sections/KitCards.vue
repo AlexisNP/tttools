@@ -89,10 +89,9 @@ const exploreCards = WORLD_SCENES.map((scene, index) => ({
     </div>
 
     <div class="space-y-2">
-      <h3 class="text-sm font-semibold">Trial: Explore cards with their world's landscape</h3>
+      <h3 class="text-sm font-semibold">Explore cards, with their world's landscape</h3>
       <p class="max-w-prose text-xs text-muted-foreground">
-        The grid of the explore page, each card with the landscape of its world. Not on the page
-        yet.
+        The grid of the explore page, each card with the landscape of its world.
       </p>
       <KitThemed stack>
         <ul
