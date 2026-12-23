@@ -134,8 +134,8 @@ const EVENTS: SampleEvent<keyof typeof CATEGORIES>[] = [
   {
     title: { en: "Gregorian calendar adopted", fr: "Adoption du calendrier grégorien" },
     description: {
-      en: "Pope Gregory XIII's calendar replaces the Julian one in a few Catholic countries: the day after 4 October is 15 October.",
-      fr: "Le calendrier du pape Grégoire XIII remplace le julien dans quelques pays catholiques : le lendemain du 4 octobre est le 15 octobre."
+      en: "Pope Gregory XIII's calendar replaces the Julian one in a few Catholic countries. The day after 4 October is 15 October.",
+      fr: "Le calendrier du pape Grégoire XIII remplace le julien dans quelques pays catholiques. Le lendemain du 4 octobre est le 15 octobre."
     },
     startDate: on(1582, 10, 15),
     category: "history"
@@ -143,8 +143,8 @@ const EVENTS: SampleEvent<keyof typeof CATEGORIES>[] = [
   {
     title: { en: "Storming of the Bastille", fr: "Prise de la Bastille" },
     description: {
-      en: "Parisians take the royal fortress, a prison: the French Revolution has begun.",
-      fr: "Les Parisiens s'emparent de la forteresse royale, une prison : la Révolution française commence."
+      en: "Parisians take the royal fortress, a prison. The French Revolution has begun.",
+      fr: "Les Parisiens s'emparent de la forteresse royale, une prison. La Révolution française commence."
     },
     location: "Paris",
     startDate: on(1789, 7, 14),
@@ -163,8 +163,8 @@ const EVENTS: SampleEvent<keyof typeof CATEGORIES>[] = [
   {
     title: { en: "End of the war in Europe", fr: "Fin de la guerre en Europe" },
     description: {
-      en: "Germany's surrender takes effect: the Second World War is over in Europe.",
-      fr: "La capitulation de l'Allemagne entre en vigueur : la Seconde Guerre mondiale est finie en Europe."
+      en: "Germany's surrender takes effect. The Second World War is over in Europe.",
+      fr: "La capitulation de l'Allemagne entre en vigueur. La Seconde Guerre mondiale est finie en Europe."
     },
     startDate: on(1945, 5, 8),
     category: "history"

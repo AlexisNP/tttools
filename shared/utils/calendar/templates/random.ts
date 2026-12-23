@@ -253,8 +253,8 @@ export const randomTemplate: CalendarTemplate = {
       {
         title: { en: "New Year's Day", fr: "Jour de l'an" },
         description: {
-          en: "The first day of the year: people wish each other luck.",
-          fr: "Le premier jour de l'année : on se souhaite bonne chance."
+          en: "The first day of the year. People wish each other luck.",
+          fr: "Le premier jour de l'année. On se souhaite bonne chance."
         },
         startDate: { day: 1, month: 0, year: 1 },
         repeat: YEARLY,
@@ -305,8 +305,8 @@ export const randomTemplate: CalendarTemplate = {
       {
         title: { en: `The ${era.name} begins`, fr: `Début de l'${era.name}` },
         description: {
-          en: "Year 1: years are counted from this day.",
-          fr: "An 1 : les années se comptent depuis ce jour."
+          en: "Years are counted from this day.",
+          fr: "Les années se comptent depuis ce jour."
         },
         startDate: { day: 1, month: 0, year: 1 },
         category: "history"

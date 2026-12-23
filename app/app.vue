@@ -12,7 +12,7 @@ useHead({ htmlAttrs: { lang: locale } })
 
 useHead({
   titleTemplate: (titleChunk) => {
-    return titleChunk ? `${titleChunk} — TTTools` : "TTTools"
+    return titleChunk ? `${titleChunk} · TTTools` : "TTTools"
   },
   meta: [
     { name: "charset", content: "UTF-8" },

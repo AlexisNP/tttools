@@ -1,6 +1,6 @@
 import type { SupabaseClient } from "@supabase/supabase-js"
 
-const BANNED_MESSAGE = "Votre compte est banni : vous ne pouvez rien publier ni modifier."
+const BANNED_MESSAGE = "Votre compte est banni. Vous ne pouvez rien publier ni modifier."
 
 export async function assertCanPost(client: SupabaseClient) {
   const { data, error } = await client.rpc("can_post")

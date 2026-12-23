@@ -6,13 +6,14 @@ export default defineI18nConfig(() => ({
     en: {
       head: {
         title: "Fantasy calendars for TTRPGs",
-        description: "Tools for players and game masters to help them visualize their own worlds."
+        description:
+          "Create calendars for your tabletop RPG worlds, with their own months, moons, seasons and eras."
       },
       error: {
         default: {
           title: "An error occurred",
           descriptionMain: "An error occurred while loading the page.",
-          descriptionSub: "Please try again later or contact the administrator !"
+          descriptionSub: "Try again later or contact the administrator."
         },
         card: {
           content: "This could not be loaded. Reload the page to try again."
@@ -20,12 +21,12 @@ export default defineI18nConfig(() => ({
         notFound: {
           title: "Page not found",
           descriptionMain: "The page you're looking for doesn't exist.",
-          descriptionSub: "Maybe it has been deleted or moved ?"
+          descriptionSub: "It may have been deleted or moved."
         },
         unknownServer: {
           title: "Internal server error",
           descriptionMain: "An error occurred while loading the page.",
-          descriptionSub: "Please try again later or contact the administrator !"
+          descriptionSub: "Try again later or contact the administrator."
         }
       },
       ui: {
@@ -43,9 +44,9 @@ export default defineI18nConfig(() => ({
           errorPrefix: "Error:"
         },
         colors: {
-          label: "Color",
-          selectOne: "Select a color",
-          none: "No color",
+          label: "Colour",
+          selectOne: "Select a colour",
+          none: "No colour",
           red: "Red",
           orange: "Orange",
           amber: "Amber",
@@ -84,7 +85,7 @@ export default defineI18nConfig(() => ({
           description: "We'll send you a magic link. Locally, open it from the mail catcher.",
           placeholder: "you@example.com",
           submit: "Send link",
-          sent: "Link sent! Check your inbox."
+          sent: "Link sent. Check your inbox."
         },
         markHome: "TTTools home",
         navbar: {
@@ -140,7 +141,7 @@ export default defineI18nConfig(() => ({
           addSecondaries: "Add secondary categories",
           form: {
             description:
-              "Categories sort the calendar's events by colour. Events of a hidden category are private: only game masters see them.",
+              "Categories sort the calendar's events by colour. Only game masters see the events of a hidden category.",
             newLabel: "New event category:",
             namePlaceholder: "Event category name",
             name: "Category name",
@@ -152,7 +153,7 @@ export default defineI18nConfig(() => ({
             hiddenLabel: "Hide category from viewers",
             hiddenHint: "Viewers see neither the category nor its events.",
             empty: "No categories.",
-            full: "No more categories: at most {max}.",
+            full: "A calendar has at most {max} categories.",
             invalidFields: "Each category needs a name of {max} characters at most.",
             issues: {
               same_name: "{category} has the same name as another category.",
@@ -160,7 +161,7 @@ export default defineI18nConfig(() => ({
             }
           }
         },
-        isLoading: "Loading in progress…",
+        isLoading: "Loading…",
         addDescription: "Add a description",
         editOne: 'Edit "{entity}"',
         deleteOne: 'Delete "{entity}"',
@@ -178,15 +179,14 @@ export default defineI18nConfig(() => ({
           backToMy: "Back to projects",
           backToSingle: "Back to {world}",
           addSingle: "Add a world",
-          addSingleFirst: "Add your first world !",
+          addSingleFirst: "Add your first world",
           editSingle: "Edit world",
           notFound: "World not found",
-          notFoundDescription: "The link is not valid or the world has been deleted / archived.",
+          notFoundDescription: "The link is not valid, or the world has been deleted or archived.",
           backToList: "Go back to worlds",
           createDialog: {
             title: "Create a world",
-            subtitle:
-              "Worlds are the building blocks which hold all your characters, your calendars…"
+            subtitle: "A world holds your characters and your calendars."
           },
           editDialog: {
             title: "Edit world",
@@ -202,15 +202,14 @@ export default defineI18nConfig(() => ({
             saveError: "The world could not be saved."
           },
           deleteDialog: {
-            title: "Delete this world ?",
-            subtitle:
-              "This world will be deleted permanently, and all of its associated data will be lost !"
+            title: "Delete this world?",
+            subtitle: "This world and everything in it will be deleted permanently."
           },
           updatedToast: {
-            title: 'The world "{world}" has been successfuly updated.'
+            title: 'The world "{world}" was updated.'
           },
           deletedToast: {
-            title: 'The world "{world}" has been successfuly deleted.'
+            title: 'The world "{world}" was deleted.'
           },
           scene: {
             label: "Landscape",
@@ -245,12 +244,13 @@ export default defineI18nConfig(() => ({
           namePublicSingular: "Public Calendar",
           namePublicPlural: "Calendars",
           addSingle: "Add a calendar",
-          addSingleFirst: "Add your first calendar !",
+          addSingleFirst: "Add your first calendar",
           notFound: "Calendar not found",
-          notFoundDescription: "The link is not valid or the calendar has been deleted / archived.",
-          notFoundForWorld: "No calendar for this world… yet !",
+          notFoundDescription:
+            "The link is not valid, or the calendar has been deleted or archived.",
+          notFoundForWorld: "This world has no calendar yet.",
           backToList: "Go back to calendars",
-          isLoading: "Calendar is loading…",
+          isLoading: "Loading the calendar…",
           hasXEvent: "{count} available event",
           hasXEvents: "{count} available events",
           editCalendar: "Edit the calendar",
@@ -260,7 +260,7 @@ export default defineI18nConfig(() => ({
           delete: "Delete the calendar",
           export: {
             as: "Export ({format})",
-            error: "The file could not be made. Please try again.",
+            error: "The file could not be made. Try again.",
             brokenLeftOut:
               "{count} event to fix will not be exported. | {count} events to fix will not be exported."
           },
@@ -272,29 +272,29 @@ export default defineI18nConfig(() => ({
               "Download the calendar with its events, categories, moons, eras and seasons, to import it into another world.",
             withoutPrivate: "Without private content",
             withoutPrivateHint:
-              "Leaves out hidden events, hidden categories with their events, and hidden moons: a copy to share with your players.",
+              "Leaves out hidden events, hidden categories with their events, and hidden moons, so that you can share the copy with your players.",
             hideMoons: "Hide the moons",
             hideMoonsHint:
-              "Moon phases are no longer drawn on the days. Remembered for this calendar on this browser.",
+              "Removes the moon phases from the days. This browser remembers your choice for this calendar.",
             guestPreview: "Preview as a guest",
             guestPreviewHint:
-              "See the calendar as visitors do: without hidden events, hidden categories and hidden moons. Until you leave the calendar."
+              "See the calendar as visitors do, without hidden events, categories and moons. The preview stops when you leave the calendar."
           },
           guestPreview: {
-            notice: "Guest preview: hidden events, categories and moons are left out.",
+            notice: "Guest preview. Hidden events, categories and moons are left out.",
             stop: "Stop the preview"
           },
           orphans: {
             title: "Orphaned events",
             intro:
-              "{count} event's dates no longer exist in this calendar. It is kept, but not shown: move it to a date that exists, or delete it. | {count} events' dates no longer exist in this calendar. They are kept, but not shown: move them to dates that exist, or delete them.",
+              "{count} event's dates no longer exist in this calendar. It is kept, but not shown. Move it to a date that exists, or delete it. | {count} events' dates no longer exist in this calendar. They are kept, but not shown. Move them to dates that exist, or delete them.",
             brokenIntro:
               "{count} event's dates still exist, but no longer fit together. It is still on the calendar, but cannot be saved until it is fixed. | {count} events' dates still exist, but no longer fit together. They are still on the calendar, but cannot be saved until they are fixed.",
             tabs: {
               orphaned: "Orphaned events ({count})",
               broken: "Events to fix ({count})"
             },
-            empty: "No orphaned events: every event is on a date of the calendar.",
+            empty: "No orphaned events. Every event is on a date of the calendar.",
             emptyOrphans: "No orphaned events.",
             emptyBroken: "No events to fix.",
             back: "Back to the calendar",
@@ -425,8 +425,8 @@ export default defineI18nConfig(() => ({
             hiddenLabel: "Hide this event",
             hiddenTooltip: "This event is visible only to game masters.",
             hiddenByCategoryTooltip:
-              "This event is visible only to game masters: its category, {category}, is hidden.",
-            privateByCategory: "Hidden anyway: its category, {category}, is hidden.",
+              "This event is visible only to game masters, because its category {category} is hidden.",
+            privateByCategory: "Already hidden, because its category {category} is hidden.",
             addLocation: "Add a place",
             oneOtherEvent: "1 other",
             multipleOtherEvents: "{count} others",
@@ -442,13 +442,13 @@ export default defineI18nConfig(() => ({
             editDialog: {
               title: "Edit event",
               subtitle: "Update event data",
-              seriesNote: "This event repeats: changes apply to every occurrence."
+              seriesNote: "This event repeats. Changes apply to every occurrence."
             },
             updatedToast: {
-              title: 'Event "{event}" has been successfuly updated.'
+              title: 'Event "{event}" was updated.'
             },
             editErrors: {
-              toastTitle: "Event wasn't updated.",
+              toastTitle: "The event was not updated",
               title_too_big: "Title should be less than 120 characters long.",
               description_too_big: "Description should be less than 1200 characters long.",
               location_too_big: "Location should be less than 160 characters long.",
@@ -461,10 +461,11 @@ export default defineI18nConfig(() => ({
                 "The repeat's last month does not exist in this calendar.",
               repeatUntil_day_out_of_month: "The repeat's last day does not exist in that month.",
               startDate_after_year_end:
-                "The start day does not exist: an era ends that year early.",
-              endDate_after_year_end: "The end day does not exist: an era ends that year early.",
+                "The start day does not exist, because an era ends that year early.",
+              endDate_after_year_end:
+                "The end day does not exist, because an era ends that year early.",
               repeatUntil_after_year_end:
-                "The repeat's last day does not exist: an era ends that year early.",
+                "The repeat's last day does not exist, because an era ends that year early.",
               repeatUntil_before_start: "The repeat ends before the event starts.",
               repeat_longer_than_interval:
                 "The event lasts longer than the time between two repeats.",
@@ -476,16 +477,15 @@ export default defineI18nConfig(() => ({
             },
             deleteDialog: {
               title: "Delete this event",
-              subtitle:
-                "Data associated with this event will be lost and you won't be able to retrieve it !",
-              seriesNote: "This event repeats: every occurrence will be deleted."
+              subtitle: "This event will be deleted permanently.",
+              seriesNote: "This event repeats. Every occurrence will be deleted."
             },
             deletedToast: {
-              title: 'The event "{event}" has been successfuly deleted.'
+              title: 'The event "{event}" was deleted.'
             }
           },
           error: {
-            cannotFindAny: "We couldn't fetch your calendars…"
+            cannotFindAny: "Your calendars could not be loaded."
           },
           actionDialog: {
             tabs: {
@@ -524,20 +524,20 @@ export default defineI18nConfig(() => ({
           templatesDialog: {
             title: "New calendar",
             description:
-              "Start from a blank calendar, a calendar file, or a template with a few sample events, all yours to edit afterwards.",
+              "Start from a blank calendar, a calendar file, or a template with a few sample events. You can edit everything afterwards.",
             search: "Search a template",
             blank: "Blank calendar",
-            blankDescription: "Set up everything yourself !",
+            blankDescription: "Set up everything yourself.",
             importFile: "Import from a file",
-            importDescription: "A calendar exported from this app: drop its file here, or pick it.",
+            importDescription: "Drop the file of a calendar exported from this app, or pick it.",
             importing: "Importing the calendar…",
             months: "no months | {count} month | {count} months",
             weeks: "{count}-day weeks",
             noWeeks: "no weeks",
             moons: "no moons | {count} moon | {count} moons",
-            empty: "No template matches “{query}”.",
+            empty: 'No template matches "{query}".',
             creating: "Creating the calendar…",
-            createError: "The calendar could not be created. Please try again."
+            createError: "The calendar could not be created. Try again."
           },
           import: {
             reading: "Reading the file…",
@@ -545,7 +545,7 @@ export default defineI18nConfig(() => ({
             creating:
               "Creating the calendar… | Creating the calendar and its event… | Creating the calendar and its {count} events…",
             done: "Calendar imported",
-            opening: "“{name}” is ready. Opening it…",
+            opening: '"{name}" is ready. Opening it…',
             failed: "The calendar could not be imported",
             problems: {
               not_calendar_file: "This file is not a calendar exported from this app.",
@@ -554,7 +554,7 @@ export default defineI18nConfig(() => ({
                 "This file comes from a newer version of the app. Reload the page, then try again.",
               invalid_calendar: "The calendar in this file has a problem: {where}.",
               more: "And {count} other problem. | And {count} other problems.",
-              unknown: "Something went wrong. Please try again."
+              unknown: "Something went wrong. Try again."
             },
             sections: {
               calendar: "the calendar",
@@ -574,7 +574,7 @@ export default defineI18nConfig(() => ({
               moons: "moon {number}",
               moonsList: "its moons",
               events: "event {number}",
-              eventTitled: "event {number} “{title}”",
+              eventTitled: 'event {number} "{title}"',
               eventsList: "its events"
             }
           },
@@ -586,9 +586,9 @@ export default defineI18nConfig(() => ({
             broken:
               "{count} event's dates would no longer fit together. It will stay on the calendar, but you will need to fix it: | {count} events' dates would no longer fit together. They will stay on the calendar, but you will need to fix them:",
             monthHasEvents:
-              "{month} holds events: they will be kept as orphaned events, to move or delete.",
+              "{month} holds events. They will be kept as orphaned events, which you can move or delete.",
             orphansHint: "You will find them on the calendar's Orphaned events page.",
-            monthHasToday: "Today is in {month}: change today before removing it.",
+            monthHasToday: "Today is in {month}. Change today before removing this month.",
             categoryEvents:
               "Deleted categories are taken off their events, which will have no category:",
             categoryEventCount: "{category}: {count} event | {category}: {count} events",
@@ -596,12 +596,11 @@ export default defineI18nConfig(() => ({
               "The calendar could not be saved. Check its months, leap days, eras, categories and moons."
           },
           deleteDialog: {
-            title: "Are you sure you want to delete this calendar ?",
-            subtitle:
-              "Its events won't be accessible anymore and you won't be able to retrieve the deleted data !"
+            title: "Delete this calendar?",
+            subtitle: "This calendar and its events will be deleted permanently."
           },
           deletedToast: {
-            title: 'Calendar "{calendar}" has been successfuly deleted.'
+            title: 'Calendar "{calendar}" was deleted.'
           },
           decades: {
             nextSingular: "Next decade",
@@ -639,14 +638,14 @@ export default defineI18nConfig(() => ({
             kindMonth: "Month",
             kindExtra: "Extra days",
             kindHint:
-              "A month has at least 12 days. Extra days (festivals, days between months) have 0 to 11: with 0, they only exist in the years a leap rule gives them days.",
+              "A month has at least 12 days. Extra days, such as festivals or days between months, have 0 to 11. With 0, they only exist in the years when a leap rule gives them days.",
             outsideWeekShort: "Outside the week",
             needsRegular: "A calendar needs at least one month that is not extra days.",
-            leapDay: "Leap day: only in some years"
+            leapDay: "Leap day, only in some years"
           },
           weeks: {
             description:
-              "Name the days of the week, in order. Weeks run on across months and years, and the month view shows one week per row. Leave the list empty for a calendar without weeks.",
+              "Name the days of the week, in order. A week can start in one month or year and end in the next. The month view shows one week per row. Leave the list empty for a calendar without weeks.",
             inputName: "Weekday name",
             add: "Add this weekday",
             move: "Move {weekday}",
@@ -656,11 +655,11 @@ export default defineI18nConfig(() => ({
             tooShort: "A week needs at least {min} days.",
             full: "A week has at most {max} days.",
             todayIs: "Today's weekday",
-            todayHint: "Today is {today}: every other date's weekday follows from this one."
+            todayHint: "Today is {today}. Every other date's weekday follows from this one."
           },
           leapRules: {
             description:
-              "Leap rules add days to a month (or remove some) every few years. Rules on the same month add up: for a Gregorian February, add 1 day every 4 years, remove 1 every 100 years and add 1 every 400 years.",
+              "Leap rules add days to a month, or remove some, every few years. Rules on the same month add up. For a Gregorian February, add 1 day every 4 years, remove 1 every 100 years and add 1 every 400 years.",
             add: "Add a leap rule",
             deleteOne: "Remove this leap rule",
             month: "Month changed by this rule",
@@ -670,7 +669,7 @@ export default defineI18nConfig(() => ({
             daysUnit: "day(s)",
             everyText: "every",
             yearsText: "years, including year",
-            none: "No leap days: every year is the same.",
+            none: "No leap days. Every year has the same length.",
             full: "A calendar has at most {max} leap rules.",
             invalid: "Days: -31 to 31 (not 0). Every: 1 to 10000 years.",
             tooShort: "These rules leave {month} too short in some years.",
@@ -681,7 +680,7 @@ export default defineI18nConfig(() => ({
           },
           seasons: {
             description:
-              "Each season starts on a day of a month and lasts until the next one starts, past the end of the year if need be.",
+              "Each season starts on a day of a month and lasts until the next one starts, even past the end of the year.",
             add: "Add a season",
             deleteOne: "Remove {name}",
             name: "Season name",
@@ -693,13 +692,13 @@ export default defineI18nConfig(() => ({
             startsOn: "Starts on",
             dayTaken: "{season} starts on this day",
             empty: "No seasons.",
-            full: "No more seasons: at most {max}.",
+            full: "A calendar has at most {max} seasons.",
             invalidName: "Each season needs a name of {max} characters at most.",
-            sameDay: "Two seasons start on {date}: one season per day.",
+            sameDay: "Two seasons start on {date}. Only one can start on a given day.",
             dayOutOfMonth: "{season} starts on day {day}, but {month} has {days} days at most.",
             unnamed: "Unnamed season",
             previewTitle: "Dates of each season",
-            previewSeason: "{name}: {start} → {end}",
+            previewSeason: "{name}: {start} to {end}",
             current: "Season: {season}",
             then: "then {season} from day {day}",
             starts: "{season} starts"
@@ -714,7 +713,7 @@ export default defineI18nConfig(() => ({
             ends: "{era} ends",
             endsYear: "{era} ends, and the year with it",
             description:
-              'An era is a stretch of the calendar\'s history. Its years are shown with its acronym ("210 AL"), counted on from the era before, or from 1. Dates here use plain years, without eras.',
+              'An era is a period of the calendar\'s history. Its years are shown with its acronym, as in "210 AL". They continue the count of the era before, or start again from 1. Dates here use plain years, without eras.',
             add: "Add an era",
             deleteOne: "Remove {name}",
             name: "Era name",
@@ -736,24 +735,23 @@ export default defineI18nConfig(() => ({
             endsYearLabel: "Ends its year early",
             endsYearHint: "The days after its end, that year, never happen.",
             empty: "No eras.",
-            full: "No more eras: at most {max}.",
+            full: "A calendar has at most {max} eras.",
             invalidFields:
               "Each era needs a name of 64 characters at most, an acronym of 8 at most, and whole days and years.",
             removedMonth:
-              "An era starts or ends in {month}: change the era before removing the month.",
+              "An era starts or ends in {month}. Change the era before removing the month.",
             issues: {
-              day_out_of_month:
-                "{era}: one of its dates is a day its month does not have that year.",
+              day_out_of_month: "{era} has a date on a day its month does not have that year.",
               end_before_start: "{era} ends before it starts.",
               overlap: "{era} starts before the era before it ends.",
-              missing_end: "{era} needs an end: another era starts after it.",
+              missing_end: "{era} needs an end, because another era starts after it.",
               ends_year_without_end: "{era} needs an end to end its year early.",
               in_removed_days:
                 "{era} starts on a day removed by the era before, which ends its year early.",
               same_acronym: "{era} has the same acronym as another era."
             },
             previewTitle: "Years of each era",
-            previewEra: "{acronym}: {start} → {end}, years {from} to {to}.",
+            previewEra: "{acronym}: {start} to {end}, years {from} to {to}.",
             previewOpen: "{acronym}: from {start}, years {from} onward.",
             previewEndsYear: "The rest of year {year} never happens.",
             todayRemoved: "Today falls on a day an era removes by ending its year early."
@@ -778,7 +776,7 @@ export default defineI18nConfig(() => ({
               "How many days into its cycle the moon is on day 1 of the first month of year 0. With 0, it is a new moon.",
             rounding: "Phase shown",
             roundingHint:
-              "A moon's place in its cycle goes from 0 (new moon) to 8 (the next new moon), through 4 (full moon), and is rounded to the phase shown.",
+              "A moon's place in its cycle goes from 0 (new moon) to 8 (the next new moon). The full moon is at 4. The place is rounded to the phase shown.",
             roundings: {
               floor: "Round down (3.7 becomes 3)",
               round: "Round to the nearest (3.5 becomes 4)",
@@ -791,7 +789,7 @@ export default defineI18nConfig(() => ({
             hiddenLabel: "Hide the moon from viewers",
             hiddenHint: "Only game masters see it.",
             empty: "No moons.",
-            full: "No more moons: at most {max}.",
+            full: "A calendar has at most {max} moons.",
             invalidFields:
               "Each moon needs a name of {max} characters at most, a cycle of 1 to {cycleMax} days with 2 decimals at most, and a whole shift.",
             issues: {
@@ -822,19 +820,19 @@ export default defineI18nConfig(() => ({
         signedInAs: "Signed in as {email}",
         publicName: {
           title: "Your public profile",
-          text: "This name is shown on your public calendars and on your profile, which lists them all. Your e-mail address and your Google name never are.",
+          text: "This name is shown on your public calendars and on your profile, which lists them all. Your e-mail address and your Google name are never shown.",
           label: "Public name",
-          hint: "2 to 40 characters. Leave it empty to stay “an unnamed author”.",
+          hint: '2 to 40 characters. Leave it empty to stay "an unnamed author".',
           save: "Save",
           saved: "Public name saved.",
           see: "See my profile",
           errors: {
             name_length: "Use 2 to 40 characters.",
-            name_at: "Choose a name without “{'@'}”: everyone will see it.",
+            name_at: "Choose a name without \"{'@'}\", because everyone will see it.",
             name_removed: "A moderator removed this name. Choose another one."
           },
           removed:
-            "A moderator removed your public name: it went against the {rules}. Choose another one."
+            "A moderator removed your public name because it went against the {rules}. Choose another one."
         },
         delete: {
           title: "Delete your account",
@@ -844,7 +842,7 @@ export default defineI18nConfig(() => ({
             title: "As soon as you confirm",
             hidden: "Nobody else can see your worlds and calendars. Links you shared stop working.",
             signIn:
-              "You can still sign in, only to restore your account or download your data. Signing in does not cancel the deletion."
+              "You can still sign in, but only to restore your account or download your data. Signing in does not cancel the deletion."
           },
           later: {
             title: "After {days} days",
@@ -952,10 +950,10 @@ export default defineI18nConfig(() => ({
           account: "Account"
         },
         items: {
-          world: "the world “{name}”",
-          calendar: "the calendar “{name}”",
-          event: "the event “{name}”",
-          account: "the account “{name}”"
+          world: 'the world "{name}"',
+          calendar: 'the calendar "{name}"',
+          event: 'the event "{name}"',
+          account: 'the account "{name}"'
         },
         deletedItems: {
           world: "a deleted world",
@@ -970,7 +968,7 @@ export default defineI18nConfig(() => ({
           hide: "{actor} hid {item}.",
           restore: "{actor} restored {item}.",
           dismiss: "{actor} dismissed the reports on {item}.",
-          remove_name: "{actor} removed the public name of the account “{name}”.",
+          remove_name: '{actor} removed the public name of the account "{name}".',
           ban: {
             until: "{actor} banned {item} until {date}, for {reasons}.",
             definitive: "{actor} banned {item} for good, for {reasons}."
@@ -1100,14 +1098,14 @@ export default defineI18nConfig(() => ({
           noEvents: "No public event yet.",
           approve: "Approve and list on Explore",
           approveHint:
-            "Approves its world too. Later edits keep it listed; the queue shows “Edited since review”.",
+            'Approves its world too. It stays listed after later edits, and the queue then shows "Edited since review".',
           approved: "Listed on Explore since {date}.",
           editedSinceReview: "Edited since its review.",
           rejected: "Not listed since {date}.",
           noteHint: "Needed for the two actions below. {count} of {max} characters.",
           reject: "Don't list it",
           explain:
-            "Not listed: its link still works for its players. Hidden: only its owner sees it."
+            "If it is not listed, its link still works for its players. If it is hidden, only its owner sees it."
         },
         hidden: {
           intro:
@@ -1172,9 +1170,9 @@ export default defineI18nConfig(() => ({
           dismissHint: "Closes them and leaves the account as it is.",
           removeName: "Remove their public name",
           removeNameHint:
-            "They become “an unnamed author”, are told why, and can choose another name.",
+            'They become "an unnamed author", are told why, and can choose another name.',
           removeNameReports: "The reports on the account close as resolved.",
-          nameWas: "The name was “{name}”.",
+          nameWas: 'The name was "{name}".',
           status: {
             free: "Not banned.",
             until: "Banned until {date}. Everything below is hidden from everyone but its owner.",
@@ -1204,7 +1202,7 @@ export default defineI18nConfig(() => ({
           note: "Note to the person",
           noteHint:
             "They read it on their account page. Optional for spam alone. {count} of {max} characters.",
-          noteRequired: "Write a note: they read it on their account page.",
+          noteRequired: "Write a note. They read it on their account page.",
           ban: "Ban",
           change: "Change the ban",
           lift: "Lift the ban",
@@ -1266,9 +1264,9 @@ export default defineI18nConfig(() => ({
             world: "The world changed since."
           },
           deleted: {
-            event: "The event no longer exists: its owner deleted it.",
-            calendar: "The calendar no longer exists: its owner deleted it.",
-            world: "The world no longer exists: its owner deleted it."
+            event: "The event no longer exists. Its owner deleted it.",
+            calendar: "The calendar no longer exists. Its owner deleted it.",
+            world: "The world no longer exists. Its owner deleted it."
           },
           inWorld: "In the world {world}",
           wiki: "Wiki link: {url}",
@@ -1319,7 +1317,7 @@ export default defineI18nConfig(() => ({
           },
           errors: {
             title: "The decision was not saved",
-            note_required: "Write a note for the owner: they read it on their calendar.",
+            note_required: "Write a note for the owner. They read it on their calendar.",
             too_long: "Keep the note under 500 characters.",
             target_not_found: "This content no longer exists.",
             unknown: "Something went wrong. Try again in a moment."
@@ -1347,11 +1345,11 @@ export default defineI18nConfig(() => ({
         request: "Request a new review",
         requestedOn: "Review requested on {date}",
         waiting: "A moderator will answer here.",
-        linkHint: "Hidden by moderation: only you can open this link.",
+        linkHint: "Hidden by moderation. Only you can open this link.",
         explore: {
           title: "Explore",
           waiting:
-            "Waiting for review. Your players can already open it; it appears on Explore once a moderator approves it.",
+            "Waiting for review. Your players can already open it. It appears on Explore once a moderator approves it.",
           listed: "Listed on Explore.",
           listedSince: "Listed on Explore since {date}."
         },
@@ -1438,7 +1436,7 @@ export default defineI18nConfig(() => ({
           other: "another reason"
         },
         details: "Details, if you want",
-        detailsHint: "Needed when you pick “Something else”.",
+        detailsHint: 'Needed when you pick "Something else".',
         issues: {
           reason_required: "Choose what it is exactly.",
           details_required: "Tell us what is wrong and we'll review the content.",
@@ -1470,15 +1468,15 @@ export default defineI18nConfig(() => ({
             account: "You already reported this account"
           },
           when: "You reported it on {date}, for {reason}.",
-          text: "A moderator will look at it; there is no need to send it again."
+          text: "A moderator will look at it. You do not need to send it again."
         },
         signedOut: {
           title: "Sign in to report",
-          text: "Reports come from signed-in people, so we can stop anyone who floods them. You can also write to us at the address of the {notice}.",
+          text: "Only signed-in people can send reports, so that we can stop anyone who sends too many. You can also write to us at the address of the {notice}.",
           signIn: "Sign in"
         },
         limit: {
-          title: "That's 10 reports today",
+          title: "You sent 10 reports today",
           text: "You can send more tomorrow. If this one cannot wait, write to us at the address of the {notice}."
         },
         legalNotice: "legal notice",
@@ -1494,11 +1492,11 @@ export default defineI18nConfig(() => ({
       },
       pages: {
         home: {
-          h1: "Track the passage of time within your worlds.",
+          h1: "Keep track of time in your worlds.",
           sample: "It is the {date}, and the moon is waxing gibbous on The Shattered Coast.",
           sampleDate: "14th of Brumelune, 1452",
           tagline:
-            "Building a tabletop setting ? Writing your own story ? Create your own custom calendar and experience time alongside your characters. Add months, eras, seasons, lunar cycles and share your work with your audience!",
+            "Create a calendar for your tabletop setting or your story. Add your own months, eras, seasons and lunar cycles, then share it with your players or readers.",
           explore: "Browse shared calendars",
           rulerCaption: "A sample timeline of an imagined world",
           eras: {
@@ -1516,7 +1514,7 @@ export default defineI18nConfig(() => ({
             "No calendar is shared yet. Publish one of yours from your projects and it will show here."
         },
         profile: {
-          title: "{user} — Projects",
+          title: "Projects by {user}",
           metaTitle: "Projects"
         },
         about: {
@@ -1548,15 +1546,15 @@ export default defineI18nConfig(() => ({
     },
     fr: {
       head: {
-        title: "Calendriers fantasies pour JDR",
+        title: "Calendriers fantasy pour JDR",
         description:
-          "Outils destinés aux joueurs et maîtres de jeux pour visualiser plus facilement leurs univers."
+          "Créez des calendriers pour vos univers de jeu de rôle, avec leurs propres mois, lunes, saisons et ères."
       },
       error: {
         default: {
           title: "Une erreur est survenue",
           descriptionMain: "Une erreur est survenue lors du chargement de la page.",
-          descriptionSub: "Merci de rééssayer plus tard ou de contacter l'administrateur !"
+          descriptionSub: "Réessayez plus tard ou contactez l'administrateur."
         },
         card: {
           content: "Le chargement a échoué. Rechargez la page pour réessayer."
@@ -1564,12 +1562,12 @@ export default defineI18nConfig(() => ({
         notFound: {
           title: "Page introuvable",
           descriptionMain: "La page que vous cherchez n'existe pas.",
-          descriptionSub: "Peut-être a t-elle été supprimée ou déplacée ?"
+          descriptionSub: "Elle a peut-être été supprimée ou déplacée."
         },
         unknownServer: {
           title: "Une erreur du serveur est survenue",
           descriptionMain: "Une erreur est survenue lors du chargement de la page.",
-          descriptionSub: "Merci de rééssayer plus tard ou de contacter l'administrateur !"
+          descriptionSub: "Réessayez plus tard ou contactez l'administrateur."
         }
       },
       ui: {
@@ -1627,7 +1625,7 @@ export default defineI18nConfig(() => ({
             "Nous allons vous envoyer un lien magique. En local, ouvrez-le depuis le récepteur de mails.",
           placeholder: "vous@exemple.fr",
           submit: "Envoyer le lien",
-          sent: "Lien envoyé ! Vérifiez votre boîte mail."
+          sent: "Lien envoyé. Vérifiez votre boîte mail."
         },
         markHome: "TTTools, accueil",
         navbar: {
@@ -1663,9 +1661,9 @@ export default defineI18nConfig(() => ({
         italic: "Italique",
         strike: "Barré",
         ulist: "Liste à puces",
-        olist: "Liste numerotée",
+        olist: "Liste numérotée",
         quote: "Citation",
-        noFormat: "Effacer le formattage",
+        noFormat: "Effacer le formatage",
         h2: "Titre 2",
         h3: "Titre 3",
         h4: "Titre 4",
@@ -1683,7 +1681,7 @@ export default defineI18nConfig(() => ({
           addSecondaries: "Ajouter des catégories secondaires",
           form: {
             description:
-              "Les catégories classent les évènements du calendrier par couleur. Les évènements d'une catégorie privée le sont aussi : seuls les maîtres du jeu les voient.",
+              "Les catégories classent les évènements du calendrier par couleur. Seuls les maîtres du jeu voient les évènements d'une catégorie privée.",
             newLabel: "Nouvelle catégorie d'évènements :",
             namePlaceholder: "Nom de la catégorie",
             name: "Nom de la catégorie",
@@ -1695,7 +1693,7 @@ export default defineI18nConfig(() => ({
             hiddenLabel: "Rendre la catégorie privée",
             hiddenHint: "Les lecteurs ne voient ni la catégorie ni ses évènements.",
             empty: "Aucune catégorie.",
-            full: "Plus de catégories possibles : {max} au maximum.",
+            full: "Un calendrier a au plus {max} catégories.",
             invalidFields: "Chaque catégorie a besoin d'un nom de {max} caractères au plus.",
             issues: {
               same_name: "{category} a le même nom qu'une autre catégorie.",
@@ -1703,7 +1701,7 @@ export default defineI18nConfig(() => ({
             }
           }
         },
-        isLoading: "Chargement en cours…",
+        isLoading: "Chargement…",
         addDescription: "Ajouter une description",
         editOne: 'Modifier "{entity}"',
         deleteOne: 'Supprimer "{entity}"',
@@ -1721,15 +1719,14 @@ export default defineI18nConfig(() => ({
           backToMy: "Retourner à Projets",
           backToSingle: "Retourner sur {world}",
           addSingle: "Ajouter un monde",
-          addSingleFirst: "Ajouter votre premier monde !",
+          addSingleFirst: "Ajouter votre premier monde",
           editSingle: "Modifier le monde",
           notFound: "Aucun monde trouvé",
-          notFoundDescription: "Le lien n'est pas valide ou le monde a été supprimé / archivé.",
+          notFoundDescription: "Le lien n'est pas valide, ou le monde a été supprimé ou archivé.",
           backToList: "Retourner aux mondes",
           createDialog: {
             title: "Créer un monde",
-            subtitle:
-              "Un monde est la brique de base qui contient vos personnages, vos calendriers…"
+            subtitle: "Un monde contient vos personnages et vos calendriers."
           },
           editDialog: {
             title: "Modifier le monde",
@@ -1746,14 +1743,13 @@ export default defineI18nConfig(() => ({
           },
           deleteDialog: {
             title: "Supprimer ce monde ?",
-            subtitle:
-              "Le monde sera supprimé définitivement, vous perdrez toutes les données associées !"
+            subtitle: "Ce monde et tout ce qu'il contient seront supprimés définitivement."
           },
           updatedToast: {
-            title: 'Le monde "{world}" a été modifié avec succès.'
+            title: 'Le monde "{world}" a été modifié.'
           },
           deletedToast: {
-            title: 'Le monde "{world}" a été supprimé avec succès.'
+            title: 'Le monde "{world}" a été supprimé.'
           },
           scene: {
             label: "Paysage",
@@ -1788,11 +1784,11 @@ export default defineI18nConfig(() => ({
           namePublicSingular: "Calendrier Public",
           namePublicPlural: "Calendriers Publics",
           addSingle: "Ajouter un calendrier",
-          addSingleFirst: "Ajouter votre premier calendrier !",
+          addSingleFirst: "Ajouter votre premier calendrier",
           notFound: "Aucun calendrier trouvé",
           notFoundDescription:
-            "Le lien n'est pas valide ou le calendrier a été supprimé / archivé.",
-          notFoundForWorld: "Aucun calendrier pour ce monde… pour l'instant !",
+            "Le lien n'est pas valide, ou le calendrier a été supprimé ou archivé.",
+          notFoundForWorld: "Ce monde n'a pas encore de calendrier.",
           backToList: "Retourner aux calendriers",
           isLoading: "Chargement du calendrier…",
           hasXEvent: "{count} évènement disponible",
@@ -1804,7 +1800,7 @@ export default defineI18nConfig(() => ({
           delete: "Supprimer le calendrier",
           export: {
             as: "Exporter ({format})",
-            error: "Le fichier n'a pas pu être créé. Veuillez réessayer.",
+            error: "Le fichier n'a pas pu être créé. Réessayez.",
             brokenLeftOut:
               "{count} évènement à corriger ne sera pas exporté. | {count} évènements à corriger ne seront pas exportés."
           },
@@ -1816,22 +1812,22 @@ export default defineI18nConfig(() => ({
               "Téléchargez le calendrier avec ses évènements, catégories, lunes, ères et saisons, pour l'importer dans un autre monde.",
             withoutPrivate: "Sans le contenu privé",
             withoutPrivateHint:
-              "Laisse de côté les évènements privés, les catégories privées avec leurs évènements, et les lunes privées : une copie à partager avec vos joueurs.",
+              "Laisse de côté les évènements privés, les catégories privées avec leurs évènements, et les lunes privées, pour que vous puissiez partager la copie avec vos joueurs.",
             hideMoons: "Masquer les lunes",
             hideMoonsHint:
-              "Les phases des lunes ne sont plus affichées sur les jours. Mémorisé pour ce calendrier sur ce navigateur.",
+              "Retire les phases des lunes de l'affichage des jours. Ce navigateur retient votre choix pour ce calendrier.",
             guestPreview: "Aperçu invité",
             guestPreviewHint:
-              "Voyez le calendrier comme vos visiteurs : sans les évènements, catégories et lunes privés. Jusqu'à ce que vous quittiez le calendrier."
+              "Voyez le calendrier comme vos visiteurs, sans les évènements, catégories et lunes privés. L'aperçu s'arrête quand vous quittez le calendrier."
           },
           guestPreview: {
-            notice: "Aperçu invité : les évènements, catégories et lunes privés sont masqués.",
+            notice: "Aperçu invité. Les évènements, catégories et lunes privés sont masqués.",
             stop: "Arrêter l'aperçu"
           },
           orphans: {
             title: "Évènements orphelins",
             intro:
-              "Les dates de {count} évènement n'existent plus dans ce calendrier. Il est conservé, mais pas affiché : déplacez-le à une date qui existe, ou supprimez-le. | Les dates de {count} évènements n'existent plus dans ce calendrier. Ils sont conservés, mais pas affichés : déplacez-les à des dates qui existent, ou supprimez-les.",
+              "Les dates de {count} évènement n'existent plus dans ce calendrier. Il est conservé, mais pas affiché. Déplacez-le à une date qui existe, ou supprimez-le. | Les dates de {count} évènements n'existent plus dans ce calendrier. Ils sont conservés, mais pas affichés. Déplacez-les à des dates qui existent, ou supprimez-les.",
             brokenIntro:
               "Les dates de {count} évènement existent toujours, mais ne vont plus ensemble. Il reste sur le calendrier, mais ne peut pas être enregistré avant d'être corrigé. | Les dates de {count} évènements existent toujours, mais ne vont plus ensemble. Ils restent sur le calendrier, mais ne peuvent pas être enregistrés avant d'être corrigés.",
             tabs: {
@@ -1839,7 +1835,7 @@ export default defineI18nConfig(() => ({
               broken: "Évènements à corriger ({count})"
             },
             empty:
-              "Aucun évènement orphelin : tous les évènements tombent à une date du calendrier.",
+              "Aucun évènement orphelin. Tous les évènements tombent à une date du calendrier.",
             emptyOrphans: "Aucun évènement orphelin.",
             emptyBroken: "Aucun évènement à corriger.",
             back: "Retour au calendrier",
@@ -1970,8 +1966,8 @@ export default defineI18nConfig(() => ({
             hiddenLabel: "Rendre l'évènement privé",
             hiddenTooltip: "Cet évènement est uniquement visible pour les maîtres du jeu.",
             hiddenByCategoryTooltip:
-              "Cet évènement est uniquement visible pour les maîtres du jeu : sa catégorie, {category}, est privée.",
-            privateByCategory: "Privé de toute façon : sa catégorie, {category}, est privée.",
+              "Cet évènement est uniquement visible pour les maîtres du jeu, car sa catégorie {category} est privée.",
+            privateByCategory: "Déjà privé, car sa catégorie {category} est privée.",
             addLocation: "Ajouter un endroit",
             oneOtherEvent: "1 autre",
             multipleOtherEvents: "{count} autres",
@@ -1988,10 +1984,10 @@ export default defineI18nConfig(() => ({
               title: "Modifier l'évènement",
               subtitle: "Mettre à jour les données de l'évènement",
               seriesNote:
-                "Cet évènement se répète : les modifications s'appliquent à toutes ses occurrences."
+                "Cet évènement se répète. Les modifications s'appliquent à toutes ses occurrences."
             },
             updatedToast: {
-              title: 'L\'évènement "{event}" a été modifié avec succès.'
+              title: 'L\'évènement "{event}" a été modifié.'
             },
             editErrors: {
               toastTitle: "L'évènement n'a pas été modifié",
@@ -2008,11 +2004,11 @@ export default defineI18nConfig(() => ({
               repeatUntil_day_out_of_month:
                 "Le jour de fin de la répétition n'existe pas dans ce mois.",
               startDate_after_year_end:
-                "Le jour de début n'existe pas : une ère termine cette année plus tôt.",
+                "Le jour de début n'existe pas, car une ère termine cette année plus tôt.",
               endDate_after_year_end:
-                "Le jour de fin n'existe pas : une ère termine cette année plus tôt.",
+                "Le jour de fin n'existe pas, car une ère termine cette année plus tôt.",
               repeatUntil_after_year_end:
-                "Le jour de fin de la répétition n'existe pas : une ère termine cette année plus tôt.",
+                "Le jour de fin de la répétition n'existe pas, car une ère termine cette année plus tôt.",
               repeatUntil_before_start: "La répétition se termine avant le début de l'évènement.",
               repeat_longer_than_interval:
                 "L'évènement dure plus longtemps que l'intervalle entre deux répétitions.",
@@ -2028,16 +2024,15 @@ export default defineI18nConfig(() => ({
             },
             deleteDialog: {
               title: "Supprimer l'évènement",
-              subtitle:
-                "Les données associés à cet évènement seront supprimées et vous ne pourrez plus les récupérer !",
-              seriesNote: "Cet évènement se répète : toutes ses occurrences seront supprimées."
+              subtitle: "Cet évènement sera supprimé définitivement.",
+              seriesNote: "Cet évènement se répète. Toutes ses occurrences seront supprimées."
             },
             deletedToast: {
-              title: 'L\'évènement "{event}" a été supprimé avec succès.'
+              title: 'L\'évènement "{event}" a été supprimé.'
             }
           },
           error: {
-            cannotFindAny: "Nous n'avons pas pu récupérer vos calendriers…"
+            cannotFindAny: "Vos calendriers n'ont pas pu être chargés."
           },
           actionDialog: {
             tabs: {
@@ -2076,13 +2071,13 @@ export default defineI18nConfig(() => ({
           templatesDialog: {
             title: "Nouveau calendrier",
             description:
-              "Partez d'un calendrier vierge, d'un fichier de calendrier, ou d'un modèle avec quelques évènements d'exemple, à modifier ensuite.",
+              "Partez d'un calendrier vierge, d'un fichier de calendrier, ou d'un modèle avec quelques évènements d'exemple. Vous pourrez tout modifier ensuite.",
             search: "Rechercher un modèle",
             blank: "Calendrier vierge",
-            blankDescription: "Configurez votre calendrier de A à Z !",
+            blankDescription: "Configurez tout vous-même.",
             importFile: "Importer un fichier",
             importDescription:
-              "Un calendrier exporté depuis cette application : déposez son fichier ici, ou choisissez-le.",
+              "Déposez le fichier d'un calendrier exporté depuis cette application, ou choisissez-le.",
             importing: "Import du calendrier…",
             months: "aucun mois | {count} mois | {count} mois",
             weeks: "semaines de {count} jours",
@@ -2090,7 +2085,7 @@ export default defineI18nConfig(() => ({
             moons: "aucune lune | {count} lune | {count} lunes",
             empty: "Aucun modèle ne correspond à « {query} ».",
             creating: "Création du calendrier…",
-            createError: "Le calendrier n'a pas pu être créé. Veuillez réessayer."
+            createError: "Le calendrier n'a pas pu être créé. Réessayez."
           },
           import: {
             reading: "Lecture du fichier…",
@@ -2108,7 +2103,7 @@ export default defineI18nConfig(() => ({
                 "Ce fichier vient d'une version plus récente de l'application. Rechargez la page, puis réessayez.",
               invalid_calendar: "Le calendrier de ce fichier pose problème : {where}.",
               more: "Et {count} autre problème. | Et {count} autres problèmes.",
-              unknown: "Une erreur est survenue. Veuillez réessayer."
+              unknown: "Une erreur est survenue. Réessayez."
             },
             sections: {
               calendar: "le calendrier",
@@ -2140,9 +2135,9 @@ export default defineI18nConfig(() => ({
             broken:
               "Les dates de {count} évènement n'iraient plus ensemble. Il restera sur le calendrier, mais il faudra le corriger : | Les dates de {count} évènements n'iraient plus ensemble. Ils resteront sur le calendrier, mais il faudra les corriger :",
             monthHasEvents:
-              "{month} contient des évènements : ils seront conservés comme évènements orphelins, à déplacer ou supprimer.",
+              "{month} contient des évènements. Ils seront conservés comme évènements orphelins, que vous pourrez déplacer ou supprimer.",
             orphansHint: "Vous les retrouverez sur la page Évènements orphelins du calendrier.",
-            monthHasToday: "La date du jour est en {month} : changez-la avant de le retirer.",
+            monthHasToday: "La date du jour est en {month}. Changez-la avant de retirer ce mois.",
             categoryEvents:
               "Les catégories supprimées sont retirées de leurs évènements, qui n'auront plus de catégorie :",
             categoryEventCount: "{category} : {count} évènement | {category} : {count} évènements",
@@ -2150,12 +2145,11 @@ export default defineI18nConfig(() => ({
               "Le calendrier n'a pas pu être enregistré. Vérifiez ses mois, ses jours bissextiles, ses ères, ses catégories et ses lunes."
           },
           deleteDialog: {
-            title: "Êtes-vous sûr de supprimer ce calendrier ?",
-            subtitle:
-              "Les évènements ne seront plus accessibles et vous ne pourrez plus récupérer les données !"
+            title: "Supprimer ce calendrier ?",
+            subtitle: "Ce calendrier et ses évènements seront supprimés définitivement."
           },
           deletedToast: {
-            title: 'Le calendrier "{calendar}" a été supprimé avec succès.'
+            title: 'Le calendrier "{calendar}" a été supprimé.'
           },
           decades: {
             nextSingular: "Décennie suivante",
@@ -2193,15 +2187,15 @@ export default defineI18nConfig(() => ({
             kindMonth: "Mois",
             kindExtra: "Jours hors mois",
             kindHint:
-              "Un mois compte au moins 12 jours. Les jours hors mois (fêtes, jours entre deux mois) en comptent de 0 à 11 : avec 0, ils n'existent que les années où une règle bissextile leur donne des jours.",
+              "Un mois compte au moins 12 jours. Les jours hors mois, comme les fêtes ou les jours entre deux mois, en comptent de 0 à 11. Avec 0, ils n'existent que les années où une règle bissextile leur donne des jours.",
             outsideWeekShort: "Hors de la semaine",
             needsRegular:
               "Un calendrier a besoin d'au moins un mois qui ne soit pas des jours hors mois.",
-            leapDay: "Jour bissextile : seulement certaines années"
+            leapDay: "Jour bissextile, seulement certaines années"
           },
           weeks: {
             description:
-              "Nommez les jours de la semaine, dans l'ordre. Les semaines continuent d'un mois et d'une année à l'autre, et la vue mensuelle montre une semaine par ligne. Laissez la liste vide pour un calendrier sans semaines.",
+              "Nommez les jours de la semaine, dans l'ordre. Une semaine peut être à cheval sur deux mois ou deux années. La vue mensuelle montre une semaine par ligne. Laissez la liste vide pour un calendrier sans semaines.",
             inputName: "Nom du jour",
             add: "Ajouter ce jour",
             move: "Déplacer {weekday}",
@@ -2212,11 +2206,11 @@ export default defineI18nConfig(() => ({
             full: "Une semaine compte au plus {max} jours.",
             todayIs: "Jour de la semaine d'aujourd'hui",
             todayHint:
-              "Aujourd'hui, c'est le {today} : le jour de la semaine de toutes les autres dates en découle."
+              "Aujourd'hui, c'est le {today}. Le jour de la semaine de toutes les autres dates en découle."
           },
           leapRules: {
             description:
-              "Les règles bissextiles ajoutent des jours à un mois (ou en retirent) toutes les quelques années. Les règles d'un même mois s'additionnent : pour un février grégorien, ajoutez 1 jour tous les 4 ans, retirez-en 1 tous les 100 ans et ajoutez-en 1 tous les 400 ans.",
+              "Les règles bissextiles ajoutent des jours à un mois, ou en retirent, à intervalle de plusieurs années. Les règles d'un même mois s'additionnent. Pour un février grégorien, ajoutez 1 jour tous les 4 ans, retirez-en 1 tous les 100 ans et ajoutez-en 1 tous les 400 ans.",
             add: "Ajouter une règle bissextile",
             deleteOne: "Retirer cette règle bissextile",
             month: "Mois modifié par cette règle",
@@ -2226,7 +2220,7 @@ export default defineI18nConfig(() => ({
             daysUnit: "jour(s)",
             everyText: "tous les",
             yearsText: "ans, dont l'année",
-            none: "Pas de jours bissextiles : toutes les années se ressemblent.",
+            none: "Pas de jours bissextiles. Toutes les années ont la même durée.",
             full: "Un calendrier a au plus {max} règles bissextiles.",
             invalid: "Jours : de -31 à 31 (pas 0). Tous les : de 1 à 10000 ans.",
             tooShort: "Ces règles rendent {month} trop court certaines années.",
@@ -2237,7 +2231,7 @@ export default defineI18nConfig(() => ({
           },
           seasons: {
             description:
-              "Chaque saison commence un jour d'un mois et dure jusqu'au début de la suivante, quitte à déborder sur l'année d'après.",
+              "Chaque saison commence un jour d'un mois et dure jusqu'au début de la suivante, même après la fin de l'année.",
             add: "Ajouter une saison",
             deleteOne: "Retirer {name}",
             name: "Nom de la saison",
@@ -2249,13 +2243,13 @@ export default defineI18nConfig(() => ({
             startsOn: "Commence le",
             dayTaken: "{season} commence ce jour-là",
             empty: "Pas de saisons.",
-            full: "Plus de saisons possibles : {max} au plus.",
+            full: "Un calendrier a au plus {max} saisons.",
             invalidName: "Chaque saison a un nom de {max} caractères au plus.",
-            sameDay: "Deux saisons commencent le {date} : une saison par jour.",
+            sameDay: "Deux saisons commencent le {date}. Une seule peut commencer un jour donné.",
             dayOutOfMonth: "{season} commence le {day}, mais {month} a {days} jours au plus.",
             unnamed: "Saison sans nom",
             previewTitle: "Dates de chaque saison",
-            previewSeason: "{name} : {start} → {end}",
+            previewSeason: "{name} : du {start} au {end}",
             current: "Saison : {season}",
             then: "puis {season} à partir du {day}",
             starts: "{season} commence"
@@ -2270,7 +2264,7 @@ export default defineI18nConfig(() => ({
             ends: "{era} se termine",
             endsYear: "{era} se termine, et l'année avec elle",
             description:
-              "Une ère est une période de l'histoire du calendrier. Ses années s'affichent avec son acronyme (« 210 AL »), en suivant le compte de l'ère précédente, ou à partir de 1. Les dates se saisissent ici en années brutes, sans ère.",
+              "Une ère est une période de l'histoire du calendrier. Ses années s'affichent avec son acronyme, comme « 210 AL ». Elles suivent le compte de l'ère précédente, ou repartent de 1. Les dates se saisissent ici en années brutes, sans ère.",
             add: "Ajouter une ère",
             deleteOne: "Supprimer {name}",
             name: "Nom de l'ère",
@@ -2292,17 +2286,17 @@ export default defineI18nConfig(() => ({
             endsYearLabel: "Termine l'année prématurément",
             endsYearHint: "Les jours qui suivent sa fin, cette année-là, n'ont jamais lieu.",
             empty: "Aucune ère.",
-            full: "Plus d'ère possible : {max} au plus.",
+            full: "Un calendrier a au plus {max} ères.",
             invalidFields:
               "Chaque ère a besoin d'un nom de 64 caractères au plus, d'un acronyme de 8 au plus, et de jours et d'années entiers.",
             removedMonth:
-              "Une ère commence ou se termine en {month} : modifiez l'ère avant de retirer le mois.",
+              "Une ère commence ou se termine en {month}. Modifiez l'ère avant de retirer le mois.",
             issues: {
               day_out_of_month:
-                "{era} : une de ses dates tombe un jour que son mois n'a pas cette année-là.",
+                "{era} a une date qui tombe un jour que son mois n'a pas cette année-là.",
               end_before_start: "{era} se termine avant de commencer.",
               overlap: "{era} commence avant la fin de l'ère précédente.",
-              missing_end: "{era} a besoin d'une fin : une autre ère commence après elle.",
+              missing_end: "{era} a besoin d'une fin, car une autre ère commence après elle.",
               ends_year_without_end:
                 "{era} a besoin d'une fin pour terminer son année prématurément.",
               in_removed_days:
@@ -2310,7 +2304,7 @@ export default defineI18nConfig(() => ({
               same_acronym: "{era} a le même acronyme qu'une autre ère."
             },
             previewTitle: "Années de chaque ère",
-            previewEra: "{acronym} : {start} → {end}, années {from} à {to}.",
+            previewEra: "{acronym} : du {start} au {end}, années {from} à {to}.",
             previewOpen: "{acronym} : à partir du {start}, années {from} et suivantes.",
             previewEndsYear: "La fin de l'année {year} n'a jamais lieu.",
             todayRemoved: "La date du jour tombe un jour qu'une ère retire en terminant son année."
@@ -2335,7 +2329,7 @@ export default defineI18nConfig(() => ({
               "Combien de jours de son cycle la lune a parcourus le 1er jour du premier mois de l'an 0. Avec 0, c'est une nouvelle lune.",
             rounding: "Phase affichée",
             roundingHint:
-              "La position d'une lune dans son cycle va de 0 (nouvelle lune) à 8 (la nouvelle lune suivante), en passant par 4 (pleine lune), et s'arrondit à la phase affichée.",
+              "La position d'une lune dans son cycle va de 0 (nouvelle lune) à 8 (la nouvelle lune suivante). La pleine lune est à 4. La position s'arrondit à la phase affichée.",
             roundings: {
               floor: "Arrondi inférieur (3,7 donne 3)",
               round: "Arrondi au plus proche (3,5 donne 4)",
@@ -2348,7 +2342,7 @@ export default defineI18nConfig(() => ({
             hiddenLabel: "Rendre la lune privée",
             hiddenHint: "Seuls les maîtres du jeu la voient.",
             empty: "Aucune lune.",
-            full: "Plus de lune possible : {max} au plus.",
+            full: "Un calendrier a au plus {max} lunes.",
             invalidFields:
               "Chaque lune a besoin d'un nom de {max} caractères au plus, d'un cycle de 1 à {cycleMax} jours avec 2 décimales au plus, et d'un décalage entier.",
             issues: {
@@ -2387,11 +2381,11 @@ export default defineI18nConfig(() => ({
           see: "Voir mon profil",
           errors: {
             name_length: "Utilisez de 2 à 40 caractères.",
-            name_at: "Choisissez un nom sans «\u00a0{'@'}\u00a0»\u00a0: tout le monde le verra.",
+            name_at: "Choisissez un nom sans «\u00a0{'@'}\u00a0», car tout le monde le verra.",
             name_removed: "Un modérateur a retiré ce nom. Choisissez-en un autre."
           },
           removed:
-            "Un modérateur a retiré votre nom public\u00a0: il était contraire aux {rules}. Choisissez-en un autre."
+            "Un modérateur a retiré votre nom public, car il était contraire aux {rules}. Choisissez-en un autre."
         },
         delete: {
           title: "Supprimer votre compte",
@@ -2402,7 +2396,7 @@ export default defineI18nConfig(() => ({
             hidden:
               "Plus personne d'autre ne voit vos mondes et vos calendriers. Les liens que vous avez partagés ne fonctionnent plus.",
             signIn:
-              "Vous pouvez encore vous connecter, uniquement pour restaurer votre compte ou télécharger vos données. Vous connecter n'annule pas la suppression."
+              "Vous pouvez encore vous connecter, mais uniquement pour restaurer votre compte ou télécharger vos données. Vous connecter n'annule pas la suppression."
           },
           later: {
             title: "Au bout de {days} jours",
@@ -2630,18 +2624,18 @@ export default defineI18nConfig(() => ({
           calendarColumns: {
             calendar: "Calendrier",
             world: "Monde et propriétaire",
-            events: "Événements publics",
+            events: "Évènements publics",
             notes: "Remarques"
           },
           worldBy: "{world}, de {owner}",
           notes: {
             world: "Monde signalé {times}",
             calendar: "Calendrier signalé {times}",
-            events: "aucun événement signalé | 1 événement signalé | {count} événements signalés"
+            events: "aucun évènement signalé | 1 évènement signalé | {count} évènements signalés"
           },
           context: {
             calendar: "Calendrier du monde {world}",
-            event: "Événement de {calendar}"
+            event: "Évènement de {calendar}"
           }
         },
         calendar: {
@@ -2651,7 +2645,7 @@ export default defineI18nConfig(() => ({
             world: "Ce monde a été signalé {times} : {reasons}.",
             calendar: "Ce calendrier a été signalé {times} : {reasons}.",
             events:
-              "aucun événement de ce calendrier n'est signalé | 1 événement de ce calendrier est signalé. | {count} événements de ce calendrier sont signalés."
+              "aucun évènement de ce calendrier n'est signalé | 1 évènement de ce calendrier est signalé. | {count} évènements de ce calendrier sont signalés."
           },
           seeReports: "Voir les signalements",
           theCalendar: "Le calendrier",
@@ -2662,18 +2656,18 @@ export default defineI18nConfig(() => ({
           eras: "aucune ère | 1 ère | {count} ères",
           today: "Aujourd'hui, dans ce monde, nous sommes le {date}.",
           open: "L'ouvrir comme un visiteur le voit",
-          events: "Derniers événements publics",
-          noEvents: "Aucun événement public pour l'instant.",
+          events: "Derniers évènements publics",
+          noEvents: "Aucun évènement public pour l'instant.",
           approve: "Approuver et lister dans Explorer",
           approveHint:
-            "Approuve aussi son monde. Les modifications suivantes le gardent listé ; la file affiche « Modifié depuis la vérification ».",
+            "Approuve aussi son monde. Il reste listé après les modifications suivantes, et la file affiche alors « Modifié depuis la vérification ».",
           approved: "Listé dans Explorer depuis le {date}.",
           editedSinceReview: "Modifié depuis sa vérification.",
           rejected: "Non listé depuis le {date}.",
           noteHint: "Nécessaire pour les deux actions ci-dessous. {count} caractères sur {max}.",
           reject: "Ne pas le lister",
           explain:
-            "Non listé : son lien marche toujours pour ses joueurs. Masqué : seul son propriétaire le voit."
+            "S'il n'est pas listé, son lien marche toujours pour ses joueurs. S'il est masqué, seul son propriétaire le voit."
         },
         hidden: {
           intro:
@@ -2689,7 +2683,7 @@ export default defineI18nConfig(() => ({
             world:
               "Monde de {owner}, sans calendrier | Monde de {owner}, avec son calendrier | Monde de {owner}, avec ses {count} calendriers",
             calendar: "Calendrier du monde {world}",
-            event: "Événement de {calendar}"
+            event: "Évènement de {calendar}"
           },
           by: "{date}, par {name}",
           requested: "Vérification demandée {when}",
@@ -2773,7 +2767,7 @@ export default defineI18nConfig(() => ({
           note: "Note à la personne",
           noteHint:
             "La personne la lit sur la page de son compte. Facultative si le seul motif est le spam. {count} caractères sur {max}.",
-          noteRequired: "Écrivez une note\u00a0: la personne la lit sur la page de son compte.",
+          noteRequired: "Écrivez une note. La personne la lit sur la page de son compte.",
           ban: "Bannir",
           change: "Modifier le bannissement",
           lift: "Lever le bannissement",
@@ -2837,9 +2831,9 @@ export default defineI18nConfig(() => ({
             world: "Le monde a changé depuis."
           },
           deleted: {
-            event: "L'évènement n'existe plus : son propriétaire l'a supprimé.",
-            calendar: "Le calendrier n'existe plus : son propriétaire l'a supprimé.",
-            world: "Le monde n'existe plus : son propriétaire l'a supprimé."
+            event: "L'évènement n'existe plus. Son propriétaire l'a supprimé.",
+            calendar: "Le calendrier n'existe plus. Son propriétaire l'a supprimé.",
+            world: "Le monde n'existe plus. Son propriétaire l'a supprimé."
           },
           inWorld: "Dans le monde {world}",
           wiki: "Lien wiki : {url}",
@@ -2890,7 +2884,7 @@ export default defineI18nConfig(() => ({
           },
           errors: {
             title: "La décision n'a pas été enregistrée",
-            note_required: "Écrivez une note au propriétaire : il la lit sur son calendrier.",
+            note_required: "Écrivez une note au propriétaire. Il la lit sur son calendrier.",
             too_long: "La note doit faire 500 caractères au plus.",
             target_not_found: "Ce contenu n'existe plus.",
             unknown: "Une erreur est survenue. Réessayez dans un moment."
@@ -2918,11 +2912,11 @@ export default defineI18nConfig(() => ({
         request: "Demander une nouvelle vérification",
         requestedOn: "Vérification demandée le {date}",
         waiting: "Un modérateur vous répondra ici.",
-        linkHint: "Masqué par la modération : vous seul pouvez ouvrir ce lien.",
+        linkHint: "Masqué par la modération. Vous seul pouvez ouvrir ce lien.",
         explore: {
           title: "Explorer",
           waiting:
-            "En attente de vérification. Vos joueurs peuvent déjà l'ouvrir ; il apparaîtra dans Explorer une fois approuvé par un modérateur.",
+            "En attente de vérification. Vos joueurs peuvent déjà l'ouvrir. Il apparaîtra dans Explorer une fois approuvé par un modérateur.",
           listed: "Listé dans Explorer.",
           listedSince: "Listé dans Explorer depuis le {date}."
         },
@@ -3042,15 +3036,15 @@ export default defineI18nConfig(() => ({
             account: "Vous avez déjà signalé ce compte"
           },
           when: "Vous l'avez signalé le {date}, pour {reason}.",
-          text: "Un modérateur va l'examiner : inutile de l'envoyer à nouveau."
+          text: "Un modérateur va l'examiner. Inutile de l'envoyer à nouveau."
         },
         signedOut: {
           title: "Connectez-vous pour signaler",
-          text: "Les signalements viennent de personnes connectées, pour que nous puissions arrêter qui en abuse. Vous pouvez aussi nous écrire à l'adresse des {notice}.",
+          text: "Seules les personnes connectées peuvent envoyer des signalements, pour que nous puissions arrêter celles qui en envoient trop. Vous pouvez aussi nous écrire à l'adresse des {notice}.",
           signIn: "Se connecter"
         },
         limit: {
-          title: "10 signalements aujourd'hui",
+          title: "Vous avez envoyé 10 signalements aujourd'hui",
           text: "Vous pourrez en envoyer d'autres demain. Si celui-ci ne peut pas attendre, écrivez-nous à l'adresse des {notice}."
         },
         legalNotice: "mentions légales",
@@ -3066,11 +3060,11 @@ export default defineI18nConfig(() => ({
       },
       pages: {
         home: {
-          h1: "Vivez aux rythmes de vos univers.",
+          h1: "Suivez le temps qui passe dans vos univers.",
           sample: "Nous sommes le {date}, et la lune est gibbeuse croissante sur la Côte Brisée.",
           sampleDate: "14 Brumelune 1452",
           tagline:
-            "Vous créez un univers de jeu de rôle ? Vous écrivez une histoire ? Créez votre calendrier personnalisé et vivez le temps aux côtés de vos personnages. Ajoutez les mois, les époques, les saisons, les cycles lunaires et partagez votre travail avec votre public !",
+            "Créez un calendrier pour votre univers de jeu de rôle ou votre histoire. Ajoutez vos mois, vos ères, vos saisons et vos cycles lunaires, puis partagez-le avec vos joueurs ou vos lecteurs.",
           explore: "Parcourir les calendriers partagés",
           rulerCaption: "Exemple de chronologie d'un monde imaginaire",
           eras: {
@@ -3088,7 +3082,7 @@ export default defineI18nConfig(() => ({
             "Aucun calendrier n'est encore partagé. Publiez l'un des vôtres depuis vos projets pour qu'il apparaisse ici."
         },
         profile: {
-          title: "{user} — Projets",
+          title: "Projets de {user}",
           metaTitle: "Projets"
         },
         about: {

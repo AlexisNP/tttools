@@ -5,11 +5,11 @@ import { HomeHero, PublicFooter } from "#components"
 describe("HomeHero", () => {
   it("titles the page with an h1, or the heading level it is given", async () => {
     const page = await mountSuspended(HomeHero)
-    expect(page.get("h1").text()).toBe("Track the passage of time within your worlds.")
+    expect(page.get("h1").text()).toBe("Keep track of time in your worlds.")
 
     const kit = await mountSuspended(HomeHero, { props: { titleTag: "h2" } })
     expect(kit.find("h1").exists()).toBe(false)
-    expect(kit.get("h2").text()).toBe("Track the passage of time within your worlds.")
+    expect(kit.get("h2").text()).toBe("Keep track of time in your worlds.")
   })
 
   it("sets the sample date in bold inside its sentence", async () => {

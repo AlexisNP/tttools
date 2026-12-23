@@ -96,8 +96,8 @@ const EVENTS: SampleEvent<keyof typeof CATEGORIES>[] = [
   {
     title: { en: "Greengrass", fr: "Herbeverte" },
     description: {
-      en: "The first day of spring, as far as the calendar is concerned: the first flowers of the year come out.",
-      fr: "Le premier jour du printemps : les premières fleurs de l'année sont de sortie."
+      en: "The first day of spring in the calendar. The first flowers of the year come out.",
+      fr: "Le premier jour du printemps. Les premières fleurs de l'année sont de sortie."
     },
     startDate: { day: 1, month: 5, year: 1 },
     repeat: YEARLY,
@@ -116,8 +116,8 @@ const EVENTS: SampleEvent<keyof typeof CATEGORIES>[] = [
   {
     title: { en: "Shieldmeet", fr: "La Rencontre des boucliers" },
     description: {
-      en: "Every four years, the day after Midsummer: a day of alliances and tournaments, taken from the elves' Cinnaelos'Cor in 20 DR.",
-      fr: "Tous les quatre ans, au lendemain de la Longue Nuit : un jour d'alliances et de tournois, repris du Cinnaelos Cor des elfes en 20 CV."
+      en: "A day of alliances and tournaments, held every four years on the day after Midsummer. It was taken from the elves' Cinnaelos'Cor in 20 DR.",
+      fr: "Un jour d'alliances et de tournois, tous les quatre ans au lendemain de la Longue Nuit. Il a été repris du Cinnaelos Cor des elfes en 20 CV."
     },
     startDate: { day: 1, month: SHIELDMEET, year: 20 },
     repeat: { unit: "year", every: 4 },
@@ -126,8 +126,8 @@ const EVENTS: SampleEvent<keyof typeof CATEGORIES>[] = [
   {
     title: { en: "Highharvestide", fr: "Les Grandes moissons" },
     description: {
-      en: "Autumn comes with the harvest in: a day of feasts, and of setting out on long journeys.",
-      fr: "L'automne arrive avec les récoltes rentrées : un jour de festins, et de départ pour les grands voyages."
+      en: "Autumn comes with the harvest in. It is a day of feasts, and of setting out on long journeys.",
+      fr: "L'automne arrive avec les récoltes rentrées. C'est un jour de festins, et de départ pour les grands voyages."
     },
     startDate: { day: 1, month: 13, year: 1 },
     repeat: YEARLY,

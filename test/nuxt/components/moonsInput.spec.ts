@@ -189,6 +189,8 @@ describe("moons input", () => {
 
     await wrapper.find('[data-testid="new-moon-name"]').setValue("Une de plus")
     expect(wrapper.find<HTMLButtonElement>('[data-testid="add-moon"]').element.disabled).toBe(true)
-    expect(wrapper.find('[data-testid="moon-list-full"]').text()).toBe("No more moons: at most 12.")
+    expect(wrapper.find('[data-testid="moon-list-full"]').text()).toBe(
+      "A calendar has at most 12 moons."
+    )
   })
 })

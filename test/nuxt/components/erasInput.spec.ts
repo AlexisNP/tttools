@@ -229,7 +229,7 @@ describe("eras input", () => {
     await flushPromises()
     expect(state.eras[1]).toMatchObject({ acronym: "NA", start: { day: 1, year: 6 } })
     expect(wrapper.findAll('[data-testid="eras-issue"]').map((p) => p.text())).toEqual([
-      "Error: Âge des Lunes needs an end: another era starts after it."
+      "Error: Âge des Lunes needs an end, because another era starts after it."
     ])
   })
 
@@ -245,7 +245,7 @@ describe("eras input", () => {
     const { wrapper } = await mountEras((list) => formEras(list).toReversed())
 
     expect(wrapper.findAll('[data-testid="eras-preview"] li').map((li) => li.text())).toEqual([
-      "AL: 1 Primo 3 → 12 Secundo 5, years 1 to 3. The rest of year 5 never happens.",
+      "AL: 1 Primo 3 to 12 Secundo 5, years 1 to 3. The rest of year 5 never happens.",
       "AN: from 1 Primo 6, years 1 onward."
     ])
   })
@@ -344,7 +344,7 @@ describe("eras input", () => {
     await end.trigger("click")
     await flushPromises()
     expect(days()).toHaveLength(29)
-    expect(days().at(-1)!.title).toBe("Leap day: only in some years")
+    expect(days().at(-1)!.title).toBe("Leap day, only in some years")
     expect(state.eras[0]!.end!.year).toBe(4)
   })
 
@@ -354,7 +354,7 @@ describe("eras input", () => {
     await wrapper.setProps({ months: state.months.slice(1) })
     await flushPromises()
     expect(wrapper.find('[data-testid="eras-removed-month"]').text()).toBe(
-      "Error: An era starts or ends in Primo: change the era before removing the month."
+      "Error: An era starts or ends in Primo. Change the era before removing the month."
     )
     expect(wrapper.find('[data-testid="eras-issue"]').exists()).toBe(false)
   })

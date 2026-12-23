@@ -306,7 +306,7 @@ describe("report dialog", () => {
     await send()
 
     await vi.waitFor(() => expect(byTestId("report-limit")).not.toBeNull())
-    expect(dialog()!.querySelector("h2")!.textContent).toContain("That's 10 reports today")
+    expect(dialog()!.querySelector("h2")!.textContent).toContain("You sent 10 reports today")
   })
 
   it("switches to “already reported” when the server finds an open report", async () => {

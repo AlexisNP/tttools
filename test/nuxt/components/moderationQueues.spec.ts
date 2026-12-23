@@ -282,13 +282,13 @@ describe("history page", () => {
     mounted = history
 
     expect(history.text()).toContain(
-      "Morgane removed the public name of the account “river@example.org”."
+      'Morgane removed the public name of the account "river@example.org".'
     )
-    expect(history.text()).toContain("Morgane removed the public name of the account “Wren Dale”.")
+    expect(history.text()).toContain('Morgane removed the public name of the account "Wren Dale".')
     expect(allByTestId("see-account").map((link) => link.getAttribute("href"))).toEqual([
       `/admin/accounts/${OWNER_ID}`
     ])
-    expect(text(byTestId("removed-name"))).toBe("The name was “Crude <b>name</b>”.")
+    expect(text(byTestId("removed-name"))).toBe('The name was "Crude <b>name</b>".')
   })
 
   it("tells how long an account is banned, and why, with a link to it", async () => {
@@ -323,13 +323,13 @@ describe("history page", () => {
     const history = await mountSuspended(HistoryPage, { attachTo: document.body })
     mounted = history
 
-    expect(history.text()).toContain("Morgane lifted the ban on the account “ashgrove”.")
-    expect(history.text()).toContain("Morgane banned the account “ashgrove” for good, for spam.")
+    expect(history.text()).toContain('Morgane lifted the ban on the account "ashgrove".')
+    expect(history.text()).toContain('Morgane banned the account "ashgrove" for good, for spam.')
     expect(history.text()).toMatch(
-      /Morgane banned the account “ashgrove” until (January 21, 2027|21 January 2027), for personal data and harassment\./
+      /Morgane banned the account "ashgrove" until (January 21, 2027|21 January 2027), for personal data and harassment\./
     )
     expect(text(allByTestId("history-entry")[2])).toMatch(
-      /“ashgrove” until January 3, 2026 at \d{1,2}:00 [AP]M, for insults\. See the account ?Insults in two calendars\.$/
+      /"ashgrove" until January 3, 2026 at \d{1,2}:00 [AP]M, for insults\. See the account ?Insults in two calendars\.$/
     )
     expect(allByTestId("history-entry")[2]!.querySelector("b")!.textContent).toBe("two")
     expect(allByTestId("see-account").map((link) => link.getAttribute("href"))).toEqual(
@@ -359,7 +359,7 @@ describe("history page", () => {
 
     const days = allByTestId("history-day")
     expect(text(days[0]!.querySelector("h2"))).toBe("Today")
-    expect(text(days[0])).toContain("Morgane hid the event “Event 3”.")
+    expect(text(days[0])).toContain('Morgane hid the event "Event 3".')
     expect(text(days[0])).toContain("Spam")
     expect(text(days[1]!.querySelector("h2"))).toBe("Yesterday")
 
@@ -459,7 +459,7 @@ describe("calendar review page", () => {
     byTestId("calendar-reject")!.click()
     await flushPromises()
     expect(text(byTestId("calendar-note-error"))).toBe(
-      "Write a note for the owner: they read it on their calendar."
+      "Write a note for the owner. They read it on their calendar."
     )
     expect(bodies).toEqual([])
 

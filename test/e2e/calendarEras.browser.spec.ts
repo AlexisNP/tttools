@@ -292,8 +292,8 @@ describe("eras", async () => {
       await expect
         .poll(() => dialog.getByTestId("eras-preview").locator("li").allTextContents())
         .toEqual([
-          "AL: 1 Primo 3 → 12 Secundo 5, years 1 to 3. The rest of year 5 never happens.",
-          "AN: 1 Primo 6 → 10 Primo 7, years 1 to 2. The rest of year 7 never happens."
+          "AL: 1 Primo 3 to 12 Secundo 5, years 1 to 3. The rest of year 5 never happens.",
+          "AN: 1 Primo 6 to 10 Primo 7, years 1 to 2. The rest of year 7 never happens."
         ])
 
       const stranded = dialog.getByTestId("stranded-events")

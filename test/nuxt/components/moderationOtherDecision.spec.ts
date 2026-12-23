@@ -47,7 +47,7 @@ describe("another moderator's decision", () => {
     expect(shown(wrapper).exists()).toBe(false)
 
     await wrapper.setProps({ decision: decision(1, MORGANE) })
-    expect(shown(wrapper).text()).toContain("Morgane hid the event “Market”.")
+    expect(shown(wrapper).text()).toContain('Morgane hid the event "Market".')
     expect(shown(wrapper).text()).toContain("The page is up to date.")
   })
 
@@ -63,7 +63,7 @@ describe("another moderator's decision", () => {
     expect(shown(wrapper).exists()).toBe(false)
 
     await wrapper.setProps({ decision: decision(2, MORGANE, "restore") })
-    expect(shown(wrapper).text()).toContain("Morgane restored the event “Market”.")
+    expect(shown(wrapper).text()).toContain('Morgane restored the event "Market".')
 
     await wrapper.setProps({ decision: decision(3, ME) })
     expect(shown(wrapper).exists()).toBe(false)
@@ -72,7 +72,7 @@ describe("another moderator's decision", () => {
   it("names a moderator whose account is gone", async () => {
     const wrapper = await mountWith(null)
     await wrapper.setProps({ decision: decision(1, null) })
-    expect(shown(wrapper).text()).toContain("A moderator hid the event “Market”.")
+    expect(shown(wrapper).text()).toContain('A moderator hid the event "Market".')
   })
 })
 

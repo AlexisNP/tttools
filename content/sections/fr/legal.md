@@ -2,30 +2,30 @@
 ### Propriétaire du site
 Alexis Pelé
 
-**Email** — contact@alexcreates.fr
+**Email :** contact@alexcreates.fr
 
-**Email de support** — rpg@alexcreates.fr
+**Email de support :** rpg@alexcreates.fr
 
 ### Hébergeur
 Hetzner Online GmbH
 
-**Adresse** — Industriestr. 25, 91710 Gunzenhausen, Allemagne
+**Adresse :** Industriestr. 25, 91710 Gunzenhausen, Allemagne
 
-**Téléphone** — +49 (0)9831 505-0
+**Téléphone :** +49 (0)9831 505-0
 
 -----
 
-## Conditions Générales d'Utilisation
+## Conditions générales d'utilisation
 
 **Date d'entrée en vigueur : 22 décembre 2026**
 
-### 1. Acceptation des Conditions
+### 1. Acceptation des conditions
 
 En accédant à notre application de gestion d'univers de fiction (ci-après dénommée "l'Application"), vous acceptez d'être lié par les présentes Conditions Générales d'Utilisation. Si vous n'acceptez pas ces conditions, veuillez ne pas utiliser l'Application.
 
 En utilisant notre Application, vous reconnaissez avoir lu, compris et accepté les présentes Conditions Générales d'Utilisation.
 
-### 2. Description du Service
+### 2. Description du service
 
 L'Application permet aux utilisateurs de créer, gérer et partager des calendriers et des univers de fiction. Les fonctionnalités incluent, sans s'y limiter :
 - La création de comptes utilisateurs
@@ -33,13 +33,13 @@ L'Application permet aux utilisateurs de créer, gérer et partager des calendri
 - La création et gestion d'univers de fiction
 - Le partage de contenus avec d'autres utilisateurs
 
-### 3. Inscription et Compte Utilisateur
+### 3. Inscription et compte utilisateur
 
 Pour utiliser pleinement l'Application, vous devez créer un compte utilisateur. Vous vous engagez à fournir des informations exactes, complètes et à jour lors de votre inscription.
 
 Vous êtes responsable du maintien de la confidentialité de vos identifiants de connexion et de toutes les activités qui se produisent sous votre compte. Vous devez nous informer immédiatement de toute utilisation non autorisée de votre compte.
 
-### 4. Contenus de l'Utilisateur
+### 4. Contenus de l'utilisateur
 
 #### 4.1 Propriété intellectuelle
 Vous conservez tous vos droits de propriété intellectuelle sur les contenus que vous créez via l'Application. Cependant, vous nous accordez une licence mondiale, non exclusive, gratuite, transférable et pouvant faire l'objet d'une sous-licence pour utiliser, reproduire, adapter, publier et afficher ces contenus dans le cadre de la fourniture de l'Application et de ses services.
@@ -80,11 +80,11 @@ Une personne prend chaque décision. Aucune décision n'est automatique. L'Appli
 
 Pour contester une décision, écrivez à [rpg@alexcreates.fr](mailto:rpg@alexcreates.fr). Une personne la réexaminera et vous répondra.
 
-### 6. Confidentialité et Données Personnelles
+### 6. Confidentialité et données personnelles
 
 Notre [politique de confidentialité](/privacy) indique quelles données l'Application conserve sur vous, pourquoi, pendant combien de temps, et comment les consulter, les emporter ou les effacer.
 
-### 7. Modification et Résiliation
+### 7. Modification et résiliation
 
 #### 7.1 Modification du service
 Nous nous réservons le droit de modifier, suspendre ou interrompre tout aspect de l'Application à tout moment, avec ou sans préavis.
@@ -94,7 +94,7 @@ Vous pouvez supprimer votre compte vous-même, à tout moment, dans les [paramè
 
 Si vous enfreignez les présentes conditions, les [règles du site](/rules) ou la loi, nous pouvons bannir votre compte. La partie 5.3 explique comment.
 
-### 8. Limitation de Responsabilité
+### 8. Limitation de responsabilité
 
 #### 8.1 Garantie
 L'Application est fournie "telle quelle" et "selon disponibilité", sans garantie d'aucune sorte, expresse ou implicite.
@@ -102,7 +102,7 @@ L'Application est fournie "telle quelle" et "selon disponibilité", sans garanti
 #### 8.2 Responsabilité
 Dans toute la mesure permise par la loi, nous déclinons toute responsabilité pour tout dommage indirect, consécutif, exemplaire, accessoire ou punitif, y compris la perte de profits, même si nous avons été avisés de la possibilité de tels dommages.
 
-### 9. Dispositions Générales
+### 9. Dispositions générales
 
 Les présentes conditions sont régies par le droit français.
 

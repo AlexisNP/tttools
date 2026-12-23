@@ -51,7 +51,7 @@ function showProgressToast() {
       </p>
       <KitThemed v-slot="{ theme }">
         <div class="grid max-w-lg gap-2">
-          <WarningNote>Primo holds 3 events: they will be kept, as orphaned events.</WarningNote>
+          <WarningNote>Primo holds 3 events. They will be kept as orphaned events.</WarningNote>
           <WarningNote>
             <p>2 events would end up on a day the calendar no longer has:</p>
             <ul class="list-disc pl-5">
@@ -71,7 +71,7 @@ function showProgressToast() {
               tone="destructive"
               data-testid="kit-callout-destructive"
             >
-              Say what is wrong when you pick “Something else”.
+              Say what is wrong when you pick "Something else".
             </WarningNote>
           </div>
           <WarningNote data-testid="kit-callout-icon">

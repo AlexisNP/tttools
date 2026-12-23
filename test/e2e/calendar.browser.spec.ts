@@ -180,9 +180,7 @@ describe("calendar in a browser, as the GM of a draft calendar", async () => {
       await dialog.getByRole("button", { name: "Save" }).click()
 
       await expect
-        .poll(() =>
-          page.getByText('Event "Seeded event" has been successfuly updated.').first().isVisible()
-        )
+        .poll(() => page.getByText('Event "Seeded event" was updated.').first().isVisible())
         .toBe(true)
       expect((await eventRow(calendar.id, "Seeded event"))?.category).toEqual({ name: "gamma" })
     })
@@ -198,12 +196,7 @@ describe("calendar in a browser, as the GM of a draft calendar", async () => {
       await confirm.getByRole("button").last().click()
 
       await expect
-        .poll(() =>
-          page
-            .getByText('The event "Seeded event" has been successfuly deleted.')
-            .first()
-            .isVisible()
-        )
+        .poll(() => page.getByText('The event "Seeded event" was deleted.').first().isVisible())
         .toBe(true)
       expect(await eventRow(calendar.id, "Seeded event")).toBeNull()
     })

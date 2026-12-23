@@ -25,7 +25,7 @@ const CONTENT_REPORT_ISSUES: Record<string, RequestIssue> = {
   report_limit: {
     path: [],
     code: "report_limit",
-    message: "Vous avez envoyé 10 signalements en 24 heures : réessayez plus tard."
+    message: "Vous avez envoyé 10 signalements en 24 heures. Réessayez plus tard."
   }
 }
 
@@ -65,7 +65,7 @@ const ACCOUNT_DECISION_ISSUES = {
     no_public_name: "Ce compte n'a pas de nom public.",
     no_open_report: "Aucun signalement n'est ouvert sur ce compte.",
     own_account: "Un autre modérateur doit décider pour votre compte.",
-    staff_account: "Un modérateur ne peut pas être banni : retirez-lui d'abord son rôle.",
+    staff_account: "Un modérateur ne peut pas être banni. Retirez-lui d'abord son rôle.",
     not_banned: "Ce compte n'est pas banni."
   }),
   ...issuesByCode("days", {

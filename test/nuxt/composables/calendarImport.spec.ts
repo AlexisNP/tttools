@@ -110,7 +110,7 @@ describe("useCalendarImport", () => {
 
     await vi.waitFor(() => expect(lastToast().title).toBe("Calendar imported"))
     expect(lastToast()).toMatchObject({
-      description: "“Test calendar” is ready. Opening it…",
+      description: '"Test calendar" is ready. Opening it…',
       variant: "success"
     })
     expect(navigate).not.toHaveBeenCalled()
@@ -192,7 +192,7 @@ describe("useCalendarImport", () => {
 
     // The third event of the file: the fixture's events, in their order
     expect(lastToast().description).toBe(
-      "The calendar in this file has a problem: event 3 “Founding”."
+      'The calendar in this file has a problem: event 3 "Founding".'
     )
   })
 
@@ -203,7 +203,7 @@ describe("useCalendarImport", () => {
     const { importCalendar } = await setup()
 
     expect(await importCalendar(asFile(exported()), 5)).toBe(false)
-    expect(lastToast().description).toBe("Something went wrong. Please try again.")
+    expect(lastToast().description).toBe("Something went wrong. Try again.")
   })
 
   it("tells a banned account why, in place of its own toast", async () => {

@@ -312,7 +312,7 @@ describe("public name", () => {
     expect(input().value).toBe("Tarn Hollow")
     expect(input().labels?.[0]?.textContent?.trim()).toBe("Public name")
     expect(describedBy()).toEqual([
-      "2 to 40 characters. Leave it empty to stay “an unnamed author”."
+      '2 to 40 characters. Leave it empty to stay "an unnamed author".'
     ])
     expect(byTestId("public-name-see")!.getAttribute("href")).toBe(`/users/${GM_ID}`)
     expect(byTestId("public-name-removed")).toBeNull()
@@ -350,7 +350,7 @@ describe("public name", () => {
     await openPage()
     await saveName("tarn@example.org")
     expect(text(byTestId("public-name-error"))).toBe(
-      "Error: Choose a name without “@”: everyone will see it."
+      'Error: Choose a name without "@", because everyone will see it.'
     )
     expect(input().getAttribute("aria-invalid")).toBe("true")
     expect(describedBy()).toHaveLength(2)

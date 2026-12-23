@@ -34,7 +34,7 @@ function handleClose() {
         <UiAlertDialogTitle>
           <span class="text-2xl">
             <span v-if="worldSkeletonName">
-              {{ $t("entity.world.editDialog.title") }} — {{ worldSkeletonName }}
+              {{ $t("entity.world.editDialog.title") }} · {{ worldSkeletonName }}
             </span>
             <span v-else>
               {{ $t("entity.world.editDialog.title") }}

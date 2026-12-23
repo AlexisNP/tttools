@@ -145,7 +145,7 @@ function holdWhileCreating(event: Event) {
       <UiDialogHeader class="pr-6">
         <UiDialogTitle class="text-2xl">
           <strong class="font-bold">{{ world.name }}</strong>
-          <span class="opacity-30"> — </span>
+          <span class="opacity-30"> · </span>
           {{ $t("entity.calendar.templatesDialog.title") }}
         </UiDialogTitle>
         <UiDialogDescription>

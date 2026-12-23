@@ -87,7 +87,7 @@ describe("events of a hidden category", () => {
     const wrapper = await mountSuspended(CalendarFormCreateEvent, { attachTo: document.body })
 
     expect(wrapper.find('[data-testid="private-by-category"]').text()).toBe(
-      "Hidden anyway: its category, secret, is hidden."
+      "Already hidden, because its category secret is hidden."
     )
 
     await wrapper.find("#new-event-visibility").trigger("click")
@@ -164,14 +164,14 @@ describe("update event form", () => {
     await vi.waitFor(() => expect(useToast().toasts.value).toHaveLength(1))
 
     expect(useToast().toasts.value[0]).toMatchObject({
-      title: "Event wasn't updated.",
+      title: "The event was not updated",
       description: "The end date is before the start date.",
       variant: "destructive"
     })
   })
 
   const failed = {
-    title: "Event wasn't updated.",
+    title: "The event was not updated",
     description: "Something went wrong. Try again in a moment.",
     variant: "destructive"
   }

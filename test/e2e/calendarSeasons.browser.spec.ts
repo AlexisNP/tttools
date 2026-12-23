@@ -153,7 +153,7 @@ describe("seasons", async () => {
       await dialog.getByTestId("new-season-name").press("Enter")
       await expect
         .poll(() => dialog.getByTestId("seasons-preview").locator("li").allTextContents())
-        .toEqual(["Été: 1 Primo → 20 Tertio", "Hiver: 21 Tertio → 30 Tertio"])
+        .toEqual(["Été: 1 Primo to 20 Tertio", "Hiver: 21 Tertio to 30 Tertio"])
 
       await dialog.getByRole("button", { name: "Save" }).click()
       await expect.poll(() => dialog.isVisible()).toBe(false)
@@ -183,7 +183,7 @@ describe("seasons", async () => {
       await dialog.getByRole("tab", { name: "Seasons" }).click()
       await expect
         .poll(() => dialog.getByTestId("seasons-preview").locator("li").allTextContents())
-        .toEqual(["Hiver: 1 Primo → 30 Primo", "Printemps: 1 Secundo → 30 Tertio"])
+        .toEqual(["Hiver: 1 Primo to 30 Primo", "Printemps: 1 Secundo to 30 Tertio"])
 
       await dialog.getByRole("button", { name: "Save" }).click()
       await expect.poll(() => dialog.isVisible()).toBe(false)
@@ -225,7 +225,7 @@ describe("seasons", async () => {
       await page.getByTestId("season-start-day-option").filter({ hasText: /^21$/ }).click()
       await expect
         .poll(() => dialog.getByTestId("seasons-preview").locator("li").allTextContents())
-        .toEqual(["Printemps: 21 Secundo → 30 Tertio", "Hiver: 1 Quarto → 20 Secundo"])
+        .toEqual(["Printemps: 21 Secundo to 30 Tertio", "Hiver: 1 Quarto to 20 Secundo"])
 
       await dialog.getByRole("button", { name: "Save" }).click()
       await expect.poll(() => dialog.isVisible()).toBe(false)
@@ -268,7 +268,7 @@ describe("seasons", async () => {
       const { page, dialog } = await openUpdateForm(name)
       await expect
         .poll(() => dialog.getByTestId("seasons-preview").locator("li").allTextContents())
-        .toEqual(["Printemps: 15 Tertio → 9 Quarto", "Hiver: 10 Quarto → 14 Tertio"])
+        .toEqual(["Printemps: 15 Tertio to 9 Quarto", "Hiver: 10 Quarto to 14 Tertio"])
 
       // Tertio removed: spring keeps 1 to 9 Quarto, winter its day and runs on to Secundo
       await dialog.getByRole("tab", { name: "Months" }).click()
@@ -276,7 +276,7 @@ describe("seasons", async () => {
       await dialog.getByRole("tab", { name: "Seasons" }).click()
       await expect
         .poll(() => dialog.getByTestId("seasons-preview").locator("li").allTextContents())
-        .toEqual(["Printemps: 1 Quarto → 9 Quarto", "Hiver: 10 Quarto → 30 Secundo"])
+        .toEqual(["Printemps: 1 Quarto to 9 Quarto", "Hiver: 10 Quarto to 30 Secundo"])
 
       await dialog.getByRole("button", { name: "Save" }).click()
       await expect.poll(() => dialog.isVisible()).toBe(false)
@@ -297,14 +297,14 @@ describe("seasons", async () => {
       // Spring (lime) first, winter (no colour) second
       await dialog.getByRole("button", { name: "Show or hide the options of Printemps" }).click()
       await dialog.getByRole("button", { name: "Show or hide the options of Hiver" }).click()
-      const colours = dialog.getByRole("combobox", { name: "Color" })
-      await expect.poll(() => colours.allTextContents()).toEqual(["Lime", "No color"])
+      const colours = dialog.getByRole("combobox", { name: "Colour" })
+      await expect.poll(() => colours.allTextContents()).toEqual(["Lime", "No colour"])
 
       await colours.nth(0).click()
-      await page.getByRole("option", { name: "No color" }).click()
+      await page.getByRole("option", { name: "No colour" }).click()
       await colours.nth(1).click()
       await page.getByRole("option", { name: "Sky" }).click()
-      await expect.poll(() => colours.allTextContents()).toEqual(["No color", "Sky"])
+      await expect.poll(() => colours.allTextContents()).toEqual(["No colour", "Sky"])
 
       await dialog.getByRole("button", { name: "Save" }).click()
       await expect.poll(() => dialog.isVisible()).toBe(false)

@@ -124,7 +124,7 @@ describe("overview page", () => {
 
     const actions = allByTestId("overview-action")
     expect(actions).toHaveLength(4)
-    expect(text(actions[0]!.children[0])).toBe("Morgane hid the event “Win a free campaign”.")
+    expect(text(actions[0]!.children[0])).toBe('Morgane hid the event "Win a free campaign".')
     expect(text(actions[0]!.children[1])).toMatch(/^Today at /)
   })
 
@@ -159,7 +159,7 @@ describe("overview page", () => {
     expect(text(report)).toContain("velmasterAccount")
     const [decision, other] = allByTestId("overview-action")
     expect(text(decision)).toContain(
-      "Morgane dismissed the reports on the account “velmaster”. See the account"
+      'Morgane dismissed the reports on the account "velmaster". See the account'
     )
     expect(decision!.querySelector("a")!.getAttribute("href")).toBe(`/admin/accounts/${ACCOUNT_ID}`)
     expect(other!.querySelector("a")).toBeNull()
@@ -430,7 +430,7 @@ describe("report page", () => {
     byTestId("review-hide")!.click()
     await flushPromises()
     expect(text(byTestId("review-note-error"))).toBe(
-      "Write a note for the owner: they read it on their calendar."
+      "Write a note for the owner. They read it on their calendar."
     )
     expect(bodies).toEqual([])
 
@@ -449,10 +449,10 @@ describe("report page", () => {
 
     expect(text(byTestId("moderation-title"))).toBe("Cheap game keys")
     expect(text(byTestId("review-panel"))).toContain(
-      "The event no longer exists: its owner deleted it."
+      "The event no longer exists. Its owner deleted it."
     )
     expect(byTestId("review-hide")).toBeNull()
     expect(byTestId("review-dismiss")).not.toBeNull()
-    expect(text(byTestId("reported-copied"))).toMatch(/its owner deleted it\.$/)
+    expect(text(byTestId("reported-copied"))).toMatch(/Its owner deleted it\.$/)
   })
 })

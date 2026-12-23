@@ -110,7 +110,7 @@ describe("template chooser", () => {
     await search("Krynn")
     expect(shownIds()).toEqual([])
     expect(dialog().querySelector('[data-testid="templates-empty"]')!.textContent).toContain(
-      "No template matches “Krynn”."
+      'No template matches "Krynn".'
     )
     expect(blank()).not.toBeNull()
 
@@ -161,7 +161,7 @@ describe("template chooser", () => {
 
     await vi.waitFor(() =>
       expect(useToast().toasts.value.map((toast) => toast.title)).toContain(
-        "The calendar could not be created. Please try again."
+        "The calendar could not be created. Try again."
       )
     )
     expect(navigate).not.toHaveBeenCalled()

@@ -193,7 +193,7 @@ describe("month view with leap days and extra days", () => {
     await nextTick()
 
     expect(gridRows(root).flat().at(-1)).toBe("29")
-    expect(leapDays(root)).toEqual(["Leap day: only in some years"])
+    expect(leapDays(root)).toEqual(["Leap day, only in some years"])
   })
 
   it("shows days outside the week without weekdays, in a short grid", async () => {

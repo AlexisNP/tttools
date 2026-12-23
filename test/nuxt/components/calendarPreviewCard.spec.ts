@@ -171,7 +171,7 @@ describe("calendar card menu", () => {
 
     await vi.waitFor(() =>
       expect(useToast().toasts.value[0]).toMatchObject({
-        title: "The file could not be made. Please try again.",
+        title: "The file could not be made. Try again.",
         variant: "destructive"
       })
     )

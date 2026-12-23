@@ -151,7 +151,7 @@ describe("moderation", async () => {
 
     await page
       .getByTestId("other-decision")
-      .getByText(`${otherModerator.email} hid the event “${EVENT}”.`)
+      .getByText(`${otherModerator.email} hid the event "${EVENT}".`)
       .waitFor()
     await page.getByTestId("review-restore").waitFor()
     expect(await note.innerText()).toBe("My unfinished note")
@@ -173,7 +173,7 @@ describe("moderation", async () => {
 
     await page
       .getByTestId("other-decision")
-      .getByText(`${otherModerator.email} turned down the calendar “${calendar.name}”.`)
+      .getByText(`${otherModerator.email} turned down the calendar "${calendar.name}".`)
       .waitFor()
     await page.getByTestId("calendar-approve").waitFor()
     expect(await other.getByTestId("other-decision").count()).toBe(0)

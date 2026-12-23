@@ -49,15 +49,15 @@ const COMPLEMENTARY_FESTIVALS = [
   {
     title: "Fête de l'Opinion",
     description: {
-      en: "The fourth celebrates opinion: a day to speak freely, even mockingly, of those in office.",
-      fr: "Le quatrième célèbre l'opinion : un jour pour parler librement, même en se moquant, de ceux qui gouvernent."
+      en: "The fourth celebrates opinion. People may speak freely, even mockingly, of those in office.",
+      fr: "Le quatrième célèbre l'opinion. On peut y parler librement, même en se moquant, de ceux qui gouvernent."
     }
   },
   {
     title: "Fête des Récompenses",
     description: {
-      en: "The fifth celebrates rewards: the nation honours those who served it.",
-      fr: "Le cinquième célèbre les récompenses : la nation honore ceux qui l'ont servie."
+      en: "The fifth celebrates rewards. The nation honours those who served it.",
+      fr: "Le cinquième célèbre les récompenses. La nation honore ceux qui l'ont servie."
     }
   },
   {
@@ -87,8 +87,8 @@ function sampleEvents(frame: CalendarFrame): SampleEvent<keyof typeof CATEGORIES
     {
       title: { en: "New Year's Day", fr: "Jour de l'an" },
       description: {
-        en: "The year begins on the autumn equinox, as the first one did on 22 September 1792: year I of the Republic.",
-        fr: "L'année commence à l'équinoxe d'automne, comme la première le 22 septembre 1792 : l'an I de la République."
+        en: "The year begins on the autumn equinox, as year I of the Republic did on 22 September 1792.",
+        fr: "L'année commence à l'équinoxe d'automne, comme l'an I de la République le 22 septembre 1792."
       },
       startDate: { day: 1, month: 0, year: 1 },
       repeat: YEARLY,
@@ -174,8 +174,8 @@ function sampleEvents(frame: CalendarFrame): SampleEvent<keyof typeof CATEGORIES
     {
       title: { en: "Back to the Gregorian calendar", fr: "Retour au calendrier grégorien" },
       description: {
-        en: "The Empire drops this calendar: after 10 Nivôse XIV comes 1 January 1806.",
-        fr: "L'Empire abandonne ce calendrier : après le 10 Nivôse an XIV vient le 1er janvier 1806."
+        en: "The Empire drops this calendar. After 10 Nivôse XIV comes 1 January 1806.",
+        fr: "L'Empire abandonne ce calendrier. Après le 10 Nivôse an XIV vient le 1er janvier 1806."
       },
       startDate: fromGregorian(1806, 1, 1),
       category: "history"

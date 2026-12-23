@@ -82,7 +82,7 @@ describe("orphaned events", async () => {
       await dialog.getByRole("button", { name: "Remove Secundo from this calendar" }).click()
       await expect
         .poll(() => dialog.getByTestId("month-has-events").textContent())
-        .toContain("Secundo holds events: they will be kept as orphaned events")
+        .toContain("Secundo holds events. They will be kept as orphaned events")
       expect(await dialog.getByTestId("orphans-hint").isVisible()).toBe(true)
       await dialog.getByRole("button", { name: "Save" }).click()
       await expect.poll(() => dialog.isVisible()).toBe(false)

@@ -157,7 +157,7 @@ const grounds = [
         <ScenePattern class="min-h-96 rounded-xl" data-testid="kit-motif-pattern">
           <div class="space-y-3">
             <Heading level="h3">World not found</Heading>
-            <p class="text-sm">The link is not valid or the world has been deleted / archived.</p>
+            <p class="text-sm">The link is not valid, or the world has been deleted or archived.</p>
           </div>
         </ScenePattern>
       </KitThemed>

@@ -43,8 +43,8 @@ const EVENTS: SampleEvent<keyof typeof CATEGORIES>[] = [
   {
     title: "Day of Challenging",
     description: {
-      en: "Kord's holy day: crowds fill the Stormlord's temples to cheer on the champions of the Godsbrawl.",
-      fr: "Jour saint de Kord : la foule remplit ses temples pour encourager les champions du Godsbrawl."
+      en: "Kord's holy day. Crowds fill the Stormlord's temples to cheer on the champions of the Godsbrawl.",
+      fr: "Jour saint de Kord. La foule remplit ses temples pour encourager les champions du Godsbrawl."
     },
     ...holiday(7, 1),
     category: "holyDays"
@@ -61,8 +61,8 @@ const EVENTS: SampleEvent<keyof typeof CATEGORIES>[] = [
   {
     title: "Wild's Grandeur",
     description: {
-      en: "Melora's holy day, at the height of spring: people journey to a place of great natural beauty, or plant trees.",
-      fr: "Jour saint de Melora, au cœur du printemps : on part admirer la nature, ou bien on plante des arbres."
+      en: "Melora's holy day, at the height of spring. People journey to a place of great natural beauty, or plant trees.",
+      fr: "Jour saint de Melora, au cœur du printemps. On part admirer la nature, ou bien on plante des arbres."
     },
     ...holiday(20, 2),
     category: "holyDays"
@@ -70,8 +70,8 @@ const EVENTS: SampleEvent<keyof typeof CATEGORIES>[] = [
   {
     title: "Deep Solace",
     description: {
-      en: "Moradin's holy day: the devout meditate alone on family, while dwarven cities feast and drink all day.",
-      fr: "Jour saint de Moradin : les fidèles méditent seuls sur la famille, tandis que les cités naines festoient et boivent toute la journée."
+      en: "Moradin's holy day. The devout meditate alone on family, while dwarven cities feast and drink all day.",
+      fr: "Jour saint de Moradin. Les fidèles méditent seuls sur la famille, tandis que les cités naines festoient et boivent toute la journée."
     },
     ...holiday(8, 4),
     category: "holyDays"
@@ -88,8 +88,8 @@ const EVENTS: SampleEvent<keyof typeof CATEGORIES>[] = [
   {
     title: "Elvendawn",
     description: {
-      en: "Also called Midsummer. Corellon's holy day marks the elves' first coming from the Feywild: in Syngorn, small doors open onto it.",
-      fr: "Aussi appelé Midsummer. Le jour saint de Corellon rappelle la première venue des elfes depuis le Feywild : à Syngorn, de petites portes s'ouvrent sur elle."
+      en: "Also called Midsummer. Corellon's holy day marks the elves' first coming from the Feywild. In Syngorn, small doors open onto it.",
+      fr: "Aussi appelé Midsummer. Le jour saint de Corellon rappelle la première venue des elfes depuis le Feywild. À Syngorn, de petites portes s'ouvrent sur elle."
     },
     ...holiday(20, 5),
     category: "holyDays"
@@ -108,8 +108,8 @@ const EVENTS: SampleEvent<keyof typeof CATEGORIES>[] = [
   {
     title: "Harvest's Close",
     description: {
-      en: "Autumn begins: feasts in the countryside, carnivals in the cities.",
-      fr: "L'automne commence : festins dans les campagnes, carnavals dans les villes."
+      en: "Autumn begins, with feasts in the countryside and carnivals in the cities.",
+      fr: "L'automne commence, avec des festins dans les campagnes et des carnavals dans les villes."
     },
     ...holiday(3, 7),
     category: "seasons"
@@ -117,8 +117,8 @@ const EVENTS: SampleEvent<keyof typeof CATEGORIES>[] = [
   {
     title: "Civilization's Dawn",
     description: {
-      en: "Erathis's holy day, at the height of autumn: Emon lights a great bonfire in each neighbourhood, to dance and give gifts around.",
-      fr: "Jour saint d'Érathis, au cœur de l'automne : Emon allume un grand feu de joie dans chaque quartier, où l'on danse et échange des cadeaux."
+      en: "Erathis's holy day, at the height of autumn. Emon lights a great bonfire in each neighbourhood, to dance and give gifts around.",
+      fr: "Jour saint d'Érathis, au cœur de l'automne. Emon allume un grand feu de joie dans chaque quartier, où l'on danse et échange des cadeaux."
     },
     ...holiday(22, 8),
     category: "holyDays"
@@ -126,8 +126,8 @@ const EVENTS: SampleEvent<keyof typeof CATEGORIES>[] = [
   {
     title: "Night of Ascension",
     description: {
-      en: "The Raven Queen's holy day, for her rise to godhood: her followers honour the dead with cheer rather than grief.",
-      fr: "Jour saint de la Raven Queen après son ascension divine : ses fidèles honorent les morts dans la joie, non dans la peine."
+      en: "The Raven Queen's holy day, for her rise to godhood. Her followers honour the dead with cheer rather than grief.",
+      fr: "Jour saint de la Raven Queen après son ascension divine. Ses fidèles honorent les morts dans la joie, non dans la peine."
     },
     ...holiday(13, 9),
     category: "holyDays"
@@ -144,8 +144,8 @@ const EVENTS: SampleEvent<keyof typeof CATEGORIES>[] = [
   {
     title: "Embertide",
     description: {
-      en: "Bahamut's holy day: a solemn day for those who fell defending others.",
-      fr: "Jour saint de Bahamut : un jour solennel en mémoire de ceux qui sont tombés en protégeant les autres."
+      en: "Bahamut's holy day, in solemn memory of those who fell defending others.",
+      fr: "Jour saint de Bahamut, en mémoire solennelle de ceux qui sont tombés en protégeant les autres."
     },
     ...holiday(5, 10),
     category: "holyDays"
@@ -153,8 +153,8 @@ const EVENTS: SampleEvent<keyof typeof CATEGORIES>[] = [
   {
     title: "Day of Heart and Hearth",
     description: {
-      en: "Kept in parts of Wildemount: out in the snow first, then indoors with family.",
-      fr: "Fêté dans certaines régions de Wildemount : dehors dans la neige, puis au chaud en famille."
+      en: "Kept in parts of Wildemount, first out in the snow, then indoors with family.",
+      fr: "Fêté dans certaines régions de Wildemount, d'abord dehors dans la neige, puis au chaud en famille."
     },
     ...holiday(16, 10),
     category: "festivals"

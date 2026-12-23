@@ -127,8 +127,8 @@ const GM_NOTES: SampleCategory = {
 const FIRST_SESSION: Omit<SampleEvent<string>, "startDate"> = {
   title: { en: "Session 1", fr: "Séance 1" },
   description: {
-    en: "The first session of your campaign. This event and its category are private: no one else sees them, which makes them a good place for your notes.",
-    fr: "La première séance de votre campagne. Cet évènement et sa catégorie sont privés : personne d'autre que vous ne les voit, de quoi y garder vos notes."
+    en: "The first session of your campaign. This event and its category are private. You can keep your notes here, and no one else sees them.",
+    fr: "La première séance de votre campagne. Cet évènement et sa catégorie sont privés. Vous pouvez y garder vos notes, personne d'autre que vous ne les voit."
   },
   hidden: true
 }

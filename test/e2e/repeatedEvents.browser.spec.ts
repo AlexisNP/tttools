@@ -101,7 +101,7 @@ describe("repeated events, in the month view", async () => {
     const dialog = page.getByRole("dialog", { name: "Edit event" })
     await expect
       .poll(() => dialog.textContent())
-      .toContain("This event repeats: changes apply to every occurrence.")
+      .toContain("This event repeats. Changes apply to every occurrence.")
     await dialog.getByRole("button", { name: "Save" }).click()
     await expect.poll(() => dialog.isVisible()).toBe(false)
 
@@ -137,7 +137,7 @@ describe("repeated events, in the month view", async () => {
     const confirm = page.getByRole("alertdialog")
     await expect
       .poll(() => confirm.textContent())
-      .toContain("This event repeats: every occurrence will be deleted.")
+      .toContain("This event repeats. Every occurrence will be deleted.")
     await page.keyboard.press("Escape")
     await expect.poll(() => confirm.isVisible()).toBe(false)
   })

@@ -1,4 +1,4 @@
-Ici, chacun partage les mondes qu'il imagine. Ces règles dictent la conduite à avoir ainsi que le contenu autorisé sur l'application. Elles complètent les [conditions d'utilisation](/about).
+Ici, chacun partage les mondes qu'il imagine. Ces règles disent comment se comporter et quel contenu est autorisé sur l'application. Elles complètent les [conditions d'utilisation](/about).
 
 ## Respecter les autres
 - Pas d'insultes, de moqueries ciblées ni de provocations répétées et intentionnelles.
@@ -9,12 +9,12 @@ Ici, chacun partage les mondes qu'il imagine. Ces règles dictent la conduite à
 ## Pas de haine
 - Pas de racisme, d'antisémitisme, d'homophobie, de transphobie ni de misogynie, et pas de discrimination en général.
 - Pas d'apologie du nazisme, du terrorisme ou de crimes contre l'humanité : symboles, slogans, références codées, négationnisme.
-  - Un méchant de votre histoire peut reprendre, par exemple, les codes du nazisme ; mais il existe une ligne fine entre la représentation et l'apologie d'une idéologie nauséabonde. La modération se réserve le droit de trancher les cas spécifiques.
+  - Un méchant de votre histoire peut reprendre, par exemple, les codes du nazisme. Il est parfois difficile de distinguer la représentation d'une idéologie nauséabonde de son apologie. La modération se réserve le droit de trancher les cas spécifiques.
 
 ## Ce qui n'a pas sa place ici
 - Pas de contenu ni d'images à caractère sexuel.
 - Pas de violence ni de gore montrés sans raison. Les guerres, les maladies et les aberrations de chair ne posent pas de problème.
-- Pas de données personnelles : noms, adresses, numéros de téléphone ou photos de vraies personnes, vous compris (évitez de vous doxxer).
+- Pas de données personnelles : noms, adresses, numéros de téléphone ou photos de vraies personnes, vous compris.
 - Rien que vous ayez copié sans en avoir le droit, et rien que la loi interdise.
 
 ## Pas de spam
@@ -29,7 +29,7 @@ Chaque contenu et profil peut être signalé. Une personne lit chaque signalemen
 - Retirer un nom public.
 - Bannir un compte, temporairement ou définitivement.
 
-Vous voyez chaque décision dans l'application, avec sa raison explicite.
+L'application vous montre chaque décision qui vous concerne et sa raison.
 
 ## Contester une décision
 Écrivez à [rpg@alexcreates.fr](mailto:rpg@alexcreates.fr). Une personne réexaminera la décision et vous répondra.

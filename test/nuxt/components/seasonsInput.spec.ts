@@ -280,7 +280,7 @@ describe("seasons input", () => {
     expect(toggle.attributes("aria-expanded")).toBe("true")
     expect(wrapper.find('[data-testid="season-start-day"]').text()).toBe("1 Feast")
     // No colour yet (older seasons): the picker says so
-    expect(wrapper.find('button[id$="-color"]').text()).toBe("No color")
+    expect(wrapper.find('button[id$="-color"]').text()).toBe("No colour")
 
     await toggle.trigger("click")
     await flushPromises()
@@ -295,8 +295,8 @@ describe("seasons input", () => {
 
     const items = wrapper.findAll('[data-testid="seasons-preview"] li')
     expect(items.map((li) => li.text())).toEqual([
-      "Été: 1 Feast → 20 Tertio",
-      "Hiver: 21 Tertio → 30 Primo"
+      "Été: 1 Feast to 20 Tertio",
+      "Hiver: 21 Tertio to 30 Primo"
     ])
     // With a colour square when the season has a colour
     expect(items.map((li) => li.classes())).toEqual([
@@ -312,7 +312,7 @@ describe("seasons input", () => {
     ])
 
     expect(wrapper.find('[data-testid="seasons-same-day"]').text()).toBe(
-      "Error: Two seasons start on 1 Primo: one season per day."
+      "Error: Two seasons start on 1 Primo. Only one can start on a given day."
     )
     expect(wrapper.find('[data-testid="seasons-preview"]').exists()).toBe(false)
 
@@ -402,7 +402,7 @@ describe("seasons input", () => {
       await flushPromises()
       expect(days()).toHaveLength(29)
       expect(days()[28]!.classList).toContain("leap-day")
-      expect(days()[28]!.title).toBe("Leap day: only in some years")
+      expect(days()[28]!.title).toBe("Leap day, only in some years")
       expect(days()[9]!.disabled).toBe(true)
       expect(days()[9]!.title).toBe("Hiver starts on this day")
     })

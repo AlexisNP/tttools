@@ -219,8 +219,8 @@ describe("account page of the dashboard", () => {
     )
 
     const history = byTestId("account-history")!
-    expect(text(history)).toContain("Morgane hid the calendar “Tides of Vel”.")
-    expect(text(byTestId("removed-name"))).toBe("The name was “Crude <b>name</b>”.")
+    expect(text(history)).toContain('Morgane hid the calendar "Tides of Vel".')
+    expect(text(byTestId("removed-name"))).toBe('The name was "Crude <b>name</b>".')
     expect(byTestId("removed-name")!.querySelector("b")).toBeNull()
     expect(history.querySelector("b")!.textContent).toBe("link")
   })
@@ -350,7 +350,7 @@ describe("ban form", () => {
     expect(text(byTestId("ban-reasons-error"))).toBe("Error: Choose a reason.")
     expect(text(byTestId("ban-duration-error"))).toBe("Error: Choose a duration.")
     expect(text(byTestId("ban-note-error"))).toBe(
-      "Error: Write a note: they read it on their account page."
+      "Error: Write a note. They read it on their account page."
     )
     expect(document.activeElement).toBe(byTestId("ban-reason-insults"))
 

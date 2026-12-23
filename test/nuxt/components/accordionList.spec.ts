@@ -98,7 +98,9 @@ describe("accordion list", () => {
     const full = await mountList([{ name: "A" }, { name: "B" }, { name: "C" }])
     await full.type("D")
     expect(full.byTestId("add-category")[0]!.attributes("disabled")).toBeDefined()
-    expect(full.byTestId("category-list-full")[0]!.text()).toBe("No more categories: at most 3.")
+    expect(full.byTestId("category-list-full")[0]!.text()).toBe(
+      "A calendar has at most 3 categories."
+    )
 
     const disabled = await mountList([], { addDisabled: true })
     await disabled.type("D")

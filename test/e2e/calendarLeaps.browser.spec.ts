@@ -102,7 +102,7 @@ describe("leap days and extra days", async () => {
     await expect.poll(() => viewed.textContent()).toBe("Secundo 4")
     await expect.poll(async () => (await monthDays(page)).at(-1)).toBe("29")
     expect(await page.locator(".leap-day").getAttribute("title")).toBe(
-      "Leap day: only in some years"
+      "Leap day, only in some years"
     )
     await expect
       .poll(() => page.locator("button.event-button", { hasText: "Leap feast" }).count())
@@ -250,7 +250,7 @@ describe("leap days and extra days", async () => {
 
       await expect
         .poll(() => dialog.getByTestId("month-has-events").textContent())
-        .toContain("Feast holds events: they will be kept as orphaned events")
+        .toContain("Feast holds events. They will be kept as orphaned events")
       expect(await dialog.getByTestId("orphans-hint").isVisible()).toBe(true)
       await dialog.getByRole("button", { name: "Save" }).click()
       await expect.poll(() => dialog.isVisible()).toBe(false)

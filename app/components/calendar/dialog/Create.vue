@@ -30,7 +30,7 @@ function handleClose() {
       <UiAlertDialogTitle>
         <span class="text-2xl">
           <strong class="font-bold">{{ world.name }}</strong>
-          <span class="opacity-30"> — </span>
+          <span class="opacity-30"> · </span>
           <span v-if="calendarSkeletonName">
             {{ calendarSkeletonName }}
           </span>

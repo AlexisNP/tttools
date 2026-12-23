@@ -150,7 +150,7 @@ describe("RPGDate input", () => {
       await open({ day: 3, month: 2, year: 4 })
 
       expect(dayButtons()).toHaveLength(29)
-      expect(dayButtons().at(-1)!.title).toBe("Leap day: only in some years")
+      expect(dayButtons().at(-1)!.title).toBe("Leap day, only in some years")
       expect(dayButtons().filter((button) => button.title)).toHaveLength(1)
     })
 

@@ -49,8 +49,8 @@ const EVENTS: SampleEvent<keyof typeof CATEGORIES>[] = [
   {
     title: "Sun's Blessing",
     description: {
-      en: "Dol Arrah's festival of peace: enemies set their quarrels aside for a day.",
-      fr: "La fête de la paix de Dol Arrah : les ennemis mettent leurs querelles de côté le temps d'une journée."
+      en: "Dol Arrah's festival of peace. Enemies set their quarrels aside for a day.",
+      fr: "La fête de la paix de Dol Arrah. Les ennemis mettent leurs querelles de côté le temps d'une journée."
     },
     ...holiday(15, 2),
     category: "holidays"
@@ -58,8 +58,8 @@ const EVENTS: SampleEvent<keyof typeof CATEGORIES>[] = [
   {
     title: "Aureon's Crown",
     description: {
-      en: "Aureon's day of knowledge: schools hold their graduations, and priests give sermons on lore.",
-      fr: "Le jour du savoir d'Aureon : les écoles remettent leurs diplômes, et les prêtres prêchent sur la connaissance."
+      en: "Aureon's day of knowledge. Schools hold their graduations, and priests give sermons on lore.",
+      fr: "Le jour du savoir d'Aureon. Les écoles remettent leurs diplômes, et les prêtres prêchent sur la connaissance."
     },
     ...holiday(26, 4),
     category: "holidays"
@@ -67,8 +67,8 @@ const EVENTS: SampleEvent<keyof typeof CATEGORIES>[] = [
   {
     title: "Brightblade",
     description: {
-      en: "Dol Dorn's day: contests of arms and of strength across Khorvaire.",
-      fr: "Le jour de Dol Dorn : des concours d'armes et de force dans tout le Khorvaire."
+      en: "Dol Dorn's day, with contests of arms and of strength across Khorvaire.",
+      fr: "Le jour de Dol Dorn, avec des concours d'armes et de force dans tout le Khorvaire."
     },
     ...holiday(12, 5),
     category: "holidays"
@@ -76,8 +76,8 @@ const EVENTS: SampleEvent<keyof typeof CATEGORIES>[] = [
   {
     title: "The Hunt",
     description: {
-      en: "Balinor's day: hunters track down a dangerous beast, and share its meat in a feast.",
-      fr: "Le jour de Balinor : les chasseurs traquent une bête dangereuse, et partagent sa viande lors d'un festin."
+      en: "Balinor's day. Hunters track down a dangerous beast, and share its meat in a feast.",
+      fr: "Le jour de Balinor. Les chasseurs traquent une bête dangereuse, et partagent sa viande lors d'un festin."
     },
     ...holiday(4, 7),
     category: "holidays"
@@ -85,8 +85,8 @@ const EVENTS: SampleEvent<keyof typeof CATEGORIES>[] = [
   {
     title: "Boldrei's Feast",
     description: {
-      en: "Boldrei's day of hearth and community: great feasts, and many weddings.",
-      fr: "Le jour du foyer et de la communauté de Boldrei : de grands festins, et beaucoup de mariages."
+      en: "Boldrei's day of hearth and community, with great feasts and many weddings.",
+      fr: "Le jour du foyer et de la communauté de Boldrei, avec de grands festins et beaucoup de mariages."
     },
     ...holiday(9, 8),
     category: "holidays"
@@ -94,8 +94,8 @@ const EVENTS: SampleEvent<keyof typeof CATEGORIES>[] = [
   {
     title: "Wildnight",
     description: {
-      en: "The Fury's nights, when passions run wild: the streets fill with revellers.",
-      fr: "Les nuits de la Fury, quand les passions se déchaînent : les rues se remplissent de fêtards."
+      en: "The Fury's nights, when passions run wild. The streets fill with revellers.",
+      fr: "Les nuits de la Fury, quand les passions se déchaînent. Les rues se remplissent de fêtards."
     },
     ...holiday(18, 9),
     endDate: { day: 19, month: 9, year: 1 },
@@ -104,8 +104,8 @@ const EVENTS: SampleEvent<keyof typeof CATEGORIES>[] = [
   {
     title: "Long Shadows",
     description: {
-      en: "The three darkest nights of the year, the Shadow's own: most people stay home, and dark magic grows stronger.",
-      fr: "Les trois nuits les plus sombres de l'année, celles du Shadow : la plupart restent chez eux, et la magie noire gagne en force."
+      en: "The three darkest nights of the year, the Shadow's own. Most people stay home, and dark magic grows stronger.",
+      fr: "Les trois nuits les plus sombres de l'année, celles du Shadow. La plupart restent chez eux, et la magie noire gagne en force."
     },
     ...holiday(26, 11),
     endDate: { day: 28, month: 11, year: 1 },
@@ -142,8 +142,8 @@ const EVENTS: SampleEvent<keyof typeof CATEGORIES>[] = [
   {
     title: { en: "Founding of Galifar", fr: "Fondation de Galifar" },
     description: {
-      en: "Galifar ir'Wynarn I unites the Five Nations into one kingdom: years are counted from its founding.",
-      fr: "Galifar ir'Wynarn Ier unit les Cinq Nations en un seul royaume : les années se comptent depuis sa fondation."
+      en: "Galifar ir'Wynarn I unites the Five Nations into one kingdom. Years are counted from its founding.",
+      fr: "Galifar ir'Wynarn Ier unit les Cinq Nations en un seul royaume. Les années se comptent depuis sa fondation."
     },
     startDate: { day: 1, month: 0, year: 1 },
     category: "history"
@@ -151,8 +151,8 @@ const EVENTS: SampleEvent<keyof typeof CATEGORIES>[] = [
   {
     title: "The Day of Mourning",
     description: {
-      en: "Cyre is destroyed in a day, for reasons no one knows: a dead-grey mist covers what is now the Mournland.",
-      fr: "Cyre est détruit en un jour, sans que personne ne sache pourquoi : une brume grise et morte recouvre ce qui est désormais le Mournland."
+      en: "Cyre is destroyed in a day, for reasons no one knows. A dead-grey mist covers what is now the Mournland.",
+      fr: "Cyre est détruit en un jour, sans que personne ne sache pourquoi. Une brume grise et morte recouvre ce qui est désormais le Mournland."
     },
     startDate: { day: 20, month: 1, year: 994 },
     location: "Cyre",

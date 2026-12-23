@@ -188,7 +188,7 @@ describe("categories input", () => {
       true
     )
     expect(wrapper.find('[data-testid="category-list-full"]').text()).toBe(
-      "No more categories: at most 50."
+      "A calendar has at most 50 categories."
     )
   })
 })

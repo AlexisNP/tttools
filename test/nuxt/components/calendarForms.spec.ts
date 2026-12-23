@@ -315,7 +315,7 @@ describe("calendar update form", () => {
     buttonNamed("Remove Tertio from this calendar").click()
     await flushPromises()
     const warning = wrapper.find('[data-testid="month-has-events"]').text()
-    expect(warning).toContain("Tertio holds events: they will be kept as orphaned events")
+    expect(warning).toContain("Tertio holds events. They will be kept as orphaned events")
     expect(wrapper.find('[data-testid="orphans-hint"]').exists()).toBe(true)
     expect(saveButton().disabled).toBe(false)
 
@@ -415,7 +415,7 @@ describe("calendar update form", () => {
 
       await openTab("Seasons")
       expect(wrapper.find('[data-testid="seasons-preview"]').text()).toContain(
-        "Hiver: 29 Secundo → 31 Tertio"
+        "Hiver: 29 Secundo to 31 Tertio"
       )
       expect((await submit())!.seasons).toEqual([
         { name: "Été", month: 0 },
@@ -481,7 +481,7 @@ describe("calendar update form", () => {
           .map((input) => input.element.value)
       ).toEqual(["Âge des Lunes", "Nouvel Âge"])
       expect(wrapper.find('[data-testid="eras-preview"]').text()).toContain(
-        "AL: 1 Primo 3 → 20 Secundo 5, years 1 to 3."
+        "AL: 1 Primo 3 to 20 Secundo 5, years 1 to 3."
       )
     })
 
