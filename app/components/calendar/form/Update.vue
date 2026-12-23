@@ -362,8 +362,6 @@ async function handleSubmit() {
   }
 
   emit("on-saved")
-  emit("on-close")
-  isUpdatingCalendar.value = false
 }
 
 /**

@@ -90,9 +90,9 @@ describe("edit dialog of the calendar page", () => {
 
     expect(body()).toMatchObject({ name: "Test calendar", categories: expect.any(Array) })
     const store = useCalendar()
-    expect(store.isEditCalendarOpen).toBe(false)
+    await vi.waitFor(() => expect(store.isEditCalendarOpen).toBe(false))
     // Loaded again
-    await vi.waitFor(() => expect(store.activeCalendar?.name).toBe("Renamed calendar"))
+    expect(store.activeCalendar?.name).toBe("Renamed calendar")
     expect(store.categories).toEqual([{ id: 1, name: "Morts", color: "black", hidden: true }])
     expect(useNuxtData<{ data: Calendar }>("active-calendar").data.value?.data.name).toBe(
       "Renamed calendar"

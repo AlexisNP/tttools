@@ -25,9 +25,13 @@ describe("calendar weeks in the calendar forms", async () => {
   })
   afterAll(() => deleteUser(gm))
 
-  async function openWorldPage(viewport = { width: 1440, height: 900 }) {
+  async function openWorldPage(
+    viewport = { width: 1440, height: 900 },
+    { liveUpdates = true } = {}
+  ) {
     const page = await createPage(undefined, { viewport })
     page.setDefaultTimeout(10_000)
+    if (!liveUpdates) await page.routeWebSocket(/\/realtime\//, () => {})
     await page
       .context()
       .addCookies([
@@ -141,6 +145,25 @@ describe("calendar weeks in the calendar forms", async () => {
 
     stored = await storedWeeks("Calendrier à modifier")
     expect(stored).toMatchObject({ weekdays: [], week_start: 0 })
+    await page.close()
+  })
+
+  it("reopens with what was just saved, without waiting for a live update", async () => {
+    await createCalendar(worldId, "draft", {
+      name: "Calendrier rouvert",
+      weekdays: ["Un", "Deux"]
+    })
+    const page = await openWorldPage(undefined, { liveUpdates: false })
+    const dialog = await openCalendarUpdateForm(page, "Calendrier rouvert")
+    await addWeekdays(page, ["Trois"])
+    await dialog.getByRole("button", { name: "Save" }).click()
+    await expect.poll(() => dialog.isVisible()).toBe(false)
+
+    await openCalendarUpdateForm(page, "Calendrier rouvert")
+    await dialog.getByRole("tab", { name: "Weeks" }).click()
+    await expect
+      .poll(() => dialog.getByRole("button", { name: "Remove Trois from the week" }).count())
+      .toBe(1)
     await page.close()
   })
 

@@ -25,6 +25,11 @@ async function reloadCalendar() {
   loaded.value = data
   setActiveCalendar(data.data)
 }
+
+async function handleSaved() {
+  await reloadCalendar()
+  toggleEditCalendar(false)
+}
 </script>
 
 <template>
@@ -32,7 +37,7 @@ async function reloadCalendar() {
     :calendar
     :world="calendar?.world ?? null"
     :modal-state="isEditCalendarOpen"
-    @on-saved="reloadCalendar"
+    @on-saved="handleSaved"
     @on-close="toggleEditCalendar(false)"
   />
 </template>

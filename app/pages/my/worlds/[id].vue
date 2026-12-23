@@ -138,6 +138,10 @@ function deployUpdateDialog(calendar: Calendar) {
 function hideUpdateDialog() {
   isUpdateCalendarModalOpen.value = false
 }
+async function handleCalendarSaved() {
+  await refreshCalendars()
+  hideUpdateDialog()
+}
 
 function deployDeleteCalendarModal(calendar: Calendar) {
   isDeleteCalendarModalOpen.value = true
@@ -284,6 +288,7 @@ function hideEditModal() {
         :world="world.data"
         :calendar="markedCalendar"
         :modal-state="isUpdateCalendarModalOpen"
+        @on-saved="handleCalendarSaved"
         @on-close="hideUpdateDialog"
       />
       <LazyCalendarDialogDelete

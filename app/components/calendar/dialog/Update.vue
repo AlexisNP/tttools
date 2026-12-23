@@ -25,7 +25,7 @@ watch(
 
 const emit = defineEmits<{
   "on-close": []
-  /** The calendar was saved (the dialog then closes) */
+  /** The calendar was saved: the parent reloads it, then closes the dialog */
   "on-saved": []
 }>()
 
