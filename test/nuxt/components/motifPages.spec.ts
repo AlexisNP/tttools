@@ -43,10 +43,10 @@ describe("world page", () => {
     return page
   }
 
-  it("has the pines header, with its state and events, when it has no banner", async () => {
-    const page = await mountWorld({ scene: "pines" })
+  it("has its landscape's header, with its state and events, when it has no banner", async () => {
+    const page = await mountWorld({ scene: "tide" })
 
-    const band = byTestId("scene-band-pines")!
+    const band = byTestId("scene-band-tide")!
     expect(band.querySelector("h1")!.textContent!.trim()).toBe("The Shattered Coast")
     expect(band.querySelector('[data-testid="world-edit"]')).not.toBeNull()
     await vi.waitFor(() =>
@@ -55,16 +55,18 @@ describe("world page", () => {
     expect(page.findAll("h1")).toHaveLength(1)
   })
 
-  it("keeps the plain header with a banner, or a landscape without a wide drawing", async () => {
-    for (const data of [{ scene: "pines", bannerPath: "1/a.webp" }, { scene: "tide" }] as const) {
-      const page = await mountWorld(data)
+  it("has the pines header when it has no landscape", async () => {
+    await mountWorld({})
 
-      expect(byTestId("scene-band-pines")).toBeNull()
-      expect(page.findAll("h1").map((title) => title.text())).toEqual(["The Shattered Coast"])
-      expect(page.findAll('[data-testid="world-edit"]')).toHaveLength(1)
-      page.unmount()
-      mounted = undefined
-    }
+    expect(byTestId("scene-band-pines")).not.toBeNull()
+  })
+
+  it("keeps the plain header with a banner", async () => {
+    const page = await mountWorld({ scene: "tide", bannerPath: "1/a.webp" })
+
+    expect(document.querySelector('[data-testid^="scene-band-"]')).toBeNull()
+    expect(page.findAll("h1").map((title) => title.text())).toEqual(["The Shattered Coast"])
+    expect(page.findAll('[data-testid="world-edit"]')).toHaveLength(1)
   })
 
   it("shows the pattern when the world is not found", async () => {

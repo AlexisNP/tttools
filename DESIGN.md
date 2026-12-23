@@ -224,8 +224,8 @@ forms or dialogs, except the grain of callouts and the landscape picker (below).
     their left.
   - On a coloured card they take its colour: `multiply` in light and on white cards, `screen` on
     the others in dark.
-- **Page headers** (`SceneBand`): the constellations on Explore, the pines on the page of a world
-  that has them and no banner. The band grows with its text, which never sits on the drawing.
+- **Page headers** (`SceneBand`): the constellations on Explore, the world's landscape drawn wide on the
+  page of a world without a banner. The band grows with its text, which never sits on the drawing.
 - **Dividers** (`SceneDivider`): the line that climbs into the range on top of page footers, the
   phases of the moon between two worlds of a profile.
 - **Icon pattern** (`ScenePattern`): the app's icons on kraft, behind the error page and what was

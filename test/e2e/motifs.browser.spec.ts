@@ -70,7 +70,7 @@ describe("almanac drawings", async () => {
     await explore.close()
   })
 
-  it("has the pines header on a world with the pines only", async () => {
+  it("has the header of its landscape on a world's page", async () => {
     const { page } = await open(`/my/worlds/${pines.id}`)
     const band = page.getByTestId("scene-band-pines")
     expect(await band.getByRole("heading", { level: 1 }).textContent()).toContain(pines.name)
@@ -80,7 +80,8 @@ describe("almanac drawings", async () => {
     await page.close()
 
     const { page: other } = await open(`/my/worlds/${picked.id}`)
-    expect(await other.getByRole("heading", { level: 1 }).textContent()).toContain(picked.name)
+    const tide = other.getByTestId("scene-band-tide")
+    expect(await tide.getByRole("heading", { level: 1 }).textContent()).toContain(picked.name)
     expect(await other.getByTestId("scene-band-pines").count()).toBe(0)
     await other.close()
   })
@@ -113,6 +114,7 @@ describe("almanac drawings", async () => {
         "/explore",
         "/my",
         `/my/worlds/${pines.id}`,
+        `/my/worlds/${picked.id}`,
         "/my/worlds/999999999",
         `/users/${gm.id}`,
         "/users/00000000-0000-4000-8000-000000000000",

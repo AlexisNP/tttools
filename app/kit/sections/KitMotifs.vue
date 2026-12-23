@@ -19,7 +19,11 @@ const bands = [
     title: "Explore worlds",
     text: "Calendars other people have published."
   },
-  { drawing: "pines", title: "The Shattered Coast", text: "Published, 42 events" }
+  ...WORLD_SCENES.map((drawing) => ({
+    drawing,
+    title: "The Shattered Coast",
+    text: "Published, 42 events"
+  }))
 ] as const
 
 const grounds = [
@@ -101,7 +105,7 @@ const grounds = [
     <div class="space-y-2">
       <h3 class="text-sm font-semibold">Page header bands</h3>
       <p class="max-w-prose text-xs text-muted-foreground">
-        <code>SceneBand</code>: the constellations for the explore page, the pines for a world
+        <code>SceneBand</code>: the constellations for the explore page, the landscape of a world
         without a banner. The band grows with its text, which never sits on the drawing. Below 768px
         the drawing goes under the text.
       </p>

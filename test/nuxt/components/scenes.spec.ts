@@ -43,11 +43,10 @@ describe("calendar card", () => {
 })
 
 describe("SceneBand", () => {
-  it("shows its text, with a drawing hidden from screen readers", async () => {
-    for (const [drawing, nb] of [
-      ["explore", 2],
-      ["pines", 1]
-    ] as const) {
+  it("shows its text, with a drawing of its own hidden from screen readers", async () => {
+    const drawings = new Set<string>()
+    for (const drawing of ["explore", ...WORLD_SCENES] as const) {
+      const nb = drawing === "explore" ? 2 : 1
       const wrapper = await mountSuspended(SceneBand, {
         props: { drawing },
         slots: { default: () => "The Shattered Coast" }
@@ -58,7 +57,9 @@ describe("SceneBand", () => {
       )
       expect(wrapper.findAll('svg[aria-hidden="true"]')).toHaveLength(nb)
       expect(wrapper.findAll("svg")).toHaveLength(nb)
+      drawings.add(wrapper.get("svg").element.innerHTML)
     }
+    expect(drawings.size).toBe(WORLD_SCENES.length + 1)
   })
 })
 

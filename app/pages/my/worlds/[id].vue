@@ -1,6 +1,6 @@
 <script lang="ts" setup>
 import type { RealtimeChannel } from "@supabase/supabase-js"
-import type { World, WorldScene } from "@@/models/World"
+import type { World } from "@@/models/World"
 import type { Calendar, CalendarChannelPayload } from "@@/models/CalendarConfig"
 import { PhArrowBendDoubleUpLeft, PhPencil } from "@phosphor-icons/vue"
 
@@ -62,10 +62,9 @@ const sortedCalendars = computed(() =>
   calendars.value?.data ? calendars.value.data.sort((a, b) => (a.id ?? 0) - (b.id ?? 0)) : []
 )
 
-const sceneBands: Partial<Record<WorldScene, "pines">> = { pines: "pines" }
 const band = computed(() => {
   const data = world.value?.data
-  return data && !data.bannerPath ? sceneBands[data.scene ?? "pines"] : undefined
+  return data && !data.bannerPath ? (data.scene ?? "pines") : undefined
 })
 
 const contentStates = ["published", "draft", "archived"]
