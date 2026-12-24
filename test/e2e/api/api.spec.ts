@@ -1425,6 +1425,93 @@ describe("API", async () => {
       })
     })
 
+    it("saves nothing when one part of an update is refused", async () => {
+      const { world, id } = await create()
+      const foreign = await createWorld(other)
+      const read = async () =>
+        (
+          await admin
+            .from("calendars")
+            .select(
+              "name, today, world_id, months:calendar_months (id, name), categories:calendar_event_categories (name)"
+            )
+            .eq("id", id)
+            .single()
+        ).data!
+      const before = await read()
+      const months = (await storedMonths(id)).map(({ id, kind, name, position }) => ({
+        id,
+        name: `${name} renamed`,
+        days: kind === "extra" ? 0 : 28,
+        kind,
+        position
+      }))
+      const body = { name: "Renamed", worldId: world.id, today, months, categories: [] }
+
+      for (const [refused, status] of [
+        [{ categories: [{ id: 1, name: "Deleted in another tab" }] }, 401],
+        [{ categories: [{ name: "New" }], color: "unknown" }, 500],
+        [{ categories: [{ name: "New" }], worldId: foreign.id }, 500]
+      ] as const) {
+        const res = await call(gm, "PATCH", `/api/calendars/${id}`, { ...body, ...refused })
+        expect(res.status).toBe(status)
+        expect(await read()).toEqual(before)
+      }
+    })
+
+    it("says so when the calendar's new world is full, and saves nothing", async () => {
+      const { id } = await create()
+      const full = await createWorld(gm)
+      await admin
+        .from("calendars")
+        .insert(Array.from({ length: 50 }, (_, n) => ({ name: `C${n}`, world_id: full.id, today })))
+      const months = (await storedMonths(id)).map(({ id, name }) => ({ id, name, days: 28 }))
+
+      const res = await call(gm, "PATCH", `/api/calendars/${id}`, {
+        name: "Moved",
+        worldId: full.id,
+        today,
+        months
+      })
+
+      expect(res.status).toBe(401)
+      expect(errors(res)).toMatchObject([{ code: "too_many_rows" }])
+      expect((await storedMonths(id))[0]).toMatchObject({ name: "Primo" })
+    })
+
+    it("marks every event of a very full calendar, and each back once its date exists again", async () => {
+      const count = 2500
+      const { id: worldId } = await createWorld(gm)
+      const { id } = await createCalendar(worldId)
+      const stored = await storedMonths(id)
+      const { error } = await admin.from("calendar_events").insert(
+        Array.from({ length: count }, (_, n) => ({
+          title: `Event ${n}`,
+          start_date: { day: 30, month: 0, year: 1 },
+          calendar_id: id
+        }))
+      )
+      expect(error).toBeNull()
+      const save = async (days: number) => {
+        const months = stored.map(({ id, name }, index) => ({
+          id,
+          name,
+          days: index ? 28 : days
+        }))
+        const body = { name: "Full", worldId, today, months }
+        expect((await call(gm, "PATCH", `/api/calendars/${id}`, body)).status).toBe(200)
+        const { count: orphans } = await admin
+          .from("calendar_events")
+          .select("id", { count: "exact", head: true })
+          .eq("calendar_id", id)
+          .eq("orphaned", true)
+        return orphans
+      }
+
+      expect(await save(29)).toBe(count)
+      expect(await save(30)).toBe(0)
+    })
+
     it("does not let another user change the months", async () => {
       const { id } = await create()
       const [primo] = await storedMonths(id)

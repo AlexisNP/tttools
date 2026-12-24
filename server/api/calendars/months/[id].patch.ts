@@ -50,7 +50,7 @@ export default defineEventHandler(async (event) => {
   const to = Math.min(Math.max(0, bodyData.position ?? from), listed.length)
   listed.splice(to, 0, { ...bodyData, id: params.id, position: null })
 
-  await saveCalendarMonths(client, month.calendar_id, listed)
+  await saveCalendar(client, month.calendar_id, listed)
 
   const { data, error } = await client
     .from("calendar_months")

@@ -23,6 +23,7 @@ import {
   type Season,
   type SeasonIssue
 } from "@@/models/Season"
+import { calendarFrame } from "#shared/utils/calendar"
 
 /** Columns of a month as the app reads it (`CalendarMonth`), for Supabase selects */
 export const MONTH_FIELDS = `
@@ -167,12 +168,24 @@ export async function storedCalendarMonths(client: SupabaseClient, calendarId: n
   return { ...data, months }
 }
 
-/** What else a months update may replace (see `saveCalendarMonths`) */
-export interface CalendarMonthsChanges {
+export interface CalendarDetails {
+  name?: string
+  world_id?: number
+  state?: string | null
+  color?: string | null
+  weekdays?: string[]
+  week_start?: number
+}
+
+/** What else a months update may replace (see `saveCalendar`) */
+export interface CalendarChanges {
   leapRules?: LeapRule[]
   seasons?: Season[]
   eras?: Era[]
   today?: RPGDate | null
+  categories?: CategoryInput[]
+  moons?: MoonInput[]
+  details?: CalendarDetails
 }
 
 /**
@@ -189,19 +202,23 @@ export interface CalendarMonthsChanges {
  *
  * Throws a validation error when the months, rules, seasons and eras do not fit together, when
  * today falls on a day an era removes, or when a deleted month still has an era date, or today
- * (without a new today). Once saved, the calendar's events are marked orphaned, or no
- * longer, as their dates still exist or not (see `refreshOrphanedEvents`).
+ * (without a new today). The calendar's events are marked orphaned, or no longer, as their dates
+ * still exist or not (see `orphanChanges`). Categories, moons and the calendar's own details are
+ * replaced when given. All of it is saved together, or none of it (see `save_calendar`).
  */
-export async function saveCalendarMonths(
+export async function saveCalendar(
   client: SupabaseClient,
   calendarId: number,
   months: MonthInput[],
-  { leapRules, seasons, eras, today }: CalendarMonthsChanges = {}
+  { leapRules, seasons, eras, today, categories, moons, details }: CalendarChanges = {}
 ) {
   const sortedMonths = inCalendarOrder(months)
   const stored = await storedCalendarMonths(client, calendarId)
   const newIndexById = new Map(sortedMonths.map((month, index) => [month.id, index]))
-  const newIndexOf = (oldIndex: number) => newIndexById.get(stored.months[oldIndex]?.id)
+  const newIndexOf = (oldIndex: number) => {
+    const id = stored.months[oldIndex]?.id
+    return id === undefined ? undefined : newIndexById.get(id)
+  }
 
   const rules = leapRules ?? moveLeapRules(stored.leapRules, newIndexOf)
   const newSeasons = sortSeasons(
@@ -222,13 +239,26 @@ export async function saveCalendarMonths(
   const issues = calendarMonthsIssues(sortedMonths, rules, newSeasons, newEras, newToday)
   if (issues.length) throw validationError(issues, CALENDAR_MONTHS_INVALID)
 
-  const { error } = await client.rpc("update_calendar_months", {
+  const frame = calendarFrame(
+    sortedMonths.map((month, position) => ({ ...month, id: undefined, position })),
+    rules,
+    newEras
+  )
+  const events = await storedEventDates(client, calendarId)
+  const { orphan, restore } = orphanChanges(events, newIndexOf, frame)
+
+  const { error } = await client.rpc("save_calendar", {
     target_calendar: calendarId,
     new_months: sortedMonths.map((month) => ({ id: month.id ?? null, ...toMonthRow(month) })),
     new_leap_rules: rules,
     new_today: today ?? null,
     new_seasons: newSeasons,
-    new_eras: newEras
+    new_eras: newEras,
+    orphan_events: orphan,
+    restore_events: restore,
+    new_categories: categories ? toCategoryRows(categories) : null,
+    new_moons: moons ? toMoonRows(moons) : null,
+    new_details: details ?? null
   })
 
   if (error?.message === "month_has_era") throw monthHasEraError()
@@ -241,9 +271,9 @@ export async function saveCalendarMonths(
       "Un mois n'appartient pas à ce calendrier, ou apparaît deux fois."
     )
   }
-  if (error) throw unknownError()
-
-  await refreshOrphanedEvents(client, calendarId)
+  if (error) {
+    throw categoriesError(error.message) ?? moonsError(error.message) ?? writeError(error)
+  }
 }
 
 function monthHasEraError() {

@@ -44,17 +44,22 @@ export async function saveCalendarCategories(
 ) {
   const { error } = await client.rpc("update_calendar_categories", {
     target_calendar: calendarId,
-    new_categories: categories.map((category) => ({
-      id: category.id ?? null,
-      name: category.name,
-      color: category.color,
-      hidden: category.hidden
-    }))
+    new_categories: toCategoryRows(categories)
   })
 
-  if (!error) return
+  if (error) throw categoriesError(error.message) ?? unknownError()
+}
 
-  const issue = CATEGORY_ERRORS[error.message]
-  if (issue) throw validationError([issue], "Les catégories du calendrier ne sont pas valides.")
-  throw unknownError()
+export function toCategoryRows(categories: CategoryInput[]) {
+  return categories.map((category) => ({
+    id: category.id ?? null,
+    name: category.name,
+    color: category.color,
+    hidden: category.hidden
+  }))
+}
+
+export function categoriesError(databaseMessage: string) {
+  const issue = CATEGORY_ERRORS[databaseMessage]
+  return issue && validationError([issue], "Les catégories du calendrier ne sont pas valides.")
 }

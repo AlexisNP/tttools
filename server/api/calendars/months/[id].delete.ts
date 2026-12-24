@@ -39,7 +39,7 @@ export default defineEventHandler(async (event) => {
   if (!month) return null
 
   const { months } = await storedCalendarMonths(client, month.calendar_id)
-  await saveCalendarMonths(
+  await saveCalendar(
     client,
     month.calendar_id,
     months.filter((m) => m.id !== params.id).map((m) => ({ ...m, position: null }))

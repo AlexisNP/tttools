@@ -1,67 +1,66 @@
 import type { SupabaseClient } from "@supabase/supabase-js"
 import type { CalendarEvent } from "@@/models/CalendarEvent"
-import type { CalendarMonth } from "@@/models/CalendarMonth"
-import type { Era } from "@@/models/Era"
-import type { LeapRule } from "@@/models/LeapRule"
-import { calendarFrame, isOrphanedEvent } from "#shared/utils/calendar"
+import type { RPGDate } from "@@/models/Date"
+import { isOrphanedEvent, type CalendarFrame } from "#shared/utils/calendar"
 
-type DatedEvent = Pick<CalendarEvent, "startDate" | "endDate" | "repeat">
-
-interface CalendarWithEvents {
-  leapRules: LeapRule[]
-  eras: Era[]
-  months: CalendarMonth[]
-  events: (DatedEvent & { id: number; orphaned: boolean })[]
+export type StoredEventDates = Pick<CalendarEvent, "startDate" | "endDate" | "repeat"> & {
+  id: number
+  orphaned: boolean
 }
 
-/**
- * Marks a calendar's events orphaned, or no longer, as their dates exist in the calendar as it
- * is now. Run after its months, leap rules or eras change. Returns how many are orphaned.
- */
-export async function refreshOrphanedEvents(
+const EVENT_PAGE_SIZE = 1000
+
+export async function storedEventDates(
   client: SupabaseClient,
   calendarId: number
-): Promise<number> {
-  const { data, error } = await client
-    .from("calendars")
-    .select(
-      `
-      leapRules:leap_rules,
-      eras,
-      months:calendar_months (${MONTH_FIELDS}),
-      events:calendar_events (id, startDate:start_date, endDate:end_date, repeat, orphaned)
-    `
-    )
-    .eq("id", calendarId)
-    .maybeSingle<CalendarWithEvents>()
-
-  if (error || !data) {
-    throw unknownError("Impossible de vérifier les dates des évènements du calendrier.")
-  }
-
-  const frame = calendarFrame(data.months, data.leapRules, data.eras ?? [])
-  const orphaned: number[] = []
-  const found: number[] = []
-  for (const event of data.events) {
-    const isOrphaned = isOrphanedEvent(event, frame)
-    if (isOrphaned) orphaned.push(event.id)
-    if (isOrphaned !== event.orphaned) found.push(event.id)
-  }
-
-  const flag = found.filter((id) => orphaned.includes(id))
-  const clear = found.filter((id) => !orphaned.includes(id))
-  for (const [ids, value] of [
-    [flag, true],
-    [clear, false]
-  ] as const) {
-    if (!ids.length) continue
-    const { error } = await client
+): Promise<StoredEventDates[]> {
+  const events: StoredEventDates[] = []
+  let total = Infinity
+  while (events.length < total) {
+    const { data, count, error } = await client
       .from("calendar_events")
-      .update({ orphaned: value } as never)
-      .in("id", ids)
+      .select(
+        "id, startDate:start_date, endDate:end_date, repeat, orphaned",
+        events.length ? {} : { count: "exact" }
+      )
+      .eq("calendar_id", calendarId)
+      .gt("id", events.at(-1)?.id ?? 0)
+      .order("id")
+      .limit(EVENT_PAGE_SIZE)
+      .overrideTypes<StoredEventDates[], { merge: false }>()
     if (error) {
-      throw unknownError("Impossible de mettre à jour les évènements orphelins du calendrier.")
+      throw unknownError("Impossible de vérifier les dates des évènements du calendrier.")
     }
+    if (!data.length) break
+    events.push(...data)
+    total = count ?? total
   }
-  return orphaned.length
+  return events
+}
+
+export function orphanChanges(
+  events: StoredEventDates[],
+  newIndexOf: (oldIndex: number) => number | undefined,
+  frame: CalendarFrame
+) {
+  const moved = (date: RPGDate): RPGDate => ({
+    ...date,
+    month: newIndexOf(Number(date.month)) ?? -1
+  })
+
+  const orphan: number[] = []
+  const restore: number[] = []
+  for (const { id, orphaned, startDate, endDate, repeat } of events) {
+    const isOrphaned = isOrphanedEvent(
+      {
+        startDate: moved(startDate),
+        endDate: endDate && moved(endDate),
+        repeat: repeat && { ...repeat, until: repeat.until && moved(repeat.until) }
+      },
+      frame
+    )
+    if (isOrphaned && !orphaned) orphan.push(id)
+    if (!isOrphaned && orphaned) restore.push(id)
+  }
+  return { orphan, restore }
 }
