@@ -230,6 +230,8 @@ forms or dialogs, except the grain of callouts and the landscape picker (below).
   phases of the moon between two worlds of a profile.
 - **Icon pattern** (`ScenePattern`): the app's icons on kraft, behind the error page and what was
   not found. Text only sits on a plain sheet over it.
+- **Link previews** (`public/images/previews/`): the wide landscapes, closer, for the picture apps show
+  under a shared link. Always light. They are saved from the kit with `pnpm previews:build`.
 - All are decorative, and hidden from screen readers.
 
 **The ruler of ages:**

@@ -4,6 +4,7 @@ import { describe, expect, inject, it } from "vitest"
 import { createPage, setup, url } from "@nuxt/test-utils/e2e"
 import { contrastRatio, type Rgba } from "../../app/kit/color"
 import { rpgColors } from "../../models/Color"
+import { WORLD_SCENES } from "../../models/World"
 import { violations, waitForCalm } from "./helpers/a11y"
 
 /**
@@ -36,6 +37,8 @@ const SECTIONS = [
 /** Where `KIT_SCREENSHOTS=<label>` puts its pictures */
 const SCREENSHOTS = resolve(import.meta.dirname, "../../.kit-screenshots")
 
+const LINK_PREVIEWS = resolve(import.meta.dirname, "../../public/images/previews")
+
 /**
  * Cancels the animations that never end (the skeletons' pulse), which `waitForCalm` would wait
  * for forever. Skeletons hold no text, so axe loses nothing, and screenshots stop flickering.
@@ -51,8 +54,12 @@ async function stopLoops(page: Page) {
 describe("design kit", async () => {
   await setup({ host: inject("e2eHost"), browser: true })
 
-  async function open(mode: Mode, viewport = { width: 1440, height: 900 }) {
-    const page = await createPage(undefined, { viewport })
+  async function open(
+    mode: Mode,
+    viewport = { width: 1440, height: 900 },
+    deviceScaleFactor?: number
+  ) {
+    const page = await createPage(undefined, { viewport, deviceScaleFactor })
     page.setDefaultTimeout(15_000)
     await page.context().addCookies([{ name: "tttools_lang", value: "en", url: url("/") }])
 
@@ -206,6 +213,24 @@ describe("design kit", async () => {
       exclude: [["[data-kit-known-issue]"]]
     })
     expect(found).toEqual([])
+    await page.close()
+  })
+
+  it.skipIf(!process.env.LINK_PREVIEWS)("saves the link previews", async () => {
+    mkdirSync(LINK_PREVIEWS, { recursive: true })
+    const { page } = await open("light", undefined, 3)
+    await waitForCalm(page)
+
+    for (const name of [...WORLD_SCENES, "site"]) {
+      const frame = page.getByTestId(`link-preview-${name}`)
+      await frame.evaluate((element) => {
+        element.style.cssText = "position: fixed; top: 0; left: 0; width: 400px; z-index: 9999"
+      })
+      const picture = await frame.screenshot({ path: resolve(LINK_PREVIEWS, `${name}.png`) })
+      await frame.evaluate((element) => element.removeAttribute("style"))
+      expect([picture.readUInt32BE(16), picture.readUInt32BE(20)], name).toEqual([1200, 630])
+      expect(picture.byteLength, name).toBeLessThan(300_000)
+    }
     await page.close()
   })
 

@@ -95,6 +95,7 @@ The Supabase ports are moved to 544xx so they don't clash with other local Supab
 | `pnpm lint` / `pnpm lint:fix` | ESLint                                                 |
 | `pnpm lint:prettier`          | Prettier check (`pnpm exec prettier . --write` to fix) |
 | `pnpm seed:build`             | Writes `supabase/seed.sql` again from the templates    |
+| `pnpm previews:build`         | Saves the link preview pictures again from the kit     |
 
 Prettier handles formatting (double quotes, no semicolons), ESLint only checks code quality.
 
