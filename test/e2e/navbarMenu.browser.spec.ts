@@ -36,6 +36,7 @@ describe("public navbar menu", async () => {
 
   const button = (page: Page) => page.getByTestId("navbar-menu-button")
   const menu = (page: Page) => page.getByTestId("navbar-menu")
+  const language = (page: Page) => page.getByTestId("language-menu")
   const topBar = (page: Page) => page.locator("header > div").first()
   const overflow = (page: Page) =>
     page.evaluate(() => {
@@ -63,6 +64,7 @@ describe("public navbar menu", async () => {
       false
     )
     expect(await page.getByTestId("theme-toggle").isVisible()).toBe(true)
+    expect(await language(page).isVisible()).toBe(true)
 
     await button(page).click()
     await expect.poll(() => menu(page).isVisible()).toBe(true)
@@ -74,6 +76,50 @@ describe("public navbar menu", async () => {
       "À propos"
     ])
     expect(await menu(page).getByRole("link", { name: "Tableau de bord" }).isVisible()).toBe(true)
+    await page.close()
+  })
+
+  it("fits the narrowest full navbar, in French when logged in", async () => {
+    const page = await load({ width: 768, height: 900 }, { lang: "fr", as: user })
+
+    expect(await button(page).isVisible()).toBe(false)
+    expect(await topBar(page).getByRole("link", { name: "Tableau de bord" }).isVisible()).toBe(true)
+    expect(await overflow(page)).toBe(0)
+    await page.close()
+  })
+
+  it("changes the language of the page, and keeps it", async () => {
+    const page = await load(desktop, { path: "/about" })
+    const lang = () => page.locator("html").getAttribute("lang")
+    const title = page.getByRole("heading", { level: 1 })
+    expect(await lang()).toBe("en")
+
+    await language(page).click()
+    await page.getByRole("menuitem", { name: "Français" }).click()
+
+    await expect.poll(lang).toBe("fr")
+    await expect.poll(() => title.textContent().then((text) => text?.trim())).toBe("À propos")
+    await expect.poll(() => page.locator(".content").textContent()).toContain("Mentions légales")
+    await expect.poll(() => page.getByRole("menuitem").count()).toBe(0)
+
+    await page.reload()
+    expect(await lang()).toBe("fr")
+    await page.close()
+  })
+
+  it("closes the language menu alone on Escape, then the menu under it", async () => {
+    const page = await load(phone)
+    await button(page).click()
+    await expect.poll(() => menu(page).isVisible()).toBe(true)
+    await language(page).click()
+    await expect.poll(() => page.getByRole("menuitem").count()).toBe(2)
+
+    await page.keyboard.press("Escape")
+    await expect.poll(() => page.getByRole("menuitem").count()).toBe(0)
+    expect(await menu(page).isVisible()).toBe(true)
+
+    await page.keyboard.press("Escape")
+    await expect.poll(() => menu(page).isVisible()).toBe(false)
     await page.close()
   })
 

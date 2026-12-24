@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest"
 import { mountSuspended } from "@nuxt/test-utils/runtime"
+import { flushPromises } from "@vue/test-utils"
 import { Navbar } from "#components"
 
 describe("Navbar", () => {
@@ -22,6 +23,19 @@ describe("Navbar", () => {
       undefined
     ])
     expect(links[1]!.classes()).toContain("aria-[current=page]:underline")
+  })
+
+  it("puts the language menu between the theme toggle and the dashboard button", async () => {
+    const wrapper = await mountSuspended(Navbar, { route: "/about" })
+    await flushPromises()
+
+    const buttons = wrapper.findAll("header > div:first-child button")
+    expect(buttons.map((button) => button.attributes("data-testid") ?? button.text())).toEqual([
+      "theme-toggle",
+      "language-menu",
+      "Log in",
+      "navbar-menu-button"
+    ])
   })
 
   it("opens and closes the phone menu from the burger, which names what it does", async () => {
