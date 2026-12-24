@@ -372,6 +372,7 @@ export function useCalendarView({
     params,
     selectedDate,
     selectDate,
+    urlSelectedDate,
     sidebarDate,
     setSidebarDate,
     getShareUrl,

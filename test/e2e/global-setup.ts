@@ -72,6 +72,7 @@ export default async function setup(project: TestProject) {
     env: {
       ...process.env,
       PORT: String(PORT),
+      NUXT_PUBLIC_INDEXABLE: "true",
       NUXT_PUBLIC_SUPABASE_URL: process.env.SUPABASE_URL,
       NUXT_PUBLIC_SUPABASE_KEY: process.env.SUPABASE_KEY
     },

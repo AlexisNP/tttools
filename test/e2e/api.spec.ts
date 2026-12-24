@@ -2466,6 +2466,40 @@ describe("API", async () => {
       const all = (await call(other, "GET", `/api/calendars/query?worldId=${world.id}`)).body.data
       expect(all).toHaveLength(2)
     })
+
+    it("gives the world's banner with a calendar read in full only", async () => {
+      const world = await createWorld(gm)
+      const calendar = await createCalendar(world.id)
+      const bannerPath = `${world.id}/banner.webp`
+      await admin.from("worlds").update({ banner_path: bannerPath }).eq("id", world.id)
+      const path = `/api/calendars/query?shortId=${calendar.short_id}`
+
+      expect((await call(null, "GET", `${path}&full=true`)).body.data.world).toMatchObject({
+        bannerPath
+      })
+      expect((await call(null, "GET", path)).body.data.world).not.toHaveProperty("bannerPath")
+    })
+
+    it("tells whether a calendar read by its public id is approved, and nothing more", async () => {
+      const world = await createWorld(gm)
+      const [approved, pending, rejected] = await Promise.all(
+        ["approved", "pending", "rejected"].map((review_status) =>
+          createCalendar(world.id, "published", { review_status })
+        )
+      )
+      const read = async (query: string) =>
+        (await call(null, "GET", `/api/calendars/query?${query}`)).body.data
+
+      expect(await read(`shortId=${approved!.short_id}`)).toMatchObject({ listed: true })
+      expect(await read(`shortId=${approved!.short_id}&full=true`)).toMatchObject({ listed: true })
+      expect(await read(`shortId=${pending!.short_id}`)).toMatchObject({ listed: false })
+
+      const refused = await read(`shortId=${rejected!.short_id}`)
+      expect(refused).toMatchObject({ id: rejected!.id, listed: false })
+      expect(JSON.stringify(refused)).not.toContain("rejected")
+
+      expect(await read(`id=${approved!.id}`)).not.toHaveProperty("listed")
+    })
   })
 
   describe("characters", () => {

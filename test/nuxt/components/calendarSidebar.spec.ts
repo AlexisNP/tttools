@@ -5,7 +5,7 @@ import { CalendarMenu, CalendarSidebarPanel, Sidebar } from "#components"
 import { useToast } from "~/components/ui/toast"
 import type { Era } from "@@/models/Era"
 import { calendar, claims, GM_ID } from "../fixtures"
-import { setWindowWidth, byTestId } from "../helpers"
+import { setWindowWidth, byTestId, text } from "../helpers"
 
 const { user } = await vi.hoisted(async () => {
   const { ref } = await import("vue")
@@ -70,6 +70,21 @@ describe("calendar sidebar panel", () => {
     await mountPanel("/my/calendars/42")
 
     expect(byTestId("calendar-sidebar-name")).not.toBeNull()
+  })
+
+  it("tells visitors who made the calendar, but not its GM", async () => {
+    const world = { id: 7, name: "Test world", gmId: GM_ID, authorName: "Tarn Hollow" }
+    await mountPanel("/calendars/abc123", calendar({ shortId: "abc123", world }))
+    expect(text(byTestId("calendar-sidebar-author"))).toBe("By Tarn Hollow")
+    expect(byTestId("calendar-sidebar-author")!.querySelector("a")!.getAttribute("href")).toBe(
+      `/users/${GM_ID}`
+    )
+    mounted!.unmount()
+
+    user.value = claims(GM_ID)
+    await mountPanel("/my/calendars/42", calendar({ shortId: "abc123", world }))
+    expect(byTestId("calendar-sidebar-name")).not.toBeNull()
+    expect(byTestId("calendar-sidebar-author")).toBeNull()
   })
 
   it("shows nothing for another calendar than the page's, or a page without one", async () => {

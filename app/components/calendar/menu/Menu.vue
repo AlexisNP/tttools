@@ -4,11 +4,30 @@ import { useCalendar } from "@/stores/CalendarStore"
 
 const { setGuestPreview } = useCalendar()
 const { openSidebar } = useUiStore()
-const { isReadOnly, isGuestPreview } = storeToRefs(useCalendar())
+const { activeCalendar, isReadOnly, isGuestPreview } = storeToRefs(useCalendar())
 </script>
 
 <template>
   <header class="md:mt-2 grid gap-1 md:gap-4 border-border border-b transition-colors">
+    <div
+      v-if="isReadOnly && activeCalendar"
+      class="px-5 max-md:pb-2 md:px-8 lg:hidden"
+      data-testid="calendar-caption"
+    >
+      <p class="font-bold wrap-anywhere">{{ activeCalendar.name }}</p>
+      <i18n-t
+        v-if="activeCalendar.gmId"
+        keypath="profile.by"
+        tag="p"
+        scope="global"
+        class="text-sm text-muted-foreground"
+      >
+        <template #author>
+          <AuthorLink :id="activeCalendar.gmId" :name="activeCalendar.authorName" />
+        </template>
+      </i18n-t>
+    </div>
+
     <div class="px-5 md:px-8 flex items-center justify-between gap-2">
       <menu class="flex items-center gap-1 md:gap-2">
         <!-- Below lg, the sidebar's date tools are in a sheet: they open from here -->

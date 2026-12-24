@@ -1,6 +1,7 @@
 <script lang="ts" setup>
 import { PhArrowBendDoubleUpLeft, PhCalendarX, PhCircleNotch } from "@phosphor-icons/vue"
 import type { Calendar } from "@@/models/CalendarConfig"
+import { WORLD_BANNER_BUCKET } from "@@/models/World"
 
 // The sidebar shows the calendar's date tools; the route's id is its public id
 definePageMeta({
@@ -11,6 +12,8 @@ definePageMeta({
 const route = useRoute()
 const shortId = route.params.id
 
+const { t } = useI18n()
+const { siteUrl } = useRuntimeConfig().public
 const user = useSupabaseUser()
 
 const {
@@ -25,11 +28,20 @@ const {
   }
 })
 
+const listedCalendar = computed(() => (calendar.value?.data?.listed ? calendar.value.data : null))
+useIndexable(() => (listedCalendar.value ? calendarPath(listedCalendar.value.shortId) : null))
+useStructuredData(() =>
+  listedCalendar.value
+    ? calendarNodes(listedCalendar.value, t("pages.explore.menuLabel"), siteUrl)
+    : []
+)
+
 const isLoading = computed(() => calendarStatus.value === "pending")
 
 watch(user, () => calRefresh())
 
-const { setActiveCalendar } = useCalendar()
+const { setActiveCalendar, getFormattedDateTitle, urlSelectedDate } = useCalendar()
+const { selectedDate } = storeToRefs(useCalendar())
 watch(
   isLoading,
   (n) => {
@@ -39,6 +51,29 @@ watch(
   },
   { immediate: true }
 )
+
+if (import.meta.server) {
+  const banners = useSupabaseClient().storage.from(WORLD_BANNER_BUCKET)
+  const shared = computed(() => calendar.value?.data ?? undefined)
+  const bannerPath = computed(() => shared.value?.world?.bannerPath)
+  const hasLandscape = computed(() => shared.value && !bannerPath.value)
+  useSeoMeta({
+    ogTitle: () => shared.value?.name,
+    ogDescription: () =>
+      shared.value &&
+      previewText(getFormattedDateTitle(selectedDate.value, true), shared.value.world?.authorName),
+    ogUrl: () =>
+      shared.value &&
+      siteHref(previewPath(calendarPath(shared.value.shortId), urlSelectedDate()), siteUrl),
+    ogImage: () => {
+      if (bannerPath.value) return banners.getPublicUrl(bannerPath.value).data.publicUrl
+      return shared.value && siteHref(landscapePath(shared.value.world?.scene), siteUrl)
+    },
+    ogImageWidth: () => (hasLandscape.value ? 1200 : undefined),
+    ogImageHeight: () => (hasLandscape.value ? 630 : undefined),
+    ogImageAlt: () => (bannerPath.value ? shared.value?.world?.name : undefined)
+  })
+}
 </script>
 
 <template>

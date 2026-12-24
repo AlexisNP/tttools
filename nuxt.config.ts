@@ -20,8 +20,13 @@ export default defineNuxtConfig({
   runtimeConfig: {
     release: "",
     public: {
-      siteUrl: "http://localhost:3000"
+      siteUrl: "http://localhost:3000",
+      indexable: false
     }
+  },
+
+  routeRules: {
+    "/my/**": { headers: { "x-robots-tag": "noindex, nofollow" } }
   },
 
   app: {
