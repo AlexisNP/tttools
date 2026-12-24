@@ -1,7 +1,11 @@
 <script lang="ts" setup>
+const { t } = useI18n()
+const { siteUrl } = useRuntimeConfig().public
+
 useHead({
   titleTemplate: null
 })
+useStructuredData(() => siteNodes(t("pages.home.tagline"), siteUrl))
 </script>
 
 <template>

@@ -1,6 +1,9 @@
 <script lang="ts" setup>
 import type { Calendar } from "@@/models/CalendarConfig"
 
+const { t } = useI18n()
+const { siteUrl } = useRuntimeConfig().public
+
 // const { data: availableCalendars, status: calendarStatus } = useLazyFetch<{ data: Calendar[] }>("/api/calendars/query", { key: "explore-calendars", query: { full: true } })
 const { data: calendars, status } = useLazyAsyncData<{ data: Calendar[] }>(
   "explore-calendars",
@@ -8,6 +11,10 @@ const { data: calendars, status } = useLazyAsyncData<{ data: Calendar[] }>(
     // No `full`: preview cards don't need every event and category of every calendar
     return $fetch("/api/calendars/query", { query: { listed: true } })
   }
+)
+
+useStructuredData(() =>
+  exploreNodes(t("pages.explore.title"), calendars.value?.data ?? [], siteUrl)
 )
 </script>
 

@@ -11,6 +11,19 @@ import {
 
 const inLang = (lang: "en" | "fr") => ({ headers: { cookie: `tttools_lang=${lang}` } })
 
+interface DescribedNode {
+  "@type": string
+  [property: string]: unknown
+}
+
+function structuredData(html: string): DescribedNode[] {
+  const scripts = [
+    ...html.matchAll(/<script[^>]*type="application\/ld\+json"[^>]*>(.*?)<\/script>/gs)
+  ]
+  expect(scripts.length).toBeLessThanOrEqual(1)
+  return scripts[0] ? JSON.parse(scripts[0][1]!)["@graph"] : []
+}
+
 describe("server-rendered pages", async () => {
   await setup({ host: inject("e2eHost"), browser: true })
 
@@ -127,6 +140,35 @@ describe("server-rendered pages", async () => {
 
     expect(html).toContain(showcase.world.name)
     expect(html).not.toContain(draftWorldName)
+  })
+
+  it("describes the site on the home page, per language", async () => {
+    for (const [lang, tagline] of [
+      ["en", "Create a calendar for your tabletop setting"],
+      ["fr", "Créez un calendrier pour votre univers"]
+    ] as const) {
+      const nodes = structuredData(await $fetch<string>("/", inLang(lang)))
+
+      expect(nodes.map((node) => node["@type"])).toEqual(["WebSite", "WebApplication"])
+      expect(nodes[0]).toMatchObject({ name: "TTTools", url: expect.stringMatching(/^http.*\/$/) })
+      expect(nodes[1]!.description).toContain(tagline)
+    }
+  })
+
+  it("describes the calendars Explore lists, and nothing on the legal pages", async () => {
+    const [page] = structuredData(await $fetch<string>("/explore", inLang("en")))
+    const { itemListElement } = page!.mainEntity as {
+      itemListElement: { position: number; item: { name: string; url: string } }[]
+    }
+
+    expect(page).toMatchObject({ "@type": "CollectionPage", name: "Explore worlds" })
+    expect(itemListElement.map(({ position }) => position)).toEqual(
+      itemListElement.map((_, index) => index + 1)
+    )
+    const described = itemListElement.find(({ item }) => item.name === showcase.name)
+    expect(described?.item.url).toMatch(new RegExp(`/calendars/${showcase.short_id}$`))
+
+    expect(structuredData(await $fetch<string>("/about", inLang("en")))).toEqual([])
   })
 
   it("renders a published calendar with its name as the title", async () => {
