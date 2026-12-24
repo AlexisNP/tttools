@@ -37,11 +37,12 @@ beforeEach(() => {
   vi.clearAllMocks()
 })
 
-afterEach(() => {
+afterEach(async () => {
   // Unmount first: clearing the DOM under an open menu makes Vue's later unmount fail
   mounted?.unmount()
   mounted = undefined
   document.body.innerHTML = ""
+  await useNuxtApp().$i18n.setLocale("en")
 })
 
 describe("user menu", () => {
@@ -110,6 +111,23 @@ describe("user menu", () => {
     expect(link.textContent!.trim()).toBe("Account settings")
     expect(link.getAttribute("href")).toBe("/my/account")
     expect(menuItems().slice(-2)).toEqual(["Account settings", "Log out"])
+  })
+
+  it("changes the language from its submenu, which stays open", async () => {
+    await openMenu()
+    const item = (name: string) =>
+      [...document.body.querySelectorAll<HTMLElement>('[role="menuitem"]')].find(
+        (i) => i.textContent?.trim() === name
+      )
+
+    item("Language")!.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true }))
+    await flushPromises()
+    item("Français")!.click()
+    await flushPromises()
+
+    expect(useNuxtApp().$i18n.locale.value).toBe("fr")
+    expect(item("Français")).toBeDefined()
+    expect(item("Langue")).toBeDefined()
   })
 
   it("logs out", async () => {
