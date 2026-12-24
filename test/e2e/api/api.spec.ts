@@ -317,6 +317,39 @@ describe("API", async () => {
       expect((await bannerFiles(id)).sort()).toEqual(names.sort())
     })
 
+    it("counts the files of deleted worlds in what an account may store", async () => {
+      const filler = await createUser("Banner filler")
+      const client = anonClient()
+      const { error: sessionError } = await client.auth.setSession(filler.session)
+      expect(sessionError).toBeNull()
+      const send = async (id: number) => {
+        const image = new Blob([PNG], { type: "image/png" })
+        const path = `${id}/${randomUUID()}.png`
+        return (await client.storage.from("world-banners").upload(path, image)).error
+      }
+      const ids: number[] = []
+      try {
+        for (let round = 0; round < 5; round++) {
+          const worlds = await Promise.all(Array.from({ length: 10 }, () => createWorld(filler)))
+          const roundIds = worlds.map(({ id }) => id)
+          ids.push(...roundIds)
+          for (let file = 0; file < 3; file++) {
+            expect(await Promise.all(roundIds.map(send))).toEqual(roundIds.map(() => null))
+          }
+          expect((await client.from("worlds").delete().in("id", roundIds)).error).toBeNull()
+        }
+
+        const { id } = await createWorld(filler)
+        ids.push(id)
+        expect((await send(id))?.message).toMatch(/row-level security/)
+        await removeBannerFiles(ids[0]!)
+        expect(await send(id)).toBeNull()
+      } finally {
+        await removeBannerFiles(...ids)
+        await deleteUser(filler)
+      }
+    })
+
     it("refuses a banner from another user or a visitor", async () => {
       const { id } = await world()
 

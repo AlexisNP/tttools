@@ -90,6 +90,22 @@ set local storage.allow_delete_query = 'true';
 delete from storage.objects where name in ('9501/00000000-0000-4000-8000-00000000000e.webp', '9501/00000000-0000-4000-8000-00000000000f.jpg');
 set local storage.allow_delete_query = 'false';
 
+insert into storage.objects (bucket_id, name, owner_id)
+  select 'world-banners', '9599/' || gen_random_uuid() || '.webp', '00000000-0000-0000-0000-00000000b001' from generate_series(1, 149)
+  union all
+  select 'world-banners', '9598/' || gen_random_uuid() || '.webp', '00000000-0000-0000-0000-00000000b002' from generate_series(1, 5);
+select pg_temp.as_user('00000000-0000-0000-0000-00000000b001');
+select lives_ok(
+  $$ insert into storage.objects (bucket_id, name, owner_id) values ('world-banners', '9501/00000000-0000-4000-8000-00000000000e.webp', auth.uid()::text) $$,
+  'an account may have 150 banner files, other people''s not counted');
+select throws_ok(
+  $$ insert into storage.objects (bucket_id, name, owner_id) values ('world-banners', '9501/00000000-0000-4000-8000-00000000000f.webp', auth.uid()::text) $$,
+  '42501', null, 'but no more, even when the worlds of the others are gone');
+reset role;
+set local storage.allow_delete_query = 'true';
+delete from storage.objects where name like '9599/%' or name like '9598/%' or name = '9501/00000000-0000-4000-8000-00000000000e.webp';
+set local storage.allow_delete_query = 'false';
+
 select pg_temp.as_user('00000000-0000-0000-0000-00000000b002');
 select throws_ok(
   $$ insert into storage.objects (bucket_id, name) values ('world-banners', '9501/00000000-0000-4000-8000-00000000000b.webp') $$,
