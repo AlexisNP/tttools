@@ -40,7 +40,7 @@ const isLoading = computed(() => calendarStatus.value === "pending")
 
 watch(user, () => calRefresh())
 
-const { setActiveCalendar, getFormattedDateTitle } = useCalendar()
+const { setActiveCalendar, getFormattedDateTitle, urlSelectedDate } = useCalendar()
 const { selectedDate } = storeToRefs(useCalendar())
 watch(
   isLoading,
@@ -57,7 +57,6 @@ if (import.meta.server) {
   const shared = computed(() => calendar.value?.data ?? undefined)
   const bannerPath = computed(() => shared.value?.world?.bannerPath)
   const hasLandscape = computed(() => shared.value && !bannerPath.value)
-  const linkedDate = computed(() => (hasLinkedDate(route.query) ? selectedDate.value : null))
   useSeoMeta({
     ogTitle: () => shared.value?.name,
     ogDescription: () =>
@@ -65,7 +64,7 @@ if (import.meta.server) {
       previewText(getFormattedDateTitle(selectedDate.value, true), shared.value.world?.authorName),
     ogUrl: () =>
       shared.value &&
-      siteHref(previewPath(calendarPath(shared.value.shortId), linkedDate.value), siteUrl),
+      siteHref(previewPath(calendarPath(shared.value.shortId), urlSelectedDate()), siteUrl),
     ogImage: () => {
       if (bannerPath.value) return banners.getPublicUrl(bannerPath.value).data.publicUrl
       return shared.value && siteHref(landscapePath(shared.value.world?.scene), siteUrl)

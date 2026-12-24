@@ -14,6 +14,7 @@ useHead({ htmlAttrs: { lang: locale } })
 useSeoMeta({
   ogSiteName: "TTTools",
   ogType: "website",
+  ogTitle: "%s",
   ogImage: siteHref("/images/previews/site.png", siteUrl),
   twitterCard: "summary_large_image"
 })

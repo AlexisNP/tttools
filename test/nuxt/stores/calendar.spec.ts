@@ -102,6 +102,7 @@ describe("viewed date in the URL", () => {
 
     expect(store.selectedDate).toEqual({ day: 28, month: 1, year: 7 })
     expect(store.sidebarDate).toEqual({ day: 28, month: 1, year: 7 })
+    expect(store.urlSelectedDate()).toEqual({ day: 28, month: 1, year: 7 })
   })
 
   it("takes the first day of a month and year given without a day, selecting today", () => {
@@ -126,6 +127,7 @@ describe("viewed date in the URL", () => {
     expect(store.currentRPGDate).toEqual({ day: 10, month: 1, year: 5 })
     expect(store.selectedDate).toEqual({ day: 10, month: 1, year: 5 })
     expect(store.sidebarDate).toEqual({ day: 10, month: 1, year: 5 })
+    expect(store.urlSelectedDate()).toBeUndefined()
   })
 
   it("leaves the URL alone as the calendar opens, and keeps the view in it as it moves", () => {

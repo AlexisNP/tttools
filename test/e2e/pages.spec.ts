@@ -290,12 +290,18 @@ describe("server-rendered pages", async () => {
   })
 
   it("gives every page the site's preview tags, in the form apps read", async () => {
-    for (const path of ["/", "/explore", "/about", "/calendars/does-not-exist"]) {
+    for (const [path, title] of [
+      ["/", "TTTools · Fantasy calendars for TTRPGs"],
+      ["/explore", "Explore worlds"],
+      ["/about", "About this app"],
+      ["/calendars/does-not-exist", "Calendar not found"]
+    ] as const) {
       const html = await $fetch<string>(path, inLang("en"))
       expect(html).not.toContain('name="og:')
       expect(preview(html), path).toEqual({
         "og:site_name": "TTTools",
         "og:type": "website",
+        "og:title": title,
         "og:image": expect.stringMatching(/^http.*\/images\/previews\/site\.png$/),
         "twitter:card": "summary_large_image",
         "theme-color": "#2F5D57"
@@ -365,6 +371,17 @@ describe("server-rendered pages", async () => {
     }
   })
 
+  it.each([
+    ["words", "?day=abc&month=2&year=3209"],
+    ["a month the calendar does not have", "?day=1&month=99&year=3209"],
+    ["no year", "?day=1&month=2"]
+  ])("previews today for a link with %s", async (_, search) => {
+    const path = `/calendars/${showcase.short_id}`
+    const tags = preview(await $fetch<string>(path + search, inLang("en")))
+    expect(tags["og:description"]).toBe("Glima 23 Istren 3209 AH")
+    expect(new URL(tags["og:url"]!).search).toBe("")
+  })
+
   it("previews every calendar visitors can open, and no other", async () => {
     const world = await createWorld(gm)
     const [pending, draft] = await Promise.all([
@@ -376,7 +393,7 @@ describe("server-rendered pages", async () => {
     expect(shared).toMatchObject({ "og:title": pending.name, "og:description": "10 Secundo 5" })
 
     const html = await $fetch<string>(`/calendars/${draft.short_id}`, inLang("en"))
-    expect(preview(html)).not.toHaveProperty("og:title")
+    expect(preview(html)["og:title"]).toBe("Calendar not found")
     expect(html).not.toContain(draft.name)
   })
 
@@ -388,6 +405,19 @@ describe("server-rendered pages", async () => {
     expect(preview(html)["og:title"]).toBe(name)
     expect(html).not.toContain('content=""><script>')
     expect(await runsInjectedScript(`/calendars/${hostile.short_id}`)).toBe(false)
+  })
+
+  it("keeps an account's name from leaving the preview's tags", async () => {
+    const name = '"><script>window.pwned=1</script>'
+    await admin.from("profiles").update({ name }).eq("user_id", gm.id)
+    try {
+      const html = await $fetch<string>(`/users/${gm.id}`, inLang("en"))
+      expect(preview(html)["og:title"]).toBe(name)
+      expect(html).not.toContain('content=""><script>')
+      expect(await runsInjectedScript(`/users/${gm.id}`)).toBe(false)
+    } finally {
+      await admin.from("profiles").update({ name: null }).eq("user_id", gm.id)
+    }
   })
 
   it("renders a published calendar with its name as the title", async () => {
