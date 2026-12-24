@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto"
 import { afterAll, beforeAll, describe, expect, inject, it } from "vitest"
 import { fetch, setup } from "@nuxt/test-utils/e2e"
 import { call } from "../helpers/api"
@@ -282,6 +283,38 @@ describe("API", async () => {
       expect(list.body.data.find((w: { id: number }) => w.id === id).bannerPath).toBe(
         body.bannerPath
       )
+    })
+
+    it("leaves one file after three banners in a row", async () => {
+      const { id } = await world()
+      let last = ""
+      for (let turn = 0; turn < 3; turn++) {
+        const res = await upload(gm, id, PNG)
+        expect(res.status).toBe(200)
+        last = res.body.bannerPath.split("/")[1]
+      }
+      expect(await bannerFiles(id)).toEqual([last])
+    })
+
+    it("holds files sent straight to the storage service to the same names, 3 at most", async () => {
+      const { id } = await world()
+      const client = anonClient()
+      const { error: sessionError } = await client.auth.setSession(gm.session)
+      expect(sessionError).toBeNull()
+      const send = async (name: string) => {
+        const image = new Blob([PNG], { type: "image/png" })
+        return (await client.storage.from("world-banners").upload(`${id}/${name}`, image)).error
+      }
+
+      for (const name of ["banner.png", `${randomUUID()}.gif`, `sub/${randomUUID()}.png`]) {
+        expect(await send(name), name).not.toBeNull()
+      }
+      expect(await bannerFiles(id)).toEqual([])
+
+      const names = Array.from({ length: 3 }, () => `${randomUUID()}.png`)
+      for (const name of names) expect(await send(name)).toBeNull()
+      expect((await send(`${randomUUID()}.png`))?.message).toMatch(/row-level security/)
+      expect((await bannerFiles(id)).sort()).toEqual(names.sort())
     })
 
     it("refuses a banner from another user or a visitor", async () => {
