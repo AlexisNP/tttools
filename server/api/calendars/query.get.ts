@@ -13,7 +13,7 @@ const querySchema = z.object({
 export default defineEventHandler(async (event) => {
   const client = await serverSupabaseClient(event)
   const query = await getValidatedQuery(event, querySchema.parse)
-  const isFull = query.full && (query.id || query.shortId || query.worldId)
+  const isFull = query.full && (query.id || query.shortId)
 
   const partialFields = `
     id,
@@ -121,9 +121,5 @@ export default defineEventHandler(async (event) => {
       .not("owner_banned", "is", true)
   }
 
-  const result = await output.overrideTypes<Calendar[], { merge: false }>()
-  if (isFull && result.data) {
-    result.data = await Promise.all(result.data.map((calendar) => withAllEvents(client, calendar)))
-  }
-  return result
+  return output.overrideTypes<Calendar[], { merge: false }>()
 })

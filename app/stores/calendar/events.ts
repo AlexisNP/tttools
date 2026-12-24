@@ -18,6 +18,8 @@ import type { CalendarDisplay } from "./display"
 import type { CalendarStructure } from "./structure"
 import type { CalendarView } from "./view"
 
+export const MONTH_OCCURRENCES_MAX = 5_000
+
 /** The calendar's events, and their occurrences in the view */
 export function useCalendarEvents({
   frame,
@@ -26,11 +28,12 @@ export function useCalendarEvents({
   isGuestPreview,
   compareDates,
   convertDateToDays,
-  viewBounds
+  viewBounds,
+  currentConfig
 }: Pick<CalendarStructure, "frame" | "categories" | "defaultDate"> &
   Pick<CalendarDisplay, "isGuestPreview"> &
   Pick<CalendarDates, "compareDates" | "convertDateToDays"> &
-  Pick<CalendarView, "viewBounds">) {
+  Pick<CalendarView, "viewBounds" | "currentConfig">) {
   const baseEvents = ref<CalendarEvent[]>([])
 
   /**
@@ -135,13 +138,17 @@ export function useCalendarEvents({
   function computeCurrentEvents(): CalendarEventOccurrence[] {
     const [from, to] = viewBounds.value
 
-    return allEvents.value
-      .flatMap((event) =>
-        eventOccurrences(event, from, to, frame.value, OCCURRENCES_LIMIT).map((occurrence) =>
-          asOccurrence(event, occurrence)
-        )
-      )
-      .sort((a, b) => compareDates(a.startDate, b.startDate, "desc"))
+    const most = currentConfig.value.viewType === "month" ? MONTH_OCCURRENCES_MAX : Infinity
+    const shown: CalendarEventOccurrence[] = []
+
+    for (const event of allEvents.value) {
+      if (shown.length >= most) break
+      const limit = Math.min(OCCURRENCES_LIMIT, most - shown.length)
+      for (const occurrence of eventOccurrences(event, from, to, frame.value, limit)) {
+        shown.push(asOccurrence(event, occurrence))
+      }
+    }
+    return shown.sort((a, b) => compareDates(a.startDate, b.startDate, "desc"))
   }
 
   /**

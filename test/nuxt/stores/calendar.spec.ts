@@ -8,6 +8,7 @@ import { seriesOf, type CalendarEvent } from "@@/models/CalendarEvent"
 import type { RPGDate } from "@@/models/Date"
 import type { Era } from "@@/models/Era"
 import type { Moon } from "@@/models/Moon"
+import { MONTH_OCCURRENCES_MAX } from "~/stores/calendar/events"
 import { calendar, claims, events, GM_ID, OTHER_USER_ID } from "../fixtures"
 
 const { user } = await vi.hoisted(async () => {
@@ -119,7 +120,10 @@ describe("viewed date in the URL", () => {
     ["no year", "/?day=1&month=2"],
     ["numbers that are not whole", "/?day=1&month=1.5&year=5"],
     ["words", "/?day=one&month=two&year=five"],
-    ["a day before the first", "/?day=0&month=2&year=5"]
+    ["a day before the first", "/?day=0&month=2&year=5"],
+    ["a year past the limit", "/?day=1&month=1&year=1000001"],
+    ["a year past the limit, backwards", "/?day=1&month=1&year=-1000001"],
+    ["the largest whole number as its year", "/?day=1&month=1&year=9007199254740991"]
   ])("opens on today for a URL with %s", (_, path) => {
     window.history.replaceState({}, "", path)
     const store = setup()
@@ -1172,6 +1176,31 @@ describe("repeated events", () => {
     store.currentEvents
       .filter((e) => e.title === title)
       .map((e) => ({ occurrence: e.occurrence, startDate: e.startDate, endDate: e.endDate }))
+
+  it("draws a limited number of occurrences in a month, the oldest events first", () => {
+    const daily = Array.from({ length: 200 }, (_, index) => ({
+      id: index + 1,
+      title: `Event ${index}`,
+      startDate: { day: 1, month: 0, year: 1000 - index },
+      repeat: { unit: "day", every: 1 } as const
+    }))
+    const store = setup(
+      calendar({
+        today: { day: 1, month: 0, year: 2000 },
+        months: [{ id: 1, name: "Primo", days: 40, position: 0 }],
+        events: daily
+      })
+    )
+
+    expect(store.currentEvents).toHaveLength(MONTH_OCCURRENCES_MAX)
+    const drawn = new Set(store.currentEvents.map(({ id }) => id))
+    expect([...drawn].sort((a, b) => a! - b!)).toEqual(
+      Array.from({ length: MONTH_OCCURRENCES_MAX / 40 }, (_, index) => 200 - index).reverse()
+    )
+
+    store.setViewType("year")
+    expect(store.currentEvents).toHaveLength(200 * 40)
+  })
 
   it("shows the occurrence falling in the month, with its own dates", async () => {
     const store = setup(withRepeats())

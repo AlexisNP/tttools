@@ -365,7 +365,7 @@ describe("API", async () => {
       ])
     })
 
-    it("reads calendars in full one at a time, or in one world, never all of them", async () => {
+    it("reads calendars in full one at a time, never in a list", async () => {
       const world = await createWorld(gm)
       const calendar = await createCalendar(world.id)
       await createEvent(calendar.id, "Event")
@@ -375,10 +375,11 @@ describe("API", async () => {
       }
 
       expect((await find(`&id=${calendar.id}`)).events).toHaveLength(1)
-      expect((await find(`&worldId=${world.id}`)).events).toHaveLength(1)
-      const listed = await find("")
-      expect(listed.eventNb).toEqual([{ count: 1 }])
-      expect(listed).not.toHaveProperty("events")
+      for (const query of [`&worldId=${world.id}`, ""]) {
+        const listed = await find(query)
+        expect(listed.eventNb).toEqual([{ count: 1 }])
+        expect(listed).not.toHaveProperty("events")
+      }
     })
 
     it("lets a GM create a calendar with its months and a short id", async () => {
@@ -2354,9 +2355,6 @@ describe("API", async () => {
       expect(new Set(full.body.data.events.map(({ id }: { id: number }) => id)).size).toBe(
         CALENDAR_EVENTS_MAX
       )
-      // And in the world's list of calendars, read in full too
-      const list = await call(gm, "GET", `/api/calendars/query?worldId=${world.id}&full=true`)
-      expect(list.body.data[0].events).toHaveLength(CALENDAR_EVENTS_MAX)
     })
 
     it("gives a calendar's events back in the order they were created, even once edited", async () => {
@@ -2372,8 +2370,6 @@ describe("API", async () => {
         body.events.map(({ title }) => title)
       const full = await call(gm, "GET", `/api/calendars/query?id=${calendar.id}&full=true`)
       expect(titles(full.body.data)).toEqual(["First", "Second", "Third"])
-      const list = await call(gm, "GET", `/api/calendars/query?worldId=${world.id}&full=true`)
-      expect(titles(list.body.data[0])).toEqual(["First", "Second", "Third"])
     })
   })
 

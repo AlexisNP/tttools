@@ -42,7 +42,7 @@ const {
   refresh: refreshCalendars
 } = useLazyFetch<{ data: Calendar[] }>("/api/calendars/query", {
   key: `world-calendars-${id}`,
-  query: { worldId: id, full: true }
+  query: { worldId: id }
 })
 const calendarNb = computed(() => calendars.value?.data?.length)
 
@@ -131,8 +131,18 @@ function hideCreateDialog() {
   isCreateCalendarModalOpen.value = false
 }
 
-function deployUpdateDialog(calendar: Calendar) {
-  markedCalendar.value = calendar
+let lastUpdateRequest = 0
+async function deployUpdateDialog(calendar: Calendar) {
+  const request = ++lastUpdateRequest
+  const { data, error } = await tryCatch(
+    $fetch<{ data: Calendar | null }>("/api/calendars/query", {
+      query: { id: calendar.id, full: true }
+    })
+  )
+  if (error) console.log(error.message)
+  if (request !== lastUpdateRequest || !data?.data) return
+
+  markedCalendar.value = data.data
   isUpdateCalendarModalOpen.value = true
 }
 function hideUpdateDialog() {
@@ -144,6 +154,7 @@ async function handleCalendarSaved() {
 }
 
 function deployDeleteCalendarModal(calendar: Calendar) {
+  lastUpdateRequest++
   isDeleteCalendarModalOpen.value = true
   markedCalendar.value = calendar
 }

@@ -1,4 +1,4 @@
-import type { RPGDate } from "@@/models/Date"
+import { YEAR_MAX, type RPGDate } from "@@/models/Date"
 import type { CalendarMonth } from "@@/models/CalendarMonth"
 import type { Season } from "@@/models/Season"
 import { fitDateToYear, monthBounds, stepMonth, yearBounds } from "#shared/utils/calendar"
@@ -72,7 +72,7 @@ export function useCalendarView({
 
   /**
    * The viewed date the URL gives, if it gives a valid one: whole numbers, a month of the
-   * calendar's, a day from 1 (the first day of the month when missing). Read again each time,
+   * calendar's, a day from 1 (the first day of the month when missing), a year up to `YEAR_MAX`. Read again each time,
    * so that it follows the address bar however it changed.
    */
   function urlViewDate(): RPGDate | undefined {
@@ -86,6 +86,7 @@ export function useCalendarView({
     const day = query.has("day") ? read("day") : 1
     if (![day, month, year].every(Number.isSafeInteger)) return undefined
     if (day < 1 || month < 0 || month >= monthsPerYear.value) return undefined
+    if (Math.abs(year) > YEAR_MAX) return undefined
     return { day, month, year }
   }
 
