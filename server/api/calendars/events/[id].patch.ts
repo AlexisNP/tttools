@@ -52,7 +52,9 @@ export default defineEventHandler(async (event) => {
         description: bodyData.event.description,
         location: bodyData.event.location,
         hidden: bodyData.event.hidden,
-        category: bodyData.event.category?.id,
+        ...(bodyData.event.category !== undefined && {
+          category: bodyData.event.category?.id ?? null
+        }),
         ...(bodyData.event.repeat !== undefined && { repeat: bodyData.event.repeat }),
         // Its dates were just checked against the calendar: they exist, none in a deleted month
         orphaned: false,

@@ -1970,6 +1970,42 @@ describe("API", async () => {
       expect(await storedCategories(calendar.id)).toHaveLength(2)
     })
 
+    it("keeps an event's category on updates without one, and removes it with null", async () => {
+      const { calendar, birth } = await setUp()
+      const event = await createEvent(calendar.id, "Birth", today, { category: birth.id })
+      const update = (category?: object | null) =>
+        call(gm, "PATCH", `/api/calendars/events/${event.id}`, {
+          event: { title: "Birth", startDate: today, category },
+          calendarId: calendar.id
+        })
+
+      expect((await update()).body.category).toMatchObject({ id: birth.id })
+      expect(await eventCategory(event.id)).toBe(birth.id)
+
+      const removed = await update(null)
+      expect(removed.status).toBe(200)
+      expect(removed.body.category).toBeNull()
+      expect(await eventCategory(event.id)).toBeNull()
+    })
+
+    it("saves an event whose category has no colour", async () => {
+      const { calendar, birth } = await setUp()
+      await admin.from("calendar_event_categories").update({ color: null }).eq("id", birth.id)
+      const event = await createEvent(calendar.id, "Birth", today, { category: birth.id })
+
+      const res = await call(gm, "PATCH", `/api/calendars/events/${event.id}`, {
+        event: {
+          title: "Renamed",
+          startDate: today,
+          category: { id: birth.id, name: birth.name, color: null }
+        },
+        calendarId: calendar.id
+      })
+
+      expect(res.status).toBe(200)
+      expect(res.body).toMatchObject({ title: "Renamed", category: { id: birth.id } })
+    })
+
     it("hides hidden categories and their events from visitors, not from the GM", async () => {
       const { calendar, birth, death } = await setUp()
       await admin.from("calendar_event_categories").update({ hidden: true }).eq("id", death.id)

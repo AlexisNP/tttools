@@ -126,7 +126,7 @@ export const postEventBodySchema = z.object({
       .object({
         id: z.number().int(),
         name: z.string(),
-        color: z.string().default("black")
+        color: z.string().nullable().default("black")
       })
       .optional()
       .nullable()
