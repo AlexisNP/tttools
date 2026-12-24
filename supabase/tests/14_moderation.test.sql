@@ -102,18 +102,12 @@ select results_eq('select id from public.calendar_events where id between 9800 a
 
 -- The guard: owners ------------------------------------------------------------------------
 select pg_temp.as_user('00000000-0000-0000-0000-00000000e001');
-insert into public.worlds (id, name, gm_id, moderation_hidden_at, moderation_note, review_requested_at) values
-  (9804, 'Sneaky world', '00000000-0000-0000-0000-00000000e001', now(), 'note', now());
-select results_eq('select moderation_hidden_at, moderation_note, review_requested_at from public.worlds where id = 9804',
-  $$ values (null::timestamptz, null::text, null::timestamptz) $$, 'a new world takes the default moderation state');
-insert into public.calendars (id, name, world_id, today, review_status, reviewed_at, moderation_hidden_at) values
-  (9816, 'Sneaky calendar', 9801, '{"day":1,"month":0,"year":1}', 'approved', now(), now());
-select results_eq('select review_status::text, reviewed_at, moderation_hidden_at from public.calendars where id = 9816',
-  $$ values ('pending', null::timestamptz, null::timestamptz) $$, 'a new calendar waits for review');
-insert into public.calendar_events (id, title, start_date, calendar_id, moderation_note) values
-  (9836, 'Sneaky event', '{"day":1,"month":0,"year":1}', 9811, 'note');
-select is((select moderation_note from public.calendar_events where id = 9836), null,
-  'a new event takes the default moderation state');
+select throws_ok($$ insert into public.worlds (name, gm_id, moderation_note) values ('Sneaky world', auth.uid(), 'note') $$,
+  '42501', null, 'a new world cannot choose its moderation state');
+select throws_ok($$ insert into public.calendars (name, world_id, today, review_status) values ('Sneaky calendar', 9801, '{"day":1,"month":0,"year":1}', 'approved') $$,
+  '42501', null, 'a new calendar cannot be born approved');
+select throws_ok($$ insert into public.calendar_events (title, start_date, calendar_id, moderation_note) values ('Sneaky event', '{"day":1,"month":0,"year":1}', 9811, 'note') $$,
+  '42501', null, 'a new event cannot choose its moderation state');
 
 select throws_ok($$ update public.worlds set moderation_hidden_at = null where id = 9802 $$,
   '42501', 'moderation_only', 'the owner cannot restore their world');

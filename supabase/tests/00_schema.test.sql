@@ -20,7 +20,7 @@ select policies_are(
 
 select ok(has_table_privilege('anon', 'public.worlds', 'select'), 'visitors may query worlds');
 select ok(
-  has_table_privilege('authenticated', 'public.calendars', 'insert'),
+  has_column_privilege('authenticated', 'public.calendars', 'name', 'insert'),
   'signed-in people may add calendars'
 );
 select ok(

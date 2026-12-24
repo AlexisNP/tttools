@@ -5,7 +5,8 @@ select no_plan();
 
 select has_table('public', 'calendar_moons', 'calendars have moons');
 select columns_are('public', 'calendar_moons',
-  array['id', 'name', 'cycle', 'shift', 'rounding', 'color', 'shadow_color', 'hidden', 'calendar_id'],
+  array['id', 'name', 'cycle', 'shift', 'rounding', 'color', 'shadow_color', 'hidden', 'calendar_id',
+    'updated_at'],
   'moons have exactly the expected columns');
 select col_type_is('public', 'calendar_moons', 'cycle', 'numeric(8,2)', 'cycles are kept to hundredths of a day');
 select col_default_is('public', 'calendar_moons', 'shift', '0', 'moons are not shifted by default');
