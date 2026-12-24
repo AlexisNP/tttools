@@ -91,6 +91,7 @@ export interface Calendar extends CalendarConfig {
   color?: RPGColor
   world?: World
   moderation?: Moderation | null
+  listed?: boolean
   createdAt?: string
   updatedAt?: string
 }

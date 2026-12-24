@@ -11,6 +11,14 @@ const { siteUrl } = useRuntimeConfig().public
  */
 useHead({ htmlAttrs: { lang: locale } })
 
+useSeoMeta({
+  ogSiteName: "TTTools",
+  ogType: "website",
+  ogTitle: "%s",
+  ogImage: siteHref("/images/previews/site.png", siteUrl),
+  twitterCard: "summary_large_image"
+})
+
 useHead({
   titleTemplate: (titleChunk) => {
     return titleChunk ? `${titleChunk} · TTTools` : "TTTools"
@@ -21,9 +29,7 @@ useHead({
     { name: "author", content: "Alexis Pelé" },
     { name: "generator", content: "Nuxt" },
     { name: "msapplication-TileColor", content: "00aba9" },
-    { name: "theme-color", content: "00aba9" },
-    { name: "og:type", content: "tabletop-tools" },
-    { name: "og:url", content: siteUrl },
+    { name: "theme-color", content: "#2F5D57" },
     { name: "robots", content: "noindex, nofollow" }
   ],
   link: [

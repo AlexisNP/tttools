@@ -1,4 +1,4 @@
-**Dernière mise à jour : 23 décembre 2026**
+**Dernière mise à jour : 24 décembre 2026**
 
 TTTools conserve ce qu'il lui faut pour faire fonctionner votre compte et afficher vos mondes. Il n'y a ni publicité, ni mesure d'audience, ni traceur, et vos données ne sont jamais vendues.
 
@@ -29,7 +29,7 @@ Aucune décision vous concernant n'est prise automatiquement.
 
 ## Qui peut les voir
 
-- **Tout le monde** peut voir les mondes et les calendriers que vous publiez, avec leurs personnages, leurs évènements et leurs bannières, sauf ce que vous masquez. Le nom public que vous choisissez y est affiché, ainsi que sur une page de profil qui liste tout ce que vous publiez. Le nom transmis par Google et votre adresse e-mail ne le sont pas. Les images de bannière peuvent être ouvertes par toute personne qui a leur adresse exacte, même quand le monde est privé.
+- **Tout le monde** peut voir les mondes et les calendriers que vous publiez, avec leurs personnages, leurs évènements et leurs bannières, sauf ce que vous masquez. Le nom public que vous choisissez y est affiché, ainsi que sur une page de profil qui liste tout ce que vous publiez. Le nom transmis par Google et votre adresse e-mail ne le sont pas. Les images de bannière peuvent être ouvertes par toute personne qui a leur adresse exacte, même quand le monde est privé. Les moteurs de recherche peuvent référencer les calendriers approuvés pour Explorer, avec votre nom public. Si vous masquez ou supprimez un calendrier, ils peuvent encore l'afficher jusqu'à leur prochain passage sur la page.
 - **Les modérateurs** travaillent sur des pages qui leur montrent les contenus publics ou signalés, ainsi que le nom public et l'adresse e-mail des personnes qui les ont publiés, qui les ont signalés ou qui ont été signalées.
 - **La personne qui gère le site** peut techniquement accéder à tout ce qui y est conservé, contenu privé compris. Cet accès ne sert qu'à faire fonctionner, réparer et protéger le site, ou à répondre à l'une de vos demandes.
 - **OVH SAS**, une société française, héberge le site et sa base de données sur des serveurs situés dans l'Union européenne. Elle n'agit que sur nos instructions.

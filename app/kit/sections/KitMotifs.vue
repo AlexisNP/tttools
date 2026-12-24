@@ -1,5 +1,15 @@
 <script setup lang="ts">
-import { WORLD_SCENES } from "@@/models/World"
+import type { Component } from "vue"
+import {
+  SceneDrawingHeaderCamp,
+  SceneDrawingHeaderDunes,
+  SceneDrawingHeaderMoon,
+  SceneDrawingHeaderPines,
+  SceneDrawingHeaderStones,
+  SceneDrawingHeaderTide,
+  SceneDrawingHeaderTown
+} from "#components"
+import { WORLD_SCENES, type WorldScene } from "@@/models/World"
 import KitSection from "../components/KitSection.vue"
 import KitThemed from "../components/KitThemed.vue"
 import KitPhoneFrame from "../components/KitPhoneFrame.vue"
@@ -25,6 +35,16 @@ const bands = [
     text: "Published, 42 events"
   }))
 ] as const
+
+const landscapes: Record<WorldScene, Component> = {
+  pines: SceneDrawingHeaderPines,
+  moon: SceneDrawingHeaderMoon,
+  stones: SceneDrawingHeaderStones,
+  tide: SceneDrawingHeaderTide,
+  dunes: SceneDrawingHeaderDunes,
+  camp: SceneDrawingHeaderCamp,
+  town: SceneDrawingHeaderTown
+}
 
 const grounds = [
   { name: "Paper", class: "bg-background" },
@@ -122,6 +142,38 @@ const grounds = [
             <p class="text-muted-foreground">{{ band.text }}</p>
           </SceneBand>
         </KitPhoneFrame>
+      </KitThemed>
+    </div>
+
+    <div class="space-y-2">
+      <h3 class="text-sm font-semibold">Link previews</h3>
+      <p class="max-w-prose text-xs text-muted-foreground">
+        The picture apps such as Discord show under a shared link, at the size of a chat: a
+        calendar's landscape, or the site's own. <code>pnpm previews:build</code> saves the light
+        ones as 1200 by 630 files in <code>public/images/previews</code>. Run it again after a
+        change to a drawing.
+      </p>
+      <KitThemed stack>
+        <div class="flex flex-wrap gap-4">
+          <div
+            v-for="scene in WORLD_SCENES"
+            :key="scene"
+            class="relative aspect-40/21 w-full max-w-100 overflow-hidden bg-background"
+            :data-testid="`link-preview-${scene}`"
+          >
+            <component
+              :is="landscapes[scene]"
+              class="absolute inset-x-0 bottom-0 h-[124%] w-full"
+            />
+          </div>
+          <div
+            class="relative aspect-40/21 w-full max-w-100 overflow-hidden bg-background"
+            data-testid="link-preview-site"
+          >
+            <Ridge variant="foot" class="absolute inset-x-0 bottom-0 h-3/5!" />
+            <Mark class="absolute top-8 left-8 origin-top-left scale-175" />
+          </div>
+        </div>
       </KitThemed>
     </div>
 

@@ -1,4 +1,4 @@
-**Last updated: December 23, 2026**
+**Last updated: December 24, 2026**
 
 TTTools stores what it needs to run your account and show your worlds. It has no ads, no analytics and no trackers, and your data is never sold.
 
@@ -29,7 +29,7 @@ No decision about you is made automatically.
 
 ## Who can see it
 
-- **Everyone** can see the worlds and calendars you publish, with their characters, events and banners, except what you hide. The public name you choose is shown with them, and on a profile page that lists everything you publish. The name Google gives and your e-mail address are not. Banner images can be opened by anyone who has their exact address, even when the world is private.
+- **Everyone** can see the worlds and calendars you publish, with their characters, events and banners, except what you hide. The public name you choose is shown with them, and on a profile page that lists everything you publish. The name Google gives and your e-mail address are not. Banner images can be opened by anyone who has their exact address, even when the world is private. Search engines can list the calendars approved for Explore, with your public name. After you hide or delete one, they may show it until they visit the page again.
 - **Moderators** work on pages that show them content that is public or was reported, and the public name and e-mail address of the people who published it, reported it or were reported.
 - **The person who runs the site** can technically reach everything stored on it, private content included. This access is only used to run, repair and secure the site, or to answer a request from you.
 - **OVH SAS**, a French company, hosts the site and its database on servers in the European Union. It acts on our instructions only.

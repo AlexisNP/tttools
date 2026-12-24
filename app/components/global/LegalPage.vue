@@ -3,7 +3,10 @@ import { PhCircleNotch } from "@phosphor-icons/vue"
 
 const { section, title } = defineProps<{ section: "legal" | "privacy" | "rules"; title: string }>()
 
+const PATHS = { legal: "/about", privacy: "/privacy", rules: "/rules" }
+
 const { locale } = useI18n()
+useIndexable(() => PATHS[section])
 
 const {
   data: page,

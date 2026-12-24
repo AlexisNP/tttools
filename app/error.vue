@@ -3,7 +3,6 @@ import type { NuxtError } from "#app"
 import { PhArrowBendDoubleUpLeft } from "@phosphor-icons/vue"
 
 const { locale } = useI18n()
-const { siteUrl } = useRuntimeConfig().public
 
 useHead({
   htmlAttrs: { lang: locale },
@@ -16,9 +15,7 @@ useHead({
     { name: "author", content: "Alexis Pelé" },
     { name: "generator", content: "Nuxt" },
     { name: "msapplication-TileColor", content: "00aba9" },
-    { name: "theme-color", content: "00aba9" },
-    { name: "og:type", content: "tabletop-tools" },
-    { name: "og:url", content: siteUrl },
+    { name: "theme-color", content: "#2F5D57" },
     { name: "robots", content: "noindex, nofollow" }
   ],
   link: [
