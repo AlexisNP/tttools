@@ -171,6 +171,49 @@ describe("server-rendered pages", async () => {
     expect(structuredData(await $fetch<string>("/about", inLang("en")))).toEqual([])
   })
 
+  it("describes an approved calendar, with its place under Explore", async () => {
+    const nodes = structuredData(
+      await $fetch<string>(`/calendars/${showcase.short_id}`, inLang("en"))
+    )
+
+    expect(nodes.map((node) => node["@type"])).toEqual(["CreativeWork", "BreadcrumbList"])
+    expect(nodes[0]).toMatchObject({
+      name: showcase.name,
+      url: expect.stringMatching(new RegExp(`/calendars/${showcase.short_id}$`))
+    })
+    expect(nodes[0]).not.toHaveProperty("author")
+    expect(nodes[1]!.itemListElement).toMatchObject([{ name: "Explore" }, { name: showcase.name }])
+  })
+
+  it("does not describe a calendar waiting for its review, or an unknown one", async () => {
+    const pending = await createCalendar((await createWorld(gm)).id)
+    const html = await $fetch<string>(`/calendars/${pending.short_id}`, inLang("en"))
+
+    expect(html).toContain(`<title>${pending.name}`)
+    expect(structuredData(html)).toEqual([])
+    expect(structuredData(await $fetch<string>("/calendars/does-not-exist", inLang("en")))).toEqual(
+      []
+    )
+  })
+
+  it("keeps a calendar's name from leaving the script that describes it", async () => {
+    const name = "</script><script>window.pwned=1</script>"
+    const hostile = await createCalendar((await createWorld(gm)).id, "published", {
+      name,
+      review_status: "approved"
+    })
+
+    for (const path of [`/calendars/${hostile.short_id}`, "/explore"]) {
+      const html = await $fetch<string>(path, inLang("en"))
+      expect(html).not.toContain("<script>window.pwned")
+      expect(JSON.stringify(structuredData(html))).toContain(JSON.stringify(name).slice(1, -1))
+    }
+    const [work] = structuredData(
+      await $fetch<string>(`/calendars/${hostile.short_id}`, inLang("en"))
+    )
+    expect(work!.name).toBe(name)
+  })
+
   it("renders a published calendar with its name as the title", async () => {
     const html = await $fetch<string>(`/calendars/${showcase.short_id}`, inLang("en"))
 

@@ -11,6 +11,8 @@ definePageMeta({
 const route = useRoute()
 const shortId = route.params.id
 
+const { t } = useI18n()
+const { siteUrl } = useRuntimeConfig().public
 const user = useSupabaseUser()
 
 const {
@@ -24,6 +26,13 @@ const {
     full: true
   }
 })
+
+const listedCalendar = computed(() => (calendar.value?.data?.listed ? calendar.value.data : null))
+useStructuredData(() =>
+  listedCalendar.value
+    ? calendarNodes(listedCalendar.value, t("pages.explore.menuLabel"), siteUrl)
+    : []
+)
 
 const isLoading = computed(() => calendarStatus.value === "pending")
 

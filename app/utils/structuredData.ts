@@ -51,6 +51,28 @@ export function calendarNode(calendar: DescribedCalendar, siteUrl: string): Json
   }
 }
 
+export function calendarNodes(
+  calendar: DescribedCalendar,
+  exploreLabel: string,
+  siteUrl: string
+): JsonLdNode[] {
+  return [
+    calendarNode(calendar, siteUrl),
+    {
+      "@type": "BreadcrumbList",
+      itemListElement: [
+        {
+          "@type": "ListItem",
+          position: 1,
+          name: exploreLabel,
+          item: siteHref("/explore", siteUrl)
+        },
+        { "@type": "ListItem", position: 2, name: calendar.name }
+      ]
+    }
+  ]
+}
+
 export function exploreNodes(
   title: string,
   calendars: DescribedCalendar[],

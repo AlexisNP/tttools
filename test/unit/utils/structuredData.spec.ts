@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest"
 import {
   calendarNode,
+  calendarNodes,
   calendarPath,
   exploreNodes,
   jsonLdDocument,
@@ -70,6 +71,23 @@ describe("calendarNode", () => {
   it("has no author without a public name or a world", () => {
     expect(calendarNode(unsigned, SITE).author).toBeUndefined()
     expect(calendarNode({ ...annals, world: undefined }, SITE).author).toBeUndefined()
+  })
+})
+
+describe("calendarNodes", () => {
+  it("describes the calendar, then its place under Explore", () => {
+    const [work, breadcrumb] = JSON.parse(jsonLdDocument(calendarNodes(annals, "Explore", SITE)))[
+      "@graph"
+    ]
+
+    expect(work).toMatchObject({ "@type": "CreativeWork", name: "Annals of Vel" })
+    expect(breadcrumb).toEqual({
+      "@type": "BreadcrumbList",
+      itemListElement: [
+        { "@type": "ListItem", position: 1, name: "Explore", item: `${SITE}/explore` },
+        { "@type": "ListItem", position: 2, name: "Annals of Vel" }
+      ]
+    })
   })
 })
 
