@@ -144,21 +144,22 @@ select results_eq($$ with u as (update public.calendars set moderation_hidden_at
   array[0], 'other users cannot hide a calendar');
 
 select pg_temp.as_user('00000000-0000-0000-0000-00000000e003', 'moderator');
-select results_eq($$ with u as (update public.worlds set moderation_hidden_at = null, moderation_note = null, review_requested_at = null where id = 9802 returning 1) select count(*)::int from u $$,
+select results_eq($$ with u as (update public.worlds set moderation_hidden_at = null, review_requested_at = null where id = 9802 returning 1) select count(*)::int from u $$,
   array[1], 'moderators can restore a world');
-select results_eq($$ with u as (update public.calendars set review_status = 'approved', reviewed_at = now(), reviewed_by = auth.uid() where id = 9811 returning 1) select count(*)::int from u $$,
+select results_eq($$ with u as (update public.calendars set review_status = 'approved', reviewed_at = now() where id = 9811 returning 1) select count(*)::int from u $$,
   array[1], 'moderators can approve a calendar');
 select is((select updated_at from public.calendars where id = 9811), '2026-01-01'::timestamptz,
   'an approval keeps updated_at');
-select results_eq($$ with u as (update public.calendar_events set moderation_hidden_at = now(), moderation_note = '<p>Spam</p>' where id = 9831 returning 1) select count(*)::int from u $$,
+select results_eq($$ with u as (update public.calendar_events set moderation_hidden_at = now() where id = 9831 returning 1) select count(*)::int from u $$,
   array[1], 'moderators can hide an event');
+insert into public.moderation_notes (event_id, note) values (9831, '<p>Spam</p>');
 select throws_ok($$ update public.calendars set name = 'Moderated' where id = 9811 $$,
   '42501', 'moderators_cannot_edit', 'moderators cannot edit a calendar');
 select throws_ok($$ update public.calendar_events set title = 'Moderated' where id = 9834 $$,
   '42501', 'moderators_cannot_edit', 'moderators cannot edit an event');
 select results_eq($$ with u as (update public.calendars set moderation_hidden_at = now() where id = 9814 returning 1) select count(*)::int from u $$,
   array[0], 'moderators cannot hide a draft');
-select throws_ok($$ update public.calendars set moderation_note = repeat('x', 4001) where id = 9811 $$,
+select throws_ok($$ insert into public.moderation_notes (calendar_id, note) values (9811, repeat('x', 4001)) $$,
   '23514', null, 'notes are limited to 4000 characters');
 
 -- Reports ----------------------------------------------------------------------------------
@@ -254,7 +255,7 @@ select throws_ok($$ select public.moderate('calendar', 9852, 'hide', 'Draft') $$
   'P0002', 'target_not_found', 'moderators cannot act on drafts nobody reported');
 
 select is((public.moderate('event', 9861, 'hide', '<p>Spam</p>')).action::text, 'hide', 'moderators can hide an event');
-select results_eq($$ select moderation_hidden_at is not null, moderation_note from public.calendar_events where id = 9861 $$,
+select results_eq($$ select e.moderation_hidden_at is not null, n.note from public.calendar_events e left join public.moderation_notes n on n.event_id = e.id where e.id = 9861 $$,
   $$ values (true, '<p>Spam</p>') $$, 'the event is hidden with the note');
 select results_eq($$ select status::text, resolved_by from public.content_reports where target = 'event' and target_id = 9861 $$,
   $$ values ('resolved', '00000000-0000-0000-0000-00000000e003'::uuid) $$, 'its reports are resolved');
@@ -264,15 +265,15 @@ select results_eq(
   'the history keeps the action');
 
 select lives_ok($$ select public.moderate('calendar', 9851, 'reject', '<p>Not a calendar</p>') $$, 'moderators can reject a calendar');
-select results_eq($$ select review_status::text, moderation_note, reviewed_by from public.calendars where id = 9851 $$,
-  $$ values ('rejected', '<p>Not a calendar</p>', '00000000-0000-0000-0000-00000000e003'::uuid) $$, 'the calendar is rejected with the note');
+select results_eq($$ select c.review_status::text, n.note from public.calendars c left join public.moderation_notes n on n.calendar_id = c.id where c.id = 9851 $$,
+  $$ values ('rejected', '<p>Not a calendar</p>') $$, 'the calendar is rejected with the note');
 select is((select status::text from public.content_reports where target = 'calendar' and target_id = 9851), 'resolved',
   'a decision resolves the reports on the calendar');
 select lives_ok($$ select public.moderate('calendar', 9851, 'approve') $$, 'moderators can approve a calendar');
-select results_eq($$ select review_status::text, moderation_note from public.calendars where id = 9851 $$,
+select results_eq($$ select c.review_status::text, n.note from public.calendars c left join public.moderation_notes n on n.calendar_id = c.id where c.id = 9851 $$,
   $$ values ('approved', null::text) $$, 'an approval clears the rejection note');
 select lives_ok($$ select public.moderate('event', 9861, 'restore') $$, 'moderators can restore an event');
-select results_eq($$ select moderation_hidden_at, moderation_note from public.calendar_events where id = 9861 $$,
+select results_eq($$ select e.moderation_hidden_at, n.note from public.calendar_events e left join public.moderation_notes n on n.event_id = e.id where e.id = 9861 $$,
   $$ values (null::timestamptz, null::text) $$, 'a restored event has no note');
 
 select pg_temp.as_user('00000000-0000-0000-0000-00000000e004');
@@ -319,7 +320,7 @@ select isnt((select review_requested_at from public.calendars where id = 9851), 
 select throws_ok($$ select public.request_review('calendar', 9851) $$,
   '22023', 'review_already_requested', 'the owner asks once');
 select results_eq($$ select action::text from public.moderation_actions where target = 'calendar' and target_id = 9851 order by id $$,
-  array['reject', 'approve', 'hide', 'request_review'], 'owners read the history of their content');
+  array['request_review'], 'owners read their own review requests only');
 
 select pg_temp.as_user('00000000-0000-0000-0000-00000000e002');
 select is_empty($$ select id from public.moderation_actions where world_id = 9841 $$, 'others do not read it');
