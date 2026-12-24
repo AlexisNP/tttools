@@ -83,18 +83,17 @@ describe("profiles API", async () => {
     await createEvent(approved.id, "Public event")
     await createEvent(approved.id, "Private event", undefined, { hidden: true })
 
-    const hide = {
-      moderation_hidden_at: new Date().toISOString(),
-      moderation_note: "<p>Hidden</p>"
-    }
+    const hide = { moderation_hidden_at: new Date().toISOString() }
     for (const { error } of await Promise.all([
       admin.from("calendars").update({ review_status: "approved" }).eq("id", approved.id),
-      admin
-        .from("calendars")
-        .update({ review_status: "rejected", moderation_note: "<p>Not yet</p>" })
-        .eq("id", rejected.id),
+      admin.from("calendars").update({ review_status: "rejected" }).eq("id", rejected.id),
       admin.from("calendars").update(hide).eq("id", hidden.id),
-      admin.from("worlds").update(hide).eq("id", hiddenWorldId)
+      admin.from("worlds").update(hide).eq("id", hiddenWorldId),
+      admin.from("moderation_notes").insert([
+        { calendar_id: rejected.id, note: "<p>Not yet</p>" },
+        { calendar_id: hidden.id, note: "<p>Hidden</p>" },
+        { world_id: hiddenWorldId, note: "<p>Hidden</p>" }
+      ])
     ])) {
       expect(error).toBeNull()
     }

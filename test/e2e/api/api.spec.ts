@@ -2509,10 +2509,15 @@ describe("API", async () => {
       expect(notNeeded.status).toBe(401)
       expect(notNeeded.body.data.errors).toEqual(issue("review_not_needed"))
 
-      await admin
-        .from("calendar_events")
-        .update({ moderation_hidden_at: new Date().toISOString(), moderation_note: "<p>Spam</p>" })
-        .eq("id", event.id)
+      for (const { error } of await Promise.all([
+        admin
+          .from("calendar_events")
+          .update({ moderation_hidden_at: new Date().toISOString() })
+          .eq("id", event.id),
+        admin.from("moderation_notes").insert({ event_id: event.id, note: "<p>Spam</p>" })
+      ])) {
+        expect(error).toBeNull()
+      }
 
       expect((await requestReview(null, "event", event.id)).status).toBe(403)
       const notOwner = await requestReview(other, "event", event.id)
@@ -2538,6 +2543,43 @@ describe("API", async () => {
         note: "<p>Spam</p>",
         reviewRequestedAt: expect.any(String)
       })
+    })
+
+    it("keeps a refused calendar's note and reviewer from the public REST API", async () => {
+      const refused = await createCalendar(worldId)
+      const moderator = await createUser("Moderator", "moderator")
+      try {
+        const decision = await call(moderator, "POST", "/api/admin/moderate", {
+          target: "calendar",
+          targetId: refused.id,
+          action: "reject",
+          note: "<p>Not yet</p>"
+        })
+        expect(decision.status).toBe(200)
+
+        const visitor = anonClient()
+        const row = await visitor
+          .from("calendars")
+          .select("review_status, moderation_note, reviewed_by")
+          .eq("id", refused.id)
+          .single()
+        expect(row.data).toEqual({
+          review_status: "rejected",
+          moderation_note: null,
+          reviewed_by: null
+        })
+        const notes = await visitor.from("moderation_notes").select("note")
+        expect(notes.error).toBeNull()
+        expect(notes.data).toEqual([])
+
+        const read = async (user: TestUser) =>
+          (await call(user, "GET", `/api/calendars/query?id=${refused.id}`)).body.data.moderation
+        expect(await read(gm)).toMatchObject({ reviewStatus: "rejected", note: "<p>Not yet</p>" })
+        expect(await read(other)).toBeNull()
+      } finally {
+        await admin.from("moderation_actions").delete().eq("calendar_id", refused.id)
+        await deleteUser(moderator)
+      }
     })
 
     it("shows the moderation state to the owner only", async () => {
