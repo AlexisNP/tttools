@@ -3,6 +3,7 @@ import { mountSuspended } from "@nuxt/test-utils/runtime"
 import { flushPromises } from "@vue/test-utils"
 import { CalendarInputEras } from "#components"
 import type { CalendarMonth } from "@@/models/CalendarMonth"
+import { YEAR_MAX } from "@@/models/Date"
 import type { Era } from "@@/models/Era"
 import type { LeapRule } from "@@/models/LeapRule"
 import {
@@ -131,6 +132,12 @@ describe("eras in the forms", () => {
     const halfYear = formEras(list)
     halfYear[1]!.start.year = "" as unknown as number
     expect(areValidFormEras(halfYear, list, leapRules)).toBe(false)
+
+    const farOff = formEras(list)
+    farOff[1]!.start.year = YEAR_MAX
+    expect(areValidFormEras(farOff, list, leapRules)).toBe(true)
+    farOff[1]!.start.year = YEAR_MAX + 1
+    expect(areValidFormEras(farOff, list, leapRules)).toBe(false)
   })
 
   it("name the removed months their dates are in", () => {

@@ -3,6 +3,8 @@ import type { RealtimeChannel } from "@supabase/supabase-js"
 import type { World } from "@@/models/World"
 import type { Calendar } from "@@/models/CalendarConfig"
 import { PhArrowBendDoubleUpLeft, PhPencil } from "@phosphor-icons/vue"
+import { useToast } from "~/components/ui/toast"
+import { ToastLifetime } from "~/components/ui/toast/use-toast"
 
 const supabase = useSupabaseClient()
 const route = useRoute()
@@ -10,6 +12,7 @@ const id = route.params.id
 
 const user = useSupabaseUser()
 const { t } = useI18n()
+const { toast } = useToast()
 
 // Redirect user back home when they log out on the page
 watch(user, (n) => {
@@ -139,8 +142,15 @@ async function deployUpdateDialog(calendar: Calendar) {
       query: { id: calendar.id, full: true }
     })
   )
-  if (error) console.log(error.message)
-  if (request !== lastUpdateRequest || !data?.data) return
+  if (request !== lastUpdateRequest) return
+  if (error || !data?.data) {
+    toast({
+      title: t("entity.calendar.updateDialog.loadError"),
+      variant: "destructive",
+      duration: ToastLifetime.MEDIUM
+    })
+    return
+  }
 
   markedCalendar.value = data.data
   isUpdateCalendarModalOpen.value = true

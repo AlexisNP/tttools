@@ -42,7 +42,8 @@ async function handleSubmit() {
   const { error } = await tryCatch(submitSkeleton())
 
   if (error) {
-    formErrors.message = tellIfBanned(error) ? null : error.message
+    const message = isLimitReached(error) ? t("entity.calendar.event.full") : error.message
+    formErrors.message = tellIfBanned(error) ? null : message
     isLoading.value = false
     return
   }

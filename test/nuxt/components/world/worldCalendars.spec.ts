@@ -4,6 +4,7 @@ import { flushPromises } from "@vue/test-utils"
 import { createError, getQuery } from "h3"
 import WorldPage from "~/pages/my/worlds/[id].vue"
 import { CalendarPreviewCard } from "#components"
+import { useToast } from "~/components/ui/toast"
 import { calendar, claims, GM_ID } from "../../fixtures"
 
 const { user } = await vi.hoisted(async () => {
@@ -111,16 +112,19 @@ describe("editing a calendar from its world", () => {
     expect(dialog()!.textContent).not.toContain("Lunar")
   })
 
-  it("stays closed when the calendar cannot be read", async () => {
-    vi.spyOn(console, "log").mockImplementation(() => {})
+  it("stays closed when the calendar cannot be read, and says so", async () => {
+    useToast().toasts.value.splice(0)
     isFailing = true
     const { edit } = await mountWorld()
 
     edit(1)
     await answer(1)
-    await settle()
-
+    await answer(1)
+    await vi.waitFor(() =>
+      expect(useToast().toasts.value.map(({ title }) => title)).toEqual([
+        "The calendar could not be loaded. Try again."
+      ])
+    )
     expect(dialog()).toBeNull()
-    vi.restoreAllMocks()
   })
 })

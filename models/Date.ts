@@ -12,6 +12,10 @@ export type RPGDateOrder = "asc" | "desc"
 export const YEAR_MAX = 1_000_000
 export const DAY_MAX = 2_000
 
+export function isYearInRange(year: number): boolean {
+  return Math.abs(Number(year)) <= YEAR_MAX
+}
+
 export const dateSchema = z.object({
   day: z.number().int().positive().max(DAY_MAX),
   month: z

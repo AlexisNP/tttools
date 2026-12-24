@@ -1,9 +1,9 @@
 <script lang="ts" setup>
 import type { ComponentPublicInstance } from "vue"
-import { areValidWeekdays, type Calendar } from "@@/models/CalendarConfig"
+import { CALENDAR_NAME_MAX, areValidWeekdays, type Calendar } from "@@/models/CalendarConfig"
 import type { CalendarEvent } from "@@/models/CalendarEvent"
 import type { CalendarMonth } from "@@/models/CalendarMonth"
-import type { RPGDate } from "@@/models/Date"
+import { isYearInRange, type RPGDate } from "@@/models/Date"
 import { isRemovedDay } from "@@/models/Era"
 import { sortCategories } from "@@/models/Category"
 import {
@@ -296,6 +296,7 @@ const validSkeletonMonths = computed(
     areValidFormSeasons(seasons.value, calendarSkeleton.value.months, storedLeapRules.value) &&
     validEras.value &&
     !removedTodayMonth.value &&
+    isYearInRange(calendarSkeleton.value.today.year) &&
     !isTodayRemoved.value
 )
 
@@ -452,6 +453,7 @@ function handleFormCancel() {
             v-model="calendarSkeleton.name"
             name="new-calendar-name"
             required
+            :maxlength="CALENDAR_NAME_MAX"
             :placeholder="$t('common.title')"
             @input="handleNameChange"
           />

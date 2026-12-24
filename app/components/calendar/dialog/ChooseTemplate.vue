@@ -80,7 +80,11 @@ async function chooseTemplate(template: CalendarTemplate) {
   const { error } = await tryCatch(createFromTemplate(template, props.world.id))
   if (error && !tellIfBanned(error)) {
     toast({
-      title: t("entity.calendar.templatesDialog.createError"),
+      title: t(
+        isLimitReached(error)
+          ? "entity.calendar.createDialog.full"
+          : "entity.calendar.templatesDialog.createError"
+      ),
       variant: "destructive",
       duration: ToastLifetime.MEDIUM
     })

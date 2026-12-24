@@ -81,6 +81,12 @@ describe("calendarImportProblem", () => {
     ).toEqual({ code: "newer_version" })
   })
 
+  it("tells a world without room for another calendar", () => {
+    expect(calendarImportProblem([{ path: [], code: "too_many_rows", message: "" }], file)).toEqual(
+      { code: "world_full" }
+    )
+  })
+
   it("points to the first problem of the calendar, numbered from 1, and counts the others", () => {
     expect(calendarImportProblem([issue("months", 2, "days"), issue("name")], file)).toEqual({
       code: "invalid_calendar",

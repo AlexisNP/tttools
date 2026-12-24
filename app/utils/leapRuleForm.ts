@@ -1,5 +1,10 @@
 import { toRaw } from "vue"
-import { isRegularMonth, isValidMonthLength, type CalendarMonth } from "@@/models/CalendarMonth"
+import {
+  MONTHS_MAX,
+  isRegularMonth,
+  isValidMonthLength,
+  type CalendarMonth
+} from "@@/models/CalendarMonth"
 import {
   LEAP_MAX_DAYS,
   LEAP_MAX_EVERY,
@@ -68,10 +73,12 @@ export function isValidFormLeapRule(rule: FormLeapRule): boolean {
 
 /**
  * Whether the forms' months can be saved: at least one, one of them a regular month, each of a
- * length that suits its kind
+ * length that suits its kind, and no more than a calendar can have
  */
 export function areValidFormMonths(months: CalendarMonth[]): boolean {
-  return months.some(isRegularMonth) && months.every(isValidMonthLength)
+  return (
+    months.length <= MONTHS_MAX && months.some(isRegularMonth) && months.every(isValidMonthLength)
+  )
 }
 
 /** Whether the forms' leap rules can be saved, against the forms' months */

@@ -2,8 +2,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { mockNuxtImport, mountSuspended, registerEndpoint } from "@nuxt/test-utils/runtime"
 import { flushPromises } from "@vue/test-utils"
 import { createError, getMethod, readBody, readMultipartFormData, type H3Event } from "h3"
-import { WorldFormUpdate, WorldInputBanner } from "#components"
-import { WORLD_SCENES, type World } from "@@/models/World"
+import { WorldFormCreate, WorldFormUpdate, WorldInputBanner } from "#components"
+import { WORLD_DESCRIPTION_MAX, WORLD_SCENES, type World } from "@@/models/World"
 import type { FormBanner } from "~/utils/worldBannerForm"
 import { claims, GM_ID } from "../../fixtures"
 
@@ -117,6 +117,65 @@ describe("banner input", () => {
   })
 })
 
+describe("world creation form", () => {
+  beforeEach(() => {
+    user.value = claims(GM_ID)
+  })
+
+  async function mountForm() {
+    const wrapper = await mountSuspended(WorldFormCreate, { attachTo: document.body })
+    await flushPromises()
+    await wrapper.get("#new-world-name").setValue("Léïm")
+    return wrapper
+  }
+
+  it.each([
+    [500, "unknown", "Error: The world could not be created. Try again."],
+    [
+      401,
+      "too_many_rows",
+      "Error: You have as many worlds as an account can have. Delete one to create another."
+    ]
+  ])("stays open and says why on a %i %s", async (statusCode, code, text) => {
+    const remove = registerEndpoint("/api/worlds/create", {
+      method: "POST",
+      handler: () => {
+        throw createError({ statusCode, data: { errors: [{ path: [], code, message: "" }] } })
+      }
+    })
+    const wrapper = await mountForm()
+    expect(wrapper.find('[data-testid="save-error"]').exists()).toBe(false)
+
+    await wrapper.get("form").trigger("submit")
+
+    await vi.waitFor(() => expect(wrapper.get('[data-testid="save-error"]').text()).toBe(text))
+    expect(wrapper.emitted("on-close")).toBeUndefined()
+    remove()
+  })
+
+  it("refuses a description that is too long, until it is shortened", async () => {
+    const wrapper = await mountForm()
+    const editor = wrapper.getComponent({ name: "InputEditor" })
+    const saveButton = () => wrapper.get<HTMLButtonElement>('button[type="submit"]').element
+    const error = () => wrapper.find('[data-testid="description-too-long"]')
+
+    editor.vm.$emit("update:modelValue", "a".repeat(WORLD_DESCRIPTION_MAX + 1))
+    await flushPromises()
+    expect(error().text()).toBe(
+      "Error: The description is longer than 5000 characters, formatting included."
+    )
+    expect(wrapper.get('[role="textbox"]').attributes("aria-describedby")).toBe(
+      error().attributes("id")
+    )
+    expect(saveButton().disabled).toBe(true)
+
+    editor.vm.$emit("update:modelValue", "a".repeat(WORLD_DESCRIPTION_MAX))
+    await flushPromises()
+    expect(error().exists()).toBe(false)
+    expect(saveButton().disabled).toBe(false)
+  })
+})
+
 describe("world edit form", () => {
   const world = (overrides: Partial<World> = {}): World => ({
     id: 1,
@@ -204,6 +263,14 @@ describe("world edit form", () => {
     expect(wrapper.find("#new-world-name").exists()).toBe(false)
     expect(wrapper.find("#new-world-color").exists()).toBe(true)
     expect(wrapper.get("#new-world-banner").text()).toBe("Choose an image")
+  })
+
+  it("refuses a description that is too long", async () => {
+    const wrapper = await mountForm(world({ description: "a".repeat(WORLD_DESCRIPTION_MAX + 1) }))
+
+    expect(wrapper.find('[data-testid="description-too-long"]').exists()).toBe(true)
+    expect(wrapper.get<HTMLButtonElement>('button[type="submit"]').element.disabled).toBe(true)
+    expect(wrapper.get("#new-world-name").attributes("maxlength")).toBe("120")
   })
 
   it("offers the landscapes in Appearance, and saves the chosen one", async () => {

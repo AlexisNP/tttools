@@ -74,6 +74,30 @@ describe("create event form", () => {
   })
 })
 
+describe("create event form of a full calendar", () => {
+  it("says the calendar has as many events as it can hold", async () => {
+    registerEndpoint("/api/calendars/events/create", {
+      method: "POST",
+      handler: () => {
+        throw createError({
+          statusCode: 401,
+          data: { errors: [{ path: [], code: "too_many_rows", message: "Trop" }] }
+        })
+      }
+    })
+    const wrapper = await mountSuspended(CalendarFormCreateEvent, { attachTo: document.body })
+
+    await wrapper.find("#new-event-title").setValue("Festival")
+    await wrapper.find("form").trigger("submit")
+
+    await vi.waitFor(() =>
+      expect(wrapper.text()).toContain(
+        "This calendar has as many events as it can hold. Delete one to add another."
+      )
+    )
+  })
+})
+
 describe("events of a hidden category", () => {
   const secret = { id: 9, name: "secret", color: "violet" as const, hidden: true }
 
