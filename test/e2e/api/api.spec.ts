@@ -67,6 +67,11 @@ describe("API", async () => {
     await Promise.all([deleteUser(gm), deleteUser(other)])
   })
 
+  async function deleteWorlds() {
+    const { error } = await admin.from("worlds").delete().eq("gm_id", gm.id)
+    if (error) throw error
+  }
+
   it("rejects an id that is not a positive number with 401, on every route that takes one", async () => {
     const world = { name: "Nowhere", gmId: gm.id }
     const month = { name: "Nowhen", days: 3 }
@@ -286,6 +291,8 @@ describe("API", async () => {
   })
 
   describe("calendars", () => {
+    afterAll(deleteWorlds)
+
     const body = (worldId: number) => ({
       name: "Lunar calendar",
       worldId,
@@ -433,6 +440,8 @@ describe("API", async () => {
   })
 
   describe("calendar months, extra days and leap rules", () => {
+    afterAll(deleteWorlds)
+
     const leapBody = (worldId: number) => ({
       name: "Leap calendar",
       worldId,
@@ -1548,6 +1557,8 @@ describe("API", async () => {
   })
 
   describe("event categories with their calendar", () => {
+    afterAll(deleteWorlds)
+
     type StoredCategory = { id: number; name: string; color: string; hidden: boolean }
     const errors = (res: { body: { data?: { errors?: unknown } } }) =>
       (res.body.data?.errors as { path: unknown[]; code: string }[] | undefined)?.map((issue) => [
@@ -1761,6 +1772,8 @@ describe("API", async () => {
   })
 
   describe("moons with their calendar", () => {
+    afterAll(deleteWorlds)
+
     const errors = (res: { body: { data?: { errors?: unknown } } }) =>
       (res.body.data?.errors as { path: unknown[]; code: string }[] | undefined)?.map((issue) => [
         issue.path.join("."),
@@ -2028,6 +2041,8 @@ describe("API", async () => {
   })
 
   describe("sample events with a new calendar", () => {
+    afterAll(deleteWorlds)
+
     const errors = (res: { body: { data?: { errors?: unknown } } }) =>
       (res.body.data?.errors as { path: unknown[]; code: string }[] | undefined)?.map((issue) => [
         issue.path.join("."),
