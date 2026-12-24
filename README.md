@@ -112,6 +112,18 @@ Vitest with `@nuxt/test-utils`, split the way the Nuxt docs recommend:
 
 `pnpm test` runs unit and nuxt tests, which need nothing else running. `pnpm test:coverage` adds a coverage report in `coverage/`.
 
+The e2e tests are sorted by area, and a folder runs alone with `npx vitest run --project e2e test/e2e/<folder>`:
+
+| Folder in `test/e2e/` | What it covers                                                    |
+| --------------------- | ----------------------------------------------------------------- |
+| `account/`            | signing in, account settings, public profiles                     |
+| `api/`                | the API routes, called without a browser                          |
+| `calendar/`           | calendar pages and forms: eras, moons, seasons, weeks, templates… |
+| `events/`             | events in a calendar: details, dragging, repeats, several months  |
+| `moderation/`         | reports, the moderation dashboard, account bans                   |
+| `site/`               | navigation, public pages, the design kit, accessibility, drawings |
+| `world/`              | world pages, their form and banner                                |
+
 The e2e and database tests need the local Supabase stack (`pnpm exec supabase start`). The e2e suite builds the app once and serves it on port 3199; set `E2E_SKIP_BUILD=1` to reuse the last build, or `E2E_HOST=http://localhost:3000` to test a server you already have running. The browser is Playwright's Chromium, installed once with `pnpm exec playwright-core install chromium`.
 
 `pnpm test:all` runs everything.
@@ -220,12 +232,12 @@ way, so never deploy an `.output/` left by it). A plain `pnpm build` leaves it o
 - **Known issues:** a warning icon marks the specimens that fail an accessibility rule today.
   `app/kit/incoherences.ts` lists them, with the other incoherences the kit shows.
 
-`test/e2e/designKit.browser.spec.ts` checks that the kit loads, its forced states and modes,
+`test/e2e/site/designKit.browser.spec.ts` checks that the kit loads, its forced states and modes,
 and runs axe on it. To take full-page screenshots (1440 and 375 px wide, in each mode) into
 `.kit-screenshots/<label>/`:
 
 ```bash
-KIT_SCREENSHOTS=<label> npx vitest run --project e2e test/e2e/designKit.browser.spec.ts
+KIT_SCREENSHOTS=<label> npx vitest run --project e2e test/e2e/site/designKit.browser.spec.ts
 ```
 
 ## Database
@@ -280,7 +292,7 @@ People close their account at `/my/account`. Their content is hidden at once, an
 
 ### Setting up the Vault secrets
 
-The second job, and `test/e2e/apiAccount.spec.ts`, fail without them. Locally, run this once, and again after a `db reset`:
+The second job, and `test/e2e/api/apiAccount.spec.ts`, fail without them. Locally, run this once, and again after a `db reset`:
 
 ```bash
 KEY=$(pnpm exec supabase status -o env 2>/dev/null | sed -n 's/^SECRET_KEY="\(.*\)"/\1/p')

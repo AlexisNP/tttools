@@ -1,0 +1,217 @@
+import { afterAll, beforeAll, describe, expect, inject, it } from "vitest"
+import { createPage, setup, url } from "@nuxt/test-utils/e2e"
+import {
+  admin,
+  clearModeration,
+  createCalendar,
+  createEvent,
+  createShowcaseCalendar,
+  createUser,
+  createWorld,
+  deleteUser,
+  reportContent,
+  type TestUser
+} from "../helpers/supabase"
+import { showView } from "../helpers/calendarOptions"
+import { violations } from "../helpers/a11y"
+
+/** Each width in both colour modes: muted text and dimmed text are lighter in light mode */
+const viewports = [
+  { width: 1440, height: 900 },
+  { width: 375, height: 812 }
+].flatMap((size) => (["dark", "light"] as const).map((mode) => ({ ...size, mode })))
+
+describe("accessibility", async () => {
+  await setup({ host: inject("e2eHost"), browser: true })
+
+  let gm: TestUser
+  let worldId: number
+  let calendarId: number
+  let shortId: string
+  let showcaseShortId: string
+  let moderator: TestUser
+  let reporter: TestUser
+  let leaver: TestUser
+  let banned: TestUser
+  let reportedId: number
+
+  beforeAll(async () => {
+    gm = await createUser("A11y GM")
+    worldId = (await createWorld(gm)).id
+    const calendar = await createCalendar(worldId)
+    calendarId = calendar.id
+    shortId = calendar.short_id
+    showcaseShortId = (await createShowcaseCalendar(gm)).short_id
+    const reported = await createEvent(calendar.id, "Market day", { day: 3, month: 1, year: 5 })
+    reportedId = reported.id
+    ;[moderator, reporter, leaver, banned] = await Promise.all([
+      createUser("A11y moderator", "moderator"),
+      createUser("A11y reporter"),
+      createUser("A11y leaver"),
+      createUser("A11y banned")
+    ])
+    await reportContent(reporter, "event", reportedId)
+    const { error } = await admin.from("account_bans").insert({
+      user_id: banned.id,
+      reasons: ["insults", "harassment"],
+      note: "<p>Three events insult a player.</p>",
+      expires_at: new Date(Date.now() + 7 * 86_400_000).toISOString()
+    })
+    if (error) throw error
+    await admin.from("profiles").update({ name: "A11y author" }).eq("user_id", gm.id)
+    // An orphan: the header has its button, and the orphaned events page a card
+    await createEvent(
+      calendar.id,
+      "Lost festival",
+      { day: 21, month: -1, year: 5 },
+      { removed_months: { startDate: "Quarto" }, orphaned: true }
+    )
+  })
+  afterAll(async () => {
+    await clearModeration(worldId)
+    await Promise.all([gm, moderator, reporter, leaver, banned].map(deleteUser))
+  })
+
+  async function open(
+    { mode, ...viewport }: { width: number; height: number; mode: "dark" | "light" },
+    user?: TestUser
+  ) {
+    const page = await createPage(undefined, { viewport })
+    await page.addInitScript((mode) => localStorage.setItem("nuxt-color-mode", mode), mode)
+    page.setDefaultTimeout(10_000)
+    await page
+      .context()
+      .addCookies([
+        { name: "tttools_lang", value: "en", url: url("/") },
+        ...(user?.cookies ?? []).map((c) => ({ ...c, url: url("/") }))
+      ])
+    return page
+  }
+
+  describe.each(viewports)("at $width px, in $mode mode", (viewport) => {
+    it("passes on the visitors' pages", async () => {
+      const page = await open(viewport)
+
+      for (const path of [
+        "/",
+        "/explore",
+        "/privacy",
+        "/rules",
+        `/users/${gm.id}`,
+        `/calendars/${showcaseShortId}`,
+        "/no-such-page"
+      ]) {
+        await page.goto(url(path), { waitUntil: "hydration" })
+        expect({ path, violations: await violations(page) }).toEqual({ path, violations: [] })
+      }
+      await page.close()
+    })
+
+    it("passes on the GM's pages", async () => {
+      const page = await open(viewport, gm)
+
+      for (const path of ["/my/", `/my/worlds/${worldId}`]) {
+        await page.goto(url(path), { waitUntil: "hydration" })
+        expect({ path, violations: await violations(page) }).toEqual({ path, violations: [] })
+      }
+      await page.close()
+    })
+
+    it("passes on the account page, open, asking to delete, then closed", async () => {
+      const page = await open(viewport, leaver)
+      await page.goto(url("/my/account"), { waitUntil: "hydration" })
+      await page.getByTestId("account-delete").waitFor()
+      expect(await violations(page)).toEqual([])
+
+      await page.getByTestId("account-delete").click()
+      await page.getByTestId("account-delete-dialog").waitFor()
+      expect(await violations(page, '[role="alertdialog"]')).toEqual([])
+
+      const { error } = await admin.from("account_deletions").insert({ user_id: leaver.id })
+      expect(error).toBeNull()
+      await page.goto(url("/my/account"), { waitUntil: "hydration" })
+      await page.getByTestId("account-closed").waitFor()
+      expect(await violations(page)).toEqual([])
+
+      await admin.from("account_deletions").delete().eq("user_id", leaver.id)
+      await page.close()
+    })
+
+    it("passes on the account page of someone banned", async () => {
+      const page = await open(viewport, banned)
+      await page.goto(url("/my/account"), { waitUntil: "hydration" })
+      await page.getByTestId("account-banned").waitFor()
+      expect(await violations(page)).toEqual([])
+      await page.close()
+    })
+
+    it("passes on the moderators' pages", async () => {
+      const page = await open(viewport, moderator)
+
+      for (const path of [
+        "/admin",
+        "/admin/reports",
+        `/admin/reports/event/${reportedId}`,
+        "/admin/accounts",
+        `/admin/accounts/${gm.id}`,
+        `/admin/accounts/${banned.id}`,
+        "/admin/validation",
+        `/admin/calendars/${calendarId}`,
+        "/admin/hidden",
+        "/admin/history"
+      ]) {
+        await page.goto(url(path), { waitUntil: "hydration" })
+        expect({ path, violations: await violations(page) }).toEqual({ path, violations: [] })
+      }
+      await page.close()
+    })
+
+    it("passes on the report dialog, once a group of reasons is open", async () => {
+      const page = await open(viewport, reporter)
+      await page.goto(url(`/users/${gm.id}`), { waitUntil: "hydration" })
+      await page.getByRole("button", { name: "Report this account" }).click()
+      await page.getByTestId("report-group-hate").click()
+      await page.getByTestId("report-reason-transphobia").waitFor()
+      expect(await violations(page, '[role="dialog"]')).toEqual([])
+      await page.close()
+    })
+
+    it("passes on the GM's own calendar page, in the month and year views", async () => {
+      const page = await open(viewport, gm)
+      await page.goto(url(`/my/calendars/${calendarId}`), { waitUntil: "hydration" })
+      await page.getByTestId("day-create-overlay").first().waitFor({ state: "attached" })
+      expect(await violations(page)).toEqual([])
+
+      await showView(page, "year")
+      await page.getByTestId("year-month").first().waitFor()
+      expect(await violations(page)).toEqual([])
+      await page.close()
+    })
+
+    it("passes on the GM's orphaned events page", async () => {
+      const page = await open(viewport, gm)
+      await page.goto(url(`/my/calendars/${calendarId}/orphans`), { waitUntil: "hydration" })
+      await page.getByTestId("orphans-list").waitFor()
+      expect(await violations(page)).toEqual([])
+      await page.close()
+    })
+
+    it("passes on the GM's calendar, its event details and its event form", async () => {
+      const page = await open(viewport, gm)
+      await page.goto(url(`/calendars/${shortId}`), { waitUntil: "hydration" })
+      // Client-only, and lazy on large screens
+      await page.getByTestId("day-create-overlay").first().waitFor({ state: "attached" })
+      expect(await violations(page)).toEqual([])
+
+      await page.locator("button.event-button", { hasText: "Market day" }).first().click()
+      await page.locator(".event-popover").waitFor()
+      expect(await violations(page, ".event-popover")).toEqual([])
+      await page.keyboard.press("Escape")
+
+      await page.getByRole("button", { name: "New event" }).click()
+      await page.getByRole("dialog").locator(".tiptap").waitFor()
+      expect(await violations(page, '[role="dialog"]')).toEqual([])
+      await page.close()
+    })
+  })
+})
