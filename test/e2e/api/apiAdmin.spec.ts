@@ -308,6 +308,30 @@ describe("admin API", async () => {
     ])
   })
 
+  it("queues an approved calendar again once one of its months is renamed", async () => {
+    expect(
+      (await moderate({ target: "calendar", targetId: calendarId, action: "approve" })).status
+    ).toBe(200)
+    expect(await queued("edited")).toBeUndefined()
+
+    const { data: month } = await admin
+      .from("calendar_months")
+      .select("id, days")
+      .eq("calendar_id", calendarId)
+      .eq("position", 0)
+      .single()
+    const renamed = await call(gm, "PATCH", `/api/calendars/months/${month!.id}`, {
+      name: "Renamed after the review",
+      days: month!.days
+    })
+    expect(renamed.status).toBe(200)
+
+    expect(await queued("edited")).toMatchObject({
+      reviewStatus: "approved",
+      editedSinceReview: true
+    })
+  })
+
   it("answers empty pages past the end of the validation queues", async () => {
     const path = "/api/admin/validation?page=99999&editedPage=88888"
     const { status, body } = await call(moderator, "GET", path)

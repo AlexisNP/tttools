@@ -1834,9 +1834,12 @@ describe("API", async () => {
       const visitor = (await call(null, "GET", path)).body.data
       expect(titles(visitor)).toEqual(["Birth", "Uncategorised"])
       expect(names(visitor)).toEqual(["Naissance"])
-      expect(
-        visitor.events.find((e: { title: string }) => e.title === "Birth").category
-      ).toMatchObject({ id: birth.id, hidden: false })
+      expect(visitor.events.find((e: { title: string }) => e.title === "Birth").category).toEqual({
+        id: birth.id,
+        name: "Naissance",
+        color: "lime",
+        hidden: false
+      })
 
       const stranger = (await call(other, "GET", path)).body.data
       expect(titles(stranger)).toEqual(["Birth", "Uncategorised"])
