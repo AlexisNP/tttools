@@ -28,6 +28,7 @@ const {
 })
 
 const listedCalendar = computed(() => (calendar.value?.data?.listed ? calendar.value.data : null))
+useIndexable(() => (listedCalendar.value ? calendarPath(listedCalendar.value.shortId) : null))
 useStructuredData(() =>
   listedCalendar.value
     ? calendarNodes(listedCalendar.value, t("pages.explore.menuLabel"), siteUrl)

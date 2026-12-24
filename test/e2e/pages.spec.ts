@@ -24,6 +24,15 @@ function structuredData(html: string): DescribedNode[] {
   return scripts[0] ? JSON.parse(scripts[0][1]!)["@graph"] : []
 }
 
+function indexing(html: string) {
+  const robots = [...html.matchAll(/<meta name="robots" content="([^"]*)"/g)].map((tag) => tag[1])
+  const canonical = [...html.matchAll(/<link rel="canonical" href="([^"]*)"/g)].map((tag) => {
+    const { pathname, search } = new URL(tag[1]!)
+    return pathname + search
+  })
+  return { robots, canonical }
+}
+
 describe("server-rendered pages", async () => {
   await setup({ host: inject("e2eHost"), browser: true })
 
@@ -212,6 +221,49 @@ describe("server-rendered pages", async () => {
       await $fetch<string>(`/calendars/${hostile.short_id}`, inLang("en"))
     )
     expect(work!.name).toBe(name)
+  })
+
+  it("opens the public pages to search engines, each at one address", async () => {
+    const calendar = `/calendars/${showcase.short_id}`
+    for (const [path, canonical] of [
+      ["/", "/"],
+      ["/explore", "/explore"],
+      ["/about", "/about"],
+      ["/privacy", "/privacy"],
+      ["/rules", "/rules"],
+      [calendar, calendar],
+      [`${calendar}?day=1&month=2&year=3`, calendar]
+    ] as const) {
+      expect(indexing(await $fetch<string>(path, inLang("en"))), path).toEqual({
+        robots: ["index, follow"],
+        canonical: [canonical]
+      })
+    }
+  })
+
+  it("keeps the other pages out of search engines", async () => {
+    const pending = await createCalendar((await createWorld(gm)).id)
+    for (const path of [
+      `/users/${gm.id}`,
+      `/calendars/${pending.short_id}`,
+      "/calendars/does-not-exist"
+    ]) {
+      expect(indexing(await $fetch<string>(path, inLang("en"))), path).toEqual({
+        robots: ["noindex, nofollow"],
+        canonical: []
+      })
+    }
+    const missing = await fetch("/explore/no-such-page", {
+      headers: { ...inLang("en").headers, accept: "text/html" }
+    })
+    expect(missing.status).toBe(404)
+    expect(indexing(await missing.text()).robots).toEqual(["noindex, nofollow"])
+
+    for (const path of ["/my", "/my/", "/my/account"]) {
+      const res = await fetch(path, { redirect: "manual" })
+      expect(res.headers.get("x-robots-tag"), path).toBe("noindex, nofollow")
+    }
+    expect((await fetch("/")).headers.get("x-robots-tag")).toBeNull()
   })
 
   it("renders a published calendar with its name as the title", async () => {

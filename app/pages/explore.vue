@@ -13,6 +13,7 @@ const { data: calendars, status } = useLazyAsyncData<{ data: Calendar[] }>(
   }
 )
 
+useIndexable(() => "/explore")
 useStructuredData(() =>
   exploreNodes(t("pages.explore.title"), calendars.value?.data ?? [], siteUrl)
 )

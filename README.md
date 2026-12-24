@@ -151,6 +151,7 @@ The site reads its settings when it starts, so the same image runs anywhere:
 | Variable                   | What it is                                                           |
 | -------------------------- | -------------------------------------------------------------------- |
 | `NUXT_PUBLIC_SITE_URL`     | The site's address                                                   |
+| `NUXT_PUBLIC_INDEXABLE`    | `true` lets search engines list the public pages; off by default     |
 | `NUXT_PUBLIC_SUPABASE_URL` | Supabase's address, which both the server and the browser must reach |
 | `NUXT_PUBLIC_SUPABASE_KEY` | Supabase's publishable key                                           |
 

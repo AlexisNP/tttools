@@ -5,6 +5,7 @@ const { siteUrl } = useRuntimeConfig().public
 useHead({
   titleTemplate: null
 })
+useIndexable(() => "/")
 useStructuredData(() => siteNodes(t("pages.home.tagline"), siteUrl))
 </script>
 
