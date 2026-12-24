@@ -2,7 +2,7 @@ import type { CalendarEvent } from "@@/models/CalendarEvent"
 import type { RPGDate } from "@@/models/Date"
 import { daysToRPGDate, rpgDateToDays, rpgSpanInDays } from "./days"
 import type { CalendarFrame } from "./frame"
-import { REPEAT_CYCLE_LIMIT, repeatSteps, type RepeatSteps } from "./repeatSteps"
+import { REPEAT_CYCLE_LIMIT, REPEAT_STEPS_MAX, repeatSteps, type RepeatSteps } from "./repeatSteps"
 
 /**
  * Occurrences of repeated events, worked out from their rule for the period being looked at
@@ -28,6 +28,8 @@ type RepeatableEvent = Pick<CalendarEvent, "startDate" | "endDate" | "repeat">
 /** Most occurrences returned in one go, whatever the period */
 export const OCCURRENCES_LIMIT = 1000
 
+export const COUNTED_STEPS_MAX = 2_000_000
+
 /**
  * Occurrences of `event` overlapping the period from `from` to `to` (both included; no `to`: no
  * end), in order, at most `limit` of them. Not repeating events have one occurrence at most.
@@ -46,6 +48,7 @@ export function eventOccurrences(
   for (const { index, start } of occurrenceStarts(
     event,
     rpgDateToDays(from, frame) - length,
+    to,
     frame
   )) {
     if (start > lastDay || occurrences.length >= limit) break
@@ -96,19 +99,20 @@ export function previousOccurrence(
   const first = rpgDateToDays(event.startDate, frame)
   const until = event.repeat?.until ? rpgDateToDays(event.repeat.until, frame) : Infinity
   const last = Math.min(rpgDateToDays(before, frame), until)
-  if (last < first) return null
+  if (!(last >= first)) return null
+  const widest = REPEAT_STEPS_MAX * (event.repeat?.every ?? 1) * frame.averageDaysPerYear
 
   // Look back over a period doubling each time, rather than walking from the event's start
   for (let span = 64; ; span *= 2) {
     const from = Math.max(first, last - span)
     let found: { index: number; start: number } | null = null
-    for (const occurrence of occurrenceStarts(event, from, frame)) {
+    for (const occurrence of occurrenceStarts(event, from, before, frame)) {
       if (occurrence.start > last) break
       found = occurrence
     }
     if (found) return toOccurrence(event, found, frame)
     // Back to the event's start without finding any: the series ended earlier (count)
-    if (from === first) return null
+    if (from === first || span > widest) return null
   }
 }
 
@@ -216,9 +220,11 @@ function eventLength(event: RepeatableEvent, frame: CalendarFrame): number {
 function* occurrenceStarts(
   event: RepeatableEvent,
   earliest: number,
+  latest: RPGDate | null,
   frame: CalendarFrame
 ): Generator<{ index: number; start: number }> {
   const first = rpgDateToDays(event.startDate, frame)
+  if (!Number.isFinite(first) || !Number.isFinite(earliest)) return
   const repeat = event.repeat
 
   if (!repeat) {
@@ -249,9 +255,19 @@ function* occurrenceStarts(
     return
   }
 
-  for (let n = Math.max(0, steps.stepBefore(daysToRPGDate(earliest, frame))); ; n++) {
+  const lastStep = latest ? steps.stepBefore(latest) : Infinity
+  let missed = 0
+  for (
+    let n = Math.max(0, steps.stepBefore(daysToRPGDate(earliest, frame)));
+    n <= lastStep && missed <= REPEAT_STEPS_MAX;
+    n++
+  ) {
     const date = steps.dateOf(n)
-    if (!date) continue
+    if (!date) {
+      missed++
+      continue
+    }
+    missed = 0
     const index = indexOf(n)
     if (index >= count) return
 
@@ -265,7 +281,10 @@ function* occurrenceStarts(
 type StepCounter = (n: number) => number
 
 /** Counters worked out for a frame, by repeat rule and start date */
-const stepCounters = new WeakMap<CalendarFrame, Map<string, StepCounter | null>>()
+const stepCounters = new WeakMap<
+  CalendarFrame,
+  { byRule: Map<string, StepCounter | null>; stepsLeft: number }
+>()
 
 /**
  * Numbers the steps that fit (whose month has the start day that year). Which steps fit comes
@@ -276,23 +295,38 @@ const stepCounters = new WeakMap<CalendarFrame, Map<string, StepCounter | null>>
  */
 function stepCounter(steps: RepeatSteps, frame: CalendarFrame, key: string): StepCounter | null {
   let counters = stepCounters.get(frame)
-  if (!counters) stepCounters.set(frame, (counters = new Map()))
-  if (!counters.has(key)) counters.set(key, newStepCounter(steps))
-  return counters.get(key)!
+  if (!counters) {
+    counters = { byRule: new Map(), stepsLeft: COUNTED_STEPS_MAX }
+    stepCounters.set(frame, counters)
+  }
+  if (!counters.byRule.has(key)) {
+    const cost = steps.alwaysFits
+      ? 0
+      : Math.min(
+          counters.stepsLeft,
+          steps.cycle > REPEAT_CYCLE_LIMIT ? REPEAT_STEPS_MAX : steps.cycle
+        )
+    counters.stepsLeft -= cost
+    counters.byRule.set(key, newStepCounter(steps, cost))
+  }
+  return counters.byRule.get(key)!
 }
 
-function newStepCounter(steps: RepeatSteps): StepCounter | null {
+function newStepCounter(steps: RepeatSteps, countable: number): StepCounter | null {
   const { cycle } = steps
 
-  if (cycle > REPEAT_CYCLE_LIMIT) {
+  if (steps.alwaysFits) return (n) => n
+
+  if (cycle > REPEAT_CYCLE_LIMIT || cycle > countable) {
     // Too long a cycle to work out: count the steps one by one, from where the last count got to
     if (!steps.dateOf(0)) return null
     let counted = 0
     let fitting = 0
     return (n) => {
-      if (n < counted) [counted, fitting] = [0, 0]
-      for (; counted < n; counted++) if (steps.dateOf(counted)) fitting++
-      return fitting
+      const exact = Math.min(n, countable)
+      if (exact < counted) [counted, fitting] = [0, 0]
+      for (; counted < exact; counted++) if (steps.dateOf(counted)) fitting++
+      return fitting + n - exact
     }
   }
 
