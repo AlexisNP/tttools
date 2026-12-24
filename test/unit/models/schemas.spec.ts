@@ -6,6 +6,7 @@ import {
   REMOVED_MONTH_NAME_MAX,
   calendarEventInputIssues,
   isCalendarEvent,
+  isWebLink,
   postEventBodySchema
 } from "@@/models/CalendarEvent"
 import {
@@ -82,6 +83,19 @@ describe("rpgColorSchema", () => {
     expect(rpgColorSchema.safeParse("emerald").success).toBe(true)
     expect(rpgColorSchema.safeParse("chartreuse").success).toBe(false)
   })
+})
+
+describe("isWebLink", () => {
+  it.each(["https://example.com", "HTTP://example.com"])("takes %s", (link) => {
+    expect(isWebLink(link)).toBe(true)
+  })
+
+  it.each(["ftp://example.com", "javascript:alert(1)", "/wiki/moissons", "", null, undefined])(
+    "refuses %s",
+    (link) => {
+      expect(isWebLink(link)).toBe(false)
+    }
+  )
 })
 
 describe("postWorldSchema", () => {

@@ -151,6 +151,10 @@ export const eventWikiSchema = z
   .trim()
   .pipe(z.url({ protocol: /^https?$/ }).max(EVENT_WIKI_MAX))
 
+export function isWebLink(link?: string | null): link is string {
+  return eventWikiSchema.safeParse(link).success
+}
+
 /**
  * An event sent with a new calendar: its category is the index of one of the categories sent
  * with it, which have no ids yet. Its dates are checked against the calendar by the API, except
