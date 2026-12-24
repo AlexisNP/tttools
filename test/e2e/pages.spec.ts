@@ -91,6 +91,8 @@ describe("server-rendered pages", async () => {
     expect(en).toMatch(/<title>Privacy policy[^<]*<\/title>/)
     expect(fr).toContain("Qui est responsable")
     expect(fr).toContain("Politique de confidentialité")
+    expect(en).toContain("Search engines can list the calendars approved for Explore")
+    expect(fr).toContain("Les moteurs de recherche peuvent référencer les calendriers approuvés")
   })
 
   it("renders the rules to visitors, per language", async () => {
