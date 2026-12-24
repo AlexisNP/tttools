@@ -159,8 +159,10 @@ update public.calendar_events set
   where id = 9862;
 update public.calendar_events set repeat = '{"unit":"day","every":7,"until":{"day":1,"month":1,"year":6}}'
   where id = 9863;
+reset role;
 insert into public.calendar_events (id, title, start_date, calendar_id) values
   (9864, 'In Quarto', '{"day":4,"month":2,"year":5}', 9841);
+set local role authenticated;
 
 create function pg_temp.removed(event bigint) returns text language sql as $$
   select concat_ws(' ', orphaned::text, removed_months::text) from public.calendar_events where id = event

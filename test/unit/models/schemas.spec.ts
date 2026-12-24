@@ -1,18 +1,30 @@
 import { describe, expect, it } from "vitest"
-import { areValidWeekdays, postCalendarSchema } from "@@/models/CalendarConfig"
+import { areValidWeekdays, CALENDAR_NAME_MAX, postCalendarSchema } from "@@/models/CalendarConfig"
 import {
   CALENDAR_EVENTS_MAX,
   EVENT_WIKI_MAX,
   REMOVED_MONTH_NAME_MAX,
   calendarEventInputIssues,
   isCalendarEvent,
+  isWebLink,
   postEventBodySchema
 } from "@@/models/CalendarEvent"
-import { calendarMonthSchema } from "@@/models/CalendarMonth"
+import {
+  MONTH_MAX_DAYS,
+  MONTH_NAME_MAX,
+  MONTHS_MAX,
+  calendarMonthSchema,
+  isValidMonthLength
+} from "@@/models/CalendarMonth"
 import { isCharacter } from "@@/models/Characters"
 import { rpgColorSchema } from "@@/models/Color"
-import { DATE_SHIFT_MAX, dateSchema, dateShiftSchema } from "@@/models/Date"
-import { postWorldSchema, WORLD_SCENES } from "@@/models/World"
+import { DATE_SHIFT_MAX, DAY_MAX, YEAR_MAX, dateSchema, dateShiftSchema } from "@@/models/Date"
+import {
+  postWorldSchema,
+  WORLD_DESCRIPTION_MAX,
+  WORLD_NAME_MAX,
+  WORLD_SCENES
+} from "@@/models/World"
 
 const issuePaths = (result: { success: boolean; error?: { issues: { path: PropertyKey[] }[] } }) =>
   result.error?.issues.map((issue) => issue.path.join(".")) ?? []
@@ -30,6 +42,20 @@ describe("dateSchema", () => {
     expect(dateSchema.safeParse({ day: 0, month: 0, year: 1 }).success).toBe(false)
     expect(dateSchema.safeParse({ day: 1.5, month: 0, year: 1 }).success).toBe(false)
     expect(dateSchema.safeParse({ day: 1, month: 0 }).success).toBe(false)
+  })
+
+  it.each([
+    ["day", 1, DAY_MAX],
+    ["month", -1, MONTHS_MAX - 1],
+    ["year", -YEAR_MAX, YEAR_MAX]
+  ] as const)("keeps the %s from %i to %i", (part, least, most) => {
+    const paths = (value: number) =>
+      issuePaths(dateSchema.safeParse({ day: 1, month: 0, year: 1, [part]: value }))
+
+    expect(paths(least)).toEqual([])
+    expect(paths(most)).toEqual([])
+    expect(paths(least - 1)).toEqual([part])
+    expect(paths(most + 1)).toEqual([part])
   })
 })
 
@@ -57,6 +83,19 @@ describe("rpgColorSchema", () => {
     expect(rpgColorSchema.safeParse("emerald").success).toBe(true)
     expect(rpgColorSchema.safeParse("chartreuse").success).toBe(false)
   })
+})
+
+describe("isWebLink", () => {
+  it.each(["https://example.com", "HTTP://example.com"])("takes %s", (link) => {
+    expect(isWebLink(link)).toBe(true)
+  })
+
+  it.each(["ftp://example.com", "javascript:alert(1)", "/wiki/moissons", "", null, undefined])(
+    "refuses %s",
+    (link) => {
+      expect(isWebLink(link)).toBe(false)
+    }
+  )
 })
 
 describe("postWorldSchema", () => {
@@ -94,6 +133,17 @@ describe("postWorldSchema", () => {
   it("leaves a missing landscape out, so that the stored one is kept", () => {
     expect(postWorldSchema.parse({ name: "Léïm" })).not.toHaveProperty("scene")
   })
+
+  it("limits the lengths of the name and the description", () => {
+    const paths = (name: number, description: number) =>
+      issuePaths(
+        postWorldSchema.safeParse({ name: "x".repeat(name), description: "x".repeat(description) })
+      )
+
+    expect(paths(WORLD_NAME_MAX, WORLD_DESCRIPTION_MAX)).toEqual([])
+    expect(paths(WORLD_NAME_MAX + 1, WORLD_DESCRIPTION_MAX)).toEqual(["name"])
+    expect(paths(WORLD_NAME_MAX, WORLD_DESCRIPTION_MAX + 1)).toEqual(["description"])
+  })
 })
 
 describe("calendarMonthSchema", () => {
@@ -102,8 +152,22 @@ describe("calendarMonthSchema", () => {
   })
 
   it("rejects short months and long names", () => {
+    const named = (length: number) =>
+      calendarMonthSchema.safeParse({ name: "x".repeat(length), days: 30 }).success
+
     expect(calendarMonthSchema.safeParse({ name: "Jalen", days: 11 }).success).toBe(false)
-    expect(calendarMonthSchema.safeParse({ name: "x".repeat(65), days: 30 }).success).toBe(false)
+    expect(named(MONTH_NAME_MAX)).toBe(true)
+    expect(named(MONTH_NAME_MAX + 1)).toBe(false)
+  })
+
+  it("limits the length of a month, as the forms do", () => {
+    const paths = (days: number) =>
+      issuePaths(calendarMonthSchema.safeParse({ name: "Jalen", days }))
+
+    expect(paths(MONTH_MAX_DAYS)).toEqual([])
+    expect(paths(MONTH_MAX_DAYS + 1)).toEqual(["days"])
+    expect(isValidMonthLength({ days: MONTH_MAX_DAYS })).toBe(true)
+    expect(isValidMonthLength({ days: MONTH_MAX_DAYS + 1 })).toBe(false)
   })
 
   it("accepts blocks of 0 to 11 extra days, in the week or not", () => {
@@ -137,6 +201,40 @@ describe("postCalendarSchema", () => {
 
   it("accepts a calendar and defaults its state to draft", () => {
     expect(postCalendarSchema.parse(calendar).state).toBe("draft")
+  })
+
+  it("limits the length of the name and the number of months", () => {
+    const paths = (changes: object) =>
+      issuePaths(postCalendarSchema.safeParse({ ...calendar, ...changes }))
+    const months = (length: number) => ({
+      months: Array.from({ length }, () => ({ name: "Jalen", days: 30 }))
+    })
+
+    expect(paths({ name: "x".repeat(CALENDAR_NAME_MAX) })).toEqual([])
+    expect(paths({ name: "x".repeat(CALENDAR_NAME_MAX + 1) })).toEqual(["name"])
+    expect(paths(months(MONTHS_MAX))).toEqual([])
+    expect(paths(months(MONTHS_MAX + 1))).toEqual(["months"])
+  })
+
+  it("limits the years of the eras", () => {
+    const paths = (start: number, end: number) =>
+      issuePaths(
+        postCalendarSchema.safeParse({
+          ...calendar,
+          eras: [
+            {
+              name: "Ère",
+              acronym: "E",
+              start: { day: 1, month: 0, year: start },
+              end: { day: 1, month: 0, year: end }
+            }
+          ]
+        })
+      )
+
+    expect(paths(-YEAR_MAX, YEAR_MAX)).toEqual([])
+    expect(paths(-YEAR_MAX - 1, YEAR_MAX)).toEqual(["eras.0.start.year"])
+    expect(paths(-YEAR_MAX, YEAR_MAX + 1)).toEqual(["eras.0.end.year"])
   })
 
   it("needs at least one month", () => {

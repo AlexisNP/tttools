@@ -85,4 +85,21 @@ describe("EventCategory input", () => {
     expect(onUpdate).toHaveBeenCalledWith({ id: 3, name: "commerce", color: "amber" })
     expect(document.body.querySelector('[role="option"]')).toBeNull()
   })
+
+  it("removes the category, and gives the focus back to the list's button", async () => {
+    const { wrapper, onUpdate } = await mount({ id: 3, name: "commerce", color: "amber" })
+    const remove = wrapper.find('[data-testid="remove-category"]')
+    expect(remove.attributes("aria-label")).toBe("Remove the category")
+
+    await remove.trigger("click")
+
+    expect(onUpdate).toHaveBeenCalledWith(null)
+    expect(document.activeElement).toBe(wrapper.find("button").element)
+    expect(document.body.querySelector('[role="option"]')).toBeNull()
+  })
+
+  it("has nothing to remove without a category", async () => {
+    const { wrapper } = await mount()
+    expect(wrapper.find('[data-testid="remove-category"]').exists()).toBe(false)
+  })
 })

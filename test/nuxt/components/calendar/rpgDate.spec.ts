@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { mountSuspended } from "@nuxt/test-utils/runtime"
 import { flushPromises } from "@vue/test-utils"
 import { CalendarInputRPGDate } from "#components"
-import type { RPGDate } from "@@/models/Date"
+import { YEAR_MAX, type RPGDate } from "@@/models/Date"
 import { calendar } from "../../fixtures"
 
 const body = () => document.body
@@ -243,6 +243,30 @@ describe("RPGDate input with eras", () => {
     expect(yearInput().value).toBe("3")
     expect(eraSelect()!.textContent).toContain("Âge des Lunes (AL)")
     expect(hint()).toBeUndefined()
+  })
+
+  it("leaves the date alone for a year past the limit, counted from the era's start", async () => {
+    const model = await open({ day: 1, month: 0, year: 7 })
+    const last = YEAR_MAX - 5
+    expect(yearInput().max).toBe(String(last))
+
+    await typeYear(String(last))
+    expect(model.year).toBe(YEAR_MAX)
+    expect(yearInput().getAttribute("aria-invalid")).toBeNull()
+
+    await typeYear(String(last + 1))
+    expect(model.year).toBe(YEAR_MAX)
+    expect(yearInput().getAttribute("aria-invalid")).toBe("true")
+  })
+
+  it("stays within the limit when the year is read in another era's count", async () => {
+    const model = await open({ day: 1, month: 0, year: 7 })
+    await pickEra("No era")
+    await typeYear(String(YEAR_MAX))
+    await pickEra("Nouvel Âge")
+
+    expect(model.year).toBe(YEAR_MAX)
+    expect(yearInput().value).toBe(String(YEAR_MAX - 5))
   })
 
   it("lists the eras in order, after plain years", async () => {

@@ -142,6 +142,7 @@ export default defineI18nConfig(() => ({
           notFoundAny: "No categories found.",
           chosen: "Category: {category}",
           addPrimary: "Add a primary category",
+          remove: "Remove the category",
           addSecondaries: "Add secondary categories",
           form: {
             description:
@@ -191,8 +192,12 @@ export default defineI18nConfig(() => ({
           backToList: "Go back to worlds",
           createDialog: {
             title: "Create a world",
-            subtitle: "A world holds your characters and your calendars."
+            subtitle: "A world holds your characters and your calendars.",
+            full: "You have as many worlds as an account can have. Delete one to create another.",
+            saveError: "The world could not be created. Try again."
           },
+          descriptionTooLong:
+            "The description is longer than {max} characters, formatting included.",
           editDialog: {
             title: "Edit world",
             subtitle: "Update world data",
@@ -452,6 +457,7 @@ export default defineI18nConfig(() => ({
             updatedToast: {
               title: 'Event "{event}" was updated.'
             },
+            full: "This calendar has as many events as it can hold. Delete one to add another.",
             editErrors: {
               toastTitle: "The event was not updated",
               title_too_big: "Title should be less than 120 characters long.",
@@ -524,7 +530,8 @@ export default defineI18nConfig(() => ({
             }
           },
           createDialog: {
-            title: "Create a calendar"
+            title: "Create a calendar",
+            full: "This world has as many calendars as it can hold. Delete one to create another."
           },
           templatesDialog: {
             title: "New calendar",
@@ -585,6 +592,7 @@ export default defineI18nConfig(() => ({
           },
           updateDialog: {
             title: "Edit the calendar",
+            loadError: "The calendar could not be loaded. Try again.",
             stranded:
               "{count} event falls on a day that would no longer exist. It will be kept, but you will need to move it: | {count} events fall on days that would no longer exist. They will be kept, but you will need to move them:",
             strandedMore: "and {count} more",
@@ -643,10 +651,11 @@ export default defineI18nConfig(() => ({
             kindMonth: "Month",
             kindExtra: "Extra days",
             kindHint:
-              "A month has at least 12 days. Extra days, such as festivals or days between months, have 0 to 11. With 0, they only exist in the years when a leap rule gives them days.",
+              "A month has 12 to {max} days. Extra days, such as festivals or days between months, have 0 to 11. With 0, they only exist in the years when a leap rule gives them days.",
             outsideWeekShort: "Outside the week",
             needsRegular: "A calendar needs at least one month that is not extra days.",
-            leapDay: "Leap day, only in some years"
+            leapDay: "Leap day, only in some years",
+            full: "A calendar has at most {max} months."
           },
           weeks: {
             description:
@@ -1689,6 +1698,7 @@ export default defineI18nConfig(() => ({
           notFoundAny: "Aucune catégorie trouvée.",
           chosen: "Catégorie : {category}",
           addPrimary: "Ajouter une catégorie principale",
+          remove: "Retirer la catégorie",
           addSecondaries: "Ajouter des catégories secondaires",
           form: {
             description:
@@ -1738,8 +1748,11 @@ export default defineI18nConfig(() => ({
           backToList: "Retourner aux mondes",
           createDialog: {
             title: "Créer un monde",
-            subtitle: "Un monde contient vos personnages et vos calendriers."
+            subtitle: "Un monde contient vos personnages et vos calendriers.",
+            full: "Vous avez autant de mondes qu'un compte peut en avoir. Supprimez-en un pour en créer un autre.",
+            saveError: "Le monde n'a pas pu être créé. Réessayez."
           },
+          descriptionTooLong: "La description dépasse {max} caractères, mise en forme comprise.",
           editDialog: {
             title: "Modifier le monde",
             subtitle: "Mettre à jour les données du monde",
@@ -2001,6 +2014,7 @@ export default defineI18nConfig(() => ({
             updatedToast: {
               title: 'L\'évènement "{event}" a été modifié.'
             },
+            full: "Ce calendrier a autant d'évènements qu'il peut en contenir. Supprimez-en un pour en ajouter un autre.",
             editErrors: {
               toastTitle: "L'évènement n'a pas été modifié",
               title_too_big: "Le titre doit être inférieur à 120 caractères.",
@@ -2078,7 +2092,8 @@ export default defineI18nConfig(() => ({
             }
           },
           createDialog: {
-            title: "Créer un calendrier"
+            title: "Créer un calendrier",
+            full: "Ce monde a autant de calendriers qu'il peut en contenir. Supprimez-en un pour en créer un autre."
           },
           templatesDialog: {
             title: "Nouveau calendrier",
@@ -2141,6 +2156,7 @@ export default defineI18nConfig(() => ({
           },
           updateDialog: {
             title: "Modifier le calendrier",
+            loadError: "Le calendrier n'a pas pu être chargé. Réessayez.",
             stranded:
               "{count} évènement tombe un jour qui n'existerait plus. Il sera conservé, mais il faudra le déplacer : | {count} évènements tombent des jours qui n'existeraient plus. Ils seront conservés, mais il faudra les déplacer :",
             strandedMore: "et {count} de plus",
@@ -2199,11 +2215,12 @@ export default defineI18nConfig(() => ({
             kindMonth: "Mois",
             kindExtra: "Jours hors mois",
             kindHint:
-              "Un mois compte au moins 12 jours. Les jours hors mois, comme les fêtes ou les jours entre deux mois, en comptent de 0 à 11. Avec 0, ils n'existent que les années où une règle bissextile leur donne des jours.",
+              "Un mois compte de 12 à {max} jours. Les jours hors mois, comme les fêtes ou les jours entre deux mois, en comptent de 0 à 11. Avec 0, ils n'existent que les années où une règle bissextile leur donne des jours.",
             outsideWeekShort: "Hors de la semaine",
             needsRegular:
               "Un calendrier a besoin d'au moins un mois qui ne soit pas des jours hors mois.",
-            leapDay: "Jour bissextile, seulement certaines années"
+            leapDay: "Jour bissextile, seulement certaines années",
+            full: "Un calendrier a {max} mois au plus."
           },
           weeks: {
             description:

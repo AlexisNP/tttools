@@ -6,6 +6,7 @@ import {
   type CalendarEvent
 } from "./CalendarEvent"
 import {
+  MONTHS_MAX,
   calendarMonthSchema,
   inCalendarOrder,
   isRegularMonth,
@@ -96,6 +97,8 @@ export interface Calendar extends CalendarConfig {
   updatedAt?: string
 }
 
+export const CALENDAR_NAME_MAX = 120
+
 const SEASON_ISSUE_MESSAGES: Record<SeasonIssue["code"], string> = {
   unknown_month: "A season starts in a month the calendar does not have",
   day_out_of_month: "A season starts on a day its month does not have",
@@ -139,10 +142,10 @@ const MOON_ISSUE_MESSAGES: Record<MoonIssue["code"], string> = {
  */
 export const postCalendarSchema = z
   .object({
-    name: z.string(),
+    name: z.string().max(CALENDAR_NAME_MAX),
     today: dateSchema.optional().nullable(),
     color: z.string().optional().nullable(),
-    months: z.array(calendarMonthSchema).min(1),
+    months: z.array(calendarMonthSchema).min(1).max(MONTHS_MAX),
     weekdays: z.array(weekdayNameSchema).max(WEEK_MAX_DAYS).optional(),
     weekStart: z.number().int().min(0).optional(),
     leapRules: z.array(leapRuleSchema).max(LEAP_MAX_RULES).optional(),

@@ -169,6 +169,25 @@ describe("template chooser", () => {
     expect(tile("gregorian").disabled).toBe(false)
   })
 
+  it("says so when the world has no room for another calendar", async () => {
+    useToast().toasts.value.splice(0)
+    createEndpoint(() => {
+      throw createError({
+        statusCode: 401,
+        data: { errors: [{ path: [], code: "too_many_rows", message: "Trop" }] }
+      })
+    })
+    await mountDialog()
+
+    tile("gregorian").click()
+
+    await vi.waitFor(() =>
+      expect(useToast().toasts.value.map((toast) => toast.title)).toEqual([
+        "This world has as many calendars as it can hold. Delete one to create another."
+      ])
+    )
+  })
+
   it("tells a banned account why, in one toast", async () => {
     useToast().toasts.value.splice(0)
     createEndpoint(() => {

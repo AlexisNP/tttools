@@ -1,7 +1,7 @@
-import { afterEach, describe, expect, it } from "vitest"
+import { afterEach, describe, expect, it, vi } from "vitest"
 import { mountSuspended, registerEndpoint } from "@nuxt/test-utils/runtime"
 import { flushPromises } from "@vue/test-utils"
-import { readBody } from "h3"
+import { createError, readBody } from "h3"
 import {
   CalendarFormCreate,
   CalendarFormUpdate,
@@ -10,7 +10,13 @@ import {
 } from "#components"
 import type { Calendar } from "@@/models/CalendarConfig"
 import type { CalendarEvent } from "@@/models/CalendarEvent"
-import type { CalendarMonth } from "@@/models/CalendarMonth"
+import {
+  MONTHS_MAX,
+  MONTH_MAX_DAYS,
+  MONTH_NAME_MAX,
+  type CalendarMonth
+} from "@@/models/CalendarMonth"
+import { YEAR_MAX } from "@@/models/Date"
 import {
   areValidFormLeapRules,
   areValidFormMonths,
@@ -34,6 +40,15 @@ const months = (): CalendarMonth[] => [
   { name: "Secundo", days: 28, position: 1, kind: "month", inWeek: true },
   { name: "Tertio", days: 31, position: 2, kind: "month", inWeek: true }
 ]
+
+const manyMonths = (count: number): CalendarMonth[] =>
+  Array.from({ length: count }, (_, position) => ({
+    name: `Month ${position + 1}`,
+    days: 30,
+    position,
+    kind: "month",
+    inWeek: true
+  }))
 
 const buttonNamed = (name: string) =>
   [...document.body.querySelectorAll<HTMLButtonElement>("button")].find(
@@ -84,11 +99,16 @@ describe("leap rules in the forms", () => {
     ).toBe(false)
     expect(areValidFormMonths([])).toBe(false)
   })
+
+  it("need no more months than a calendar can have", () => {
+    expect(areValidFormMonths(manyMonths(MONTHS_MAX))).toBe(true)
+    expect(areValidFormMonths(manyMonths(MONTHS_MAX + 1))).toBe(false)
+  })
 })
 
 describe("month list", () => {
-  async function mountList(hasWeeks = true) {
-    const list = reactive(months())
+  async function mountList(hasWeeks = true, initial = months()) {
+    const list = reactive(initial)
     const wrapper = await mountSuspended(CalendarInputMonthList, {
       props: { modelValue: list, hasWeeks },
       attachTo: document.body
@@ -122,6 +142,33 @@ describe("month list", () => {
       ["Feast", 0, "extra", 3],
       ["Quarto", 12, "month", 4]
     ])
+  })
+
+  it("takes no month once full, and says so", async () => {
+    const { wrapper, list, add } = await mountList(true, manyMonths(MONTHS_MAX - 1))
+    const full = () => wrapper.find('[data-testid="months-full"]')
+    expect(full().exists()).toBe(false)
+
+    expect(await add("month", "Last", 30)).toBe(true)
+    expect(full().text()).toBe("A calendar has at most 50 months.")
+    expect(await add("month", "One more", 30)).toBe(false)
+    expect(list).toHaveLength(MONTHS_MAX)
+
+    buttonNamed("Remove Last from this calendar").click()
+    await flushPromises()
+    expect(full().exists()).toBe(false)
+    expect(await add("month", "One more", 30)).toBe(true)
+  })
+
+  it("holds names and lengths to what a month can have", async () => {
+    const { wrapper, add } = await mountList()
+
+    expect(wrapper.get("#new-month-name").attributes("maxlength")).toBe(String(MONTH_NAME_MAX))
+    expect(wrapper.get("#new-month-days").attributes("max")).toBe(String(MONTH_MAX_DAYS))
+    expect(wrapper.get("#month-days-n0").attributes("max")).toBe(String(MONTH_MAX_DAYS))
+    expect(wrapper.text()).toContain("A month has 12 to 1000 days.")
+    expect(await add("month", "Endless", MONTH_MAX_DAYS + 1)).toBe(false)
+    expect(await add("month", "Long", MONTH_MAX_DAYS)).toBe(true)
   })
 
   it("lets extra days be outside the week, when the calendar has weeks", async () => {
@@ -726,6 +773,57 @@ describe("calendar update form", () => {
 })
 
 describe("calendar creation form", () => {
+  async function mountFilled() {
+    const wrapper = await mountSuspended(CalendarFormCreate, {
+      props: { worldId: 7 },
+      attachTo: document.body
+    })
+    const form = (wrapper.vm.$ as unknown as { setupState: unknown }).setupState as {
+      calendarSkeleton: Calendar
+    }
+    form.calendarSkeleton.name = "Calendrier"
+    form.calendarSkeleton.months.push(...months())
+    await flushPromises()
+    return { wrapper, form }
+  }
+
+  it.each([
+    [500, "unknown", "Error: The calendar could not be created. Try again."],
+    [
+      401,
+      "too_many_rows",
+      "Error: This world has as many calendars as it can hold. Delete one to create another."
+    ]
+  ])("stays open and says why on a %i %s", async (statusCode, code, text) => {
+    registerEndpoint("/api/calendars/create", {
+      method: "POST",
+      handler: () => {
+        throw createError({ statusCode, data: { errors: [{ path: [], code, message: "" }] } })
+      }
+    })
+    const { wrapper } = await mountFilled()
+    expect(wrapper.find('[data-testid="save-error"]').exists()).toBe(false)
+
+    await wrapper.get("form").trigger("submit")
+
+    await vi.waitFor(() => expect(wrapper.get('[data-testid="save-error"]').text()).toBe(text))
+    expect(wrapper.emitted("on-close")).toBeUndefined()
+    expect(wrapper.get<HTMLButtonElement>('button[type="submit"]').element.disabled).toBe(false)
+  })
+
+  it("refuses a name or a current year past the limits", async () => {
+    const { wrapper, form } = await mountFilled()
+    const saveButton = () => wrapper.get<HTMLButtonElement>('button[type="submit"]').element
+
+    expect(wrapper.get("#new-calendar-name").attributes("maxlength")).toBe("120")
+    form.calendarSkeleton.today.year = YEAR_MAX
+    await flushPromises()
+    expect(saveButton().disabled).toBe(false)
+    form.calendarSkeleton.today.year = -YEAR_MAX - 1
+    await flushPromises()
+    expect(saveButton().disabled).toBe(true)
+  })
+
   it("sends extra days, leap rules and seasons, months by index", async () => {
     let body: Record<string, unknown> | undefined
     registerEndpoint("/api/calendars/create", {

@@ -20,6 +20,8 @@ function gcd(a: number, b: number): number {
  */
 export const REPEAT_CYCLE_LIMIT = 10_000
 
+export const REPEAT_STEPS_MAX = 2 * REPEAT_CYCLE_LIMIT
+
 /**
  * The dates a monthly or yearly repeat steps through, from its start date. Step n of a yearly
  * repeat is the same month n × `every` years later; step n of a monthly repeat is the regular
@@ -38,11 +40,39 @@ export interface RepeatSteps {
    * they only happen once)
    */
   cycle: number
+  alwaysFits: boolean
   /**
    * Steps from 0 on whose date would exist but for an era ending its year early, in order:
    * they break the cycle, as they do not come round again
    */
   removedSteps: number[]
+}
+
+function shortestMonth(month: number, frame: CalendarFrame): number {
+  return (frame.monthRules[month] ?? []).reduce(
+    (days, rule) => days + Math.min(0, rule.days),
+    Number(frame.months[month]?.days) || 0
+  )
+}
+
+export function repeatGapFits(
+  length: number,
+  repeat: Pick<EventRepeat, "unit" | "every">,
+  start: RPGDate,
+  frame: CalendarFrame
+): boolean {
+  if (length <= 1) return true
+  if (repeat.unit !== "day" && !frame.cuts.size) {
+    const lengths = frame.months.flatMap((month, index) =>
+      repeat.unit === "year" || isRegularMonth(month) ? [shortestMonth(index, frame)] : []
+    )
+    const shortestStep =
+      repeat.unit === "year"
+        ? lengths.reduce((days, month) => days + Math.max(0, month), 0)
+        : Math.min(...lengths)
+    if (length <= repeat.every * shortestStep) return true
+  }
+  return length <= shortestRepeatGap(repeat, start, frame)
 }
 
 /**
@@ -64,6 +94,8 @@ export function repeatSteps(
   const isRemoved = (month: number, year: number) =>
     uncutMonthDays(month, year, frame) >= day && isRemovedDate({ day, month, year }, frame)
 
+  const alwaysFits = (month: number) => !frame.cuts.size && shortestMonth(month, frame) >= day
+
   // Month lengths, and days between steps, come round again with the leap rules' cycle
   const leapYears = leapCycle(frame.leapRules)
   const cutYears = [...frame.cuts.keys()].sort((a, b) => a - b)
@@ -73,6 +105,7 @@ export function repeatSteps(
       dateOf: (n) => at(month, firstYear + n * every),
       stepBefore: (date) => Math.floor((Number(date.year) - firstYear) / every),
       cycle: leapYears / gcd(every, leapYears),
+      alwaysFits: alwaysFits(month),
       removedSteps: cutYears.flatMap((year) => {
         const n = (year - firstYear) / every
         return Number.isInteger(n) && n >= 0 && isRemoved(month, year) ? [n] : []
@@ -98,6 +131,7 @@ export function repeatSteps(
     },
     stepBefore: (date) => Math.floor((rankOf(date) - firstRank) / every),
     cycle: period / gcd(every, period),
+    alwaysFits: regularMonths.every(alwaysFits),
     // The steps landing in each cut year's regular months
     removedSteps: cutYears.flatMap((year) =>
       regularMonths.flatMap((month, rank) => {

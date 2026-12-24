@@ -1,6 +1,6 @@
 <script lang="ts" setup>
 import type { AcceptableValue } from "reka-ui"
-import type { RPGDate } from "@@/models/Date"
+import { YEAR_MAX, isYearInRange, type RPGDate } from "@@/models/Date"
 
 import { PhXCircle } from "@phosphor-icons/vue"
 import { isRegularMonth } from "@@/models/CalendarMonth"
@@ -91,15 +91,17 @@ const chosenSpan = computed(() =>
   eraChoice.value === NO_ERA ? undefined : spans.value[Number(eraChoice.value)]
 )
 
+const yearOffset = computed(() => chosenSpan.value?.offset ?? 0)
+
 /** The date's year in the chosen era's count */
-const shownYear = (): number =>
-  model.value ? Number(model.value.year) - (chosenSpan.value?.offset ?? 0) : 0
+const shownYear = (): number => (model.value ? Number(model.value.year) - yearOffset.value : 0)
 
 /**
  * The year field's text, kept as typed (empty, or a lone minus sign, while typing): the date's
  * year follows it whenever it reads as a whole number
  */
 const yearText = ref<string>("")
+const isYearRefused = computed(() => !isYearInRange(Number(yearText.value) + yearOffset.value))
 
 function syncWithDate() {
   const span = model.value ? eraOf(model.value, spans.value) : undefined
@@ -127,7 +129,8 @@ function handleYearInput(value: string | number) {
   yearText.value = String(value)
   const year = Number(value)
   if (!model.value || String(value).trim() === "" || !Number.isInteger(year)) return
-  model.value.year = plainYear(year, chosenSpan.value)
+  const plain = plainYear(year, chosenSpan.value)
+  if (isYearInRange(plain)) model.value.year = plain
 }
 
 /**
@@ -140,7 +143,8 @@ function handleEraChange(value: AcceptableValue) {
   if (!model.value) return
 
   const span = chosenSpan.value
-  let date: RPGDate = { ...model.value, year: plainYear(year, span) }
+  const plain = Math.min(YEAR_MAX, Math.max(-YEAR_MAX, plainYear(year, span)))
+  let date: RPGDate = { ...model.value, year: plain }
   if (span && compareEraDates(date, span.era.start) < 0) date = { ...span.era.start }
   if (span?.era.end && compareEraDates(date, span.era.end) > 0) date = { ...span.era.end }
 
@@ -249,6 +253,9 @@ function handleValueReset() {
         <UiInput
           :model-value="yearText"
           type="number"
+          :min="-YEAR_MAX - yearOffset"
+          :max="YEAR_MAX - yearOffset"
+          :aria-invalid="isYearRefused || undefined"
           data-testid="date-year"
           @update:model-value="handleYearInput"
         />

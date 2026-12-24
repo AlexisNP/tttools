@@ -1,6 +1,6 @@
 <script lang="ts" setup>
 import type { CalendarMonth } from "@@/models/CalendarMonth"
-import type { RPGDate } from "@@/models/Date"
+import { YEAR_MAX, isYearInRange, type RPGDate } from "@@/models/Date"
 import type { LeapRule } from "@@/models/LeapRule"
 import { eraSpans, eraYear, isRemovedDay, type Era } from "@@/models/Era"
 import { calendarFrame, fitDateToYear, frameEraCalendar, monthDays } from "#shared/utils/calendar"
@@ -127,7 +127,10 @@ const todayMonthName = computed(() => props.availableMonths[model.value.month]?.
         type="number"
         name="newMonthCurrentYear"
         :placeholder="$t('entity.calendar.years.nameSingular')"
+        :min="-YEAR_MAX"
+        :max="YEAR_MAX"
         step="1"
+        :aria-invalid="!isYearInRange(model.year) || undefined"
       />
     </div>
 

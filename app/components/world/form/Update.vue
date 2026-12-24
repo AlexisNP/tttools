@@ -3,7 +3,7 @@ import type { ComponentPublicInstance } from "vue"
 import { PhCircleNotch, PhPaintBrush, PhWrench } from "@phosphor-icons/vue"
 import { useToast } from "~/components/ui/toast"
 import { ToastLifetime } from "~/components/ui/toast/use-toast"
-import type { World } from "@@/models/World"
+import { WORLD_DESCRIPTION_MAX, WORLD_NAME_MAX, type World } from "@@/models/World"
 import { bannerChange, toFormBanner, type FormBanner } from "~/utils/worldBannerForm"
 
 const { toast } = useToast()
@@ -38,8 +38,12 @@ const hasSaveError = ref<boolean>(false)
 /**
  * === Form Validation ===
  */
-/** Whether the skeleton has a valid name */
-const validSkeleton = computed(() => worldSkeleton.value.name)
+const isDescriptionTooLong = computed(
+  () => (worldSkeleton.value.description?.length ?? 0) > WORLD_DESCRIPTION_MAX
+)
+
+/** Whether the skeleton has a valid name, and a description that fits */
+const validSkeleton = computed(() => worldSkeleton.value.name && !isDescriptionTooLong.value)
 
 /** Sends the banner change, if any, once the world is saved */
 async function saveBanner(worldId: number) {
@@ -138,11 +142,26 @@ function handleFormCancel() {
             v-model="worldSkeleton.name"
             name="new-world-name"
             required
+            :maxlength="WORLD_NAME_MAX"
             :placeholder="$t('common.title')"
             @input="handleNameChange"
           />
 
-          <InputEditor v-model="worldSkeleton.description" disable-blocks />
+          <div class="grid gap-2">
+            <InputEditor
+              v-model="worldSkeleton.description"
+              disable-blocks
+              :invalid="isDescriptionTooLong"
+              :describedby="isDescriptionTooLong ? 'new-world-description-error' : undefined"
+            />
+            <FieldError
+              v-if="isDescriptionTooLong"
+              id="new-world-description-error"
+              data-testid="description-too-long"
+            >
+              {{ $t("entity.world.descriptionTooLong", { max: WORLD_DESCRIPTION_MAX }) }}
+            </FieldError>
+          </div>
 
           <div class="-mx-1 grid gap-3">
             <UiLabel for="new-world-state">

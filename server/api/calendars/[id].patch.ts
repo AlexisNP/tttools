@@ -8,6 +8,8 @@ const paramsSchema = z.object({
 })
 
 export default defineEventHandler(async (event) => {
+  await assertSignedIn(event)
+
   const client = await serverSupabaseClient(event)
   await assertCanPost(client)
 
@@ -28,38 +30,26 @@ export default defineEventHandler(async (event) => {
 
   if (bodyError) throw invalidBodyError(bodyError)
 
-  // Months (and leap rules, seasons, eras and today) first, then categories and moons: a refused
-  // change leaves the rest of the calendar as it was. Today, like the leap rules, seasons and eras,
-  // uses the new month order. Events whose dates are gone (or back) are marked orphaned (or no
-  // longer)
-  await saveCalendarMonths(client, params.id, bodyData.months, {
+  await saveCalendar(client, params.id, bodyData.months, {
     leapRules: bodyData.leapRules,
     seasons: bodyData.seasons,
     eras: bodyData.eras,
-    today: bodyData.today
+    today: bodyData.today,
+    categories: bodyData.categories,
+    moons: bodyData.moons,
+    details: {
+      name: bodyData.name,
+      world_id: bodyData.worldId,
+      state: bodyData.state,
+      color: bodyData.color,
+      weekdays: bodyData.weekdays,
+      week_start: bodyData.weekStart
+    }
   })
-
-  // No categories in the body keeps the calendar's ([] deletes them)
-  if (bodyData.categories) await saveCalendarCategories(client, params.id, bodyData.categories)
-  // Same for moons
-  if (bodyData.moons) await saveCalendarMoons(client, params.id, bodyData.moons)
 
   try {
     const { data, error } = await client
       .from("calendars")
-      .update({
-        name: bodyData.name,
-        world_id: bodyData.worldId,
-        today: bodyData.today,
-        state: bodyData.state,
-        color: bodyData.color,
-        // No weeks in the body keeps the calendar's weeks ([] and 0 remove them)
-        ...(bodyData.weekdays !== undefined && {
-          weekdays: bodyData.weekdays,
-          week_start: bodyData.weekStart
-        })
-      } as never)
-      .eq("id", params.id)
       .select(
         `
         id,
@@ -78,6 +68,7 @@ export default defineEventHandler(async (event) => {
         updatedAt:updated_at
       `
       )
+      .eq("id", params.id)
       // In the order they were sent (see MOON_FIELDS)
       .order("id", { referencedTable: "moons" })
       .single<Calendar>()

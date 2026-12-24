@@ -13,6 +13,8 @@ const paramsSchema = z.object({
  * A month you cannot see answers 204, like a real deletion.
  */
 export default defineEventHandler(async (event) => {
+  await assertSignedIn(event)
+
   const client = await serverSupabaseClient(event)
   await assertCanPost(client)
 
@@ -37,7 +39,7 @@ export default defineEventHandler(async (event) => {
   if (!month) return null
 
   const { months } = await storedCalendarMonths(client, month.calendar_id)
-  await saveCalendarMonths(
+  await saveCalendar(
     client,
     month.calendar_id,
     months.filter((m) => m.id !== params.id).map((m) => ({ ...m, position: null }))

@@ -196,6 +196,21 @@ describe("useCalendarImport", () => {
     )
   })
 
+  it("says so when the world has no room for another calendar", async () => {
+    createEndpoint(() => {
+      throw createError({
+        statusCode: 401,
+        data: { errors: [{ path: [], code: "too_many_rows", message: "Trop" }] }
+      })
+    })
+    const { importCalendar } = await setup()
+
+    expect(await importCalendar(asFile(exported()), 5)).toBe(false)
+    expect(lastToast().description).toBe(
+      "This world has as many calendars as it can hold. Delete one to create another."
+    )
+  })
+
   it("says something went wrong when the API fails otherwise", async () => {
     createEndpoint(() => {
       throw createError({ statusCode: 500 })

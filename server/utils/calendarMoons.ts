@@ -46,20 +46,25 @@ export async function saveCalendarMoons(
 ) {
   const { error } = await client.rpc("update_calendar_moons", {
     target_calendar: calendarId,
-    new_moons: moons.map((moon) => ({
-      name: moon.name,
-      cycle: moon.cycle,
-      shift: moon.shift,
-      rounding: moon.rounding,
-      color: moon.color,
-      shadowColor: moon.shadowColor,
-      hidden: moon.hidden
-    }))
+    new_moons: toMoonRows(moons)
   })
 
-  if (!error) return
+  if (error) throw moonsError(error.message) ?? unknownError()
+}
 
-  const issue = MOON_ERRORS[error.message]
-  if (issue) throw validationError([issue], "Les lunes du calendrier ne sont pas valides.")
-  throw unknownError()
+export function toMoonRows(moons: MoonInput[]) {
+  return moons.map((moon) => ({
+    name: moon.name,
+    cycle: moon.cycle,
+    shift: moon.shift,
+    rounding: moon.rounding,
+    color: moon.color,
+    shadowColor: moon.shadowColor,
+    hidden: moon.hidden
+  }))
+}
+
+export function moonsError(databaseMessage: string) {
+  const issue = MOON_ERRORS[databaseMessage]
+  return issue && validationError([issue], "Les lunes du calendrier ne sont pas valides.")
 }

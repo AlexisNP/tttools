@@ -1,7 +1,7 @@
 <script lang="ts" setup>
 import type { ComponentPublicInstance } from "vue"
 import { PhCircleNotch } from "@phosphor-icons/vue"
-import type { World } from "@@/models/World"
+import { WORLD_DESCRIPTION_MAX, WORLD_NAME_MAX, type World } from "@@/models/World"
 
 const user = useSupabaseUser()
 const { tellIfBanned } = useAccountBan()
@@ -23,25 +23,32 @@ const newWorldName = shallowRef<ComponentPublicInstance>()
 useFocus(newWorldName, { initialValue: true })
 
 const isLoading = ref<boolean>(false)
+const saveErrorKey = ref<string | null>(null)
 
 /**
  * === Form Validation ===
  */
-/** Whether the skeleton has a valid name */
-const validSkeleton = computed(() => worldSkeleton.value.name)
+const isDescriptionTooLong = computed(
+  () => (worldSkeleton.value.description?.length ?? 0) > WORLD_DESCRIPTION_MAX
+)
+
+/** Whether the skeleton has a valid name, and a description that fits */
+const validSkeleton = computed(() => worldSkeleton.value.name && !isDescriptionTooLong.value)
 
 async function handleSubmit() {
   if (!user.value) return
 
   isLoading.value = true
+  saveErrorKey.value = null
 
   const { error } = await tryCatch(
     $fetch("/api/worlds/create", { method: "POST", body: { ...worldSkeleton.value } })
   )
 
   if (error) {
-    tellIfBanned(error)
-    console.log(error.message)
+    if (!tellIfBanned(error)) {
+      saveErrorKey.value = `entity.world.createDialog.${isLimitReached(error) ? "full" : "saveError"}`
+    }
     isLoading.value = false
     return
   }
@@ -78,11 +85,26 @@ function handleFormCancel() {
           v-model="worldSkeleton.name"
           name="new-world-name"
           required
+          :maxlength="WORLD_NAME_MAX"
           :placeholder="$t('common.title')"
           @input="handleNameChange"
         />
 
-        <InputEditor v-model="worldSkeleton.description" disable-blocks />
+        <div class="grid gap-2">
+          <InputEditor
+            v-model="worldSkeleton.description"
+            disable-blocks
+            :invalid="isDescriptionTooLong"
+            :describedby="isDescriptionTooLong ? 'new-world-description-error' : undefined"
+          />
+          <FieldError
+            v-if="isDescriptionTooLong"
+            id="new-world-description-error"
+            data-testid="description-too-long"
+          >
+            {{ $t("entity.world.descriptionTooLong", { max: WORLD_DESCRIPTION_MAX }) }}
+          </FieldError>
+        </div>
 
         <div class="-mx-1 grid gap-3">
           <UiLabel for="new-world-state">
@@ -101,19 +123,25 @@ function handleFormCancel() {
         </div>
       </div>
 
-      <footer class="flex justify-end gap-2 mt-6">
-        <UiButton type="button" variant="destructive" @click="handleFormCancel">
-          {{ $t("ui.action.cancel") }}
-        </UiButton>
+      <div>
+        <FieldError v-if="saveErrorKey" class="mt-4" data-testid="save-error">
+          {{ $t(saveErrorKey) }}
+        </FieldError>
 
-        <UiButton type="submit" :disabled="!validSkeleton || isLoading">
-          <Transition name="fade">
-            <PhCircleNotch v-if="isLoading" size="20" class="opacity-50 animate-spin" />
-          </Transition>
+        <footer class="flex justify-end gap-2 mt-6">
+          <UiButton type="button" variant="destructive" @click="handleFormCancel">
+            {{ $t("ui.action.cancel") }}
+          </UiButton>
 
-          {{ $t("ui.action.save") }}
-        </UiButton>
-      </footer>
+          <UiButton type="submit" :disabled="!validSkeleton || isLoading">
+            <Transition name="fade">
+              <PhCircleNotch v-if="isLoading" size="20" class="opacity-50 animate-spin" />
+            </Transition>
+
+            {{ $t("ui.action.save") }}
+          </UiButton>
+        </footer>
+      </div>
     </form>
   </template>
 </template>

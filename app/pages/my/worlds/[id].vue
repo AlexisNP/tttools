@@ -3,6 +3,8 @@ import type { RealtimeChannel } from "@supabase/supabase-js"
 import type { World } from "@@/models/World"
 import type { Calendar } from "@@/models/CalendarConfig"
 import { PhArrowBendDoubleUpLeft, PhPencil } from "@phosphor-icons/vue"
+import { useToast } from "~/components/ui/toast"
+import { ToastLifetime } from "~/components/ui/toast/use-toast"
 
 const supabase = useSupabaseClient()
 const route = useRoute()
@@ -10,6 +12,7 @@ const id = route.params.id
 
 const user = useSupabaseUser()
 const { t } = useI18n()
+const { toast } = useToast()
 
 // Redirect user back home when they log out on the page
 watch(user, (n) => {
@@ -42,7 +45,7 @@ const {
   refresh: refreshCalendars
 } = useLazyFetch<{ data: Calendar[] }>("/api/calendars/query", {
   key: `world-calendars-${id}`,
-  query: { worldId: id, full: true }
+  query: { worldId: id }
 })
 const calendarNb = computed(() => calendars.value?.data?.length)
 
@@ -131,8 +134,25 @@ function hideCreateDialog() {
   isCreateCalendarModalOpen.value = false
 }
 
-function deployUpdateDialog(calendar: Calendar) {
-  markedCalendar.value = calendar
+let lastUpdateRequest = 0
+async function deployUpdateDialog(calendar: Calendar) {
+  const request = ++lastUpdateRequest
+  const { data, error } = await tryCatch(
+    $fetch<{ data: Calendar | null }>("/api/calendars/query", {
+      query: { id: calendar.id, full: true }
+    })
+  )
+  if (request !== lastUpdateRequest) return
+  if (error || !data?.data) {
+    toast({
+      title: t("entity.calendar.updateDialog.loadError"),
+      variant: "destructive",
+      duration: ToastLifetime.MEDIUM
+    })
+    return
+  }
+
+  markedCalendar.value = data.data
   isUpdateCalendarModalOpen.value = true
 }
 function hideUpdateDialog() {
@@ -144,6 +164,7 @@ async function handleCalendarSaved() {
 }
 
 function deployDeleteCalendarModal(calendar: Calendar) {
+  lastUpdateRequest++
   isDeleteCalendarModalOpen.value = true
   markedCalendar.value = calendar
 }

@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto"
 import { afterAll, beforeAll, describe, expect, inject, it } from "vitest"
 import { setup } from "@nuxt/test-utils/e2e"
 import type { AccountOverview } from "@@/models/Account"
@@ -129,11 +130,12 @@ describe("account API", async () => {
 
   it("erases a due account, its content and its banner files", async () => {
     leaverWorldId = (await createWorld(leaver)).id
+    const file = `${randomUUID()}.webp`
     const { error: uploadError } = await admin.storage
       .from("world-banners")
-      .upload(`${leaverWorldId}/banner.webp`, new Blob(["image"], { type: "image/webp" }))
+      .upload(`${leaverWorldId}/${file}`, new Blob(["image"], { type: "image/webp" }))
     expect(uploadError).toBeNull()
-    expect(await bannerFiles(leaverWorldId)).toEqual(["banner.webp"])
+    expect(await bannerFiles(leaverWorldId)).toEqual([file])
 
     expect((await call(leaver, "POST", "/api/account/deletion")).status).toBe(200)
     const { error: dateError } = await admin

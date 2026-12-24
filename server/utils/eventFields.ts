@@ -12,6 +12,6 @@ export const EVENT_FIELDS = `
   orphaned,
   removedMonths:removed_months,
   moderation,
-  category:calendar_event_categories!calendar_events_category_fkey (*),
-  secondaryCategories:calendar_event_categories!calendar_event_categories_links (*)
+  category:calendar_event_categories!calendar_events_category_fkey (${CATEGORY_FIELDS}),
+  secondaryCategories:calendar_event_categories!calendar_event_categories_links (${CATEGORY_FIELDS})
 `

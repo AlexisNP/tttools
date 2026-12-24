@@ -1,6 +1,6 @@
 import { toRaw } from "vue"
 import type { CalendarMonth } from "@@/models/CalendarMonth"
-import type { RPGDate } from "@@/models/Date"
+import { isYearInRange, type RPGDate } from "@@/models/Date"
 import type { LeapRule } from "@@/models/LeapRule"
 import {
   ERA_ACRONYM_MAX,
@@ -108,11 +108,14 @@ const isWholeNumber = (value: unknown) =>
   String(value).trim() !== "" && Number.isInteger(Number(value))
 
 const isValidFormDate = (date: FormEraDate) =>
-  isWholeNumber(date.day) && Number(date.day) >= 1 && isWholeNumber(date.year)
+  isWholeNumber(date.day) &&
+  Number(date.day) >= 1 &&
+  isWholeNumber(date.year) &&
+  isYearInRange(date.year)
 
 /**
  * Whether an era's own fields can be saved: a name of 1 to 64 characters, an acronym of 1 to 8,
- * whole days and years
+ * whole days, and whole years in range
  */
 export function isValidFormEra(era: FormEra): boolean {
   return (

@@ -70,6 +70,14 @@ export function forbiddenError(
   })
 }
 
+const TOO_MANY_ROWS = "Vous avez atteint le nombre maximal d'éléments."
+
+export function writeError(error: unknown, message?: string) {
+  return (error as { message?: string } | null)?.message === "too_many_rows"
+    ? validationError([{ path: [], code: "too_many_rows", message: TOO_MANY_ROWS }], TOO_MANY_ROWS)
+    : unknownError(message)
+}
+
 export function unknownError(message = "Une erreur inconnue est survenue.") {
   return createError({
     cause: "Serveur",

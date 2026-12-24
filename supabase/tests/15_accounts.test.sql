@@ -234,8 +234,13 @@ select results_eq(
   'a calendar the person reviewed stays approved and is not marked as edited');
 
 -- Banner files -------------------------------------------------------------------------------
-insert into storage.objects (bucket_id, name) values
-  ('world-banners', '9901/a.webp'), ('world-banners', '9903/b.webp');
+update public.worlds set banner_path = '9903/00000000-0000-4000-8000-00000000000b.webp' where id = 9903;
+insert into storage.objects (bucket_id, name, created_at) values
+  ('world-banners', '9901/00000000-0000-4000-8000-00000000000a.webp', now() - interval '3 days'),
+  ('world-banners', '9901/a.webp?x=1', now() - interval '5 days'),
+  ('world-banners', '9903/00000000-0000-4000-8000-00000000000b.webp', now() - interval '3 days'),
+  ('world-banners', '9903/00000000-0000-4000-8000-00000000000c.webp', now() - interval '2 days'),
+  ('world-banners', '9903/00000000-0000-4000-8000-00000000000d.webp', now());
 delete from vault.secrets where name in ('project_url', 'secret_key');
 select throws_like('select public.purge_orphaned_banners()', '%project_url and secret_key are needed%',
   'the banner job says which secrets are missing');
@@ -243,9 +248,10 @@ select vault.create_secret('http://banners.test', 'project_url');
 select vault.create_secret('test-key', 'secret_key');
 select public.purge_orphaned_banners();
 select results_eq(
-  $$ select method::text, url, headers ->> 'apikey' from net.http_request_queue where url like 'http://banners.test/%/99%' $$,
-  $$ values ('DELETE', 'http://banners.test/storage/v1/object/world-banners/9901/a.webp', 'test-key') $$,
-  'only the file whose world is gone is sent for deletion');
+  $$ select method::text, url, headers ->> 'apikey' from net.http_request_queue where url like 'http://banners.test/%/99%' order by url $$,
+  $$ values ('DELETE', 'http://banners.test/storage/v1/object/world-banners/9901/00000000-0000-4000-8000-00000000000a.webp', 'test-key'),
+    ('DELETE', 'http://banners.test/storage/v1/object/world-banners/9903/00000000-0000-4000-8000-00000000000c.webp', 'test-key') $$,
+  'only files whose world is gone, or left unused for a day, are sent for deletion');
 
 select results_eq(
   $$ select jobname::text, schedule::text, active from cron.job where jobname like 'purge-%' order by jobname $$,
