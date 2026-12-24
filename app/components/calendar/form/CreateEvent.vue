@@ -122,7 +122,7 @@ function handleCancel() {
 
       <div class="col-span-2">
         <div class="flex items-center gap-4">
-          <PhTag size="18" weight="fill" />
+          <PhTag size="18" weight="fill" class="shrink-0" />
 
           <CalendarInputEventCategory
             v-model="eventSkeleton.category"

@@ -47,7 +47,7 @@ export interface CalendarEvent {
   /** Null (from the API, or once cleared in a form) or missing: a single-day event */
   endDate?: RPGDate | null
   description?: string
-  category?: Category
+  category?: Category | null
   secondaryCategories?: Category[]
   hidden?: boolean
   wiki?: string

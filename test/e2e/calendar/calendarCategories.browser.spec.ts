@@ -131,6 +131,34 @@ describe("event categories", async () => {
     await page.close()
   })
 
+  it("takes an event out of its category", async () => {
+    const { calendar } = await createCategoriesCalendar()
+    const page = await openPage(`/calendars/${calendar.short_id}`, { asGm: true, width: 375 })
+    const stored = async () =>
+      (
+        await admin
+          .from("calendar_events")
+          .select("category")
+          .eq("title", "Naissance du prince")
+          .eq("calendar_id", calendar.id)
+          .single()
+      ).data!.category
+
+    await eventTile(page, "Naissance du prince").first().click()
+    await page.getByRole("button", { name: "Actions" }).click()
+    await page.getByRole("option", { name: "Edit" }).click()
+    const dialog = page.getByRole("dialog").filter({ has: page.locator("#new-event-title") })
+    await dialog.getByTestId("remove-category").click()
+    await expect.poll(() => dialog.getByText("Add a primary category").isVisible()).toBe(true)
+    await dialog.getByRole("button", { name: "Save" }).click()
+
+    await expect.poll(stored).toBeNull()
+    await expect
+      .poll(() => eventTile(page, "Naissance du prince").getAttribute("class"))
+      .toContain("element-none")
+    await page.close()
+  })
+
   it("hides the events of a hidden category from visitors", async () => {
     const { calendar, death } = await createCategoriesCalendar()
     await admin.from("calendar_event_categories").update({ hidden: true }).eq("id", death.id)

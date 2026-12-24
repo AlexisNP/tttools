@@ -142,6 +142,7 @@ export default defineI18nConfig(() => ({
           notFoundAny: "No categories found.",
           chosen: "Category: {category}",
           addPrimary: "Add a primary category",
+          remove: "Remove the category",
           addSecondaries: "Add secondary categories",
           form: {
             description:
@@ -1697,6 +1698,7 @@ export default defineI18nConfig(() => ({
           notFoundAny: "Aucune catégorie trouvée.",
           chosen: "Catégorie : {category}",
           addPrimary: "Ajouter une catégorie principale",
+          remove: "Retirer la catégorie",
           addSecondaries: "Ajouter des catégories secondaires",
           form: {
             description:
