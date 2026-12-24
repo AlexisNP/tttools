@@ -25,8 +25,6 @@ const userName = computed<string | undefined>(
 )
 const profileUrl: string = `${useRequestURL().origin}/my/`
 
-const { locale, setLocale } = useI18n()
-
 const menuOpened = ref<boolean>(false)
 const emailLoginOpened = ref<boolean>(false)
 const isDev = import.meta.dev
@@ -167,26 +165,7 @@ async function handleLogout() {
           </UiDropdownMenuSubTrigger>
           <UiDropdownMenuPortal>
             <UiDropdownMenuSubContent>
-              <UiDropdownMenuSubContent>
-                <UiDropdownMenuItem
-                  class="flex gap-[.5ch] items-center rounded-none transition-colors"
-                  :class="{ [selectedText]: locale === 'fr' }"
-                  @select.prevent="setLocale('fr')"
-                >
-                  <PhCheckCircle v-if="locale === 'fr'" size="20" weight="fill" />
-                  <img v-else src="/images/flag-fr.png" width="20" alt="" loading="eager" />
-                  <span>Français</span>
-                </UiDropdownMenuItem>
-                <UiDropdownMenuItem
-                  class="flex gap-[.5ch] items-center rounded-none transition-colors"
-                  :class="{ [selectedText]: locale === 'en' }"
-                  @select.prevent="setLocale('en')"
-                >
-                  <PhCheckCircle v-if="locale === 'en'" size="20" weight="fill" />
-                  <img v-else src="/images/flag-uk.png" width="20" alt="" loading="eager" />
-                  <span>English</span>
-                </UiDropdownMenuItem>
-              </UiDropdownMenuSubContent>
+              <LanguageItems stay-open />
             </UiDropdownMenuSubContent>
           </UiDropdownMenuPortal>
         </UiDropdownMenuSub>

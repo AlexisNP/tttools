@@ -9,7 +9,7 @@ The app is in English and French. It is a personal project, built and run by one
 - **App:** Nuxt 4, Tailwind 4, shadcn-vue on Reka UI, Pinia, and Nuxt Content for the static pages.
 - **Data:** Supabase (sign-in, Postgres, storage, live updates). Row level security in the database decides who may read and write what.
 - **Moderation:** reports, bans and a dashboard for moderators, in [a Nuxt layer of its own](layers/moderation).
-- **Tests:** unit, component, end-to-end and database tests, [run at every push](#continuous-integration).
+- **Tests:** unit, component, end-to-end and database tests, [run at every push to `dev` and `main`](#continuous-integration).
 - **Production:** self-hosted. A push to `main` [goes online](#production) once every test has passed.
 
 ## Requirements
@@ -112,25 +112,37 @@ Vitest with `@nuxt/test-utils`, split the way the Nuxt docs recommend:
 
 `pnpm test` runs unit and nuxt tests, which need nothing else running. `pnpm test:coverage` adds a coverage report in `coverage/`.
 
+The e2e tests (`test/e2e/`) and the component tests (`test/nuxt/components/`) are sorted into the same folders, by area. A folder runs alone with `npx vitest run --project e2e test/e2e/<folder>`, or `--project nuxt test/nuxt/components/<folder>`:
+
+| Folder        | What it covers                                                                      |
+| ------------- | ----------------------------------------------------------------------------------- |
+| `account/`    | signing in, account settings, public profiles                                       |
+| `api/`        | the API routes, called without a browser (e2e only)                                 |
+| `calendar/`   | calendar pages and forms: eras, moons, seasons, weeks, templates…                   |
+| `events/`     | events in a calendar: details, dragging, repeats, several months                    |
+| `moderation/` | reports, the moderation dashboard, account bans                                     |
+| `site/`       | navigation, public pages, shared UI pieces, the design kit, accessibility, drawings |
+| `world/`      | world pages, their form and banner                                                  |
+
 The e2e and database tests need the local Supabase stack (`pnpm exec supabase start`). The e2e suite builds the app once and serves it on port 3199; set `E2E_SKIP_BUILD=1` to reuse the last build, or `E2E_HOST=http://localhost:3000` to test a server you already have running. The browser is Playwright's Chromium, installed once with `pnpm exec playwright-core install chromium`.
 
 `pnpm test:all` runs everything.
 
 ## Continuous integration
 
-`.github/workflows/ci.yml` runs on GitHub at every push:
+`.github/workflows/ci.yml` runs on GitHub at every push to `dev` or `main`. Other branches run nothing: test them locally before merging.
 
-| Job        | Branches                   | What it runs                                                      |
-| ---------- | -------------------------- | ----------------------------------------------------------------- |
-| `checks`   | all                        | the migration guard, ESLint, Prettier, types, unit and nuxt tests |
-| `database` | `dev`, `hotfix/**`, `main` | the migrations, the seed and the pgTAP tests                      |
-| `e2e`      | `dev`, `hotfix/**`, `main` | the e2e suite, split in three, each part with its own Supabase    |
-| `image`    | `dev`, `hotfix/**`, `main` | both Docker images, run together on an empty database             |
-| `deploy`   | `main`                     | puts the commit online, once every other job is green             |
+| Job        | Branches      | What it runs                                                      |
+| ---------- | ------------- | ----------------------------------------------------------------- |
+| `checks`   | `dev`, `main` | the migration guard, ESLint, Prettier, types, unit and nuxt tests |
+| `database` | `dev`, `main` | the migrations, the seed and the pgTAP tests                      |
+| `e2e`      | `dev`, `main` | the e2e suite, split in three, each part with its own Supabase    |
+| `image`    | `dev`, `main` | both Docker images, run together on an empty database             |
+| `deploy`   | `main`        | puts the commit online, once every other job is green             |
 
-`database`, `e2e` and `image` run on Postgres 17, like production, while the local database is on Postgres 15. A newer push to a branch cancels its previous run, except on `main`.
+`database`, `e2e` and `image` run on Postgres 17, like production, while the local database is on Postgres 15. A newer push to `dev` cancels its previous run; on `main`, a run in progress always finishes.
 
-The migration guard fails when a branch changes, renames or deletes a migration that is already on `main`: production has run it, so the change would never reach it. Write a new migration instead.
+The migration guard fails when `dev` changes, renames or deletes a migration that is already on `main`: production has run it, so the change would never reach it. Write a new migration instead.
 
 On `main`, `image` pushes the two images it has just tested to `ghcr.io/alexisnp/tttools`, named after the commit. `deploy` then connects to the server and asks for that commit. The server does the rest: backup, migration, start, and return to the previous version if the new one does not answer.
 
@@ -180,8 +192,8 @@ Everything is tested again on `main`, then deployed. The site is cut for a few s
 ### A hotfix
 
 1. Is the site broken right now? Run the **Rollback** workflow first, then fix calmly.
-2. `git switch -c hotfix/<name> main`, fix it, push, and wait for green.
-3. `git switch main && git merge --ff-only hotfix/<name> && git push`: it is deployed.
+2. `git switch -c hotfix/<name> main`, fix it, and run `pnpm test:all` locally: GitHub tests nothing on this branch.
+3. `git switch main && git merge --ff-only hotfix/<name> && git push`: it is tested on `main`, then deployed if everything is green.
 4. `git switch dev && git merge main && git push`, at once. Otherwise the next release can't be merged into `main`.
 
 ### A database change
@@ -220,12 +232,12 @@ way, so never deploy an `.output/` left by it). A plain `pnpm build` leaves it o
 - **Known issues:** a warning icon marks the specimens that fail an accessibility rule today.
   `app/kit/incoherences.ts` lists them, with the other incoherences the kit shows.
 
-`test/e2e/designKit.browser.spec.ts` checks that the kit loads, its forced states and modes,
+`test/e2e/site/designKit.browser.spec.ts` checks that the kit loads, its forced states and modes,
 and runs axe on it. To take full-page screenshots (1440 and 375 px wide, in each mode) into
 `.kit-screenshots/<label>/`:
 
 ```bash
-KIT_SCREENSHOTS=<label> npx vitest run --project e2e test/e2e/designKit.browser.spec.ts
+KIT_SCREENSHOTS=<label> npx vitest run --project e2e test/e2e/site/designKit.browser.spec.ts
 ```
 
 ## Database
@@ -280,7 +292,7 @@ People close their account at `/my/account`. Their content is hidden at once, an
 
 ### Setting up the Vault secrets
 
-The second job, and `test/e2e/apiAccount.spec.ts`, fail without them. Locally, run this once, and again after a `db reset`:
+The second job, and `test/e2e/api/apiAccount.spec.ts`, fail without them. Locally, run this once, and again after a `db reset`:
 
 ```bash
 KEY=$(pnpm exec supabase status -o env 2>/dev/null | sed -n 's/^SECRET_KEY="\(.*\)"/\1/p')
