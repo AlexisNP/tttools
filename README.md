@@ -112,17 +112,17 @@ Vitest with `@nuxt/test-utils`, split the way the Nuxt docs recommend:
 
 `pnpm test` runs unit and nuxt tests, which need nothing else running. `pnpm test:coverage` adds a coverage report in `coverage/`.
 
-The e2e tests are sorted by area, and a folder runs alone with `npx vitest run --project e2e test/e2e/<folder>`:
+The e2e tests (`test/e2e/`) and the component tests (`test/nuxt/components/`) are sorted into the same folders, by area. A folder runs alone with `npx vitest run --project e2e test/e2e/<folder>`, or `--project nuxt test/nuxt/components/<folder>`:
 
-| Folder in `test/e2e/` | What it covers                                                    |
-| --------------------- | ----------------------------------------------------------------- |
-| `account/`            | signing in, account settings, public profiles                     |
-| `api/`                | the API routes, called without a browser                          |
-| `calendar/`           | calendar pages and forms: eras, moons, seasons, weeks, templates… |
-| `events/`             | events in a calendar: details, dragging, repeats, several months  |
-| `moderation/`         | reports, the moderation dashboard, account bans                   |
-| `site/`               | navigation, public pages, the design kit, accessibility, drawings |
-| `world/`              | world pages, their form and banner                                |
+| Folder        | What it covers                                                                      |
+| ------------- | ----------------------------------------------------------------------------------- |
+| `account/`    | signing in, account settings, public profiles                                       |
+| `api/`        | the API routes, called without a browser (e2e only)                                 |
+| `calendar/`   | calendar pages and forms: eras, moons, seasons, weeks, templates…                   |
+| `events/`     | events in a calendar: details, dragging, repeats, several months                    |
+| `moderation/` | reports, the moderation dashboard, account bans                                     |
+| `site/`       | navigation, public pages, shared UI pieces, the design kit, accessibility, drawings |
+| `world/`      | world pages, their form and banner                                                  |
 
 The e2e and database tests need the local Supabase stack (`pnpm exec supabase start`). The e2e suite builds the app once and serves it on port 3199; set `E2E_SKIP_BUILD=1` to reuse the last build, or `E2E_HOST=http://localhost:3000` to test a server you already have running. The browser is Playwright's Chromium, installed once with `pnpm exec playwright-core install chromium`.
 
