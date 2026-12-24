@@ -1,5 +1,24 @@
+import { existsSync } from "node:fs"
+import { resolve } from "node:path"
 import { describe, expect, it } from "vitest"
-import { hasLinkedDate, previewPath, previewText } from "~/utils/linkPreview"
+import { WORLD_SCENES } from "@@/models/World"
+import { hasLinkedDate, landscapePath, previewPath, previewText } from "~/utils/linkPreview"
+
+const PUBLIC = resolve(import.meta.dirname, "../../../public")
+
+describe("landscapePath", () => {
+  it("gives the world's landscape, the pines when it has none", () => {
+    expect(landscapePath("tide")).toBe("/images/previews/tide.png")
+    expect(landscapePath(undefined)).toBe("/images/previews/pines.png")
+  })
+
+  it.each([...WORLD_SCENES.map(landscapePath), "/images/previews/site.png"])(
+    "has its picture saved: %s",
+    (path) => {
+      expect(existsSync(`${PUBLIC}${path}`), "run pnpm previews:build").toBe(true)
+    }
+  )
+})
 
 describe("hasLinkedDate", () => {
   it("wants a day, a month and a year", () => {

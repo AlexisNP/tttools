@@ -2467,6 +2467,19 @@ describe("API", async () => {
       expect(all).toHaveLength(2)
     })
 
+    it("gives the world's banner with a calendar read in full only", async () => {
+      const world = await createWorld(gm)
+      const calendar = await createCalendar(world.id)
+      const bannerPath = `${world.id}/banner.webp`
+      await admin.from("worlds").update({ banner_path: bannerPath }).eq("id", world.id)
+      const path = `/api/calendars/query?shortId=${calendar.short_id}`
+
+      expect((await call(null, "GET", `${path}&full=true`)).body.data.world).toMatchObject({
+        bannerPath
+      })
+      expect((await call(null, "GET", path)).body.data.world).not.toHaveProperty("bannerPath")
+    })
+
     it("tells whether a calendar read by its public id is approved, and nothing more", async () => {
       const world = await createWorld(gm)
       const [approved, pending, rejected] = await Promise.all(

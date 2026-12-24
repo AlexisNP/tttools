@@ -1,6 +1,7 @@
 <script lang="ts" setup>
 import { PhArrowBendDoubleUpLeft, PhCalendarX, PhCircleNotch } from "@phosphor-icons/vue"
 import type { Calendar } from "@@/models/CalendarConfig"
+import { WORLD_BANNER_BUCKET } from "@@/models/World"
 
 // The sidebar shows the calendar's date tools; the route's id is its public id
 definePageMeta({
@@ -52,7 +53,10 @@ watch(
 )
 
 if (import.meta.server) {
-  const shared = computed(() => calendar.value?.data)
+  const banners = useSupabaseClient().storage.from(WORLD_BANNER_BUCKET)
+  const shared = computed(() => calendar.value?.data ?? undefined)
+  const bannerPath = computed(() => shared.value?.world?.bannerPath)
+  const hasLandscape = computed(() => shared.value && !bannerPath.value)
   const linkedDate = computed(() => (hasLinkedDate(route.query) ? selectedDate.value : null))
   useSeoMeta({
     ogTitle: () => shared.value?.name,
@@ -61,7 +65,14 @@ if (import.meta.server) {
       previewText(getFormattedDateTitle(selectedDate.value, true), shared.value.world?.authorName),
     ogUrl: () =>
       shared.value &&
-      siteHref(previewPath(calendarPath(shared.value.shortId), linkedDate.value), siteUrl)
+      siteHref(previewPath(calendarPath(shared.value.shortId), linkedDate.value), siteUrl),
+    ogImage: () => {
+      if (bannerPath.value) return banners.getPublicUrl(bannerPath.value).data.publicUrl
+      return shared.value && siteHref(landscapePath(shared.value.world?.scene), siteUrl)
+    },
+    ogImageWidth: () => (hasLandscape.value ? 1200 : undefined),
+    ogImageHeight: () => (hasLandscape.value ? 630 : undefined),
+    ogImageAlt: () => (bannerPath.value ? shared.value?.world?.name : undefined)
   })
 }
 </script>

@@ -67,6 +67,7 @@ export default defineEventHandler(async (event) => {
       name,
       gmId:gm_id,
       authorName:author_name,
+      bannerPath:banner_path,
       scene,
       state,
       moderation

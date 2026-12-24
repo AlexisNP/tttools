@@ -1,9 +1,14 @@
 import type { RPGDate } from "@@/models/Date"
+import type { WorldScene } from "@@/models/World"
 
 const DATE_KEYS = ["day", "month", "year"] as const
 
 export function hasLinkedDate(query: Record<string, unknown>): boolean {
   return DATE_KEYS.every((key) => Boolean(query[key]))
+}
+
+export function landscapePath(scene: WorldScene | undefined): string {
+  return `/images/previews/${scene ?? "pines"}.png`
 }
 
 export function previewText(dateTitle: string, authorName: string | null | undefined): string {

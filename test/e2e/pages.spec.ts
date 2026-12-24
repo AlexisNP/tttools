@@ -296,9 +296,38 @@ describe("server-rendered pages", async () => {
       expect(preview(html), path).toEqual({
         "og:site_name": "TTTools",
         "og:type": "website",
+        "og:image": expect.stringMatching(/^http.*\/images\/previews\/site\.png$/),
+        "twitter:card": "summary_large_image",
         "theme-color": "#2F5D57"
       })
     }
+  })
+
+  it("shows the world's landscape in the preview, or its banner when it has one", async () => {
+    const world = await createWorld(gm)
+    const calendar = await createCalendar(world.id)
+    const previewWith = async (columns: Record<string, unknown>) => {
+      const { error } = await admin.from("worlds").update(columns).eq("id", world.id)
+      expect(error).toBeNull()
+      return preview(await $fetch<string>(`/calendars/${calendar.short_id}`, inLang("en")))
+    }
+
+    const landscape = await previewWith({ scene: "tide" })
+    const picture = new URL(landscape["og:image"]!)
+    expect(picture.pathname).toBe("/images/previews/tide.png")
+    expect(landscape).toMatchObject({ "og:image:width": "1200", "og:image:height": "630" })
+    expect(landscape).not.toHaveProperty("og:image:alt")
+    const file = await fetch(picture.pathname)
+    expect(file.status).toBe(200)
+    expect(file.headers.get("content-type")).toBe("image/png")
+
+    const banner = await previewWith({ banner_path: `${world.id}/banner.webp` })
+    expect(banner["og:image"]).toBe(
+      `${inject("supabase").url}/storage/v1/object/public/world-banners/${world.id}/banner.webp`
+    )
+    expect(banner["og:image:alt"]).toBe(world.name)
+    expect(banner).not.toHaveProperty("og:image:width")
+    expect(banner).not.toHaveProperty("og:image:height")
   })
 
   it("previews a shared calendar with its name, today's date and its author", async () => {

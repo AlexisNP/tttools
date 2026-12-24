@@ -2,6 +2,7 @@
 import { ConfigProvider } from "reka-ui"
 
 const { locale } = useI18n()
+const { siteUrl } = useRuntimeConfig().public
 
 /**
  * The page's language on <html>, following the one chosen: screen readers pick their voice
@@ -10,7 +11,12 @@ const { locale } = useI18n()
  */
 useHead({ htmlAttrs: { lang: locale } })
 
-useSeoMeta({ ogSiteName: "TTTools", ogType: "website" })
+useSeoMeta({
+  ogSiteName: "TTTools",
+  ogType: "website",
+  ogImage: siteHref("/images/previews/site.png", siteUrl),
+  twitterCard: "summary_large_image"
+})
 
 useHead({
   titleTemplate: (titleChunk) => {
