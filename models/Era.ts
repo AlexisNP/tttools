@@ -1,6 +1,6 @@
 import { z } from "zod"
 import type { CalendarMonth } from "./CalendarMonth"
-import type { RPGDate } from "./Date"
+import { YEAR_MAX, type RPGDate } from "./Date"
 import { leapRuleAppliesIn, type LeapRule } from "./LeapRule"
 
 /**
@@ -38,7 +38,7 @@ export const ERA_ACRONYM_MAX = 8
 const eraDateSchema = z.object({
   day: z.number().int().min(1),
   month: z.number().int().min(0),
-  year: z.number().int()
+  year: z.number().int().min(-YEAR_MAX).max(YEAR_MAX)
 })
 
 export const eraSchema = z.object({
