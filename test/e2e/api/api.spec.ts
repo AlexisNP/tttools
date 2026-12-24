@@ -17,6 +17,7 @@ import {
 } from "../helpers/supabase"
 import { calendarTemplates } from "#shared/utils/calendar/templates"
 import { CALENDAR_EVENTS_MAX, EVENT_DESCRIPTION_MAX } from "@@/models/CalendarEvent"
+import { MONTHS_MAX } from "@@/models/CalendarMonth"
 
 /**
  * API contract, as it stands:
@@ -176,8 +177,43 @@ describe("API", async () => {
         (await call(other, "POST", "/api/worlds/create", { name: "Stolen", gmId: gm.id })).status
       ).toBe(500)
       expect((await call(null, "POST", "/api/worlds/create", { name: "Anonymous" })).status).toBe(
-        500
+        403
       )
+    })
+
+    it("refuses a world, or a calendar in it, past the limit of 50", async () => {
+      const busy = await createUser("Busy GM")
+      const errors = [{ path: [], code: "too_many_rows", message: expect.any(String) }]
+      try {
+        const { data: worlds, error } = await admin
+          .from("worlds")
+          .insert(Array.from({ length: 50 }, () => ({ name: "World", gm_id: busy.id })))
+          .select("id")
+        expect(error).toBeNull()
+        const worldId = worlds![0]!.id
+        const { error: calendarsError } = await admin
+          .from("calendars")
+          .insert(
+            Array.from({ length: 50 }, () => ({ name: "Calendar", world_id: worldId, today }))
+          )
+        expect(calendarsError).toBeNull()
+
+        const world = await call(busy, "POST", "/api/worlds/create", {
+          name: "One too many",
+          gmId: busy.id
+        })
+        expect([world.status, world.body.data.errors]).toEqual([401, errors])
+
+        const calendar = await call(busy, "POST", "/api/calendars/create", {
+          name: "One too many",
+          worldId,
+          today,
+          months: [{ name: "Primo", days: 30 }]
+        })
+        expect([calendar.status, calendar.body.data.errors]).toEqual([401, errors])
+      } finally {
+        await deleteUser(busy)
+      }
     })
 
     it("lists the issues of an invalid body on an update", async () => {
@@ -252,7 +288,7 @@ describe("API", async () => {
       const { id } = await world()
 
       expect((await upload(other, id, PNG)).status).toBe(500)
-      expect((await upload(null, id, PNG)).status).toBe(500)
+      expect((await upload(null, id, PNG)).status).toBe(403)
       expect(await bannerFiles(id)).toEqual([])
     })
 
@@ -301,6 +337,48 @@ describe("API", async () => {
         { name: "Primo", days: 30 },
         { name: "Secundo", days: 28 }
       ]
+    })
+
+    it("refuses more than 50 months, sent together or added one at a time", async () => {
+      const world = await createWorld(gm)
+      const months = Array.from({ length: MONTHS_MAX }, () => ({ name: "Month", days: 30 }))
+      const month = { name: "One too many", days: 30 }
+
+      const together = await call(gm, "POST", "/api/calendars/create", {
+        ...body(world.id),
+        months: [...months, month]
+      })
+      expect(together.status).toBe(401)
+      expect(together.body.data.errors).toEqual([
+        { path: ["months"], code: "too_big", message: expect.any(String) }
+      ])
+
+      const full = await call(gm, "POST", "/api/calendars/create", { ...body(world.id), months })
+      expect(full.status).toBe(200)
+      const added = await call(gm, "POST", "/api/calendars/months/create", {
+        ...month,
+        calendar_id: full.body.data.id
+      })
+      expect(added.status).toBe(401)
+      expect(added.body.data.errors).toEqual([
+        { path: ["months"], code: "too_many_months", message: expect.any(String) }
+      ])
+    })
+
+    it("reads calendars in full one at a time, or in one world, never all of them", async () => {
+      const world = await createWorld(gm)
+      const calendar = await createCalendar(world.id)
+      await createEvent(calendar.id, "Event")
+      const find = async (query: string) => {
+        const { body } = await call(null, "GET", `/api/calendars/query?full=true${query}`)
+        return [body.data].flat().find(({ id }: { id: number }) => id === calendar.id)
+      }
+
+      expect((await find(`&id=${calendar.id}`)).events).toHaveLength(1)
+      expect((await find(`&worldId=${world.id}`)).events).toHaveLength(1)
+      const listed = await find("")
+      expect(listed.eventNb).toEqual([{ count: 1 }])
+      expect(listed).not.toHaveProperty("events")
     })
 
     it("lets a GM create a calendar with its months and a short id", async () => {
@@ -2234,6 +2312,19 @@ describe("API", async () => {
 
       expect(res.status).toBe(401)
       expect(errors(res)).toEqual([["events.0.endDate", "before_start"]])
+      expect(await calendarsOf(world.id)).toEqual([])
+    })
+
+    it("refuses a visitor's calendar, however many events it has", async () => {
+      const world = await createWorld(gm)
+      const events = Array.from({ length: CALENDAR_EVENTS_MAX }, () => ({
+        title: "Event",
+        startDate: { day: 1, month: 0, year: 1 }
+      }))
+
+      const res = await call(null, "POST", "/api/calendars/create", body(world.id, events))
+
+      expect(res.status).toBe(403)
       expect(await calendarsOf(world.id)).toEqual([])
     })
 

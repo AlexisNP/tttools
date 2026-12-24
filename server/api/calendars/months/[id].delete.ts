@@ -13,6 +13,8 @@ const paramsSchema = z.object({
  * A month you cannot see answers 204, like a real deletion.
  */
 export default defineEventHandler(async (event) => {
+  await assertSignedIn(event)
+
   const client = await serverSupabaseClient(event)
   await assertCanPost(client)
 

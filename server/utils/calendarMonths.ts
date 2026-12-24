@@ -1,5 +1,10 @@
 import type { SupabaseClient } from "@supabase/supabase-js"
-import { inCalendarOrder, isRegularMonth, type CalendarMonth } from "@@/models/CalendarMonth"
+import {
+  MONTHS_MAX,
+  inCalendarOrder,
+  isRegularMonth,
+  type CalendarMonth
+} from "@@/models/CalendarMonth"
 import type { RPGDate } from "@@/models/Date"
 import {
   eraCalendar,
@@ -79,6 +84,13 @@ export function calendarMonthsIssues(
 ) {
   const issues: RequestIssue[] = []
 
+  if (sortedMonths.length > MONTHS_MAX) {
+    issues.push({
+      path: ["months"],
+      code: "too_many_months",
+      message: `Un calendrier a ${MONTHS_MAX} mois au plus.`
+    })
+  }
   if (!sortedMonths.some(isRegularMonth)) {
     issues.push({
       path: ["months"],

@@ -7,6 +7,8 @@ import { sortEras } from "@@/models/Era"
 import { calendarFrame } from "#shared/utils/calendar"
 
 export default defineEventHandler(async (event) => {
+  await assertSignedIn(event)
+
   const client = await serverSupabaseClient(event)
   await assertCanPost(client)
   const { data: bodyData, error: schemaError } = await readValidatedBody(event, (body) =>
@@ -43,7 +45,7 @@ export default defineEventHandler(async (event) => {
       bodyData.eras ?? []
     )
     events = withOrphans(frame, bodyData.events)
-    assertValidCalendarEventDates(frame, events)
+    await assertValidCalendarEventDates(frame, events)
   }
 
   // Store calendarId for rollback / links
@@ -81,7 +83,7 @@ export default defineEventHandler(async (event) => {
     if (error) throw error
   } catch (err) {
     console.log(err)
-    throw unknownError("Une erreur inconnue s'est produite pendant la création du calendrier.")
+    throw writeError(err, "Une erreur inconnue s'est produite pendant la création du calendrier.")
   }
 
   // Months in calendar order (as the leap rules, seasons and eras count them), numbered from 0

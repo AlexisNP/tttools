@@ -8,6 +8,8 @@ const paramsSchema = z.object({
 })
 
 export default defineEventHandler(async (event) => {
+  await assertSignedIn(event)
+
   const client = await serverSupabaseClient(event)
   await assertCanPost(client)
 

@@ -12,6 +12,8 @@ const paramsSchema = z.object({
  * that move. A month stays in its calendar.
  */
 export default defineEventHandler(async (event) => {
+  await assertSignedIn(event)
+
   const client = await serverSupabaseClient(event)
   await assertCanPost(client)
 

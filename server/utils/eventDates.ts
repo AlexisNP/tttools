@@ -11,6 +11,8 @@ import {
   type CalendarFrame
 } from "#shared/utils/calendar"
 
+const EVENTS_PER_TURN = 20
+
 const messages = {
   month_out_of_year: "Ce mois n'existe pas dans ce calendrier.",
   day_out_of_month: "Ce jour n'existe pas dans ce mois.",
@@ -85,17 +87,25 @@ export function withOrphans<T extends DatedEventInput>(frame: CalendarFrame, eve
  * `assertValidEventDates`, there is no calendar to read yet. Orphaned events are left out (see
  * `withOrphans`). Issues point to the event by its index (`events.2.endDate`).
  */
-export function assertValidCalendarEventDates(frame: CalendarFrame, events: DatedEventInput[]) {
-  const issues = events.flatMap((event, index) =>
-    (event.orphaned
-      ? []
-      : eventDateIssues(event.startDate, event.endDate, frame, event.repeat)
-    ).map((issue) => ({
-      path: ["events", index, issue.field],
-      code: issue.code,
-      message: messages[issue.code]
-    }))
-  )
+export async function assertValidCalendarEventDates(
+  frame: CalendarFrame,
+  events: DatedEventInput[]
+) {
+  const issues: RequestIssue[] = []
+  for (const [index, event] of events.entries()) {
+    if (index && index % EVENTS_PER_TURN === 0) {
+      await new Promise((resolve) => setImmediate(resolve))
+    }
+    if (event.orphaned) continue
+
+    for (const issue of eventDateIssues(event.startDate, event.endDate, frame, event.repeat)) {
+      issues.push({
+        path: ["events", index, issue.field],
+        code: issue.code,
+        message: messages[issue.code]
+      })
+    }
+  }
   if (issues.length) {
     throw validationError(issues, "Les dates d'un évènement ne correspondent pas au calendrier.")
   }

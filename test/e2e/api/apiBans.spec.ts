@@ -117,9 +117,10 @@ describe("banned accounts in the API", async () => {
     }
   })
 
-  it("tells visitors nothing about bans", async () => {
+  it("refuses visitors, and tells them nothing about bans", async () => {
     for (const write of writes()) {
       const res = await callRoute(null, write)
+      expect(res.status, write[0]).toBe(403)
       expect(JSON.stringify(res.body), write[0]).not.toContain("account_banned")
     }
     for (const path of ["/api/reports/create", "/api/moderation/request-review"]) {

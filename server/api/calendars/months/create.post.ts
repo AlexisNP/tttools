@@ -6,6 +6,8 @@ import { calendarMonthSchema, type CalendarMonth } from "@@/models/CalendarMonth
  * Later months move up one place: event dates and leap rules follow them.
  */
 export default defineEventHandler(async (event) => {
+  await assertSignedIn(event)
+
   const client = await serverSupabaseClient(event)
   await assertCanPost(client)
   const { data: bodyData, error: schemaError } = await readValidatedBody(event, (body) =>

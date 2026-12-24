@@ -13,6 +13,7 @@ const querySchema = z.object({
 export default defineEventHandler(async (event) => {
   const client = await serverSupabaseClient(event)
   const query = await getValidatedQuery(event, querySchema.parse)
+  const isFull = query.full && (query.id || query.shortId || query.worldId)
 
   const partialFields = `
     id,
@@ -76,7 +77,7 @@ export default defineEventHandler(async (event) => {
 
   let output
 
-  if (query.full) {
+  if (isFull) {
     // Moons in the order they were sent (see MOON_FIELDS), events in the order they were created
     // (as `withAllEvents` pages them): the database keeps no order, an updated row moves to the
     // end, and a file saved twice from an unchanged calendar would differ
@@ -104,7 +105,7 @@ export default defineEventHandler(async (event) => {
             .eq("review_status", "approved")
         : undefined
     ])
-    if (query.full && result.data) result.data = await withAllEvents(client, result.data)
+    if (isFull && result.data) result.data = await withAllEvents(client, result.data)
     if (approved && result.data) result.data = { ...result.data, listed: approved.count === 1 }
     return result
   }
@@ -121,7 +122,7 @@ export default defineEventHandler(async (event) => {
   }
 
   const result = await output.overrideTypes<Calendar[], { merge: false }>()
-  if (query.full && result.data) {
+  if (isFull && result.data) {
     result.data = await Promise.all(result.data.map((calendar) => withAllEvents(client, calendar)))
   }
   return result
