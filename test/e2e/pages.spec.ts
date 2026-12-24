@@ -175,6 +175,9 @@ describe("server-rendered pages", async () => {
     const html = await $fetch<string>(`/calendars/${showcase.short_id}`, inLang("en"))
 
     expect(html).toContain(`<title>${showcase.name}`)
+    const caption = html.split('data-testid="calendar-caption"')[1]?.slice(0, 1000)
+    expect(caption).toContain(showcase.name)
+    expect(caption).toContain("an unnamed author")
   })
 
   it("tells visitors when a calendar does not exist", async () => {

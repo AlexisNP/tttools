@@ -7,7 +7,7 @@ const route = useRoute()
 const { t } = useI18n()
 const { toast } = useToast()
 const { getShareUrl, getFormattedDateTitle } = useCalendar()
-const { activeCalendar, sidebarDate } = storeToRefs(useCalendar())
+const { activeCalendar, isReadOnly, sidebarDate } = storeToRefs(useCalendar())
 
 /**
  * The page's calendar, once loaded: not the last calendar viewed while the page's own is still
@@ -63,6 +63,18 @@ async function copyUrl() {
       <h2 class="text-2xl font-bold wrap-break-word" data-testid="calendar-sidebar-name">
         {{ calendar.name }}
       </h2>
+      <i18n-t
+        v-if="isReadOnly && calendar.gmId"
+        keypath="profile.by"
+        tag="p"
+        scope="global"
+        class="text-sm text-muted-foreground"
+        data-testid="calendar-sidebar-author"
+      >
+        <template #author>
+          <AuthorLink :id="calendar.gmId" :name="calendar.authorName" />
+        </template>
+      </i18n-t>
     </header>
 
     <div class="grid gap-1.5 justify-items-start">
