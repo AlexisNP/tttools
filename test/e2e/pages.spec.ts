@@ -1,6 +1,7 @@
 import { afterAll, beforeAll, describe, expect, inject, it } from "vitest"
 import { $fetch, createPage, fetch, setup } from "@nuxt/test-utils/e2e"
 import {
+  admin,
   createCalendar,
   createShowcaseCalendar,
   createUser,
@@ -33,6 +34,14 @@ function indexing(html: string) {
   return { robots, canonical }
 }
 
+function preview(html: string): Record<string, string> {
+  const tags = [...html.matchAll(/<meta (?:property|name)="([^"]+)" content="([^"]*)"/g)]
+    .map(([, key, content]) => [key!, content!.replaceAll("&quot;", '"')] as const)
+    .filter(([key]) => /^(?:og|twitter):|^theme-color$/.test(key))
+  expect(new Set(tags.map(([key]) => key)).size).toBe(tags.length)
+  return Object.fromEntries(tags)
+}
+
 describe("server-rendered pages", async () => {
   await setup({ host: inject("e2eHost"), browser: true })
 
@@ -49,6 +58,18 @@ describe("server-rendered pages", async () => {
   afterAll(async () => {
     await deleteUser(gm)
   })
+
+  async function runsInjectedScript(path: string) {
+    const page = await createPage()
+    await page.goto(new URL(path, inject("e2eHost")).href, { waitUntil: "hydration" })
+    const injected = await page.evaluate(
+      () =>
+        "pwned" in window ||
+        [...document.scripts].some((script) => script.text.startsWith("window.pwned"))
+    )
+    await page.close()
+    return injected
+  }
 
   it("renders the home page in English and French", async () => {
     expect(await $fetch<string>("/", inLang("en"))).toContain("Keep track of time in your worlds.")
@@ -216,7 +237,7 @@ describe("server-rendered pages", async () => {
 
     for (const path of [`/calendars/${hostile.short_id}`, "/explore"]) {
       const html = await $fetch<string>(path, inLang("en"))
-      expect(html).not.toContain("<script>window.pwned")
+      expect(await runsInjectedScript(path)).toBe(false)
       expect(JSON.stringify(structuredData(html))).toContain(JSON.stringify(name).slice(1, -1))
     }
     const [work] = structuredData(
@@ -266,6 +287,78 @@ describe("server-rendered pages", async () => {
       expect(res.headers.get("x-robots-tag"), path).toBe("noindex, nofollow")
     }
     expect((await fetch("/")).headers.get("x-robots-tag")).toBeNull()
+  })
+
+  it("gives every page the site's preview tags, in the form apps read", async () => {
+    for (const path of ["/", "/explore", "/about", "/calendars/does-not-exist"]) {
+      const html = await $fetch<string>(path, inLang("en"))
+      expect(html).not.toContain('name="og:')
+      expect(preview(html), path).toEqual({
+        "og:site_name": "TTTools",
+        "og:type": "website",
+        "theme-color": "#2F5D57"
+      })
+    }
+  })
+
+  it("previews a shared calendar with its name, today's date and its author", async () => {
+    const path = `/calendars/${showcase.short_id}`
+    const tags = preview(await $fetch<string>(path, inLang("en")))
+    expect(tags).toMatchObject({
+      "og:title": showcase.name,
+      "og:description": "Glima 23 Istren 3209 AH"
+    })
+    expect(new URL(tags["og:url"]!).pathname).toBe(path)
+    expect(new URL(tags["og:url"]!).search).toBe("")
+
+    await admin.from("profiles").update({ name: "Tarn Hollow" }).eq("user_id", gm.id)
+    try {
+      for (const lang of ["en", "fr"] as const) {
+        const signed = preview(await $fetch<string>(path, inLang(lang)))
+        expect(signed["og:description"]).toBe("Glima 23 Istren 3209 AH · Tarn Hollow")
+      }
+    } finally {
+      await admin.from("profiles").update({ name: null }).eq("user_id", gm.id)
+    }
+  })
+
+  it("previews the date a link was copied on, or the nearest one that exists", async () => {
+    const path = `/calendars/${showcase.short_id}`
+    for (const [day, shown] of [
+      [1, 1],
+      [99, 32]
+    ]) {
+      const html = await $fetch<string>(`${path}?day=${day}&month=2&year=3209`, inLang("en"))
+      const tags = preview(html)
+      expect(tags["og:description"]).toContain(`${shown} Corvane 3209 AH`)
+      expect(new URL(tags["og:url"]!).search).toBe(`?day=${shown}&month=2&year=3209`)
+      expect(indexing(html).canonical).toEqual([path])
+    }
+  })
+
+  it("previews every calendar visitors can open, and no other", async () => {
+    const world = await createWorld(gm)
+    const [pending, draft] = await Promise.all([
+      createCalendar(world.id),
+      createCalendar(world.id, "draft")
+    ])
+
+    const shared = preview(await $fetch<string>(`/calendars/${pending.short_id}`, inLang("en")))
+    expect(shared).toMatchObject({ "og:title": pending.name, "og:description": "10 Secundo 5" })
+
+    const html = await $fetch<string>(`/calendars/${draft.short_id}`, inLang("en"))
+    expect(preview(html)).not.toHaveProperty("og:title")
+    expect(html).not.toContain(draft.name)
+  })
+
+  it("keeps a calendar's name from leaving the preview's tags", async () => {
+    const name = '"><script>window.pwned=1</script>'
+    const hostile = await createCalendar((await createWorld(gm)).id, "published", { name })
+    const html = await $fetch<string>(`/calendars/${hostile.short_id}`, inLang("en"))
+
+    expect(preview(html)["og:title"]).toBe(name)
+    expect(html).not.toContain('content=""><script>')
+    expect(await runsInjectedScript(`/calendars/${hostile.short_id}`)).toBe(false)
   })
 
   it("renders a published calendar with its name as the title", async () => {

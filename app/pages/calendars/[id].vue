@@ -39,7 +39,8 @@ const isLoading = computed(() => calendarStatus.value === "pending")
 
 watch(user, () => calRefresh())
 
-const { setActiveCalendar } = useCalendar()
+const { setActiveCalendar, getFormattedDateTitle } = useCalendar()
+const { selectedDate } = storeToRefs(useCalendar())
 watch(
   isLoading,
   (n) => {
@@ -49,6 +50,20 @@ watch(
   },
   { immediate: true }
 )
+
+if (import.meta.server) {
+  const shared = computed(() => calendar.value?.data)
+  const linkedDate = computed(() => (hasLinkedDate(route.query) ? selectedDate.value : null))
+  useSeoMeta({
+    ogTitle: () => shared.value?.name,
+    ogDescription: () =>
+      shared.value &&
+      previewText(getFormattedDateTitle(selectedDate.value, true), shared.value.world?.authorName),
+    ogUrl: () =>
+      shared.value &&
+      siteHref(previewPath(calendarPath(shared.value.shortId), linkedDate.value), siteUrl)
+  })
+}
 </script>
 
 <template>

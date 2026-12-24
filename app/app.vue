@@ -2,7 +2,6 @@
 import { ConfigProvider } from "reka-ui"
 
 const { locale } = useI18n()
-const { siteUrl } = useRuntimeConfig().public
 
 /**
  * The page's language on <html>, following the one chosen: screen readers pick their voice
@@ -10,6 +9,8 @@ const { siteUrl } = useRuntimeConfig().public
  * were read with an English voice.
  */
 useHead({ htmlAttrs: { lang: locale } })
+
+useSeoMeta({ ogSiteName: "TTTools", ogType: "website" })
 
 useHead({
   titleTemplate: (titleChunk) => {
@@ -21,9 +22,7 @@ useHead({
     { name: "author", content: "Alexis Pelé" },
     { name: "generator", content: "Nuxt" },
     { name: "msapplication-TileColor", content: "00aba9" },
-    { name: "theme-color", content: "00aba9" },
-    { name: "og:type", content: "tabletop-tools" },
-    { name: "og:url", content: siteUrl },
+    { name: "theme-color", content: "#2F5D57" },
     { name: "robots", content: "noindex, nofollow" }
   ],
   link: [
