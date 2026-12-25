@@ -20,7 +20,7 @@ const props = defineProps<{
 }>()
 
 const emit = defineEmits<{
-  "on-open-create-dialog": [date: RPGDate]
+  "create-event": [date: RPGDate, anchor: HTMLElement]
   "drag-enter": [date: RPGDate]
 }>()
 
@@ -45,8 +45,6 @@ const isLeapDay = computed(
 const moonLabel = useMoonLabel()
 
 const moonsLabel = computed(() => (props.moons ?? []).map(moonLabel).join(", "))
-
-const { isLg } = useScreen()
 
 const isDefaultDate = computed(() => areDatesIdentical(props.date, defaultDate.value))
 const isSelectedDate = computed(() => areDatesIdentical(props.date, selectedDate.value))
@@ -156,24 +154,15 @@ async function handleTileDrop() {
       <span class="sr-only">{{ moonsLabel }}</span>
     </div>
 
-    <!-- Client-only: which overlay to use depends on the viewport width. -->
-    <ClientOnly>
-      <LazyCalendarDialogCreateEvent
-        v-if="!isReadOnly && isLg"
-        :date
-        btn-class="absolute inset-0 w-full h-full cursor-default z-0 transition-colors hover:bg-muted"
-      />
-
-      <button
-        v-else-if="!isReadOnly && !isLg"
-        type="button"
-        tabindex="-1"
-        aria-hidden="true"
-        class="absolute inset-0 w-full h-full cursor-default z-0 transition-colors hover:bg-muted"
-        data-testid="day-create-overlay"
-        @click="emit('on-open-create-dialog', props.date)"
-      />
-    </ClientOnly>
+    <button
+      v-if="!isReadOnly"
+      type="button"
+      tabindex="-1"
+      aria-hidden="true"
+      class="absolute inset-0 w-full h-full cursor-default z-0 transition-colors hover:bg-muted"
+      data-testid="day-create-overlay"
+      @click="emit('create-event', date, $event.currentTarget as HTMLElement)"
+    />
   </div>
 </template>
 
