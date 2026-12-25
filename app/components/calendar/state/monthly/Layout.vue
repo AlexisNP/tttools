@@ -126,6 +126,8 @@ const segmentsByRow = computed(() =>
 )
 
 function handleWheel(e: WheelEvent) {
+  if (e.ctrlKey || e.metaKey || Math.abs(e.deltaY) <= Math.abs(e.deltaX)) return
+
   // Prevent scrolling
   e.preventDefault()
 

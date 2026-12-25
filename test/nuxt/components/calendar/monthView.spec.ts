@@ -433,3 +433,31 @@ describe("month view, for its GM", () => {
     }
   )
 })
+
+describe("month view, with the wheel", () => {
+  const wheel = (root: HTMLElement, { ctrlKey, metaKey, ...init }: WheelEventInit) => {
+    const event = new WheelEvent("wheel", { bubbles: true, cancelable: true, ...init })
+    Object.defineProperties(event, { ctrlKey: { value: ctrlKey }, metaKey: { value: metaKey } })
+    root.querySelector(".tile")!.dispatchEvent(event)
+    return event.defaultPrevented
+  }
+
+  it("moves a month down or up", async () => {
+    const { store, root } = await mount()
+    expect(wheel(root, { deltaY: 100 })).toBe(true)
+    expect(store.currentDate.currentMonth).toBe(2)
+    expect(wheel(root, { deltaY: -100 })).toBe(true)
+    expect(store.currentDate.currentMonth).toBe(1)
+  })
+
+  it.each([
+    ["a sideways swipe", { deltaX: 100, deltaY: 0 }],
+    ["a mostly sideways swipe", { deltaX: 100, deltaY: 20 }],
+    ["zooming with Ctrl", { deltaY: 100, ctrlKey: true }],
+    ["zooming with Cmd", { deltaY: 100, metaKey: true }]
+  ])("leaves %s to the browser", async (_, init) => {
+    const { store, root } = await mount()
+    expect(wheel(root, init)).toBe(false)
+    expect(store.currentDate.currentMonth).toBe(1)
+  })
+})
