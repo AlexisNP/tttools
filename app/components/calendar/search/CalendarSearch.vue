@@ -58,6 +58,7 @@ function setOrderDesc() {
 // Limit
 const currentPage = ref<number>(1)
 const itemsPerPage: number = 20
+const { isMd } = useScreen()
 const startOfList = computed<number>(() => (currentPage.value - 1) * itemsPerPage)
 const endOfList = computed<number>(() => startOfList.value + itemsPerPage)
 
@@ -215,7 +216,7 @@ function handleCategoryUnselect(e: Category) {
       </VisuallyHidden>
 
       <div id="searchForm" class="grid gap-3">
-        <div class="relative w-full h-fit">
+        <div class="relative w-full h-fit pr-6">
           <UiInput
             id="search"
             ref="searchInput"
@@ -373,11 +374,14 @@ function handleCategoryUnselect(e: Category) {
           v-model:page="currentPage"
           :total="searchResults.length"
           :items-per-page="itemsPerPage"
-          :sibling-count="2"
+          :sibling-count="isMd ? 2 : 0"
           show-edges
           :default-page="1"
         >
-          <UiPaginationList v-slot="{ items }" class="flex items-center gap-1">
+          <UiPaginationList
+            v-slot="{ items }"
+            class="flex flex-wrap items-center justify-end gap-1"
+          >
             <UiPaginationFirst />
             <UiPaginationPrev />
 
