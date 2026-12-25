@@ -1099,6 +1099,29 @@ describe("events", () => {
     expect(store.findEventOutsideView("next")).toBeNull()
   })
 
+  it("follows an event whose dates or repeat change in place", () => {
+    const store = setup(
+      calendar({
+        events: [{ id: 50, title: "Fair", startDate: { day: 3, month: 1, year: 5 } }]
+      })
+    )
+    const days = () => store.currentEvents.map((event) => event.startDate.day)
+    const fair = store.baseEvents[0]!
+    expect(days()).toEqual([3])
+
+    fair.startDate.month = 0
+    expect(days()).toEqual([])
+
+    fair.repeat = { unit: "month", every: 1 }
+    expect(days()).toEqual([3])
+
+    fair.repeat.until = { day: 4, month: 0, year: 5 }
+    expect(days()).toEqual([])
+
+    fair.repeat.until.month = 1
+    expect(days()).toEqual([3])
+  })
+
   it("updates the categories of loaded events when a category changes", async () => {
     const store = setup()
 
