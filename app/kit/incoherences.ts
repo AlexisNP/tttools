@@ -57,8 +57,8 @@ export const INCOHERENCES: Incoherence[] = [
     places: [
       "app/components/calendar/state/monthly/Layout.vue:288",
       "app/components/calendar/dialog/CreateEvent.vue:45",
-      "app/components/calendar/dialog/UpdateEvent.vue:27",
-      "app/components/calendar/dialog/DeleteEvent.vue:29",
+      "app/components/calendar/dialog/UpdateEvent.vue:31",
+      "app/components/calendar/dialog/DeleteEvent.vue:33",
       "app/components/calendar/dialog/QuickCreateEvent.vue:44",
       "app/components/calendar/dialog/Delete.vue:64",
       "app/components/world/dialog/Delete.vue:60"

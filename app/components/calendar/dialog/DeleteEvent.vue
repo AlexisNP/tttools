@@ -4,11 +4,15 @@ const { isDeleteEventModalOpen, eventSkeleton, lastActiveEvent } = storeToRefs(u
 const isLoading = ref<boolean>(false)
 
 // Watch the popover state
-watch(isDeleteEventModalOpen, (hasOpened, _o) => {
-  if (hasOpened && lastActiveEvent.value) {
-    eventSkeleton.value = structuredClone(toRaw(lastActiveEvent.value))
-  }
-})
+watch(
+  isDeleteEventModalOpen,
+  (hasOpened, _o) => {
+    if (hasOpened && lastActiveEvent.value) {
+      eventSkeleton.value = structuredClone(toRaw(lastActiveEvent.value))
+    }
+  },
+  { immediate: true }
+)
 
 /**
  * Prevents the modal from closing if's still loading
