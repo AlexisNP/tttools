@@ -359,6 +359,36 @@ describe("month view with moons", () => {
     expect(shown!.querySelector('[data-testid="moon-lit"]')!.getAttribute("fill")).toBe("#fefce8")
   })
 
+  it("says a moon's phase in one tooltip, moved to the moon under the mouse", async () => {
+    const { store, root } = await mount(calendar({ moons: [semetos, nox] }))
+    const tooltips = () =>
+      [...document.querySelectorAll('[data-testid="moon-tooltip"]')].map((p) => p.textContent)
+    const hover = async (target: Element, pointerType = "mouse") => {
+      target.dispatchEvent(new PointerEvent("pointerover", { bubbles: true, pointerType }))
+      await nextTick()
+    }
+    const moons = root.querySelectorAll('[data-testid="moon-phase"]')
+    expect(tooltips()).toEqual([])
+
+    await hover(moons[0]!.querySelector("circle")!, "touch")
+    expect(tooltips()).toEqual([])
+
+    await hover(moons[0]!.querySelector("circle")!)
+    await vi.waitFor(() => expect(new Set(tooltips())).toEqual(new Set(["Semetos: full moon"])))
+    await hover(moons[1]!)
+    await vi.waitFor(() =>
+      expect(new Set(tooltips())).toEqual(new Set(["Nox (private): waxing gibbous"]))
+    )
+
+    await hover(root.querySelector(".tile")!)
+    await vi.waitFor(() => expect(tooltips()).toEqual([]))
+
+    await hover(moons[1]!)
+    await vi.waitFor(() => expect(tooltips()).not.toEqual([]))
+    store.incrementViewMonth()
+    await vi.waitFor(() => expect(tooltips()).toEqual([]))
+  })
+
   it("leaves the moons room above the events on phones, beside the day number from md", async () => {
     const { root } = await mount(calendar({ moons: [semetos] }))
     expect(eventLayer(root).classList).toContain("top-11")

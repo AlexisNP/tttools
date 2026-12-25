@@ -138,28 +138,21 @@ async function handleTileDrop() {
       :class="{ 'md:gap-1': moons.length <= 6 }"
       data-testid="moons"
     >
-      <UiTooltipProvider :delay-duration="0">
-        <UiTooltip v-for="(item, index) in moons" :key="`moon-${index}`">
-          <UiTooltipTrigger as-child>
-            <span
-              class="flex min-w-0 max-w-2 md:max-w-3.5 basis-2 md:basis-3.5 pointer-events-auto"
-              :data-label="moonLabel(item)"
-              data-testid="moon-phase"
-            >
-              <CalendarMoon
-                class="w-full h-auto"
-                :phase="item.phase.index"
-                :color="item.moon.color"
-                :shadow-color="item.moon.shadowColor"
-                :hidden="item.moon.hidden"
-              />
-            </span>
-          </UiTooltipTrigger>
-          <UiTooltipContent>
-            <p data-testid="moon-tooltip">{{ moonLabel(item) }}</p>
-          </UiTooltipContent>
-        </UiTooltip>
-      </UiTooltipProvider>
+      <span
+        v-for="(item, index) in moons"
+        :key="`moon-${index}`"
+        class="flex min-w-0 max-w-2 md:max-w-3.5 basis-2 md:basis-3.5 pointer-events-auto"
+        :data-label="moonLabel(item)"
+        data-testid="moon-phase"
+      >
+        <CalendarMoon
+          class="w-full h-auto"
+          :phase="item.phase.index"
+          :color="item.moon.color"
+          :shadow-color="item.moon.shadowColor"
+          :hidden="item.moon.hidden"
+        />
+      </span>
       <span class="sr-only">{{ moonsLabel }}</span>
     </div>
 

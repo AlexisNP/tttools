@@ -154,6 +154,8 @@ const moveCalendarRight = useThrottleFn(
   false
 )
 
+const root = useTemplateRef<HTMLElement>("root")
+
 const isDialogOpen = ref<boolean>(false)
 
 /**
@@ -189,7 +191,7 @@ function handleClosing() {
 </script>
 
 <template>
-  <div class="h-full flex flex-col" @wheel="handleWheel">
+  <div ref="root" class="h-full flex flex-col" @wheel="handleWheel">
     <template v-if="currentMonthData">
       <!-- Weekday names above their columns. Short or full by CSS, not JS breakpoints, so the
            server render matches -->
@@ -265,6 +267,8 @@ function handleClosing() {
           :segments="segmentsByRow[row] ?? []"
         />
       </div>
+
+      <CalendarStateMonthlyMoonTooltip v-if="hasMoons" :root />
 
       <UiDialog v-model:open="isDialogOpen">
         <UiDialogContent
