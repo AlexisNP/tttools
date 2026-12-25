@@ -32,6 +32,9 @@ logs
 # Test coverage reports
 coverage
 
+# Performance measures (pnpm test:perf)
+.perf/
+
 .claude/
 .agents/
 plans/
