@@ -3,7 +3,7 @@ import type { Character } from "@@/models/Characters"
 import type { RPGDateOrder } from "@@/models/Date"
 import type { CalendarEvent } from "@@/models/CalendarEvent"
 import { capitalize } from "~/utils/Strings"
-import { useMagicKeys, useScroll, useStorage, whenever } from "@vueuse/core"
+import { useScroll, useStorage } from "@vueuse/core"
 import { computed, ref, watch } from "vue"
 import type { SearchMode } from "../SearchMode"
 
@@ -112,13 +112,6 @@ function resetSearch() {
 }
 
 /**
- * Opens the search Uidialog
- */
-function openUiDialog() {
-  isAdvancedSearchOpen.value = true
-}
-
-/**
  * Closes the search Uidialog
  */
 function closeUiDialog() {
@@ -132,12 +125,6 @@ function handleEntitySwitch() {
   resetPage()
   selectedCategories.value = []
 }
-
-// Key combos to deploy modal
-const keys = useMagicKeys()
-const controlPeriod = computed(() => keys.control_period?.value)
-
-whenever(controlPeriod, openUiDialog)
 
 const searchResultsRef = ref<HTMLElement | null>(null)
 const { y: searchResultsY } = useScroll(searchResultsRef)

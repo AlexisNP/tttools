@@ -6,8 +6,16 @@ import { computed, type Component, type ComputedRef } from "vue"
 import MonthlyLayout from "./state/monthly/Layout.vue"
 import YearLayout from "./state/yearly/Layout.vue"
 
-const { currentConfig, isReadOnly } = storeToRefs(useCalendar())
+const { revealAdvancedSearch } = useCalendar()
+const { currentConfig, isReadOnly, isAdvancedSearchOpen } = storeToRefs(useCalendar())
 const { reportItem } = useModeration()
+
+const hasOpenedSearch = useOpenedOnce(isAdvancedSearchOpen)
+
+const { control_period: searchShortcut } = useMagicKeys()
+whenever(() => searchShortcut?.value, revealAdvancedSearch)
+
+onNuxtReady(() => import("./search/CalendarSearch.vue"))
 
 const currentViewComponent: ComputedRef<Component> = computed<Component>(() => {
   switch (currentConfig.value.viewType) {
@@ -28,7 +36,7 @@ const currentViewComponent: ComputedRef<Component> = computed<Component>(() => {
 
       <component :is="currentViewComponent" />
 
-      <CalendarSearch />
+      <LazyCalendarSearch v-if="hasOpenedSearch" />
       <CalendarEventDetailsPopover />
       <LazyCalendarDialogEditActiveCalendar v-if="!isReadOnly" />
       <LazyCalendarDialogUpdateEvent v-if="!isReadOnly" />
