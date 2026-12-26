@@ -94,6 +94,7 @@ export interface Calendar extends CalendarConfig {
   moderation?: Moderation | null
   listed?: boolean
   listOnExplore?: boolean
+  isMain?: boolean
   createdAt?: string
   updatedAt?: string
 }

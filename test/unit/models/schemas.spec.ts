@@ -20,6 +20,7 @@ import { isCharacter } from "@@/models/Characters"
 import { rpgColorSchema } from "@@/models/Color"
 import { DATE_SHIFT_MAX, DAY_MAX, YEAR_MAX, dateSchema, dateShiftSchema } from "@@/models/Date"
 import {
+  mainCalendarSchema,
   postWorldSchema,
   WORLD_DESCRIPTION_MAX,
   WORLD_NAME_MAX,
@@ -211,6 +212,10 @@ describe("postCalendarSchema", () => {
     expect(parse(false).data?.listOnExplore).toBe(false)
     expect(parse().data?.listOnExplore).toBeUndefined()
     expect(issuePaths(parse("yes"))).toEqual(["listOnExplore"])
+  })
+
+  it("drops whether the calendar is its world's main one", () => {
+    expect(postCalendarSchema.parse({ ...calendar, isMain: true })).not.toHaveProperty("isMain")
   })
 
   it("limits the length of the name and the number of months", () => {
@@ -1000,6 +1005,16 @@ describe("postEventBodySchema", () => {
       expect(paths({ unit: "day", every: 1001 })).toEqual(["event.repeat.every"])
       expect(paths({ unit: "day", every: 1, count: 0 })).toEqual(["event.repeat.count"])
     })
+  })
+})
+
+describe("mainCalendarSchema", () => {
+  it("takes the id of a calendar", () => {
+    expect(mainCalendarSchema.parse({ calendarId: 3 })).toEqual({ calendarId: 3 })
+  })
+
+  it.each([0, -1, 1.5, "3", null, undefined])("refuses %s", (calendarId) => {
+    expect(issuePaths(mainCalendarSchema.safeParse({ calendarId }))).toEqual(["calendarId"])
   })
 })
 
