@@ -1841,7 +1841,7 @@ export default defineI18nConfig(() => ({
           nameSingular: "Calendrier",
           namePlural: "Calendriers",
           namePublicSingular: "Calendrier Public",
-          namePublicPlural: "Calendriers Publics",
+          namePublicPlural: "Calendriers",
           addSingle: "Ajouter un calendrier",
           addSingleFirst: "Ajouter votre premier calendrier",
           notFound: "Aucun calendrier trouvé",

@@ -273,7 +273,7 @@ function handleFormCancel() {
             v-model:list-on-explore="calendarSkeleton.listOnExplore"
           />
 
-          <div class="-mx-1 grid gap-3">
+          <div class="grid gap-3">
             <UiLabel for="new-calendar-color">
               {{ $t("ui.colors.label") }}
             </UiLabel>
