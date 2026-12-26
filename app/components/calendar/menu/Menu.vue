@@ -5,6 +5,9 @@ import { useCalendar } from "@/stores/CalendarStore"
 const { setGuestPreview } = useCalendar()
 const { openSidebar } = useUiStore()
 const { activeCalendar, isReadOnly, isGuestPreview } = storeToRefs(useCalendar())
+
+const route = useRoute()
+const hasMenuButton = computed(() => route.meta.calendarSidebar === "id")
 </script>
 
 <template>
@@ -31,7 +34,7 @@ const { activeCalendar, isReadOnly, isGuestPreview } = storeToRefs(useCalendar()
     <div class="px-5 md:px-8 flex items-center justify-between gap-2">
       <menu class="flex items-center gap-1 md:gap-2">
         <!-- Below lg, the sidebar's date tools are in a sheet: they open from here -->
-        <li class="lg:hidden max-md:hidden">
+        <li class="lg:hidden" :class="{ 'max-md:hidden': hasMenuButton }">
           <UiButton
             variant="outline"
             size="icon"
