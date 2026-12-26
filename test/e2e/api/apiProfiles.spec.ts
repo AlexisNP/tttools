@@ -85,7 +85,10 @@ describe("profiles API", async () => {
 
     const hide = { moderation_hidden_at: new Date().toISOString() }
     for (const { error } of await Promise.all([
-      admin.from("calendars").update({ review_status: "approved" }).eq("id", approved.id),
+      admin
+        .from("calendars")
+        .update({ list_on_explore: true, review_status: "approved" })
+        .eq("id", approved.id),
       admin.from("calendars").update({ review_status: "rejected" }).eq("id", rejected.id),
       admin.from("calendars").update(hide).eq("id", hidden.id),
       admin.from("worlds").update(hide).eq("id", hiddenWorldId),

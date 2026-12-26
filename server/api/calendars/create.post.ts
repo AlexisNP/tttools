@@ -60,6 +60,7 @@ export default defineEventHandler(async (event) => {
         today: bodyData.today,
         color: bodyData.color,
         state: bodyData.state,
+        list_on_explore: bodyData.listOnExplore ?? false,
         world_id: bodyData.worldId,
         // Left out: the calendar has no weeks (column defaults)
         ...(bodyData.weekdays !== undefined && {

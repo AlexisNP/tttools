@@ -265,7 +265,11 @@ describe("banned accounts in the API", async () => {
       for (const { error } of await Promise.all([
         admin
           .from("calendars")
-          .update({ review_status: "approved", reviewed_at: "2020-01-01T00:00:00Z" })
+          .update({
+            list_on_explore: true,
+            review_status: "approved",
+            reviewed_at: "2020-01-01T00:00:00Z"
+          })
           .eq("id", calendarId),
         admin.from("profiles").update({ name }).eq("user_id", person.id)
       ])) {

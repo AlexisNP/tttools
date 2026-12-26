@@ -52,7 +52,7 @@ describe("moderation", async () => {
       createUser("Other Moderator", "moderator")
     ])
     worldId = (await createWorld(gm)).id
-    calendar = await createCalendar(worldId)
+    calendar = await createCalendar(worldId, "published", { list_on_explore: true })
     eventId = (await createEvent(calendar.id, EVENT, { day: 3, month: 1, year: 5 })).id
     await createEvent(calendar.id, "Market day", { day: 8, month: 1, year: 5 })
   })

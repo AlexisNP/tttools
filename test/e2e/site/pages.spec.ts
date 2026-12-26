@@ -240,6 +240,7 @@ describe("server-rendered pages", async () => {
     const name = "</script><script>window.pwned=1</script>"
     const hostile = await createCalendar((await createWorld(gm)).id, "published", {
       name,
+      list_on_explore: true,
       review_status: "approved"
     })
 

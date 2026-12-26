@@ -80,6 +80,9 @@ codes one step at a time, and reports.
   - its cases in the ban tests (pgTAP and API).
 - **i18n:** every key in both English and French (`i18n/i18n.config.ts`). In French, a hidden
   event or category is "privé(e)".
+- **Interface text:** after front-end work, run the `unslop` skill on every text people read that you
+  added or changed (i18n values in both languages, labels, toasts, `content/` pages), before the
+  tests. It is not in the listed skills: read `.claude/skills/unslop/SKILL.md` and apply it.
 - **UI:**
   - `data-testid` on what tests target, `aria-label` on icon-only buttons.
   - Must work at 375px wide.

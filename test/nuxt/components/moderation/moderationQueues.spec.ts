@@ -376,6 +376,7 @@ describe("calendar review page", () => {
       id: 11,
       shortId: "coast",
       name: "Shattered Coast reckoning",
+      listOnExplore: true,
       today: { day: 14, month: 1, year: 1452 },
       months: [
         { name: "Brumelune", days: 30, position: 1 },

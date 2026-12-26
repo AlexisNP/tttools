@@ -26,7 +26,7 @@ describe("almanac drawings", async () => {
     await createCalendar(pines.id)
     const { error } = await admin
       .from("calendars")
-      .update({ review_status: "approved" })
+      .update({ list_on_explore: true, review_status: "approved" })
       .eq("id", calendar.id)
     if (error) throw error
   })
