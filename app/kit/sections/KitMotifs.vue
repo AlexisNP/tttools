@@ -88,7 +88,7 @@ const grounds = [
           class="grain max-w-sm overflow-hidden rounded-lg border bg-card text-card-foreground"
         >
           <div class="space-y-1 p-6">
-            <p>No calendar is shared yet.</p>
+            <p>No calendar is listed yet.</p>
           </div>
           <Ridge variant="foot" />
         </div>

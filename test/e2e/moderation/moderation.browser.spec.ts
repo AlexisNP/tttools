@@ -1,5 +1,6 @@
 import { afterAll, beforeAll, describe, expect, inject, it } from "vitest"
 import { createPage, setup, url } from "@nuxt/test-utils/e2e"
+import { openCalendarUpdateForm } from "../helpers/calendarForm"
 import {
   clearModeration,
   createCalendar,
@@ -136,6 +137,52 @@ describe("moderation", async () => {
 
     await explore.reload({ waitUntil: "networkidle" })
     await explore.getByText(calendar.name).first().waitFor()
+  })
+
+  it("keeps a public calendar off Explore until its GM lists it", async () => {
+    const shared = await createCalendar(worldId, "draft")
+    const link = `/calendars/${shared.short_id}`
+    const edit = await open(`/my/worlds/${worldId}`, gm)
+
+    async function save(change: (form: ReturnType<Page["getByRole"]>) => Promise<void>) {
+      const form = await openCalendarUpdateForm(edit, shared.name)
+      await change(form)
+      await form.getByRole("button", { name: "Save", exact: true }).click()
+      await form.waitFor({ state: "detached" })
+    }
+    const toggleListing = () => save((form) => form.getByTestId("calendar-list-on-explore").click())
+
+    async function isShown(path: string, user?: TestUser) {
+      const page = await open(path, user)
+      await page.waitForLoadState("networkidle")
+      return (await page.getByText(shared.name).count()) > 0
+    }
+
+    expect(await isShown(link)).toBe(false)
+
+    await save(async (form) => {
+      await form.locator("#new-calendar-state").click()
+      await edit.getByRole("option", { name: "Public", exact: true }).click()
+    })
+    expect(await isShown(link)).toBe(true)
+    expect(await isShown("/admin/validation", moderator)).toBe(false)
+
+    await toggleListing()
+    expect(await isShown("/explore")).toBe(false)
+    const queue = await open("/admin/validation", moderator)
+    await queue
+      .getByTestId("validation-waiting")
+      .filter({ hasText: shared.name })
+      .getByRole("link")
+      .first()
+      .click()
+    await queue.getByTestId("calendar-approve").click()
+    await queue.getByTestId("calendar-review-status").getByText("Listed on Explore").waitFor()
+    expect(await isShown("/explore")).toBe(true)
+
+    await toggleListing()
+    expect(await isShown("/explore")).toBe(false)
+    expect(await isShown(link)).toBe(true)
   })
 
   it("tells a moderator when another one decides on the open report", async () => {

@@ -421,7 +421,7 @@ describe("calendar review page", () => {
     })
     await vi.waitFor(() => expect(byTestId("calendar-review-intro")).not.toBeNull())
 
-    expect(text(byTestId("calendar-review-intro"))).toBe("Published 5 days ago by coastkeeper.")
+    expect(text(byTestId("calendar-review-intro"))).toBe("Created 5 days ago by coastkeeper.")
     expect(byTestId("owner-link")!.getAttribute("href")).toBe(`/admin/accounts/${OWNER_ID}`)
     expect(text(byTestId("calendar-review-world"))).toContain("Drowned keeps")
     expect(text(byTestId("calendar-review-world-reports"))).toBe(
