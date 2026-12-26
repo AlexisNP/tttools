@@ -31,7 +31,7 @@ const { activeCalendar, isReadOnly, isGuestPreview } = storeToRefs(useCalendar()
     <div class="px-5 md:px-8 flex items-center justify-between gap-2">
       <menu class="flex items-center gap-1 md:gap-2">
         <!-- Below lg, the sidebar's date tools are in a sheet: they open from here -->
-        <li class="lg:hidden">
+        <li class="lg:hidden max-md:hidden">
           <UiButton
             variant="outline"
             size="icon"
@@ -43,7 +43,7 @@ const { activeCalendar, isReadOnly, isGuestPreview } = storeToRefs(useCalendar()
             <PhCalendarDots class="size-4 md:size-5" />
           </UiButton>
         </li>
-        <li v-if="!isReadOnly">
+        <li v-if="!isReadOnly" class="max-md:absolute">
           <LazyCalendarDialogQuickCreateEvent />
         </li>
         <!-- Lined up with the sub-navigation, or set apart from the new event button -->
