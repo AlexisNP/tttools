@@ -28,9 +28,9 @@ function calendarSql(calendar: TemplateCalendar) {
   return [
     `
   insert into public.calendars
-    (name, color, state, today, weekdays, week_start, leap_rules, seasons, eras, review_status, reviewed_at, world_id)
+    (name, color, state, list_on_explore, today, weekdays, week_start, leap_rules, seasons, eras, review_status, reviewed_at, world_id)
   values (
-    ${text(calendar.name)}, ${text(calendar.color)}, 'published',
+    ${text(calendar.name)}, ${text(calendar.color)}, 'published', true,
     ${json(calendar.today)},
     ${json(calendar.weekdays)}, ${calendar.weekStart},
     ${json(calendar.leapRules)},

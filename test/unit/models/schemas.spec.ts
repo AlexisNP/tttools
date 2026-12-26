@@ -203,6 +203,16 @@ describe("postCalendarSchema", () => {
     expect(postCalendarSchema.parse(calendar).state).toBe("draft")
   })
 
+  it("takes whether to list the calendar on Explore, and tells when it is not sent", () => {
+    const parse = (listOnExplore?: unknown) =>
+      postCalendarSchema.safeParse({ ...calendar, listOnExplore })
+
+    expect(parse(true).data?.listOnExplore).toBe(true)
+    expect(parse(false).data?.listOnExplore).toBe(false)
+    expect(parse().data?.listOnExplore).toBeUndefined()
+    expect(issuePaths(parse("yes"))).toEqual(["listOnExplore"])
+  })
+
   it("limits the length of the name and the number of months", () => {
     const paths = (changes: object) =>
       issuePaths(postCalendarSchema.safeParse({ ...calendar, ...changes }))
