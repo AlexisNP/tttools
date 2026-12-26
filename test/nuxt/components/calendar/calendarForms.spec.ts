@@ -401,6 +401,16 @@ describe("calendar update form", () => {
     expect(saveButton().disabled).toBe(false)
   })
 
+  it("sends whether to list the calendar on Explore, unless it was loaded without it", async () => {
+    const { wrapper, submit } = await mountForm({ ...leapCalendar(), listOnExplore: false })
+    await wrapper.get('[data-testid="calendar-list-on-explore"]').trigger("click")
+    expect(await submit()).toMatchObject({ state: "published", listOnExplore: true })
+    wrapper.unmount()
+
+    const { submit: submitWithout } = await mountForm()
+    expect(await submitWithout()).not.toHaveProperty("listOnExplore")
+  })
+
   it("sends the months with their ids, and today and the leap rules in the new month order", async () => {
     const { wrapper, submit, openTab } = await mountForm()
 
@@ -809,6 +819,31 @@ describe("calendar creation form", () => {
     await vi.waitFor(() => expect(wrapper.get('[data-testid="save-error"]').text()).toBe(text))
     expect(wrapper.emitted("on-close")).toBeUndefined()
     expect(wrapper.get<HTMLButtonElement>('button[type="submit"]').element.disabled).toBe(false)
+  })
+
+  it("lists the calendar on Explore only when asked", async () => {
+    const bodies: Record<string, unknown>[] = []
+    registerEndpoint("/api/calendars/create", {
+      method: "POST",
+      handler: async (event) => {
+        bodies.push(await readBody(event))
+        return {}
+      }
+    })
+    const { wrapper, form } = await mountFilled()
+    const explore = '[data-testid="calendar-list-on-explore"]'
+    expect(wrapper.find(explore).exists()).toBe(false)
+
+    await wrapper.get("form").trigger("submit")
+    await vi.waitFor(() => expect(bodies).toHaveLength(1))
+    expect(bodies[0]).toMatchObject({ state: "draft", listOnExplore: false })
+
+    form.calendarSkeleton.state = "published"
+    await flushPromises()
+    await wrapper.get(explore).trigger("click")
+    await wrapper.get("form").trigger("submit")
+    await vi.waitFor(() => expect(bodies).toHaveLength(2))
+    expect(bodies[1]).toMatchObject({ state: "published", listOnExplore: true })
   })
 
   it("refuses a name or a current year past the limits", async () => {

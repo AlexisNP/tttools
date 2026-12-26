@@ -40,6 +40,7 @@ const calendarSkeleton = ref<Calendar>({
   events: [],
   categories: [],
   state: "draft",
+  listOnExplore: false,
   color: "white"
 })
 
@@ -266,17 +267,11 @@ function handleFormCancel() {
             @input="handleNameChange"
           />
 
-          <div class="-mx-1 px-1 grid gap-3">
-            <UiLabel for="new-calendar-state">
-              {{ $t("ui.contentState.label") }}
-            </UiLabel>
-
-            <InputContentState
-              id="new-calendar-state"
-              kind="calendar"
-              v-model="calendarSkeleton.state"
-            />
-          </div>
+          <CalendarInputVisibility
+            id="new-calendar-state"
+            v-model:state="calendarSkeleton.state"
+            v-model:list-on-explore="calendarSkeleton.listOnExplore"
+          />
 
           <div class="-mx-1 grid gap-3">
             <UiLabel for="new-calendar-color">

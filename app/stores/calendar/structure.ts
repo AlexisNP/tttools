@@ -23,6 +23,7 @@ export interface ActiveCalendar {
   name: string
   /** Whether guests can open it: they only see a published calendar, in a published world */
   isPublic: boolean
+  listOnExplore: boolean
   today: RPGDate
   gmId: string | undefined
   authorName: string | null | undefined

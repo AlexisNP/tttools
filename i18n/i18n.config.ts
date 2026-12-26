@@ -1135,7 +1135,9 @@ export default defineI18nConfig(() => ({
           approved: "Listed on Explore since {date}.",
           editedSinceReview: "Edited since its review.",
           rejected: "Not listed since {date}.",
+          ownerUnlisted: "Its owner does not list it on Explore.",
           noteHint: "Needed for the two actions below. {count} of {max} characters.",
+          noteHintHide: "Write a note to hide it. {count} of {max} characters.",
           reject: "Don't list it",
           explain:
             "If it is not listed, its link still works for its players. If it is hidden, only its owner sees it."
@@ -1384,7 +1386,8 @@ export default defineI18nConfig(() => ({
           waiting:
             "Waiting for review. Your players can already open it. It appears on Explore once a moderator approves it.",
           listed: "Listed on Explore.",
-          listedSince: "Listed on Explore since {date}."
+          listedSince: "Listed on Explore since {date}.",
+          notListed: "This calendar is not listed. Edit it to list it."
         },
         errors: {
           title: "The review was not requested",
@@ -2730,7 +2733,9 @@ export default defineI18nConfig(() => ({
           approved: "Listé dans Explorer depuis le {date}.",
           editedSinceReview: "Modifié depuis sa vérification.",
           rejected: "Non listé depuis le {date}.",
+          ownerUnlisted: "Son propriétaire ne le liste pas dans Explorer.",
           noteHint: "Nécessaire pour les deux actions ci-dessous. {count} caractères sur {max}.",
+          noteHintHide: "Écrivez une note pour le masquer. {count} caractères sur {max}.",
           reject: "Ne pas le lister",
           explain:
             "S'il n'est pas listé, son lien marche toujours pour ses joueurs. S'il est masqué, seul son propriétaire le voit."
@@ -2984,7 +2989,8 @@ export default defineI18nConfig(() => ({
           waiting:
             "En attente de vérification. Vos joueurs peuvent déjà l'ouvrir. Il apparaîtra dans Explorer une fois approuvé par un modérateur.",
           listed: "Listé dans Explorer.",
-          listedSince: "Listé dans Explorer depuis le {date}."
+          listedSince: "Listé dans Explorer depuis le {date}.",
+          notListed: "Ce calendrier n'est pas listé. Modifiez-le pour le lister."
         },
         errors: {
           title: "La vérification n'a pas été demandée",
