@@ -43,7 +43,7 @@ const forwardedProps = useForwardProps(delegatedProps)
     <slot />
 
     <SelectIcon as-child>
-      <PhCaretDown class="size-4 opacity-50" />
+      <PhCaretDown class="size-4 shrink-0 opacity-50" />
     </SelectIcon>
   </SelectTrigger>
 </template>

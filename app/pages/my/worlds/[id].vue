@@ -219,7 +219,7 @@ function hideEditModal() {
   isEditWorldModalOpen.value = false
 }
 async function handleWorldSaved() {
-  await refresh()
+  await Promise.all([refresh(), refreshCalendars()])
   hideEditModal()
 }
 </script>
