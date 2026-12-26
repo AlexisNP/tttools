@@ -115,6 +115,32 @@ describe("long names on a phone", async () => {
     await page.close()
   })
 
+  it("wraps the breadcrumb instead of widening the page", async () => {
+    for (const path of [
+      `/my/worlds/${worldId}`,
+      `/my/calendars/${calendarId}`,
+      `/my/calendars/${calendarId}/orphans`
+    ]) {
+      const page = await open(path)
+      const breadcrumb = page.getByRole("navigation", { name: "breadcrumb" })
+      await breadcrumb.getByText("Chroniques").first().waitFor()
+      const right = await breadcrumb.evaluate((e) => {
+        const range = document.createRange()
+        range.selectNodeContents(e)
+        return range.getBoundingClientRect().right
+      })
+      expect.soft(right, `breadcrumb of ${path}`).toBeLessThanOrEqual(WIDTH)
+      const extra = await breadcrumb.evaluate((e) => {
+        let widest = 0
+        for (let box: Element | null = e; box; box = box.parentElement)
+          widest = Math.max(widest, box.scrollWidth - box.clientWidth)
+        return widest
+      })
+      expect.soft(extra, `sideways scroll of ${path}`).toBeLessThanOrEqual(0)
+      await page.close()
+    }
+  })
+
   it("keeps the creation dialogs on the screen", async () => {
     const page = await open("/my")
     await page.getByRole("button", { name: "Add a world" }).click()
