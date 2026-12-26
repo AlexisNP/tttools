@@ -72,11 +72,24 @@ export default defineI18nConfig(() => ({
           white: "White"
         },
         contentState: {
-          label: "Status",
-          selectOne: "Select a publication state",
-          published: "Published",
-          draft: "Draft",
-          archived: "Archived"
+          label: "Visibility",
+          selectOne: "Choose who can see it",
+          published: "Public",
+          draft: "Private",
+          archived: "Archived",
+          help: {
+            world: {
+              published: "Anyone can see this world and the calendars you make public in it.",
+              draft: "Only you can see this world and its calendars, public ones included.",
+              archived: "Only you can see this archived world and its calendars."
+            },
+            calendar: {
+              published:
+                "Anyone with the link can open it, and your profile shows it. Its world must be public too.",
+              draft: "Only you can see this calendar.",
+              archived: "Only you can see this archived calendar."
+            }
+          }
         },
         greeting: "Connected as {user}",
         anonymousGreeting: "Preferences",
@@ -497,6 +510,10 @@ export default defineI18nConfig(() => ({
           },
           error: {
             cannotFindAny: "Your calendars could not be loaded."
+          },
+          explore: {
+            label: "List on Explore",
+            hint: "Explore shows it to everyone once a moderator approves it."
           },
           actionDialog: {
             tabs: {
@@ -1628,11 +1645,25 @@ export default defineI18nConfig(() => ({
           white: "Blanc"
         },
         contentState: {
-          label: "État de publication",
-          selectOne: "Modifier l'état de publication",
-          published: "Publié",
-          draft: "Brouillon",
-          archived: "Archivé"
+          label: "Visibilité",
+          selectOne: "Choisissez qui peut le voir",
+          published: "Public",
+          draft: "Privé",
+          archived: "Archivé",
+          help: {
+            world: {
+              published:
+                "Tout le monde peut voir ce monde et les calendriers que vous y rendez publics.",
+              draft: "Vous seul pouvez voir ce monde et ses calendriers, même publics.",
+              archived: "Vous seul pouvez voir ce monde archivé et ses calendriers."
+            },
+            calendar: {
+              published:
+                "Toute personne qui a le lien peut l'ouvrir, et votre profil l'affiche. Son monde doit aussi être public.",
+              draft: "Vous seul pouvez voir ce calendrier.",
+              archived: "Vous seul pouvez voir ce calendrier archivé."
+            }
+          }
         },
         greeting: "Connecté en tant que {user}",
         anonymousGreeting: "Préférences",
@@ -2059,6 +2090,10 @@ export default defineI18nConfig(() => ({
           },
           error: {
             cannotFindAny: "Vos calendriers n'ont pas pu être chargés."
+          },
+          explore: {
+            label: "Lister dans Explorer",
+            hint: "Explorer le montre à tout le monde une fois approuvé par un modérateur."
           },
           actionDialog: {
             tabs: {

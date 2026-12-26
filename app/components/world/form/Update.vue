@@ -168,7 +168,7 @@ function handleFormCancel() {
               {{ $t("ui.contentState.label") }}
             </UiLabel>
 
-            <InputContentState id="new-world-state" v-model="worldSkeleton.state" />
+            <InputContentState id="new-world-state" kind="world" v-model="worldSkeleton.state" />
           </div>
         </UiTabsContent>
 

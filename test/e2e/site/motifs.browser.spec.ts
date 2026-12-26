@@ -76,7 +76,7 @@ describe("almanac drawings", async () => {
     expect(await band.getByRole("heading", { level: 1 }).textContent()).toContain(pines.name)
     await expect
       .poll(() => band.getByTestId("world-meta").textContent())
-      .toBe("Published, 0 available event")
+      .toBe("Public, 0 available event")
     await page.close()
 
     const { page: other } = await open(`/my/worlds/${picked.id}`)

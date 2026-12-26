@@ -184,7 +184,7 @@ describe("calendar card's metadata", () => {
 
   it("says its state and its number of events in one phrase", async () => {
     await mountCard(listed({ state: "published" }), false)
-    expect(item("meta").textContent!.trim()).toBe("Published, 5 available events")
+    expect(item("meta").textContent!.trim()).toBe("Public, 5 available events")
   })
 
   it("leaves out a state it does not know", async () => {

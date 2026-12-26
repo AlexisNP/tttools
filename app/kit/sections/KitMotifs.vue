@@ -27,12 +27,12 @@ const bands = [
   {
     drawing: "explore",
     title: "Explore worlds",
-    text: "Calendars other people have published."
+    text: "Calendars other people share with everyone."
   },
   ...WORLD_SCENES.map((drawing) => ({
     drawing,
     title: "The Shattered Coast",
-    text: "Published, 42 events"
+    text: "Public, 42 events"
   }))
 ] as const
 

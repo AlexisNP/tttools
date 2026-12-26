@@ -463,7 +463,11 @@ function handleFormCancel() {
               {{ $t("ui.contentState.label") }}
             </UiLabel>
 
-            <InputContentState id="new-calendar-state" v-model="calendarSkeleton.state" />
+            <InputContentState
+              id="new-calendar-state"
+              kind="calendar"
+              v-model="calendarSkeleton.state"
+            />
           </div>
 
           <div class="-mx-1 grid gap-3">
