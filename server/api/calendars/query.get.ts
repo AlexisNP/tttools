@@ -28,6 +28,7 @@ export default defineEventHandler(async (event) => {
     eras,
     state,
     listOnExplore:list_on_explore,
+    ${query.worldId ? "isMain:is_main," : ""}
     color,
     moderation,
     createdAt:created_at,

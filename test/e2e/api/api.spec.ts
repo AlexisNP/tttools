@@ -84,6 +84,7 @@ describe("API", async () => {
       await call(gm, "DELETE", "/api/worlds/0"),
       await upload(gm, 0, PNG),
       await call(gm, "DELETE", "/api/worlds/0/banner"),
+      await call(gm, "PATCH", "/api/worlds/0/main-calendar", { calendarId: 1 }),
       await call(gm, "PATCH", "/api/calendars/0", calendar),
       await call(gm, "DELETE", "/api/calendars/0"),
       await call(gm, "PATCH", "/api/calendars/months/0", month),
@@ -389,6 +390,89 @@ describe("API", async () => {
       expect((await call(gm, "DELETE", `/api/worlds/${id}`)).status).toBe(204)
       expect(await exists("worlds", id)).toBe(false)
       expect(await bannerFiles(id)).toEqual([])
+    })
+  })
+
+  describe("main calendar", () => {
+    let world: { id: number }
+    let elsewhere: { id: number }
+    let first: { id: number }
+    let second: { id: number }
+
+    beforeAll(async () => {
+      world = await createWorld(gm)
+      const otherWorld = await createWorld(gm)
+      first = await createCalendar(world.id)
+      second = await createCalendar(world.id)
+      elsewhere = await createCalendar(otherWorld.id)
+    })
+
+    afterAll(deleteWorlds)
+
+    const choose = (user: TestUser | null, calendarId: unknown) =>
+      call(user, "PATCH", `/api/worlds/${world.id}/main-calendar`, { calendarId })
+    const mains = async (user: TestUser | null = gm) => {
+      const { body } = await call(user, "GET", `/api/calendars/query?worldId=${world.id}`)
+      expect(body.error).toBeNull()
+      return body.data
+        .filter(({ isMain }: { isMain: boolean }) => isMain)
+        .map(({ id }: { id: number }) => id)
+    }
+
+    it("is the world's oldest calendar until the GM chooses another", async () => {
+      expect(await mains()).toEqual([first.id])
+
+      const chosen = await choose(gm, second.id)
+      expect(chosen.status).toBe(200)
+      expect(chosen.body).toMatchObject({ id: world.id })
+      expect(await mains()).toEqual([second.id])
+      expect(await mains(null)).toEqual([second.id])
+
+      expect((await choose(gm, first.id)).status).toBe(200)
+      expect(await mains()).toEqual([first.id])
+    })
+
+    it("refuses a calendar that is not in the world, and a bad body, with 401", async () => {
+      for (const id of [elsewhere.id, 2_000_000_000]) {
+        const res = await choose(gm, id)
+        expect(res.status).toBe(401)
+        expect(res.body.data.errors).toEqual([
+          { path: ["calendarId"], code: "not_in_world", message: expect.any(String) }
+        ])
+      }
+      for (const id of [0, "1", null, undefined]) {
+        const res = await choose(gm, id)
+        expect(res.status).toBe(401)
+        expect(res.body.data.errors[0].path).toEqual(["calendarId"])
+      }
+      expect(await mains()).toEqual([first.id])
+    })
+
+    it("does not let another user or a visitor choose", async () => {
+      expect((await choose(other, second.id)).status).toBe(500)
+      expect((await choose(null, second.id)).status).toBe(403)
+      expect(await mains()).toEqual([first.id])
+    })
+
+    it("is only told in a world's list", async () => {
+      const single = await call(gm, "GET", `/api/calendars/query?id=${first.id}`)
+      expect(single.body.data).not.toHaveProperty("isMain")
+
+      const { error } = await admin
+        .from("calendars")
+        .update({ list_on_explore: true, review_status: "approved" })
+        .eq("id", first.id)
+      expect(error).toBeNull()
+      const listed = await call(null, "GET", "/api/calendars/query?listed=true")
+      const calendar = listed.body.data.find(({ id }: { id: number }) => id === first.id)
+      expect(calendar).toBeDefined()
+      expect(calendar).not.toHaveProperty("isMain")
+    })
+
+    it("goes back to the oldest one left when the main calendar is deleted", async () => {
+      expect((await choose(gm, second.id)).status).toBe(200)
+      expect((await call(gm, "DELETE", `/api/calendars/${second.id}`)).status).toBe(204)
+      expect(await mains()).toEqual([first.id])
     })
   })
 

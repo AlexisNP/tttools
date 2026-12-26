@@ -65,6 +65,7 @@ describe("banned accounts in the API", async () => {
       ["PATCH /api/worlds/[id]", newWorld(banned), world.id],
       ["POST /api/worlds/[id]/banner", undefined, world.id],
       ["DELETE /api/worlds/[id]/banner", undefined, world.id],
+      ["PATCH /api/worlds/[id]/main-calendar", { calendarId: calendar.id }, world.id],
       ["POST /api/calendars/create", { name: "New calendar", worldId: world.id }],
       ["PATCH /api/calendars/[id]", { name: "Renamed", worldId: world.id }, calendar.id],
       ["POST /api/calendars/events/create", { event: event(), calendarId: calendar.id }],

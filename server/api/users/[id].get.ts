@@ -27,7 +27,8 @@ export default defineEventHandler(async (event): Promise<PublicProfile> => {
       .select(
         `id, name, description,
         calendars!inner (
-          id, shortId:short_id, name, color, createdAt:created_at, eventNb:calendar_events (count)
+          id, shortId:short_id, name, color, isMain:is_main, createdAt:created_at,
+          eventNb:calendar_events (count)
         )`
       )
       .eq("gm_id", params.id)

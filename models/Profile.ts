@@ -12,7 +12,7 @@ export interface OwnProfile {
 
 export type ProfileCalendar = Pick<
   Calendar,
-  "id" | "shortId" | "name" | "color" | "createdAt" | "eventNb"
+  "id" | "shortId" | "name" | "color" | "isMain" | "createdAt" | "eventNb"
 >
 
 export interface ProfileWorld {

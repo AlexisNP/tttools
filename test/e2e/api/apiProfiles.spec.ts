@@ -127,6 +127,30 @@ describe("profiles API", async () => {
     }
   })
 
+  it("marks the world's main calendar, and none when it is private", async () => {
+    const choose = async (calendarId: number | null) => {
+      const { error } = await admin
+        .from("worlds")
+        .update({ main_calendar_id: calendarId })
+        .eq("id", worldId)
+      expect(error).toBeNull()
+    }
+    const mains = async (user: TestUser | null) =>
+      ((await profile(user, author.id)).body as PublicProfile).worlds[0]!.calendars.filter(
+        ({ isMain }) => isMain
+      ).map(({ id }) => id)
+
+    try {
+      await choose(publicIds[1]!)
+      for (const user of [null, author]) expect(await mains(user)).toEqual([publicIds[1]])
+
+      await choose(otherIds[0]!)
+      for (const user of [null, author]) expect(await mains(user)).toEqual([])
+    } finally {
+      await choose(null)
+    }
+  })
+
   it("shows someone without a name once they have a published world", async () => {
     const res = await profile(null, unnamed.id)
     expect(res.status).toBe(200)
