@@ -10,6 +10,7 @@ const { t } = useI18n()
 const props = defineProps<{
   modalState: boolean
   calendar: Calendar | null
+  replacement?: string
 }>()
 
 const isLoading = ref<boolean>(false)
@@ -62,7 +63,6 @@ function handleClosing() {
     <UiAlertDialogContent
       :disable-outside-pointer-events="true"
       :trap-focus="true"
-      class="min-w-96"
       @escape-key-down="handleClosing"
       @focus-outside="handleClosing"
       @interact-outside="handleClosing"
@@ -75,6 +75,13 @@ function handleClosing() {
 
       <UiAlertDialogDescription>
         {{ $t("entity.calendar.deleteDialog.subtitle") }}
+        <span
+          v-if="replacement"
+          class="mt-2 block font-medium text-foreground"
+          data-testid="calendar-delete-main"
+        >
+          {{ $t("entity.calendar.main.onDelete", { calendar: replacement }) }}
+        </span>
       </UiAlertDialogDescription>
 
       <form @submit.prevent="handleAction">

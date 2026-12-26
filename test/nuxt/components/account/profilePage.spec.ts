@@ -91,6 +91,33 @@ describe("profile page", () => {
     expect(byTestId("profile-own")).toBeNull()
   })
 
+  it("puts each world's main calendar first with its badge, when it shows others", async () => {
+    const mark = (main?: number) =>
+      worlds().map((world) => ({
+        ...world,
+        calendars: world.calendars.map((c) => ({ ...c, isMain: c.id === main || c.id === 21 }))
+      }))
+    const links = (page: Awaited<ReturnType<typeof mountProfile>>) =>
+      page.findAll('a[href^="/calendars/"]').map((link) => link.attributes("href"))
+
+    answer = { worlds: mark(12) }
+    const page = await mountProfile()
+    expect(links(page)).toEqual(["/calendars/tides", "/calendars/annales", "/calendars/market"])
+    const badges = page.findAll('[data-testid="calendar-card-main"]')
+    expect(badges).toHaveLength(1)
+    expect(badges[0]!.element.closest("li")!.querySelector("a")!.getAttribute("href")).toBe(
+      "/calendars/tides"
+    )
+    page.unmount()
+    mounted = undefined
+
+    id = `00000000-0000-4000-8000-${String(++nextId).padStart(12, "0")}`
+    answer = { worlds: mark() }
+    const unmarked = await mountProfile()
+    expect(links(unmarked)[0]).toBe("/calendars/annales")
+    expect(unmarked.find('[data-testid="calendar-card-main"]').exists()).toBe(false)
+  })
+
   it("puts the moons between two worlds only", async () => {
     for (const nb of [0, 1, 3]) {
       id = `00000000-0000-4000-8000-${String(++nextId).padStart(12, "0")}`

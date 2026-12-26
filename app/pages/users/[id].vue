@@ -116,8 +116,11 @@ const counts = computed(() => {
             :html="world.description"
           />
           <ul class="grid grid-cols-1 gap-2 lg:grid-cols-2 xl:grid-cols-3">
-            <li v-for="calendar in world.calendars" :key="calendar.id">
-              <CalendarPreviewCard :calendar="calendar" />
+            <li v-for="calendar in mainFirst(world.calendars)" :key="calendar.id">
+              <CalendarPreviewCard
+                :calendar="calendar"
+                :is-main="world.calendars.length > 1 && calendar.isMain"
+              />
             </li>
           </ul>
         </section>

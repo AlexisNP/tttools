@@ -13,6 +13,7 @@ const id = route.params.id
 const user = useSupabaseUser()
 const { t } = useI18n()
 const { toast } = useToast()
+const { tellIfBanned } = useAccountBan()
 
 // Redirect user back home when they log out on the page
 watch(user, (n) => {
@@ -61,9 +62,9 @@ function setReviewRequested(reviewRequestedAt: string) {
   world.value = { data: { ...data, moderation: { ...data.moderation, reviewRequestedAt } } }
 }
 
-const sortedCalendars = computed(() =>
-  calendars.value?.data ? calendars.value.data.toSorted((a, b) => (a.id ?? 0) - (b.id ?? 0)) : []
-)
+const sortedCalendars = computed(() => mainFirst(calendars.value?.data ?? []))
+const hasChoice = computed(() => sortedCalendars.value.length > 1)
+const isOwner = computed(() => Boolean(user.value) && user.value?.sub === worldGmId.value)
 
 const band = computed(() => {
   const data = world.value?.data
@@ -94,7 +95,7 @@ onMounted(() => {
   worldChannel = supabase
     .channel("realtime-world-channel")
     .on("postgres_changes", { event: "*", schema: "public", table: "worlds" }, async () =>
-      refresh()
+      Promise.all([refresh(), refreshCalendars()])
     )
     .subscribe()
   calendarChannel = supabase
@@ -163,6 +164,44 @@ async function handleCalendarSaved() {
   hideUpdateDialog()
 }
 
+async function makeMain(calendar: Calendar) {
+  const { error } = await tryCatch(
+    $fetch(`/api/worlds/${id}/main-calendar`, {
+      method: "PATCH",
+      body: { calendarId: calendar.id }
+    })
+  )
+  if (error) {
+    if (tellIfBanned(error)) return
+    toast({
+      title: t("entity.calendar.main.error"),
+      variant: "destructive",
+      duration: ToastLifetime.MEDIUM
+    })
+    return
+  }
+
+  await refreshCalendars()
+  toast({
+    title: t("entity.calendar.main.done", { calendar: calendar.name }),
+    variant: "success",
+    duration: ToastLifetime.SHORT
+  })
+
+  await nextTick()
+  if (document.activeElement === document.body) {
+    document
+      .getElementById(`calendar-${calendar.id}`)
+      ?.querySelector<HTMLElement>('[aria-haspopup="menu"]')
+      ?.focus()
+  }
+}
+
+const replacement = computed(() =>
+  markedCalendar.value
+    ? nextMainCalendar(sortedCalendars.value, markedCalendar.value)?.name
+    : undefined
+)
 function deployDeleteCalendarModal(calendar: Calendar) {
   lastUpdateRequest++
   isDeleteCalendarModalOpen.value = true
@@ -320,16 +359,24 @@ async function handleWorldSaved() {
       <LazyCalendarDialogDelete
         :calendar="markedCalendar"
         :modal-state="isDeleteCalendarModalOpen"
+        :replacement="replacement"
         @on-close="hideDeleteCalendarModal"
       />
     </template>
 
     <section v-if="status === 'pending' || world?.data">
       <Spacing size="lg">
-        <div class="flex items-center gap-3">
+        <div class="grid gap-1">
           <Heading level="h2">
             {{ $t("entity.calendar.namePlural") }}
           </Heading>
+          <p
+            v-if="isOwner && hasChoice"
+            class="text-sm text-muted-foreground"
+            data-testid="main-calendar-hint"
+          >
+            {{ $t("entity.calendar.main.hint") }}
+          </p>
         </div>
 
         <!-- Only before the first load: a refresh (realtime) keeps the cards, and their open menus -->
@@ -359,12 +406,19 @@ async function handleWorldSaved() {
 
         <template v-else-if="calendars?.data && calendarStatus !== 'error' && worldGmId">
           <ul class="grid grid-cols-1 lg:grid-cols-2 xl:grid-cols-3 gap-2">
-            <li v-for="calendar in sortedCalendars" :key="calendar.id">
+            <li
+              v-for="calendar in sortedCalendars"
+              :id="`calendar-${calendar.id}`"
+              :key="calendar.id"
+            >
               <LazyCalendarPreviewCard
                 :calendar="calendar"
                 :gm-id="worldGmId"
                 show-actions
+                :is-main="hasChoice && calendar.isMain"
+                :can-be-main="hasChoice && !calendar.isMain"
                 @on-edit="() => deployUpdateDialog(calendar)"
+                @on-make-main="() => makeMain(calendar)"
                 @on-delete="() => deployDeleteCalendarModal(calendar)"
               />
             </li>
