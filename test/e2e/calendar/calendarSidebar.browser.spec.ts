@@ -154,25 +154,46 @@ describe("calendar date tools", async () => {
     await page.close()
   })
 
+  async function jumpFromSheet(page: Page, width: number) {
+    const sheet = page.getByRole("dialog")
+    await expect.poll(() => sheet.getByTestId("calendar-sidebar").isVisible()).toBe(true)
+    const box = (await sheet.boundingBox())!
+    expect(box.x + box.width).toBeLessThanOrEqual(width)
+
+    await sheet.getByTestId("sidebar-date-day-next").click()
+    await sheet.getByTestId("calendar-sidebar-jump-date").click()
+    await expect.poll(() => sheet.count()).toBe(0)
+    expect(await heading(page).textContent()).toContain("11 Secundo 5")
+  }
+
   for (const width of ["tablet", "mobile"] as const) {
-    it(`opens the tools in a sheet on a ${width}, which a jump closes`, async () => {
+    it(`opens the tools in a sheet on a visitor's ${width}, which a jump closes`, async () => {
       const page = await load(undefined, viewports[width])
       expect(await tools(page).count()).toBe(0)
 
       await page.getByTestId("calendar-sidebar-open").click()
-      const sheet = page.getByRole("dialog")
-      await expect.poll(() => sheet.getByTestId("calendar-sidebar").isVisible()).toBe(true)
-      // Within the screen
-      const box = (await sheet.boundingBox())!
-      expect(box.x + box.width).toBeLessThanOrEqual(viewports[width].width)
-
-      await sheet.getByTestId("sidebar-date-day-next").click()
-      await sheet.getByTestId("calendar-sidebar-jump-date").click()
-      await expect.poll(() => sheet.count()).toBe(0)
-      expect(await heading(page).textContent()).toContain("11 Secundo 5")
+      await jumpFromSheet(page, viewports[width].width)
       await page.close()
     })
   }
+
+  it("keeps the button for a GM on their calendar's public page", async () => {
+    const page = await load(undefined, viewports.mobile, gm)
+
+    await page.getByTestId("calendar-sidebar-open").click()
+    await jumpFromSheet(page, viewports.mobile.width)
+    await page.close()
+  })
+
+  it("opens the tools with the menu on the GM's mobile, without a button of their own", async () => {
+    const page = await load(`/my/calendars/${published.id}`, viewports.mobile, gm)
+    expect(await tools(page).count()).toBe(0)
+    expect(await page.getByTestId("calendar-sidebar-open").isVisible()).toBe(false)
+
+    await page.getByRole("button", { name: "Menu", exact: true }).click()
+    await jumpFromSheet(page, viewports.mobile.width)
+    await page.close()
+  })
 
   it("tells the GM only they can open a draft's link, which is the public page's", async () => {
     const page = await load(`/my/calendars/${draft.id}`, viewports.desktop, gm)
