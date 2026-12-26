@@ -285,7 +285,12 @@ describe("fromCalendarExport", () => {
 
     expect(result.success).toBe(true)
     expect(result.success && result.data).toEqual(
-      postCalendarSchema.parse({ ...file.calendar, worldId: 31, state: "draft" })
+      postCalendarSchema.parse({
+        ...file.calendar,
+        worldId: 31,
+        state: "draft",
+        listOnExplore: false
+      })
     )
     expect(result.success && result.data).toMatchObject({
       name: "Calendrier de Léïm",
@@ -314,12 +319,19 @@ describe("fromCalendarExport", () => {
     })
   })
 
-  it("ignores a world or a state the file's calendar would carry", () => {
+  it("ignores a world, a state or an Explore listing the file's calendar would carry", () => {
     const result = fromCalendarExport(
-      { ...file, calendar: { ...file.calendar, worldId: 2, state: "published" } },
+      {
+        ...file,
+        calendar: { ...file.calendar, worldId: 2, state: "published", listOnExplore: true }
+      },
       31
     )
-    expect(result.success && result.data).toMatchObject({ worldId: 31, state: "draft" })
+    expect(result.success && result.data).toMatchObject({
+      worldId: 31,
+      state: "draft",
+      listOnExplore: false
+    })
   })
 
   it("refuses a file that is not a calendar file", () => {
@@ -395,7 +407,7 @@ describe("templates through a file", () => {
         JSON.parse(JSON.stringify(toCalendarExport(stored(built), { withPrivate: true, now }))),
         1
       )
-      const created = postCalendarSchema.parse({ ...built, worldId: 1 })
+      const created = postCalendarSchema.parse({ ...built, worldId: 1, listOnExplore: false })
 
       expect(result.success).toBe(true)
       if (!result.success) return

@@ -20,6 +20,8 @@ const paramsSchema = z.object({
  * world's GM store the file.
  */
 export default defineEventHandler(async (event) => {
+  await assertSignedIn(event)
+
   const client = await serverSupabaseClient(event)
   await assertCanPost(client)
 

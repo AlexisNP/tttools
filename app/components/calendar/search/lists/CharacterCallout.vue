@@ -1,4 +1,5 @@
 <script lang="ts" setup>
+import { isWebLink } from "@@/models/CalendarEvent"
 import type { Character } from "@@/models/Characters"
 import type { RPGDate } from "@@/models/Date"
 import { useCalendar } from "@/stores/CalendarStore"
@@ -27,7 +28,7 @@ console.log(props.character.birth)
         <h2 class="font-bold">
           {{ character.name }}
         </h2>
-        <div v-if="character.wiki">
+        <div v-if="isWebLink(character.wiki)">
           <Button variant="link" size="xs" as-child>
             <a :href="character.wiki" target="_blank">
               Wiki

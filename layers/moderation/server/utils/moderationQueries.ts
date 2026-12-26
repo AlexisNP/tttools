@@ -58,6 +58,7 @@ export function reviewQueueQuery(
     .from("calendars")
     .select(fields, options)
     .eq("state", "published")
+    .eq("list_on_explore", true)
     .is("moderation_hidden_at", null)
     .eq("world.state", "published")
     .is("world.moderation_hidden_at", null)

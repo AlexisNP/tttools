@@ -2,7 +2,7 @@ name: CI
 
 on:
   push:
-    branches: ["**"]
+    branches: [dev, main]
 
 permissions:
   contents: read
@@ -47,7 +47,6 @@ jobs:
         run: pnpm test --maxWorkers=3
 
   database:
-    if: github.ref_name == 'main' || github.ref_name == 'dev' || startsWith(github.ref_name, 'hotfix/')
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
@@ -67,7 +66,6 @@ jobs:
         run: pnpm test:db
 
   e2e:
-    if: github.ref_name == 'main' || github.ref_name == 'dev' || startsWith(github.ref_name, 'hotfix/')
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     strategy:
@@ -104,7 +102,6 @@ jobs:
         run: pnpm test:e2e --shard=${{ matrix.shard }}/3
 
   image:
-    if: github.ref_name == 'main' || github.ref_name == 'dev' || startsWith(github.ref_name, 'hotfix/')
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     permissions:

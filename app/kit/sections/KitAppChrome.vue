@@ -3,6 +3,7 @@ import { PhLayout } from "@phosphor-icons/vue"
 import {
   Breadcrumb,
   Heading,
+  LanguageMenu,
   Navbar,
   NavbarMenuButton,
   ModerationSidebarLink,
@@ -58,7 +59,7 @@ const crumbs = [
   <KitSection
     id="chrome"
     title="App chrome"
-    description="Headings, the page breadcrumb, the public pages' navbar with the mark, the theme toggle and, on phones, its menu, and the sidebar. The current link is underlined in the navbar, and has an ink rule in the sidebar."
+    description="Headings, the page breadcrumb, the public pages' navbar with the mark, the theme toggle, the language menu and, on phones, its menu, and the sidebar. The current link is underlined in the navbar, and has an ink rule in the sidebar."
   >
     <div class="space-y-2">
       <h3 class="text-sm font-semibold">Heading, at each level</h3>
@@ -133,6 +134,16 @@ const crumbs = [
     >
       <template #default="{ state }">
         <ThemeToggle model-value="dark" :size="state as (typeof themeSizes)[number]" />
+      </template>
+    </KitMatrix>
+
+    <KitMatrix
+      :rows="[{ key: 'language', label: 'language' }]"
+      :states="['default', 'hover', 'focus', 'active']"
+      caption="Language menu (a choice changes the kit's language too)"
+    >
+      <template #default>
+        <LanguageMenu />
       </template>
     </KitMatrix>
 

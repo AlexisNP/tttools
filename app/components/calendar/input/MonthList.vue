@@ -4,6 +4,9 @@ import { ghostHover } from "@/lib/interactive"
 
 import { useSortable } from "@vueuse/integrations/useSortable"
 import {
+  MONTHS_MAX,
+  MONTH_MAX_DAYS,
+  MONTH_NAME_MAX,
   isRegularMonth,
   isValidMonthLength,
   type CalendarMonth,
@@ -45,7 +48,8 @@ const monthDaysRef = ref<HTMLInputElement>()
 const validMonthDays = computed(() =>
   isValidMonthLength({ kind: monthKind.value, days: monthDays.value })
 )
-const validNewMonth = computed(() => validMonthDays.value && validMonthName.value)
+const isFull = computed(() => model.value.length >= MONTHS_MAX)
+const validNewMonth = computed(() => !isFull.value && validMonthDays.value && validMonthName.value)
 
 /**
  * Add current month input data to the model list
@@ -123,6 +127,7 @@ useSortable(monthSortableList, model.value, { animation: 150, handle: ".handle" 
         type="text"
         name="newMonthName"
         :placeholder="$t('entity.calendar.months.inputName')"
+        :maxlength="MONTH_NAME_MAX"
         :aria-invalid="monthNameIsTaken || undefined"
       />
     </div>
@@ -135,6 +140,7 @@ useSortable(monthSortableList, model.value, { animation: 150, handle: ".handle" 
         name="newMonthName"
         :placeholder="$t('entity.calendar.months.daysNb')"
         min="0"
+        :max="MONTH_MAX_DAYS"
         step="1"
       />
     </div>
@@ -150,7 +156,14 @@ useSortable(monthSortableList, model.value, { animation: 150, handle: ".handle" 
       </UiButton>
     </div>
     <p class="md:col-span-full text-sm text-muted-foreground">
-      {{ $t("entity.calendar.months.kindHint") }}
+      {{ $t("entity.calendar.months.kindHint", { max: MONTH_MAX_DAYS }) }}
+    </p>
+    <p
+      v-if="isFull"
+      class="md:col-span-full text-sm text-muted-foreground"
+      data-testid="months-full"
+    >
+      {{ $t("entity.calendar.months.full", { max: MONTHS_MAX }) }}
     </p>
     <div class="md:col-span-full">
       <div
@@ -214,6 +227,7 @@ useSortable(monthSortableList, model.value, { animation: 150, handle: ".handle" 
                     :name="`monthDays-n${i}`"
                     :placeholder="$t('entity.calendar.months.daysNb')"
                     min="0"
+                    :max="MONTH_MAX_DAYS"
                   />
                   <span class="shrink-0">{{ $t("entity.calendar.months.daysMaybePlural") }}</span>
                 </div>

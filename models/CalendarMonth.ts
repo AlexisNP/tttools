@@ -25,6 +25,10 @@ export interface CalendarMonth {
 export const MONTH_MIN_DAYS = 12
 export const EXTRA_MAX_DAYS = MONTH_MIN_DAYS - 1
 
+export const MONTH_MAX_DAYS = 1_000
+export const MONTH_NAME_MAX = 64
+export const MONTHS_MAX = 50
+
 /** Whether a month is a regular one rather than a block of extra days */
 export function isRegularMonth(month: Pick<CalendarMonth, "kind">): boolean {
   return (month.kind ?? "month") === "month"
@@ -35,22 +39,24 @@ export function isMonthInWeek(month: Pick<CalendarMonth, "kind" | "inWeek">): bo
   return isRegularMonth(month) || month.inWeek !== false
 }
 
-/** Whether a month's length suits its kind: at least 12 days for a month, 0 to 11 extra days */
+/** Whether a month's length suits its kind: 12 to 1,000 days for a month, 0 to 11 extra days */
 export function isValidMonthLength(month: { kind?: CalendarMonthKind; days: unknown }): boolean {
   const days = month.days
   if (typeof days !== "number" || !Number.isInteger(days)) return false
-  return isRegularMonth(month) ? days >= MONTH_MIN_DAYS : days >= 0 && days <= EXTRA_MAX_DAYS
+  return isRegularMonth(month)
+    ? days >= MONTH_MIN_DAYS && days <= MONTH_MAX_DAYS
+    : days >= 0 && days <= EXTRA_MAX_DAYS
 }
 
 /**
- * A regular month has at least 12 days and is always in the week. A block of extra days has
+ * A regular month has 12 to 1,000 days and is always in the week. A block of extra days has
  * 0 to 11: an empty block only exists in the years a leap rule gives it days.
  */
 export const calendarMonthSchema = z
   .object({
     /** An existing month, on updates; none for a new one */
     id: z.number().int().positive().optional().nullable(),
-    name: z.string().max(64),
+    name: z.string().max(MONTH_NAME_MAX),
     days: z.number().int().min(0),
     kind: z.enum(calendarMonthKinds).optional(),
     inWeek: z.boolean().optional(),
@@ -63,6 +69,13 @@ export const calendarMonthSchema = z
         context.addIssue({
           code: "custom",
           message: `A month has at least ${MONTH_MIN_DAYS} days`,
+          path: ["days"]
+        })
+      }
+      if (month.days > MONTH_MAX_DAYS) {
+        context.addIssue({
+          code: "custom",
+          message: `A month has at most ${MONTH_MAX_DAYS} days`,
           path: ["days"]
         })
       }

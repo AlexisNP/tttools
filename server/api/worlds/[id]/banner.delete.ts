@@ -11,6 +11,8 @@ const paramsSchema = z.object({
  * the world's GM can update it (RLS), so for anyone else nothing changes and the answer is 500.
  */
 export default defineEventHandler(async (event) => {
+  await assertSignedIn(event)
+
   const client = await serverSupabaseClient(event)
   await assertCanPost(client)
 

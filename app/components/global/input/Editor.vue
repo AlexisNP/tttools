@@ -33,7 +33,7 @@ const attributes = computed(() => {
   const named = props.labelledby || props.describedby || props.invalid !== undefined
   return {
     // The text area is styled as the descriptions are shown, from _content.css
-    class: "content",
+    class: "content wrap-anywhere!",
     ...(named ? { role: "textbox", "aria-multiline": "true" } : {}),
     ...(props.labelledby ? { "aria-labelledby": props.labelledby } : {}),
     ...(props.describedby ? { "aria-describedby": props.describedby } : {}),

@@ -3,7 +3,7 @@ import { isRegularMonth } from "@@/models/CalendarMonth"
 import type { RPGDate } from "@@/models/Date"
 import { rpgDaysBetween } from "./days"
 import { fitDateToYear, isRemovedDate, monthDays, type CalendarFrame } from "./frame"
-import { shortestRepeatGap } from "./repeatSteps"
+import { repeatGapFits } from "./repeatSteps"
 
 /** A problem with an event's dates or repeat rule, against its calendar's months */
 export interface EventDateIssue {
@@ -66,7 +66,7 @@ export function eventDateIssues(
     issues.push({ field: "endDate", code: "before_start" })
   } else if (end && endIsValid && repeat) {
     const length = rpgDaysBetween(start, end, frame) + 1
-    if (length > shortestRepeatGap(repeat, start, frame)) {
+    if (!repeatGapFits(length, repeat, start, frame)) {
       issues.push({ field: "repeat", code: "longer_than_interval" })
     }
   }
