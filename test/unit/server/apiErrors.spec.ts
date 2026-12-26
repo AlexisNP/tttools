@@ -1,6 +1,6 @@
-import { describe, expect, it } from "vitest"
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest"
 import { z } from "zod"
-import { schemaIssues } from "@@/server/utils/apiErrors"
+import { schemaIssues, writeError } from "@@/server/utils/apiErrors"
 
 describe("schemaIssues", () => {
   const schema = z.object({
@@ -22,4 +22,23 @@ describe("schemaIssues", () => {
 
     expect(Object.keys(schemaIssues(error!)[0]!)).toEqual(["path", "code", "message"])
   })
+})
+
+describe("writeError", () => {
+  beforeAll(() => vi.stubGlobal("createError", (error: object) => error))
+  afterAll(() => vi.unstubAllGlobals())
+
+  it("tells when the database refuses one more row", () => {
+    expect(writeError({ message: "too_many_rows" }, "Refused")).toMatchObject({
+      statusCode: 401,
+      data: { errors: [{ path: [], code: "too_many_rows", message: expect.any(String) }] }
+    })
+  })
+
+  it.each([{ message: "permission denied" }, {}, null, undefined])(
+    "says nothing of any other error: %o",
+    (error) => {
+      expect(writeError(error, "Refused")).toMatchObject({ status: 500, message: "Refused" })
+    }
+  )
 })

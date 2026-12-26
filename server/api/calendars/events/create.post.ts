@@ -3,6 +3,8 @@ import type { CalendarEvent } from "@@/models/CalendarEvent"
 import { postEventBodySchema } from "@@/models/CalendarEvent"
 
 export default defineEventHandler(async (event) => {
+  await assertSignedIn(event)
+
   const client = await serverSupabaseClient(event)
   await assertCanPost(client)
   const { data: bodyData, error: schemaError } = await readValidatedBody(event, (body) =>
@@ -33,7 +35,7 @@ export default defineEventHandler(async (event) => {
     if (error) throw error
 
     return data
-  } catch {
-    throw unknownError()
+  } catch (error) {
+    throw writeError(error)
   }
 })

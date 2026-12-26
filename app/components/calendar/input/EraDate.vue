@@ -1,6 +1,7 @@
 <script lang="ts" setup>
 import { PhCaretDown } from "@phosphor-icons/vue"
 import { isRegularMonth, type CalendarMonth } from "@@/models/CalendarMonth"
+import { YEAR_MAX, isYearInRange } from "@@/models/Date"
 import { eraCalendar } from "@@/models/Era"
 import type { LeapRule } from "@@/models/LeapRule"
 import { cn } from "~/lib/utils"
@@ -139,7 +140,10 @@ function pick(day: number) {
     <UiInput
       v-model="date.year"
       type="number"
+      :min="-YEAR_MAX"
+      :max="YEAR_MAX"
       step="1"
+      :aria-invalid="!isYearInRange(date.year) || undefined"
       class="h-9 w-24 shrink-0"
       :aria-label="`${label}: ${t('entity.calendar.years.nameSingular')}`"
       data-testid="era-date-year"

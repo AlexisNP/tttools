@@ -47,7 +47,7 @@ export interface CalendarEvent {
   /** Null (from the API, or once cleared in a form) or missing: a single-day event */
   endDate?: RPGDate | null
   description?: string
-  category?: Category
+  category?: Category | null
   secondaryCategories?: Category[]
   hidden?: boolean
   wiki?: string
@@ -126,7 +126,7 @@ export const postEventBodySchema = z.object({
       .object({
         id: z.number().int(),
         name: z.string(),
-        color: z.string().default("black")
+        color: z.string().nullable().default("black")
       })
       .optional()
       .nullable()
@@ -150,6 +150,10 @@ export const eventWikiSchema = z
   .string()
   .trim()
   .pipe(z.url({ protocol: /^https?$/ }).max(EVENT_WIKI_MAX))
+
+export function isWebLink(link?: string | null): link is string {
+  return eventWikiSchema.safeParse(link).success
+}
 
 /**
  * An event sent with a new calendar: its category is the index of one of the categories sent

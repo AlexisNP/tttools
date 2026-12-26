@@ -18,6 +18,8 @@ import type { CalendarDisplay } from "./display"
 import type { CalendarStructure } from "./structure"
 import type { CalendarView } from "./view"
 
+export const MONTH_OCCURRENCES_MAX = 5_000
+
 /** The calendar's events, and their occurrences in the view */
 export function useCalendarEvents({
   frame,
@@ -26,11 +28,12 @@ export function useCalendarEvents({
   isGuestPreview,
   compareDates,
   convertDateToDays,
-  viewBounds
+  viewBounds,
+  currentConfig
 }: Pick<CalendarStructure, "frame" | "categories" | "defaultDate"> &
   Pick<CalendarDisplay, "isGuestPreview"> &
   Pick<CalendarDates, "compareDates" | "convertDateToDays"> &
-  Pick<CalendarView, "viewBounds">) {
+  Pick<CalendarView, "viewBounds" | "currentConfig">) {
   const baseEvents = ref<CalendarEvent[]>([])
 
   /**
@@ -67,6 +70,19 @@ export function useCalendarEvents({
         (event) => !isGuestPreview.value || (!isPrivateEvent(event) && !event.moderation?.hiddenAt)
       )
       .sort((a, b) => compareDates(a.startDate, b.startDate, "desc"))
+  )
+
+  const datedEvents = computed(() =>
+    allEvents.value.map((event) => {
+      const { startDate, endDate, repeat } = event
+      const dates = {
+        startDate: { ...startDate },
+        endDate: endDate && { ...endDate },
+        repeat: repeat && { ...repeat, until: repeat.until && { ...repeat.until } }
+      }
+      const [first, last] = rpgSpanInDays(dates.startDate, dates.endDate, frame.value)
+      return { ...dates, event, first, last: repeat ? Infinity : last }
+    })
   )
 
   // Occurrences of the events in the current view: an event belongs to a view when any of its
@@ -134,14 +150,20 @@ export function useCalendarEvents({
   /** Occurrences of every event overlapping the current view, in chronological order */
   function computeCurrentEvents(): CalendarEventOccurrence[] {
     const [from, to] = viewBounds.value
+    const [firstDay, lastDay] = [convertDateToDays(from), convertDateToDays(to)]
 
-    return allEvents.value
-      .flatMap((event) =>
-        eventOccurrences(event, from, to, frame.value, OCCURRENCES_LIMIT).map((occurrence) =>
-          asOccurrence(event, occurrence)
-        )
-      )
-      .sort((a, b) => compareDates(a.startDate, b.startDate, "desc"))
+    const most = currentConfig.value.viewType === "month" ? MONTH_OCCURRENCES_MAX : Infinity
+    const shown: CalendarEventOccurrence[] = []
+
+    for (const dated of datedEvents.value) {
+      if (shown.length >= most) break
+      if (dated.last < firstDay || dated.first > lastDay) continue
+      const limit = Math.min(OCCURRENCES_LIMIT, most - shown.length)
+      for (const occurrence of eventOccurrences(dated, from, to, frame.value, limit)) {
+        shown.push(asOccurrence(dated.event, occurrence))
+      }
+    }
+    return shown.sort((a, b) => compareDates(a.startDate, b.startDate, "desc"))
   }
 
   /**
@@ -154,10 +176,10 @@ export function useCalendarEvents({
     direction: "next" | "prev"
   ): { event: CalendarEventOccurrence; targetDate: RPGDate } | null {
     const [from, to] = viewBounds.value
-    const found = nearestOccurrenceOutside(allEvents.value, from, to, direction, frame.value)
+    const found = nearestOccurrenceOutside(datedEvents.value, from, to, direction, frame.value)
     if (!found) return null
 
-    const event = asOccurrence(found.event, found.occurrence)
+    const event = asOccurrence(found.event.event, found.occurrence)
     const targetDate = direction === "next" ? event.startDate : (event.endDate ?? event.startDate)
     return { event, targetDate }
   }

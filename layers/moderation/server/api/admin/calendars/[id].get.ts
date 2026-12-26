@@ -32,7 +32,7 @@ export default defineEventHandler(async (event) => {
     client
       .from("calendars")
       .select(
-        `id, shortId:short_id, name, state, color, today,
+        `id, shortId:short_id, name, state, listOnExplore:list_on_explore, color, today,
         months:calendar_months (${MONTH_FIELDS}),
         weekdays, weekStart:week_start, leapRules:leap_rules, seasons, eras,
         moonNb:calendar_moons (count),

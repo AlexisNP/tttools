@@ -25,6 +25,9 @@ export interface World {
   updatedAt?: string
 }
 
+export const WORLD_NAME_MAX = 120
+export const WORLD_DESCRIPTION_MAX = 5_000
+
 /** The Supabase Storage bucket holding the banners, one folder per world (named by its id) */
 export const WORLD_BANNER_BUCKET = "world-banners"
 
@@ -79,8 +82,8 @@ export function worldBannerIssues(
  * dropped.
  */
 export const postWorldSchema = z.object({
-  name: z.string(),
-  description: z.string().optional().nullable(),
+  name: z.string().max(WORLD_NAME_MAX),
+  description: z.string().max(WORLD_DESCRIPTION_MAX).optional().nullable(),
   color: rpgColorSchema.default("white"),
   scene: z.enum(WORLD_SCENES).optional(),
   gmId: z.string().optional().nullable(),

@@ -1,5 +1,6 @@
 <script lang="ts" setup>
-import { PhCaretDown } from "@phosphor-icons/vue"
+import { PhCaretDown, PhXCircle } from "@phosphor-icons/vue"
+import type { ComponentPublicInstance } from "vue"
 import { cn } from "@/lib/utils"
 import type { Category } from "@@/models/Category"
 
@@ -9,14 +10,21 @@ const props = defineProps<{
   placeholder?: string
 }>()
 
-const model = defineModel<Category>()
+const model = defineModel<Category | null>()
 
 const { categories: availableCategories } = storeToRefs(useCalendar())
 
 const searchTerm = ref<string>("")
 
+const trigger = useTemplateRef<ComponentPublicInstance>("trigger")
+
 function handleCatSelect() {
   isPopoverOpen.value = false
+}
+
+function handleRemove() {
+  model.value = null
+  trigger.value?.$el.focus()
 }
 
 const filteredCategories = computed(() =>
@@ -30,28 +38,43 @@ const filteredCategories = computed(() =>
 
 <template>
   <UiPopover v-model:open="isPopoverOpen">
-    <UiPopoverTrigger as-child>
-      <UiButton
-        variant="outline"
-        :aria-expanded="isPopoverOpen"
-        :aria-label="
-          model ? $t('entity.category.chosen', { category: capitalize(model.name) }) : undefined
-        "
-        aria-controls="event-category"
-        class="w-full max-w-full justify-between"
-      >
-        <template v-if="!model">
-          {{ props.placeholder }}
-        </template>
-        <template v-else>
-          <span class="bgc" :class="cn(`element-${model.color}`)">
-            {{ capitalize(model.name) }}
-          </span>
-        </template>
+    <div class="flex w-full min-w-0">
+      <UiPopoverTrigger as-child>
+        <UiButton
+          ref="trigger"
+          variant="outline"
+          :aria-expanded="isPopoverOpen"
+          :aria-label="
+            model ? $t('entity.category.chosen', { category: capitalize(model.name) }) : undefined
+          "
+          aria-controls="event-category"
+          class="min-w-0 grow justify-between"
+          :class="{ 'rounded-tr-none rounded-br-none': model }"
+        >
+          <template v-if="!model">
+            {{ props.placeholder }}
+          </template>
+          <template v-else>
+            <span class="bgc min-w-0 before:shrink-0" :class="cn(`element-${model.color}`)">
+              <span class="truncate">{{ capitalize(model.name) }}</span>
+            </span>
+          </template>
 
-        <PhCaretDown class="ml-2 size-4 shrink-0 opacity-50" />
+          <PhCaretDown class="ml-2 size-4 shrink-0 opacity-50" />
+        </UiButton>
+      </UiPopoverTrigger>
+      <UiButton
+        v-if="model"
+        type="button"
+        variant="outline"
+        class="rounded-tl-none rounded-bl-none px-2"
+        :aria-label="$t('entity.category.remove')"
+        data-testid="remove-category"
+        @click="handleRemove"
+      >
+        <PhXCircle size="14" />
       </UiButton>
-    </UiPopoverTrigger>
+    </div>
     <UiPopoverContent
       id="event-category"
       align="start"

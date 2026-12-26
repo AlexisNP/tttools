@@ -126,6 +126,8 @@ const segmentsByRow = computed(() =>
 )
 
 function handleWheel(e: WheelEvent) {
+  if (e.ctrlKey || e.metaKey || Math.abs(e.deltaY) <= Math.abs(e.deltaX)) return
+
   // Prevent scrolling
   e.preventDefault()
 
@@ -154,25 +156,31 @@ const moveCalendarRight = useThrottleFn(
   false
 )
 
+const root = useTemplateRef<HTMLElement>("root")
+
 const isDialogOpen = ref<boolean>(false)
+const isPopoverOpen = ref<boolean>(false)
+const createAnchor = shallowRef<HTMLElement | null>(null)
 
 /**
  * Opens event creation's popover
  */
-function handleDialogOpen(date: RPGDate) {
+function handleCreateEvent(date: RPGDate, anchor: HTMLElement) {
   // If another operation is in progress, whether it's another create popup or a modal, don't bother opening it
   if (operationInProgress.value) {
     isDialogOpen.value = false
+    isPopoverOpen.value = false
     return
   }
 
   resetSkeleton()
+  eventSkeleton.value.startDate = { ...date }
 
-  isDialogOpen.value = true
-
-  // Set skeleton initial startDate if it's known
-  if (date) {
-    eventSkeleton.value.startDate = date
+  if (isLg.value) {
+    createAnchor.value = anchor
+    isPopoverOpen.value = true
+  } else {
+    isDialogOpen.value = true
   }
 }
 
@@ -189,7 +197,7 @@ function handleClosing() {
 </script>
 
 <template>
-  <div class="h-full flex flex-col" @wheel="handleWheel">
+  <div ref="root" class="h-full flex flex-col" @wheel="handleWheel">
     <template v-if="currentMonthData">
       <!-- Weekday names above their columns. Short or full by CSS, not JS breakpoints, so the
            server render matches -->
@@ -248,7 +256,7 @@ function handleClosing() {
               }"
               :season-start="seasonStartsByDay.get(day)"
               :moons="moonPhasesByDay.get(day)"
-              @on-open-create-dialog="handleDialogOpen"
+              @create-event="handleCreateEvent"
               @drag-enter="(date) => (dragOverDay = date.day)"
             />
           </template>
@@ -265,6 +273,14 @@ function handleClosing() {
           :segments="segmentsByRow[row] ?? []"
         />
       </div>
+
+      <CalendarStateMonthlyMoonTooltip v-if="hasMoons" :root />
+
+      <LazyCalendarDialogCreateEvent
+        v-if="createAnchor"
+        v-model:open="isPopoverOpen"
+        :anchor="createAnchor"
+      />
 
       <UiDialog v-model:open="isDialogOpen">
         <UiDialogContent

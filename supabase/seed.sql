@@ -8,9 +8,9 @@ begin
   returning id into new_world;
 
   insert into public.calendars
-    (name, color, state, today, weekdays, week_start, leap_rules, seasons, eras, review_status, reviewed_at, world_id)
+    (name, color, state, list_on_explore, today, weekdays, week_start, leap_rules, seasons, eras, review_status, reviewed_at, world_id)
   values (
-    'Gregorian calendar', 'sky', 'published',
+    'Gregorian calendar', 'sky', 'published', true,
     '{"day":23,"month":11,"year":2026}',
     '["Monday","Tuesday","Wednesday","Thursday","Friday","Saturday","Sunday"]', 5,
     '[{"month":1,"days":1,"every":4,"offset":0},{"month":1,"days":-1,"every":100,"offset":0},{"month":1,"days":1,"every":400,"offset":0}]',
@@ -63,9 +63,9 @@ begin
     ('Session 1', '<p>The first session of your campaign. This event and its category are private. You can keep your notes here, and no one else sees them.</p>', null, '{"day":23,"month":11,"year":2026}', null, null, true, (select id from public.calendar_event_categories where calendar_id = new_calendar and name = 'GM notes'), new_calendar);
 
   insert into public.calendars
-    (name, color, state, today, weekdays, week_start, leap_rules, seasons, eras, review_status, reviewed_at, world_id)
+    (name, color, state, list_on_explore, today, weekdays, week_start, leap_rules, seasons, eras, review_status, reviewed_at, world_id)
   values (
-    'French Republican calendar', 'red', 'published',
+    'French Republican calendar', 'red', 'published', true,
     '{"day":3,"month":3,"year":235}',
     '["Primidi","Duodi","Tridi","Quartidi","Quintidi","Sextidi","Septidi","Octidi","Nonidi","Décadi"]', 0,
     '[{"month":12,"days":1,"every":4,"offset":3},{"month":12,"days":-1,"every":100,"offset":3},{"month":12,"days":1,"every":400,"offset":3}]',
@@ -114,9 +114,9 @@ begin
     ('Session 1', '<p>The first session of your campaign. This event and its category are private. You can keep your notes here, and no one else sees them.</p>', null, '{"day":3,"month":3,"year":235}', null, null, true, (select id from public.calendar_event_categories where calendar_id = new_calendar and name = 'GM notes'), new_calendar);
 
   insert into public.calendars
-    (name, color, state, today, weekdays, week_start, leap_rules, seasons, eras, review_status, reviewed_at, world_id)
+    (name, color, state, list_on_explore, today, weekdays, week_start, leap_rules, seasons, eras, review_status, reviewed_at, world_id)
   values (
-    'Calendar of Exandria', 'violet', 'published',
+    'Calendar of Exandria', 'violet', 'published', true,
     '{"day":1,"month":0,"year":836}',
     '["Miresen","Grissen","Whelsen","Conthsen","Folsen","Yulisen","Da''leysen"]', 0,
     '[]',
@@ -168,9 +168,9 @@ begin
     ('Session 1', '<p>The first session of your campaign. This event and its category are private. You can keep your notes here, and no one else sees them.</p>', null, '{"day":1,"month":0,"year":836}', null, null, true, (select id from public.calendar_event_categories where calendar_id = new_calendar and name = 'GM notes'), new_calendar);
 
   insert into public.calendars
-    (name, color, state, today, weekdays, week_start, leap_rules, seasons, eras, review_status, reviewed_at, world_id)
+    (name, color, state, list_on_explore, today, weekdays, week_start, leap_rules, seasons, eras, review_status, reviewed_at, world_id)
   values (
-    'Calendar of Harptos', 'amber', 'published',
+    'Calendar of Harptos', 'amber', 'published', true,
     '{"day":1,"month":0,"year":1492}',
     '["First day","Second day","Third day","Fourth day","Fifth day","Sixth day","Seventh day","Eighth day","Ninth day","Tenth day"]', 0,
     '[{"month":10,"days":1,"every":4,"offset":0}]',
@@ -226,9 +226,9 @@ begin
     ('Session 1', '<p>The first session of your campaign. This event and its category are private. You can keep your notes here, and no one else sees them.</p>', null, '{"day":1,"month":0,"year":1492}', null, null, true, (select id from public.calendar_event_categories where calendar_id = new_calendar and name = 'GM notes'), new_calendar);
 
   insert into public.calendars
-    (name, color, state, today, weekdays, week_start, leap_rules, seasons, eras, review_status, reviewed_at, world_id)
+    (name, color, state, list_on_explore, today, weekdays, week_start, leap_rules, seasons, eras, review_status, reviewed_at, world_id)
   values (
-    'Galifar calendar', 'emerald', 'published',
+    'Galifar calendar', 'emerald', 'published', true,
     '{"day":1,"month":0,"year":998}',
     '["Sul","Mol","Zol","Wir","Zor","Far","Sar"]', 0,
     '[]',

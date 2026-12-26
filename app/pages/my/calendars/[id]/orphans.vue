@@ -5,6 +5,7 @@ import {
   PhCalendarX,
   PhCircleNotch
 } from "@phosphor-icons/vue"
+import { useMounted } from "@vueuse/core"
 import type { BreadcrumbItem } from "~/components/global/Breadcrumb.vue"
 
 // The regular sidebar: the calendar's date tools have nothing to work on here
@@ -24,8 +25,11 @@ const loaded = computed(() => {
   return data && activeCalendar.value?.id === data.id ? data : null
 })
 
+const isMounted = useMounted()
 /** Only before the first load: a reload keeps the list where it is */
-const isLoading = computed(() => status.value === "pending" && !calendar.value?.data)
+const isLoading = computed(
+  () => !isMounted.value || (status.value === "pending" && !calendar.value?.data)
+)
 
 const breadcrumbs = computed<BreadcrumbItem[]>(() => {
   const data = loaded.value

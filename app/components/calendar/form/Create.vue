@@ -1,6 +1,6 @@
 <script lang="ts" setup>
 import type { ComponentPublicInstance } from "vue"
-import { areValidWeekdays, type Calendar } from "@@/models/CalendarConfig"
+import { CALENDAR_NAME_MAX, areValidWeekdays, type Calendar } from "@@/models/CalendarConfig"
 import {
   PhAlarm,
   PhCalendarDots,
@@ -21,6 +21,7 @@ import {
 } from "~/utils/leapRuleForm"
 import { areValidFormSeasons, toSeasons, type FormSeason } from "~/utils/seasonForm"
 import { areValidFormEras, toEras, type FormEra } from "~/utils/eraForm"
+import { isYearInRange } from "@@/models/Date"
 import { isRemovedDay } from "@@/models/Era"
 import { areValidFormCategories, toCategories, type FormCategory } from "~/utils/categoryForm"
 import { areValidFormMoons, toMoons, type FormMoon } from "~/utils/moonForm"
@@ -39,6 +40,7 @@ const calendarSkeleton = ref<Calendar>({
   events: [],
   categories: [],
   state: "draft",
+  listOnExplore: false,
   color: "white"
 })
 
@@ -100,6 +102,7 @@ const validSkeletonMonths = computed(
     areValidFormLeapRules(leapRules.value, calendarSkeleton.value.months) &&
     areValidFormSeasons(seasons.value, calendarSkeleton.value.months, storedLeapRules.value) &&
     areValidFormEras(eras.value, calendarSkeleton.value.months, storedLeapRules.value) &&
+    isYearInRange(calendarSkeleton.value.today.year) &&
     !isRemovedDay(calendarSkeleton.value.today, storedEras.value)
 )
 
@@ -127,10 +130,12 @@ const validSkeleton = computed(
 
 /** Send the data to the store for validation */
 const isCreatingCalendar = ref<boolean>(false)
+const saveErrorKey = ref<string | null>(null)
 const { tellIfBanned } = useAccountBan()
 
 async function handleSubmit() {
   isCreatingCalendar.value = true
+  saveErrorKey.value = null
 
   const { error } = await tryCatch(
     $fetch("/api/calendars/create", {
@@ -149,8 +154,11 @@ async function handleSubmit() {
   )
 
   if (error) {
-    tellIfBanned(error)
-    console.log(error.message)
+    if (!tellIfBanned(error)) {
+      saveErrorKey.value = isLimitReached(error)
+        ? "entity.calendar.createDialog.full"
+        : "entity.calendar.templatesDialog.createError"
+    }
     isCreatingCalendar.value = false
     return
   }
@@ -254,19 +262,18 @@ function handleFormCancel() {
             v-model="calendarSkeleton.name"
             name="new-calendar-name"
             required
+            :maxlength="CALENDAR_NAME_MAX"
             :placeholder="$t('common.title')"
             @input="handleNameChange"
           />
 
-          <div class="-mx-1 px-1 grid gap-3">
-            <UiLabel for="new-calendar-state">
-              {{ $t("ui.contentState.label") }}
-            </UiLabel>
+          <CalendarInputVisibility
+            id="new-calendar-state"
+            v-model:state="calendarSkeleton.state"
+            v-model:list-on-explore="calendarSkeleton.listOnExplore"
+          />
 
-            <InputContentState id="new-calendar-state" v-model="calendarSkeleton.state" />
-          </div>
-
-          <div class="-mx-1 grid gap-3">
+          <div class="grid gap-3">
             <UiLabel for="new-calendar-color">
               {{ $t("ui.colors.label") }}
             </UiLabel>
@@ -336,19 +343,25 @@ function handleFormCancel() {
         </UiTabsContent>
       </UiTabs>
 
-      <footer class="flex justify-end gap-2 mt-6">
-        <UiButton type="button" variant="destructive" @click="handleFormCancel">
-          {{ $t("ui.action.cancel") }}
-        </UiButton>
+      <div>
+        <FieldError v-if="saveErrorKey" class="mt-4" data-testid="save-error">
+          {{ $t(saveErrorKey) }}
+        </FieldError>
 
-        <UiButton type="submit" :disabled="!validSkeleton || isCreatingCalendar">
-          <Transition name="fade">
-            <PhCircleNotch v-if="isCreatingCalendar" size="20" class="opacity-50 animate-spin" />
-          </Transition>
+        <footer class="flex justify-end gap-2 mt-6">
+          <UiButton type="button" variant="destructive" @click="handleFormCancel">
+            {{ $t("ui.action.cancel") }}
+          </UiButton>
 
-          {{ $t("ui.action.save") }}
-        </UiButton>
-      </footer>
+          <UiButton type="submit" :disabled="!validSkeleton || isCreatingCalendar">
+            <Transition name="fade">
+              <PhCircleNotch v-if="isCreatingCalendar" size="20" class="opacity-50 animate-spin" />
+            </Transition>
+
+            {{ $t("ui.action.save") }}
+          </UiButton>
+        </footer>
+      </div>
     </form>
   </template>
 </template>

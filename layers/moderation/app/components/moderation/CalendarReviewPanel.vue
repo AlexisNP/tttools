@@ -22,8 +22,10 @@ const moderation = computed(() => calendar.moderation)
 const hiddenAt = computed(() => moderation.value?.hiddenAt ?? null)
 const status = computed(() => moderation.value?.reviewStatus ?? "pending")
 const listed = computed(() => status.value === "approved" && !calendar.editedSinceReview)
+const canReview = computed(() => calendar.listOnExplore || !!moderation.value?.reviewRequestedAt)
 
 const statusLine = computed(() => {
+  if (!calendar.listOnExplore) return t("admin.calendar.ownerUnlisted")
   const reviewedAt = moderation.value?.reviewedAt
   const date = reviewedAt ? formatDateTime(reviewedAt, locale.value) : ""
   if (status.value === "rejected") return t("admin.calendar.rejected", { date })
@@ -52,7 +54,7 @@ function send(action: ModerationAction) {
 
     <p v-if="statusLine" class="text-sm" data-testid="calendar-review-status">{{ statusLine }}</p>
 
-    <template v-if="!listed">
+    <template v-if="canReview && !listed">
       <UiButton
         class="gap-2"
         :disabled="!!sending"
@@ -86,13 +88,18 @@ function send(action: ModerationAction) {
         <p>{{ t(`admin.detail.errors.${noteIssue}`) }}</p>
       </WarningNote>
       <p id="calendar-note-hint" class="text-caption text-muted-foreground">
-        {{ t("admin.calendar.noteHint", { count: noteLength, max: MODERATION_NOTE_MAX }) }}
+        {{
+          t(`admin.calendar.${canReview ? "noteHint" : "noteHintHide"}`, {
+            count: noteLength,
+            max: MODERATION_NOTE_MAX
+          })
+        }}
       </p>
     </div>
 
     <div class="grid gap-2">
       <UiButton
-        v-if="status !== 'rejected'"
+        v-if="canReview && status !== 'rejected'"
         variant="outline"
         class="gap-2"
         :disabled="!!sending"

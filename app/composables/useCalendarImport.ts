@@ -52,6 +52,7 @@ export function useCalendarImport() {
 
   /** What to tell the user of a problem with a file */
   function problemText(problem: CalendarImportProblem): string {
+    if (problem.code === "world_full") return t("entity.calendar.createDialog.full")
     if (problem.code !== "invalid_calendar") {
       return t(`entity.calendar.import.problems.${problem.code}`)
     }

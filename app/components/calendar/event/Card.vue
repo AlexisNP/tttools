@@ -1,6 +1,6 @@
 <script lang="ts" setup>
 import { cn } from "@/lib/utils"
-import type { CalendarEvent } from "@@/models/CalendarEvent"
+import { isWebLink, type CalendarEvent } from "@@/models/CalendarEvent"
 import { isPrivateEvent } from "@@/models/Category"
 
 import { PhArrowSquareOut, PhMapPinArea, PhEye } from "@phosphor-icons/vue"
@@ -41,7 +41,7 @@ const isPrivate = computed(() => isPrivateEvent(props.event))
       >
         {{ event.title }}
       </h2>
-      <div v-if="event.wiki">
+      <div v-if="isWebLink(event.wiki)">
         <UiButton variant="link" size="xs" as-child class="text-inherit">
           <a :href="event.wiki" target="_blank">
             Wiki

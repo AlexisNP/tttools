@@ -191,7 +191,12 @@ export function toCalendarExport(
 export function fromCalendarExport(file: unknown, worldId: number): CalendarImportResult {
   const envelope = calendarExportSchema.safeParse(file)
   const body = envelope.success
-    ? postCalendarSchema.safeParse({ ...envelope.data.calendar, worldId, state: "draft" })
+    ? postCalendarSchema.safeParse({
+        ...envelope.data.calendar,
+        worldId,
+        state: "draft",
+        listOnExplore: false
+      })
     : envelope
 
   if (body.success) return { success: true, data: body.data as ImportedCalendar }

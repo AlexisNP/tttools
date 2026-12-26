@@ -269,6 +269,7 @@ export interface CalendarUnderReview {
   id: number
   shortId: string
   name: string
+  listOnExplore: boolean
   today: RPGDate
   months: CalendarMonth[]
   weekdays: string[] | null

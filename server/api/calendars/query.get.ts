@@ -13,6 +13,7 @@ const querySchema = z.object({
 export default defineEventHandler(async (event) => {
   const client = await serverSupabaseClient(event)
   const query = await getValidatedQuery(event, querySchema.parse)
+  const isFull = query.full && (query.id || query.shortId)
 
   const partialFields = `
     id,
@@ -26,6 +27,7 @@ export default defineEventHandler(async (event) => {
     seasons,
     eras,
     state,
+    listOnExplore:list_on_explore,
     color,
     moderation,
     createdAt:created_at,
@@ -54,6 +56,7 @@ export default defineEventHandler(async (event) => {
     seasons,
     eras,
     state,
+    listOnExplore:list_on_explore,
     color,
     moderation,
     createdAt:created_at,
@@ -76,7 +79,7 @@ export default defineEventHandler(async (event) => {
 
   let output
 
-  if (query.full) {
+  if (isFull) {
     // Moons in the order they were sent (see MOON_FIELDS), events in the order they were created
     // (as `withAllEvents` pages them): the database keeps no order, an updated row moves to the
     // end, and a file saved twice from an unchanged calendar would differ
@@ -101,10 +104,11 @@ export default defineEventHandler(async (event) => {
             .select("id", { count: "exact", head: true })
             .eq("short_id", query.shortId)
             .eq("state", "published")
+            .eq("list_on_explore", true)
             .eq("review_status", "approved")
         : undefined
     ])
-    if (query.full && result.data) result.data = await withAllEvents(client, result.data)
+    if (isFull && result.data) result.data = await withAllEvents(client, result.data)
     if (approved && result.data) result.data = { ...result.data, listed: approved.count === 1 }
     return result
   }
@@ -116,13 +120,10 @@ export default defineEventHandler(async (event) => {
   if (query.listed) {
     output = output
       .eq("state", "published")
+      .eq("list_on_explore", true)
       .eq("review_status", "approved")
       .not("owner_banned", "is", true)
   }
 
-  const result = await output.overrideTypes<Calendar[], { merge: false }>()
-  if (query.full && result.data) {
-    result.data = await Promise.all(result.data.map((calendar) => withAllEvents(client, calendar)))
-  }
-  return result
+  return output.overrideTypes<Calendar[], { merge: false }>()
 })

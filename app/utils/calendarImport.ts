@@ -122,7 +122,7 @@ export type CalendarImportSection = (typeof calendarImportSections)[number]
 
 /** What the import tells the user of a file it cannot import */
 export type CalendarImportProblem =
-  | { code: CalendarFileProblem | "newer_version" | "unknown" }
+  | { code: CalendarFileProblem | "newer_version" | "world_full" | "unknown" }
   | {
       code: "invalid_calendar"
       /** The first part of the calendar that is wrong, if the issue says which */
@@ -137,8 +137,8 @@ export type CalendarImportProblem =
 
 /**
  * The problem to tell the user, from the issues `fromCalendarExport` (or the API) found in a
- * file: the file is not a calendar file, it was made by a newer app, or the first issue of its
- * calendar, where it is. `file` is the file as read, to name the event at fault.
+ * file: the file is not a calendar file, it was made by a newer app, the world has no room for
+ * another calendar, or the first issue of its calendar, where it is. `file` is the file as read, to name the event at fault.
  */
 export function calendarImportProblem(
   issues: CalendarImportIssue[],
@@ -147,6 +147,7 @@ export function calendarImportProblem(
   // Envelope issues: the file says it is something else, or nothing
   const [first] = issues
   const [key] = first?.path ?? []
+  if (first?.code === "too_many_rows") return { code: "world_full" }
   if (key === "version" && first?.code === "too_big") return { code: "newer_version" }
   if (!first || key === undefined || key === "format" || key === "calendar") {
     return { code: "not_calendar_file" }

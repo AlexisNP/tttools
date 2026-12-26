@@ -59,6 +59,9 @@ codes one step at a time, and reports.
     target the local database by default. Production gets the same file when it deploys.
   - A migration must work with the app version already online, which keeps running while it applies,
     and comes back if the deploy fails: add first, remove or rename in a later release.
+  - Signed-in people can only write the columns granted to them (`20261224183224_column_grants`): a
+    new column the app writes as the user needs its own `grant insert (…), update (…)` in its
+    migration, or saving fails with `permission denied for table`.
   - Prove a migration on a throwaway database before the local one: a mistake already applied there
     needs another migration to undo.
   - **Never `supabase db reset`**: the local database holds the user's hand-edited data.
@@ -77,6 +80,9 @@ codes one step at a time, and reports.
   - its cases in the ban tests (pgTAP and API).
 - **i18n:** every key in both English and French (`i18n/i18n.config.ts`). In French, a hidden
   event or category is "privé(e)".
+- **Interface text:** after front-end work, run the `unslop` skill on every text people read that you
+  added or changed (i18n values in both languages, labels, toasts, `content/` pages), before the
+  tests. It is not in the listed skills: read `.claude/skills/unslop/SKILL.md` and apply it.
 - **UI:**
   - `data-testid` on what tests target, `aria-label` on icon-only buttons.
   - Must work at 375px wide.

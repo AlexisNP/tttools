@@ -5,6 +5,7 @@ import { focusRing, navLink } from "@/lib/interactive"
 import { publicLinks } from "@/lib/publicLinks"
 
 const open = defineModel<boolean>("open", { default: false })
+const languageOpen = ref(false)
 
 const route = useRoute()
 const { isMd } = useScreen()
@@ -25,7 +26,7 @@ watch(isMd, (wide) => {
 })
 
 onKeyStroke("Escape", () => {
-  if (!open.value) return
+  if (!open.value || languageOpen.value) return
   open.value = false
   menuButton.value?.$el?.focus()
 })
@@ -56,6 +57,8 @@ onKeyStroke("Escape", () => {
 
       <div class="flex justify-end gap-2 @3xl:flex-1">
         <ThemeToggle />
+
+        <LanguageMenu v-model:open="languageOpen" />
 
         <UserDashboardLink size="xs" class="@max-3xl:hidden" />
 
