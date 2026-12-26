@@ -45,25 +45,25 @@ export function useCalendarStructure() {
     isReadOnly.value = !user.value || gmId !== user.value.sub
   }
 
-  const months = ref<CalendarMonth[]>([])
+  const months = shallowRef<CalendarMonth[]>([])
   /** Days some years add to months (or remove from them) */
-  const leapRules = ref<LeapRule[]>([])
+  const leapRules = shallowRef<LeapRule[]>([])
   /** Seasons, in the order they start in the year; empty: the calendar has no seasons */
-  const seasons = ref<Season[]>([])
+  const seasons = shallowRef<Season[]>([])
   /** Eras, in the order they start; empty: plain years only */
-  const eras = ref<Era[]>([])
+  const eras = shallowRef<Era[]>([])
   /**
    * Moons, in the order they are shown; empty: no moons. Hidden ones only reach the GM: the
    * database keeps them from everyone else.
    */
-  const moons = ref<Moon[]>([])
+  const moons = shallowRef<Moon[]>([])
   const categories = ref<Category[]>([])
 
   /**
    * Weeks: weekday names in order (the week is as long as the list) and the weekday year 0
    * starts on. No weekdays means the calendar has no weeks.
    */
-  const weekdays = ref<string[]>([])
+  const weekdays = shallowRef<string[]>([])
   const weekStart = ref<number>(0)
   const weekLength = computed<number>(() => weekdays.value.length)
   const hasWeeks = computed<boolean>(() => weekLength.value > 0)

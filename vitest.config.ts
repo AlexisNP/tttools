@@ -60,7 +60,24 @@ export default defineConfig({
           hookTimeout: 120_000,
           expect: { poll: { timeout: 10_000 } }
         }
-      }
+      },
+
+      ...(process.env.PERF
+        ? [
+            {
+              resolve: { alias },
+              test: {
+                name: "perf",
+                include: ["test/perf/**/*.perf.spec.ts"],
+                environment: "node" as const,
+                globalSetup: ["test/e2e/global-setup.ts"],
+                fileParallelism: false,
+                testTimeout: 120_000,
+                hookTimeout: 120_000
+              }
+            }
+          ]
+        : [])
     ],
 
     coverage: {

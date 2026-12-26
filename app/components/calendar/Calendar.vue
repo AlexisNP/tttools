@@ -6,8 +6,34 @@ import { computed, type Component, type ComputedRef } from "vue"
 import MonthlyLayout from "./state/monthly/Layout.vue"
 import YearLayout from "./state/yearly/Layout.vue"
 
-const { currentConfig, isReadOnly } = storeToRefs(useCalendar())
+const { revealAdvancedSearch } = useCalendar()
+const {
+  currentConfig,
+  isReadOnly,
+  isAdvancedSearchOpen,
+  isEditCalendarOpen,
+  isEditEventModalOpen,
+  isDeleteEventModalOpen
+} = storeToRefs(useCalendar())
 const { reportItem } = useModeration()
+
+const hasOpenedSearch = useOpenedOnce(isAdvancedSearchOpen)
+const hasOpenedEdit = useOpenedOnce(isEditCalendarOpen)
+const hasOpenedEventEdit = useOpenedOnce(isEditEventModalOpen)
+const hasOpenedEventDelete = useOpenedOnce(isDeleteEventModalOpen)
+
+const { control_period: searchShortcut } = useMagicKeys()
+whenever(() => searchShortcut?.value, revealAdvancedSearch)
+
+onNuxtReady(async () => {
+  await import("./search/CalendarSearch.vue")
+  if (isReadOnly.value) return
+  await import("./form/CreateEvent.vue")
+  await import("./dialog/CreateEvent.vue")
+  await import("./dialog/UpdateEvent.vue")
+  await import("./dialog/DeleteEvent.vue")
+  await import("./dialog/EditActiveCalendar.vue")
+})
 
 const currentViewComponent: ComputedRef<Component> = computed<Component>(() => {
   switch (currentConfig.value.viewType) {
@@ -28,11 +54,11 @@ const currentViewComponent: ComputedRef<Component> = computed<Component>(() => {
 
       <component :is="currentViewComponent" />
 
-      <CalendarSearch />
+      <LazyCalendarSearch v-if="hasOpenedSearch" />
       <CalendarEventDetailsPopover />
-      <LazyCalendarDialogEditActiveCalendar v-if="!isReadOnly" />
-      <LazyCalendarDialogUpdateEvent v-if="!isReadOnly" />
-      <LazyCalendarDialogDeleteEvent v-if="!isReadOnly" />
+      <LazyCalendarDialogEditActiveCalendar v-if="!isReadOnly && hasOpenedEdit" />
+      <LazyCalendarDialogUpdateEvent v-if="!isReadOnly && hasOpenedEventEdit" />
+      <LazyCalendarDialogDeleteEvent v-if="!isReadOnly && hasOpenedEventDelete" />
       <LazyModerationReportDialog v-if="isReadOnly && reportItem" />
     </div>
   </div>

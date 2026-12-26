@@ -59,6 +59,14 @@ describe("server-rendered pages", async () => {
     await deleteUser(gm)
   })
 
+  it("loads its scripts after the stylesheet, not alongside it", async () => {
+    const html = await $fetch<string>("/")
+    const scripts = html.match(/<link rel="modulepreload"[^>]*>/g) ?? []
+    expect(scripts.length).toBeGreaterThan(0)
+    expect(scripts.filter((link) => !link.includes('fetchpriority="low"'))).toEqual([])
+    expect(html.match(/<link rel="stylesheet"[^>]*>/)?.[0]).not.toContain("fetchpriority")
+  })
+
   async function runsInjectedScript(path: string) {
     const page = await createPage()
     await page.goto(new URL(path, inject("e2eHost")).href, { waitUntil: "hydration" })

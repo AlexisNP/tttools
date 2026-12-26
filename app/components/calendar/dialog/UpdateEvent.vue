@@ -3,11 +3,15 @@ const { eventSkeleton, lastActiveEvent, isEditEventModalOpen } = storeToRefs(use
 const { resetSkeleton } = useCalendar()
 
 // Watch the popover state
-watch(isEditEventModalOpen, (hasOpened, _o) => {
-  if (hasOpened && lastActiveEvent.value) {
-    eventSkeleton.value = structuredClone(toRaw(lastActiveEvent.value))
-  }
-})
+watch(
+  isEditEventModalOpen,
+  (hasOpened, _o) => {
+    if (hasOpened && lastActiveEvent.value) {
+      eventSkeleton.value = structuredClone(toRaw(lastActiveEvent.value))
+    }
+  },
+  { immediate: true }
+)
 
 /**
  * Prevents the modal from closing if's still loading

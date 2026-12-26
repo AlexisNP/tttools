@@ -109,6 +109,7 @@ Vitest with `@nuxt/test-utils`, split the way the Nuxt docs recommend:
 | `test/nuxt/`      | a Nuxt app (happy-dom)      | `pnpm test:nuxt` |
 | `test/e2e/`       | production build + browser  | `pnpm test:e2e`  |
 | `supabase/tests/` | Postgres (pgTAP), RLS rules | `pnpm test:db`   |
+| `test/perf/`      | same as e2e, slowed down    | `pnpm test:perf` |
 
 `pnpm test` runs unit and nuxt tests, which need nothing else running. `pnpm test:coverage` adds a coverage report in `coverage/`.
 
@@ -126,7 +127,7 @@ The e2e tests (`test/e2e/`) and the component tests (`test/nuxt/components/`) ar
 
 The e2e and database tests need the local Supabase stack (`pnpm exec supabase start`). The e2e suite builds the app once and serves it on port 3199; set `E2E_SKIP_BUILD=1` to reuse the last build, or `E2E_HOST=http://localhost:3000` to test a server you already have running. The browser is Playwright's Chromium, installed once with `pnpm exec playwright-core install chromium`.
 
-`pnpm test:all` runs everything.
+`pnpm test:all` runs everything, except `pnpm test:perf`: it checks nothing, it measures how long the calendar takes to change month or view and to load, on a computer four times slower, and prints the milliseconds (also kept in `.perf/results.json`).
 
 ## Continuous integration
 

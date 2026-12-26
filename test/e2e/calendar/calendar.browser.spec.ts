@@ -86,6 +86,9 @@ describe("calendar in a browser, as a visitor", async () => {
       await page.keyboard.press("Control+Period")
 
       await expect.poll(() => page.getByRole("dialog").isVisible()).toBe(true)
+      await expect
+        .poll(() => page.evaluate(() => document.activeElement?.getAttribute("id")))
+        .toBe("search")
       await page.getByRole("button", { name: "Close" }).last().click()
     })
 

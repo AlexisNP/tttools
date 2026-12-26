@@ -19,6 +19,7 @@
     "test:nuxt": "vitest run --project nuxt",
     "test:e2e": "vitest run --project e2e",
     "test:db": "supabase test db",
+    "test:perf": "PERF=1 vitest run --project perf && cat .perf/results.json",
     "test:coverage": "vitest run --project unit --project nuxt --coverage",
     "previews:build": "LINK_PREVIEWS=1 vitest run --project e2e test/e2e/site/designKit.browser.spec.ts -t \"saves the link previews\"",
     "seed:build": "vitest run --project unit test/unit/seed.spec.ts --update",

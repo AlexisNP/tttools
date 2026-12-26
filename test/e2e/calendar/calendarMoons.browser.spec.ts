@@ -117,6 +117,30 @@ describe("moons", async () => {
     await page.close()
   })
 
+  it("names the moon under the mouse, and follows it from one to the next", async () => {
+    const calendar = await createMoonsCalendar()
+    const page = await openPage(`/calendars/${calendar.short_id}`, { asGm: true })
+    const tooltip = page.getByTestId("moon-tooltip").first()
+    const moons = tile(page, 17).getByTestId("moon-phase")
+    await expect.poll(() => moons.count()).toBe(2)
+
+    for (const index of [0, 1]) {
+      const moon = moons.nth(index)
+      await moon.hover()
+      await expect.poll(() => tooltip.textContent()).toBe(await moon.getAttribute("data-label"))
+      await expect
+        .poll(async () => {
+          const [text, target] = [await tooltip.boundingBox(), await moon.boundingBox()]
+          return Math.abs(text!.x + text!.width / 2 - (target!.x + target!.width / 2))
+        })
+        .toBeLessThan(3)
+    }
+
+    await page.mouse.move(5, 5)
+    await expect.poll(() => page.getByTestId("moon-tooltip").count()).toBe(0)
+    await page.close()
+  })
+
   it("shows the GM the private moons too, dashed", async () => {
     const calendar = await createMoonsCalendar()
     const page = await openPage(`/calendars/${calendar.short_id}`, { asGm: true })

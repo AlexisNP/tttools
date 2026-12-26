@@ -1,34 +1,14 @@
 <script lang="ts" setup>
-import type { RPGDate } from "@@/models/Date"
-
-const { eventSkeleton, operationInProgress, currentRPGDate } = storeToRefs(useCalendar())
-const { resetSkeleton } = useCalendar()
-const popoverOpen = ref(false)
+import { PopoverAnchor } from "reka-ui"
 
 const props = defineProps<{
-  date?: RPGDate
-  btnClass?: string
+  anchor: HTMLElement | null
 }>()
 
-/**
- * Opens event creation's popover
- */
-function openEventCreatePopover() {
-  // If another operation is in progress, whether it's another create popup or a modal, don't bother opening it
-  if (operationInProgress.value) {
-    popoverOpen.value = false
-    return
-  }
+const isOpen = defineModel<boolean>("open", { required: true })
 
-  resetSkeleton()
-
-  popoverOpen.value = true
-
-  // Set skeleton initial startDate if it's known
-  if (props.date) {
-    eventSkeleton.value.startDate = { ...props.date } // We need to clone it otherwise the props ends up mutating (?)
-  }
-}
+const { currentRPGDate } = storeToRefs(useCalendar())
+const { resetSkeleton } = useCalendar()
 
 /**
  * Prevents the modal from closing if's still loading
@@ -36,30 +16,27 @@ function openEventCreatePopover() {
  * @param e The closing event (can be keydown or click)
  */
 function handleClosing() {
-  popoverOpen.value = false
+  isOpen.value = false
   resetSkeleton()
+}
+
+function handleCloseAutoFocus(event: Event) {
+  event.preventDefault()
+  props.anchor?.focus()
 }
 
 // If the date changes, the popover should close
 // Only for months for now (because it's the only view)
 watch(currentRPGDate, () => {
-  if (!popoverOpen.value) return
+  if (!isOpen.value) return
   handleClosing()
 })
 </script>
 
 <template>
-  <UiPopover v-model:open="popoverOpen">
-    <UiPopoverTrigger as-child>
-      <button
-        type="button"
-        tabindex="-1"
-        aria-hidden="true"
-        :class="btnClass"
-        data-testid="day-create-overlay"
-        @click="openEventCreatePopover()"
-      />
-    </UiPopoverTrigger>
+  <UiPopover v-model:open="isOpen">
+    <PopoverAnchor :reference="anchor ?? undefined" class="hidden" />
+
     <UiPopoverContent
       :align="'center'"
       :side="'right'"
@@ -69,6 +46,7 @@ watch(currentRPGDate, () => {
       class="pl-3 w-120 max-w-full grain"
       @escape-key-down.prevent="handleClosing"
       @pointer-down-outside.prevent="handleClosing"
+      @close-auto-focus="handleCloseAutoFocus"
     >
       <CalendarFormCreateEvent @event-created="handleClosing" />
     </UiPopoverContent>
