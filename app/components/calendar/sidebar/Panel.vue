@@ -60,7 +60,7 @@ async function copyUrl() {
     data-testid="calendar-sidebar"
   >
     <header class="grid gap-1 text-center">
-      <h2 class="text-2xl font-bold wrap-break-word" data-testid="calendar-sidebar-name">
+      <h2 class="text-2xl font-bold wrap-anywhere" data-testid="calendar-sidebar-name">
         {{ calendar.name }}
       </h2>
       <i18n-t

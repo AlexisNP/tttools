@@ -29,12 +29,16 @@ describe("calendar date tools", async () => {
   let gm: TestUser
   let published: { id: number; short_id: string; name: string }
   let draft: { id: number; short_id: string }
+  let longNamed: { id: number; short_id: string }
 
   beforeAll(async () => {
     gm = await createUser("Date tools GM")
     const worldId = (await createWorld(gm)).id
     published = await createCalendar(worldId)
     draft = await createCalendar(worldId, "draft")
+    longNamed = await createCalendar(worldId, "published", {
+      name: `Chroniques de la Côte ${"brisée".repeat(12)}`
+    })
   })
   afterAll(() => deleteUser(gm))
 
@@ -173,6 +177,23 @@ describe("calendar date tools", async () => {
 
       await page.getByTestId("calendar-sidebar-open").click()
       await jumpFromSheet(page, viewports[width].width)
+      await page.close()
+    })
+  }
+
+  for (const width of ["desktop", "tablet", "mobile"] as const) {
+    it(`wraps a calendar's long name on ${width}`, async () => {
+      const page = await load(`/calendars/${longNamed.short_id}`, viewports[width])
+      if (width !== "desktop") await page.getByTestId("calendar-sidebar-open").click()
+      await tools(page).waitFor()
+
+      const extra = await tools(page).evaluate((e) => {
+        let widest = 0
+        for (let box: Element | null = e; box; box = box.parentElement)
+          widest = Math.max(widest, box.scrollWidth - box.clientWidth)
+        return widest
+      })
+      expect(extra, "sideways scroll").toBeLessThanOrEqual(0)
       await page.close()
     })
   }
