@@ -256,7 +256,7 @@ async function handleWorldSaved() {
         v-if="world.data.bannerPath"
         :path="world.data.bannerPath"
         variant="page"
-        class="-mt-8 -mx-5 md:-mx-8"
+        class="-mt-8 -mx-5 md:-mx-14"
       />
 
       <header class="mb-8" :class="{ 'relative -mt-16': world.data.bannerPath }">
