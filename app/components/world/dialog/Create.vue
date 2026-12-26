@@ -23,7 +23,7 @@ function handleClose() {
   <UiAlertDialog :open="modalState">
     <UiAlertDialogContent class="gap-4" @close-auto-focus="(e) => e.preventDefault()">
       <header>
-        <UiAlertDialogTitle>
+        <UiAlertDialogTitle class="pr-8 wrap-anywhere">
           <span class="text-2xl">
             <span v-if="worldSkeletonName">
               {{ $t("entity.world.createDialog.title") }} · {{ worldSkeletonName }}

@@ -11,7 +11,7 @@ const props = defineProps<{
   <h3
     :class="
       cn(
-        'font-display text-card-title underline-offset-4 decoration-1 group-hover/card:underline',
+        'font-display text-card-title wrap-anywhere underline-offset-4 decoration-1 group-hover/card:underline',
         props.class
       )
     "
