@@ -35,11 +35,12 @@ const { activeCalendar, isReadOnly, isGuestPreview } = storeToRefs(useCalendar()
           <UiButton
             variant="outline"
             size="icon"
+            class="max-md:size-7"
             :aria-label="$t('entity.calendar.sidebar.open')"
             data-testid="calendar-sidebar-open"
             @click="openSidebar('lg')"
           >
-            <PhCalendarDots size="20" />
+            <PhCalendarDots class="size-4 md:size-5" />
           </UiButton>
         </li>
         <li v-if="!isReadOnly">
