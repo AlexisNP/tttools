@@ -106,15 +106,15 @@ function handleFormCancel() {
           </FieldError>
         </div>
 
-        <div class="-mx-1 grid gap-3">
+        <div class="grid gap-3">
           <UiLabel for="new-world-state">
             {{ $t("ui.contentState.label") }}
           </UiLabel>
 
-          <InputContentState id="new-world-state" v-model="worldSkeleton.state" />
+          <InputContentState id="new-world-state" kind="world" v-model="worldSkeleton.state" />
         </div>
 
-        <div class="-mx-1 grid gap-3">
+        <div class="grid gap-3">
           <UiLabel for="new-world-color">
             {{ $t("ui.colors.label") }}
           </UiLabel>

@@ -9,7 +9,8 @@ const notices = computed(() => {
   if (!calendar || isReadOnly.value) return []
 
   const { moderation, worldModeration } = calendar
-  const isNotListed = calendar.isPublic && moderation?.reviewStatus === "rejected"
+  const isNotListed =
+    calendar.isPublic && calendar.listOnExplore && moderation?.reviewStatus === "rejected"
   return [
     ...(calendar.worldId && worldModeration?.hiddenAt
       ? [

@@ -69,7 +69,7 @@ describe("admin API", async () => {
       createUser("Moderator", "moderator")
     ])
     worldId = (await createWorld(gm)).id
-    calendarId = (await createCalendar(worldId)).id
+    calendarId = (await createCalendar(worldId, "published", { list_on_explore: true })).id
     draftCalendarId = (await createCalendar(worldId, "draft")).id
     eventId = (await createEvent(calendarId, "Win a free campaign")).id
 
@@ -162,6 +162,27 @@ describe("admin API", async () => {
       })
     ])
     expect(res.body.history).toEqual([])
+  })
+
+  it("leaves a calendar its owner does not list out of the queue", async () => {
+    const list = async (list_on_explore: boolean) => {
+      const { error } = await admin
+        .from("calendars")
+        .update({ list_on_explore })
+        .eq("id", calendarId)
+      expect(error).toBeNull()
+    }
+    const detail = async () =>
+      (await call(moderator, "GET", `/api/admin/calendars/${calendarId}`)).body.calendar
+
+    expect(await detail()).toMatchObject({ listOnExplore: true })
+    await list(false)
+    try {
+      expect(await queued("waiting")).toBeUndefined()
+      expect(await detail()).toMatchObject({ id: calendarId, listOnExplore: false })
+    } finally {
+      await list(true)
+    }
   })
 
   it("queues the calendar for review, with the reports on it and its events", async () => {

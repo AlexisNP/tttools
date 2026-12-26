@@ -102,13 +102,18 @@ describe("calendar notices", () => {
 
   it("says a rejected calendar is not listed, while guests can open it", async () => {
     const moderation: Moderation = { reviewStatus: "rejected", note: "<p>Add events.</p>" }
-    const store = load({ moderation })
+    const store = load({ moderation, listOnExplore: true })
     await mount()
     const notice = text(byTestId("moderation-notice-calendar"))
     expect(notice).toContain("Not listed on Explore")
     expect(notice).toContain("Its link still works for your players.")
 
-    store.setActiveCalendar(calendar({ moderation, state: "draft" }))
+    store.setActiveCalendar(calendar({ moderation, listOnExplore: true, state: "draft" }))
+    await vi.waitFor(() => expect(byTestId("moderation-notice-calendar")).toBeNull())
+
+    store.setActiveCalendar(calendar({ moderation, listOnExplore: true }))
+    await vi.waitFor(() => expect(byTestId("moderation-notice-calendar")).not.toBeNull())
+    store.setActiveCalendar(calendar({ moderation, listOnExplore: false }))
     await vi.waitFor(() => expect(byTestId("moderation-notice-calendar")).toBeNull())
   })
 
@@ -161,7 +166,7 @@ describe("notice", () => {
 
 describe("Explore status", () => {
   const status = async (overrides: Partial<Calendar>, viewer = GM_ID) => {
-    load(overrides, viewer)
+    load({ listOnExplore: true, ...overrides }, viewer)
     mounted?.unmount()
     mounted = await mountSuspended(ModerationExploreStatus, { attachTo: document.body })
     return text(byTestId("options-explore"))
@@ -176,6 +181,17 @@ describe("Explore status", () => {
         moderation: { reviewStatus: "approved", reviewedAt: `${YEAR}-03-02T12:00:00Z` }
       })
     ).toContain("Listed on Explore since March 2.")
+  })
+
+  it("tells the owner of a public calendar that it is not listed, whatever its review", async () => {
+    for (const reviewStatus of ["pending", "approved", "rejected"] as const) {
+      expect(await status({ listOnExplore: false, moderation: { reviewStatus } })).toContain(
+        "This calendar is not listed. Edit it to list it."
+      )
+    }
+    const moderation: Moderation = { reviewStatus: "pending" }
+    expect(await status({ listOnExplore: false, moderation, state: "draft" })).toBe("")
+    expect(await status({ listOnExplore: false, moderation }, OTHER_USER_ID)).toBe("")
   })
 
   it("is left out of drafts, hidden and rejected calendars, and for visitors", async () => {

@@ -376,6 +376,7 @@ describe("calendar review page", () => {
       id: 11,
       shortId: "coast",
       name: "Shattered Coast reckoning",
+      listOnExplore: true,
       today: { day: 14, month: 1, year: 1452 },
       months: [
         { name: "Brumelune", days: 30, position: 1 },
@@ -420,7 +421,7 @@ describe("calendar review page", () => {
     })
     await vi.waitFor(() => expect(byTestId("calendar-review-intro")).not.toBeNull())
 
-    expect(text(byTestId("calendar-review-intro"))).toBe("Published 5 days ago by coastkeeper.")
+    expect(text(byTestId("calendar-review-intro"))).toBe("Created 5 days ago by coastkeeper.")
     expect(byTestId("owner-link")!.getAttribute("href")).toBe(`/admin/accounts/${OWNER_ID}`)
     expect(text(byTestId("calendar-review-world"))).toContain("Drowned keeps")
     expect(text(byTestId("calendar-review-world-reports"))).toBe(
@@ -467,6 +468,39 @@ describe("calendar review page", () => {
     await vi.waitFor(() =>
       expect(bodies).toEqual([{ target: "calendar", targetId: 11, action: "approve" }])
     )
+  })
+
+  it("offers no review of a calendar its owner does not list, unless they asked for one", async () => {
+    const data = review()
+    data.calendar!.listOnExplore = false
+    registerEndpoint("/api/admin/calendars/11", () => data)
+    const mountPage = async () => {
+      mounted = await mountSuspended(CalendarPage, {
+        route: "/admin/calendars/11",
+        attachTo: document.body
+      })
+      await vi.waitFor(() => expect(byTestId("calendar-review-status")).not.toBeNull())
+      expect(text(byTestId("calendar-review-status"))).toBe(
+        "Its owner does not list it on Explore."
+      )
+      expect(byTestId("calendar-hide")).not.toBeNull()
+    }
+
+    await mountPage()
+    expect(byTestId("calendar-approve")).toBeNull()
+    expect(byTestId("calendar-reject")).toBeNull()
+    expect(text(document.getElementById("calendar-note-hint"))).toContain(
+      "Write a note to hide it."
+    )
+
+    mounted!.unmount()
+    clearNuxtData()
+    data.calendar!.moderation = {
+      reviewStatus: "rejected",
+      reviewRequestedAt: "2026-12-02T10:00:00Z"
+    }
+    await mountPage()
+    expect(byTestId("calendar-approve")).not.toBeNull()
   })
 
   it("says when the calendar is listed", async () => {

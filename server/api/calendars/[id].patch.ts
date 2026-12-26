@@ -41,6 +41,7 @@ export default defineEventHandler(async (event) => {
       name: bodyData.name,
       world_id: bodyData.worldId,
       state: bodyData.state,
+      list_on_explore: bodyData.listOnExplore,
       color: bodyData.color,
       weekdays: bodyData.weekdays,
       week_start: bodyData.weekStart
@@ -56,6 +57,7 @@ export default defineEventHandler(async (event) => {
         name,
         color,
         state,
+        listOnExplore:list_on_explore,
         weekdays,
         weekStart:week_start,
         leapRules:leap_rules,

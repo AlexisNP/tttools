@@ -2785,22 +2785,63 @@ describe("API", async () => {
   })
 
   describe("explore", () => {
-    it("lists approved published calendars only", async () => {
+    it("lists approved published calendars whose owner wants it only", async () => {
       const world = await createWorld(gm)
-      const [approved, pending] = await Promise.all([
-        createCalendar(world.id),
-        createCalendar(world.id)
+      const [approved, pending, unlisted] = await Promise.all([
+        createCalendar(world.id, "published", { list_on_explore: true, review_status: "approved" }),
+        createCalendar(world.id, "published", { list_on_explore: true }),
+        createCalendar(world.id, "published", { review_status: "approved" })
       ])
-      await admin.from("calendars").update({ review_status: "approved" }).eq("id", approved.id)
 
       const ids = (await call(other, "GET", "/api/calendars/query?listed=true")).body.data.map(
         (c: { id: number }) => c.id
       )
       expect(ids).toContain(approved.id)
       expect(ids).not.toContain(pending.id)
+      expect(ids).not.toContain(unlisted.id)
 
       const all = (await call(other, "GET", `/api/calendars/query?worldId=${world.id}`)).body.data
-      expect(all).toHaveLength(2)
+      expect(all).toHaveLength(3)
+
+      const opened = await call(null, "GET", `/api/calendars/query?shortId=${unlisted.short_id}`)
+      expect(opened.body.data).toMatchObject({
+        id: unlisted.id,
+        listOnExplore: false,
+        listed: false
+      })
+    })
+
+    it("lists a calendar only when its owner asks, and keeps the choice when it is not sent", async () => {
+      const world = await createWorld(gm)
+      const body = {
+        name: "Calendar",
+        worldId: world.id,
+        today,
+        state: "published",
+        months: [{ name: "Primo", days: 30, position: 0 }]
+      }
+      const created = await call(gm, "POST", "/api/calendars/create", body)
+      expect(created.status).toBe(200)
+      const { id } = created.body.data
+      const read = async () =>
+        (await call(gm, "GET", `/api/calendars/query?id=${id}&full=true`)).body.data.listOnExplore
+      const save = async (changes: object) => {
+        const res = await call(gm, "PATCH", `/api/calendars/${id}`, { ...body, ...changes })
+        expect(res.status).toBe(200)
+        return res.body.listOnExplore
+      }
+
+      expect(await read()).toBe(false)
+      expect(await save({ listOnExplore: true })).toBe(true)
+      expect(await save({ name: "Renamed" })).toBe(true)
+      expect(await read()).toBe(true)
+      expect(await save({ listOnExplore: false })).toBe(false)
+
+      const listed = await call(gm, "POST", "/api/calendars/create", {
+        ...body,
+        listOnExplore: true
+      })
+      expect(listed.body.data.list_on_explore).toBe(true)
     })
 
     it("gives the world's banner with a calendar read in full only", async () => {
@@ -2820,7 +2861,7 @@ describe("API", async () => {
       const world = await createWorld(gm)
       const [approved, pending, rejected] = await Promise.all(
         ["approved", "pending", "rejected"].map((review_status) =>
-          createCalendar(world.id, "published", { review_status })
+          createCalendar(world.id, "published", { list_on_explore: true, review_status })
         )
       )
       const read = async (query: string) =>

@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-import { PhClock, PhShieldCheck } from "@phosphor-icons/vue"
+import { PhClock, PhEyeSlash, PhShieldCheck } from "@phosphor-icons/vue"
 import { formatDay } from "../../utils/moderationTime"
 
 const { locale } = useI18n()
@@ -8,6 +8,7 @@ const { activeCalendar, isReadOnly } = storeToRefs(useCalendar())
 const status = computed(() => {
   const calendar = activeCalendar.value
   if (isReadOnly.value || !calendar?.isPublic) return null
+  if (!calendar.listOnExplore) return "off"
   const reviewStatus = calendar.moderation?.reviewStatus
   return reviewStatus === "pending" || reviewStatus === "approved" ? reviewStatus : null
 })
@@ -28,10 +29,19 @@ const listedSince = computed(() =>
     </h3>
     <p class="flex items-start gap-2 text-sm">
       <PhClock v-if="status === 'pending'" size="18" class="mt-0.5 shrink-0" aria-hidden="true" />
+      <PhEyeSlash
+        v-else-if="status === 'off'"
+        size="18"
+        class="mt-0.5 shrink-0"
+        aria-hidden="true"
+      />
       <PhShieldCheck v-else size="18" class="mt-0.5 shrink-0" aria-hidden="true" />
       <span>
         <template v-if="status === 'pending'">
           {{ $t("moderationNotice.explore.waiting") }}
+        </template>
+        <template v-else-if="status === 'off'">
+          {{ $t("moderationNotice.explore.notListed") }}
         </template>
         <template v-else-if="listedSince">
           {{ $t("moderationNotice.explore.listedSince", { date: listedSince }) }}

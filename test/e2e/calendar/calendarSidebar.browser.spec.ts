@@ -180,7 +180,7 @@ describe("calendar date tools", async () => {
     await tools(page).waitFor()
 
     expect(await page.getByTestId("calendar-sidebar-draft-hint").textContent()).toContain(
-      "only you can open this link"
+      "Only you can open this link until the calendar and its world are public."
     )
     await page.getByTestId("calendar-sidebar-copy-url").click()
     await expect

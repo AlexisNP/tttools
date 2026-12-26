@@ -27,6 +27,7 @@ export default defineEventHandler(async (event) => {
     seasons,
     eras,
     state,
+    listOnExplore:list_on_explore,
     color,
     moderation,
     createdAt:created_at,
@@ -55,6 +56,7 @@ export default defineEventHandler(async (event) => {
     seasons,
     eras,
     state,
+    listOnExplore:list_on_explore,
     color,
     moderation,
     createdAt:created_at,
@@ -102,6 +104,7 @@ export default defineEventHandler(async (event) => {
             .select("id", { count: "exact", head: true })
             .eq("short_id", query.shortId)
             .eq("state", "published")
+            .eq("list_on_explore", true)
             .eq("review_status", "approved")
         : undefined
     ])
@@ -117,6 +120,7 @@ export default defineEventHandler(async (event) => {
   if (query.listed) {
     output = output
       .eq("state", "published")
+      .eq("list_on_explore", true)
       .eq("review_status", "approved")
       .not("owner_banned", "is", true)
   }

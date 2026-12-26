@@ -120,8 +120,10 @@ describe("server-rendered pages", async () => {
     expect(en).toMatch(/<title>Privacy policy[^<]*<\/title>/)
     expect(fr).toContain("Qui est responsable")
     expect(fr).toContain("Politique de confidentialité")
-    expect(en).toContain("Search engines can list the calendars approved for Explore")
-    expect(fr).toContain("Les moteurs de recherche peuvent référencer les calendriers approuvés")
+    expect(en).toContain("Search engines can list the calendars shown on Explore")
+    expect(fr).toContain(
+      "Les moteurs de recherche peuvent référencer les calendriers affichés dans Explorer"
+    )
   })
 
   it("renders the rules to visitors, per language", async () => {
@@ -240,6 +242,7 @@ describe("server-rendered pages", async () => {
     const name = "</script><script>window.pwned=1</script>"
     const hostile = await createCalendar((await createWorld(gm)).id, "published", {
       name,
+      list_on_explore: true,
       review_status: "approved"
     })
 

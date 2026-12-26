@@ -2,6 +2,7 @@
 import {
   CalendarInputCategories,
   CalendarInputRPGDate,
+  CalendarInputVisibility,
   ClientOnly,
   InputColor,
   InputContentState,
@@ -32,7 +33,9 @@ function sampleValues() {
     subtleColor: "teal" as RPGColor | undefined,
     clearableColor: undefined as RPGColor | undefined,
     hex: "#7c3aed",
-    state: "draft" as ContentState,
+    worldState: "draft" as ContentState,
+    privateCalendar: { state: "draft" as ContentState, listOnExplore: false },
+    publicCalendar: { state: "published" as ContentState, listOnExplore: true },
     scene: "tide" as WorldScene,
     date: { ...defaultDate.value } as RPGDate | null,
     emptyDate: null as RPGDate | null,
@@ -52,10 +55,10 @@ const values = reactive({ page: sampleValues(), dark: sampleValues() })
   <KitSection
     id="app-inputs"
     title="App inputs"
-    description="The app's own inputs: colours, publication state, world landscape, rich text, calendar dates and event categories."
+    description="The app's own inputs: colours, visibility, world landscape, rich text, calendar dates and event categories."
   >
     <div class="space-y-2">
-      <h3 class="text-sm font-semibold">Colour, state and hex colour</h3>
+      <h3 class="text-sm font-semibold">Colour and hex colour</h3>
       <KitThemed>
         <template #default="{ theme }">
           <div class="grid gap-4 sm:grid-cols-2">
@@ -80,10 +83,6 @@ const values = reactive({ page: sampleValues(), dark: sampleValues() })
               />
             </div>
             <div class="grid gap-1.5">
-              <UiLabel :for="`kit-state-${theme}`">Publication state</UiLabel>
-              <InputContentState :id="`kit-state-${theme}`" v-model="values[theme].state" />
-            </div>
-            <div class="grid gap-1.5">
               <UiLabel :for="`kit-hex-${theme}`">Any colour (the moons')</UiLabel>
               <InputHexColor
                 :id="`kit-hex-${theme}`"
@@ -91,6 +90,34 @@ const values = reactive({ page: sampleValues(), dark: sampleValues() })
                 label="Moon colour"
               />
             </div>
+          </div>
+        </template>
+      </KitThemed>
+    </div>
+
+    <div class="space-y-2">
+      <h3 class="text-sm font-semibold">Visibility (a world, a private calendar, a public one)</h3>
+      <KitThemed>
+        <template #default="{ theme }">
+          <div class="grid gap-6" data-testid="kit-visibility">
+            <div class="grid gap-3">
+              <UiLabel :for="`kit-world-state-${theme}`">Visibility</UiLabel>
+              <InputContentState
+                :id="`kit-world-state-${theme}`"
+                v-model="values[theme].worldState"
+                kind="world"
+              />
+            </div>
+            <CalendarInputVisibility
+              :id="`kit-private-calendar-${theme}`"
+              v-model:state="values[theme].privateCalendar.state"
+              v-model:list-on-explore="values[theme].privateCalendar.listOnExplore"
+            />
+            <CalendarInputVisibility
+              :id="`kit-public-calendar-${theme}`"
+              v-model:state="values[theme].publicCalendar.state"
+              v-model:list-on-explore="values[theme].publicCalendar.listOnExplore"
+            />
           </div>
         </template>
       </KitThemed>

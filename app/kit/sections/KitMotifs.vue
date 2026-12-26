@@ -27,12 +27,12 @@ const bands = [
   {
     drawing: "explore",
     title: "Explore worlds",
-    text: "Calendars other people have published."
+    text: "Calendars other people share with everyone."
   },
   ...WORLD_SCENES.map((drawing) => ({
     drawing,
     title: "The Shattered Coast",
-    text: "Published, 42 events"
+    text: "Public, 42 events"
   }))
 ] as const
 
@@ -88,7 +88,7 @@ const grounds = [
           class="grain max-w-sm overflow-hidden rounded-lg border bg-card text-card-foreground"
         >
           <div class="space-y-1 p-6">
-            <p>No calendar is shared yet.</p>
+            <p>No calendar is listed yet.</p>
           </div>
           <Ridge variant="foot" />
         </div>

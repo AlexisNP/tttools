@@ -192,6 +192,7 @@ export async function createShowcaseCalendar(gm: TestUser) {
     world_id: world.id,
     color: "white",
     state: "published",
+    list_on_explore: true,
     review_status: "approved",
     reviewed_at: new Date().toISOString(),
     today: { day: 23, month: 8, year: 3209 },

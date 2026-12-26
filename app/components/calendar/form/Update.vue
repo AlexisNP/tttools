@@ -458,15 +458,13 @@ function handleFormCancel() {
             @input="handleNameChange"
           />
 
-          <div class="-mx-1 px-1 grid gap-3">
-            <UiLabel for="new-calendar-state">
-              {{ $t("ui.contentState.label") }}
-            </UiLabel>
+          <CalendarInputVisibility
+            id="new-calendar-state"
+            v-model:state="calendarSkeleton.state"
+            v-model:list-on-explore="calendarSkeleton.listOnExplore"
+          />
 
-            <InputContentState id="new-calendar-state" v-model="calendarSkeleton.state" />
-          </div>
-
-          <div class="-mx-1 grid gap-3">
+          <div class="grid gap-3">
             <UiLabel for="new-calendar-color">
               {{ $t("ui.colors.label") }}
             </UiLabel>

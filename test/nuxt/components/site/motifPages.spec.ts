@@ -49,9 +49,7 @@ describe("world page", () => {
     const band = byTestId("scene-band-tide")!
     expect(band.querySelector("h1")!.textContent!.trim()).toBe("The Shattered Coast")
     expect(band.querySelector('[data-testid="world-edit"]')).not.toBeNull()
-    await vi.waitFor(() =>
-      expect(text(byTestId("world-meta"))).toBe("Published, 42 available events")
-    )
+    await vi.waitFor(() => expect(text(byTestId("world-meta"))).toBe("Public, 42 available events"))
     expect(page.findAll("h1")).toHaveLength(1)
   })
 

@@ -2,7 +2,7 @@
 
 Calendars for tabletop RPG worlds, at [ttt.alexcreates.fr](https://ttt.alexcreates.fr).
 
-A game master creates a world and gives it calendars of its own: months of any length, weeks of any number of days, leap years, seasons, eras and moons with their phases. They fill them with events, repeated or not, sorted by category. Published calendars can be browsed by anyone; drafts stay visible only to their game master.
+A game master creates a world and gives it calendars of its own: months of any length, weeks of any number of days, leap years, seasons, eras and moons with their phases. They fill them with events, repeated or not, sorted by category. Anyone with the link can open a public calendar. Its game master can also list it on Explore. Only the game master sees a private calendar.
 
 The app is in English and French. It is a personal project, built and run by one person:
 

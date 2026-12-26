@@ -172,6 +172,7 @@ export interface CalendarDetails {
   name?: string
   world_id?: number
   state?: string | null
+  list_on_explore?: boolean
   color?: string | null
   weekdays?: string[]
   week_start?: number

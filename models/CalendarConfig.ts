@@ -93,6 +93,7 @@ export interface Calendar extends CalendarConfig {
   world?: World
   moderation?: Moderation | null
   listed?: boolean
+  listOnExplore?: boolean
   createdAt?: string
   updatedAt?: string
 }
@@ -155,7 +156,8 @@ export const postCalendarSchema = z
     moons: z.array(moonSchema).max(MOON_MAX).optional(),
     events: z.array(calendarEventInputSchema).max(CALENDAR_EVENTS_MAX).optional(),
     worldId: z.number().int(),
-    state: z.string().optional().nullable().default("draft")
+    state: z.string().optional().nullable().default("draft"),
+    listOnExplore: z.boolean().optional()
   })
   .refine((calendar) => (calendar.weekdays === undefined) === (calendar.weekStart === undefined), {
     message: "Weekdays and the start weekday are sent together",

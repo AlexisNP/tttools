@@ -129,7 +129,7 @@ describe("calendar sidebar panel", () => {
     user.value = claims(GM_ID)
     await mountPanel("/my/calendars/42", calendar({ shortId: "abc123", state: "draft" }))
     expect(byTestId("calendar-sidebar-draft-hint")!.textContent!.trim()).toBe(
-      "Until the calendar is published, only you can open this link."
+      "Only you can open this link until the calendar and its world are public."
     )
     mounted!.unmount()
 

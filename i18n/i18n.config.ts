@@ -72,11 +72,24 @@ export default defineI18nConfig(() => ({
           white: "White"
         },
         contentState: {
-          label: "Status",
-          selectOne: "Select a publication state",
-          published: "Published",
-          draft: "Draft",
-          archived: "Archived"
+          label: "Visibility",
+          selectOne: "Choose who can see it",
+          published: "Public",
+          draft: "Private",
+          archived: "Archived",
+          help: {
+            world: {
+              published: "Anyone can see this world and the calendars you make public in it.",
+              draft: "Only you can see this world and its calendars, public ones included.",
+              archived: "Only you can see this archived world and its calendars."
+            },
+            calendar: {
+              published:
+                "Anyone with the link can open it, and your profile shows it. Its world must be public too.",
+              draft: "Only you can see this calendar.",
+              archived: "Only you can see this archived calendar."
+            }
+          }
         },
         greeting: "Connected as {user}",
         anonymousGreeting: "Preferences",
@@ -327,7 +340,7 @@ export default defineI18nConfig(() => ({
             copyUrl: "Copy URL",
             copied: "Link to {date} copied",
             copyError: "The link could not be copied",
-            draftHint: "Until the calendar is published, only you can open this link.",
+            draftHint: "Only you can open this link until the calendar and its world are public.",
             jumpToDate: "Jump to date",
             today: "Today",
             year: "Year",
@@ -497,6 +510,10 @@ export default defineI18nConfig(() => ({
           },
           error: {
             cannotFindAny: "Your calendars could not be loaded."
+          },
+          explore: {
+            label: "List on Explore",
+            hint: "Explore shows it to everyone once a moderator approves it."
           },
           actionDialog: {
             tabs: {
@@ -888,7 +905,7 @@ export default defineI18nConfig(() => ({
         },
         restore: {
           action: "Restore my account",
-          done: "Account restored. Your published worlds and calendars are visible again.",
+          done: "Account restored. Your public worlds and calendars are visible again.",
           doneBanned: "Account restored."
         },
         failed: "This could not be done. Try again in a few minutes.",
@@ -1051,7 +1068,7 @@ export default defineI18nConfig(() => ({
         },
         validation: {
           intro:
-            "Published calendars reach their players at once. They appear on Explore only once approved here.",
+            "Anyone with the link can open a public calendar. If its owner lists it on Explore, it waits here until you approve it.",
           requests: "Review requests, {count}",
           noRequests: "No owner is waiting for a new review.",
           requestColumns: {
@@ -1067,7 +1084,7 @@ export default defineI18nConfig(() => ({
           waiting: {
             title: "Waiting for review, {count}",
             none: "No calendar is waiting for review.",
-            date: "Published"
+            date: "Created"
           },
           edited: {
             title: "Edited since review, {count}",
@@ -1093,7 +1110,7 @@ export default defineI18nConfig(() => ({
           }
         },
         calendar: {
-          published: "Published {when} by {owner}.",
+          published: "Created {when} by {owner}.",
           world: "Its world",
           reported: {
             world: "This world was reported {times}: {reasons}.",
@@ -1118,7 +1135,9 @@ export default defineI18nConfig(() => ({
           approved: "Listed on Explore since {date}.",
           editedSinceReview: "Edited since its review.",
           rejected: "Not listed since {date}.",
+          ownerUnlisted: "Its owner does not list it on Explore.",
           noteHint: "Needed for the two actions below. {count} of {max} characters.",
+          noteHintHide: "Write a note to hide it. {count} of {max} characters.",
           reject: "Don't list it",
           explain:
             "If it is not listed, its link still works for its players. If it is hidden, only its owner sees it."
@@ -1367,7 +1386,8 @@ export default defineI18nConfig(() => ({
           waiting:
             "Waiting for review. Your players can already open it. It appears on Explore once a moderator approves it.",
           listed: "Listed on Explore.",
-          listedSince: "Listed on Explore since {date}."
+          listedSince: "Listed on Explore since {date}.",
+          notListed: "This calendar is not listed. Edit it to list it."
         },
         errors: {
           title: "The review was not requested",
@@ -1525,9 +1545,9 @@ export default defineI18nConfig(() => ({
         explore: {
           menuLabel: "Explore",
           title: "Explore worlds",
-          intro: "Calendars other people have published.",
+          intro: "Calendars other people share with everyone.",
           empty:
-            "No calendar is shared yet. Publish one of yours from your projects and it will show here."
+            "No calendar is listed yet. Make one of yours public and list it on Explore to see it here."
         },
         profile: {
           title: "Projects by {user}",
@@ -1628,11 +1648,25 @@ export default defineI18nConfig(() => ({
           white: "Blanc"
         },
         contentState: {
-          label: "État de publication",
-          selectOne: "Modifier l'état de publication",
-          published: "Publié",
-          draft: "Brouillon",
-          archived: "Archivé"
+          label: "Visibilité",
+          selectOne: "Choisissez qui peut le voir",
+          published: "Public",
+          draft: "Privé",
+          archived: "Archivé",
+          help: {
+            world: {
+              published:
+                "Tout le monde peut voir ce monde et les calendriers que vous y rendez publics.",
+              draft: "Vous seul pouvez voir ce monde et ses calendriers, même publics.",
+              archived: "Vous seul pouvez voir ce monde archivé et ses calendriers."
+            },
+            calendar: {
+              published:
+                "Toute personne qui a le lien peut l'ouvrir, et votre profil l'affiche. Son monde doit aussi être public.",
+              draft: "Vous seul pouvez voir ce calendrier.",
+              archived: "Vous seul pouvez voir ce calendrier archivé."
+            }
+          }
         },
         greeting: "Connecté en tant que {user}",
         anonymousGreeting: "Préférences",
@@ -1807,7 +1841,7 @@ export default defineI18nConfig(() => ({
           nameSingular: "Calendrier",
           namePlural: "Calendriers",
           namePublicSingular: "Calendrier Public",
-          namePublicPlural: "Calendriers Publics",
+          namePublicPlural: "Calendriers",
           addSingle: "Ajouter un calendrier",
           addSingleFirst: "Ajouter votre premier calendrier",
           notFound: "Aucun calendrier trouvé",
@@ -1883,7 +1917,8 @@ export default defineI18nConfig(() => ({
             copyUrl: "Copier l'URL",
             copied: "Lien vers le {date} copié",
             copyError: "Le lien n'a pas pu être copié",
-            draftHint: "Tant que le calendrier n'est pas publié, vous seul pouvez ouvrir ce lien.",
+            draftHint:
+              "Vous seul pouvez ouvrir ce lien tant que le calendrier et son monde ne sont pas publics.",
             jumpToDate: "Aller à la date",
             today: "Aujourd'hui",
             year: "Année",
@@ -2059,6 +2094,10 @@ export default defineI18nConfig(() => ({
           },
           error: {
             cannotFindAny: "Vos calendriers n'ont pas pu être chargés."
+          },
+          explore: {
+            label: "Lister dans Explorer",
+            hint: "Explorer le montre à tout le monde une fois approuvé par un modérateur."
           },
           actionDialog: {
             tabs: {
@@ -2461,7 +2500,7 @@ export default defineI18nConfig(() => ({
         },
         restore: {
           action: "Restaurer mon compte",
-          done: "Compte restauré. Vos mondes et calendriers publiés sont de nouveau visibles.",
+          done: "Compte restauré. Vos mondes et calendriers publics sont de nouveau visibles.",
           doneBanned: "Compte restauré."
         },
         failed: "L'opération a échoué. Réessayez dans quelques minutes.",
@@ -2627,7 +2666,7 @@ export default defineI18nConfig(() => ({
         },
         validation: {
           intro:
-            "Les calendriers publiés sont visibles de leurs joueurs tout de suite. Ils n'apparaissent dans Explorer qu'une fois approuvés ici.",
+            "Toute personne qui a le lien peut ouvrir un calendrier public. Si son propriétaire le liste dans Explorer, il attend ici votre approbation.",
           requests: "Demandes de vérification, {count}",
           noRequests: "Aucun propriétaire n'attend de nouvelle vérification.",
           requestColumns: {
@@ -2643,7 +2682,7 @@ export default defineI18nConfig(() => ({
           waiting: {
             title: "En attente de vérification, {count}",
             none: "Aucun calendrier n'attend de vérification.",
-            date: "Publié"
+            date: "Créé"
           },
           edited: {
             title: "Modifiés depuis la vérification, {count}",
@@ -2670,7 +2709,7 @@ export default defineI18nConfig(() => ({
           }
         },
         calendar: {
-          published: "Publié {when} par {owner}.",
+          published: "Créé {when} par {owner}.",
           world: "Son monde",
           reported: {
             world: "Ce monde a été signalé {times} : {reasons}.",
@@ -2695,7 +2734,9 @@ export default defineI18nConfig(() => ({
           approved: "Listé dans Explorer depuis le {date}.",
           editedSinceReview: "Modifié depuis sa vérification.",
           rejected: "Non listé depuis le {date}.",
+          ownerUnlisted: "Son propriétaire ne le liste pas dans Explorer.",
           noteHint: "Nécessaire pour les deux actions ci-dessous. {count} caractères sur {max}.",
+          noteHintHide: "Écrivez une note pour le masquer. {count} caractères sur {max}.",
           reject: "Ne pas le lister",
           explain:
             "S'il n'est pas listé, son lien marche toujours pour ses joueurs. S'il est masqué, seul son propriétaire le voit."
@@ -2949,7 +2990,8 @@ export default defineI18nConfig(() => ({
           waiting:
             "En attente de vérification. Vos joueurs peuvent déjà l'ouvrir. Il apparaîtra dans Explorer une fois approuvé par un modérateur.",
           listed: "Listé dans Explorer.",
-          listedSince: "Listé dans Explorer depuis le {date}."
+          listedSince: "Listé dans Explorer depuis le {date}.",
+          notListed: "Ce calendrier n'est pas listé. Modifiez-le pour le lister."
         },
         errors: {
           title: "La vérification n'a pas été demandée",
@@ -3108,9 +3150,9 @@ export default defineI18nConfig(() => ({
         explore: {
           menuLabel: "Explorer",
           title: "Explorer les mondes",
-          intro: "Des calendriers publiés par d'autres personnes.",
+          intro: "Des calendriers que d'autres personnes partagent avec tout le monde.",
           empty:
-            "Aucun calendrier n'est encore partagé. Publiez l'un des vôtres depuis vos projets pour qu'il apparaisse ici."
+            "Aucun calendrier n'est encore listé. Rendez l'un des vôtres public et listez-le dans Explorer pour le voir ici."
         },
         profile: {
           title: "Projets de {user}",

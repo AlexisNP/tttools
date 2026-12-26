@@ -95,7 +95,11 @@ describe("account bans", async () => {
         admin.from("profiles").update({ name }).eq("user_id", author.id),
         admin
           .from("calendars")
-          .update({ review_status: "approved", reviewed_at: new Date().toISOString() })
+          .update({
+            list_on_explore: true,
+            review_status: "approved",
+            reviewed_at: new Date().toISOString()
+          })
           .eq("id", calendar.id)
       ])) {
         if (error) throw error

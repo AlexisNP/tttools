@@ -158,7 +158,7 @@ describe("account page", () => {
     await vi.waitFor(() => expect(byTestId("account-closed")).toBeNull())
     expect(byTestId("account-delete")).not.toBeNull()
     expect(toasts()).toContain(
-      "Account restored. Your published worlds and calendars are visible again."
+      "Account restored. Your public worlds and calendars are visible again."
     )
     expect(text(document.activeElement)).toBe("Account settings")
   })

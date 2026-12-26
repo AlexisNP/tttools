@@ -163,17 +163,17 @@ function handleFormCancel() {
             </FieldError>
           </div>
 
-          <div class="-mx-1 grid gap-3">
+          <div class="grid gap-3">
             <UiLabel for="new-world-state">
               {{ $t("ui.contentState.label") }}
             </UiLabel>
 
-            <InputContentState id="new-world-state" v-model="worldSkeleton.state" />
+            <InputContentState id="new-world-state" kind="world" v-model="worldSkeleton.state" />
           </div>
         </UiTabsContent>
 
         <UiTabsContent value="appearance" class="grid gap-6">
-          <div class="-mx-1 grid gap-3">
+          <div class="grid gap-3">
             <UiLabel for="new-world-color">
               {{ $t("ui.colors.label") }}
             </UiLabel>
@@ -181,7 +181,7 @@ function handleFormCancel() {
             <InputColor id="new-world-color" v-model="worldSkeleton.color" />
           </div>
 
-          <fieldset class="-mx-1 min-w-0">
+          <fieldset class="min-w-0">
             <legend id="new-world-scene-label" class="mb-3 text-sm font-medium">
               {{ $t("entity.world.scene.label") }}
             </legend>
@@ -197,7 +197,7 @@ function handleFormCancel() {
             </p>
           </fieldset>
 
-          <div class="-mx-1 grid gap-3">
+          <div class="grid gap-3">
             <UiLabel for="new-world-banner">
               {{ $t("entity.world.banner.label") }}
             </UiLabel>
