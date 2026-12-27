@@ -1,4 +1,4 @@
-**Dernière mise à jour : 26 décembre 2026**
+**Dernière mise à jour : 27 décembre 2026**
 
 TTTools conserve ce qu'il lui faut pour faire fonctionner votre compte et afficher vos mondes. Il n'y a ni publicité, ni mesure d'audience, ni traceur, et vos données ne sont jamais vendues.
 
@@ -53,6 +53,7 @@ Ils servent uniquement à faire fonctionner le site, qui ne vous demande donc pa
 - **Les cookies de session** (leur nom commence par « sb- ») vous gardent connecté·e. Ils identifient votre compte. Ils sont supprimés quand vous vous déconnectez, ou au plus tard 400 jours après votre dernière visite.
 - **« tttools_lang »** retient votre langue, pendant un an.
 - **« tttools_hidden_moons »** retient les calendriers dont vous avez masqué les lunes, pendant un an.
+- **« tttools_announcement »** retient la dernière annonce que vous avez fermée, pendant un an.
 - **Dans le stockage local de votre navigateur**, le site garde votre thème clair ou sombre et le dernier onglet de recherche utilisé, jusqu'à ce que vous les effaciez. Ils ne sont pas envoyés au serveur.
 
 Vous pouvez les supprimer ou les bloquer dans les réglages de votre navigateur. Sans les cookies de session, vous ne pouvez pas vous connecter.

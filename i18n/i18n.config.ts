@@ -39,6 +39,10 @@ export default defineI18nConfig(() => ({
           close: "Close",
           clearDate: "Clear the date"
         },
+        announcement: {
+          label: "Announcement",
+          close: "Close the announcement"
+        },
         breadcrumb: {
           label: "Breadcrumb",
           more: "More"
@@ -1668,6 +1672,10 @@ export default defineI18nConfig(() => ({
           edit: "Modifier",
           close: "Fermer",
           clearDate: "Effacer la date"
+        },
+        announcement: {
+          label: "Annonce",
+          close: "Fermer l'annonce"
         },
         breadcrumb: {
           label: "Fil d'Ariane",
