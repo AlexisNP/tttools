@@ -4,6 +4,8 @@ import {
   admin,
   clearModeration,
   createCalendar,
+  createCharacter,
+  createSection,
   createEvent,
   createShowcaseCalendar,
   createUser,
@@ -27,6 +29,7 @@ describe("accessibility", async () => {
   let gm: TestUser
   let worldId: number
   let calendarId: number
+  let characterId: number
   let shortId: string
   let showcaseShortId: string
   let moderator: TestUser
@@ -41,6 +44,14 @@ describe("accessibility", async () => {
     const calendar = await createCalendar(worldId)
     calendarId = calendar.id
     shortId = calendar.short_id
+    characterId = (
+      await createCharacter(worldId, "Ysolde Marrow", {
+        description: "Harbour captain",
+        birth: { day: 1, month: -1, year: 1418 }
+      })
+    ).id
+    await createCharacter(worldId, "Tobin", { hidden: true })
+    await createSection(characterId, "Secrets", { content: "<p>Hers.</p>", hidden: true })
     showcaseShortId = (await createShowcaseCalendar(gm)).short_id
     const reported = await createEvent(calendar.id, "Market day", { day: 3, month: 1, year: 5 })
     reportedId = reported.id
@@ -110,7 +121,12 @@ describe("accessibility", async () => {
     it("passes on the GM's pages", async () => {
       const page = await open(viewport, gm)
 
-      for (const path of ["/my/", `/my/worlds/${worldId}`]) {
+      for (const path of [
+        "/my/",
+        `/my/worlds/${worldId}`,
+        `/my/worlds/${worldId}/characters`,
+        `/my/characters/${characterId}`
+      ]) {
         await page.goto(url(path), { waitUntil: "hydration" })
         expect({ path, violations: await violations(page) }).toEqual({ path, violations: [] })
       }

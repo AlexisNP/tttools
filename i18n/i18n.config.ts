@@ -915,6 +915,10 @@ export default defineI18nConfig(() => ({
           name: "Name",
           summary: "Summary",
           summaryHelp: "One line, shown under the name and on the cards.",
+          new: "New character",
+          create: "Create the character",
+          created: "{name} was created.",
+          sectionsLater: "You can write their sections once the character is created.",
           edit: "Edit the character",
           editTitle: "Edit {name}",
           editHelp: "Name, portrait, visibility, dates and wiki link.",
@@ -1003,6 +1007,19 @@ export default defineI18nConfig(() => ({
               stay: "Keep writing",
               leave: "Leave the page"
             }
+          },
+          list: {
+            seeAll: "See all {count} characters",
+            search: "Search characters",
+            anyVisibility: "Public and private",
+            order: "Order of the characters",
+            byName: "By name",
+            byEdit: "Last edited first",
+            count: "{count} character | {count} characters",
+            countOf: "{count} of {total} characters",
+            noMatch: "No character matches these filters.",
+            empty: "This world has no characters yet.",
+            error: "Your characters could not be loaded."
           }
         }
       },
@@ -1768,7 +1785,8 @@ export default defineI18nConfig(() => ({
         world: "World",
         calendar: "Calendar",
         events: "Events",
-        orphans: "Orphans"
+        orphans: "Orphans",
+        characters: "Characters"
       }
     },
     fr: {
@@ -2699,6 +2717,10 @@ export default defineI18nConfig(() => ({
           name: "Nom",
           summary: "Résumé",
           summaryHelp: "Une ligne, affichée sous le nom et sur les cartes.",
+          new: "Nouveau personnage",
+          create: "Créer le personnage",
+          created: "{name} a été créé.",
+          sectionsLater: "Vous écrirez ses sections une fois le personnage créé.",
           edit: "Modifier le personnage",
           editTitle: "Modifier {name}",
           editHelp: "Nom, portrait, visibilité, dates et lien du wiki.",
@@ -2787,6 +2809,19 @@ export default defineI18nConfig(() => ({
               stay: "Continuer à écrire",
               leave: "Quitter la page"
             }
+          },
+          list: {
+            seeAll: "Voir les {count} personnages",
+            search: "Rechercher un personnage",
+            anyVisibility: "Publics et privés",
+            order: "Ordre des personnages",
+            byName: "Par nom",
+            byEdit: "Derniers modifiés d'abord",
+            count: "{count} personnage | {count} personnages",
+            countOf: "{count} personnage sur {total} | {count} personnages sur {total}",
+            noMatch: "Aucun personnage ne correspond à ces filtres.",
+            empty: "Ce monde n'a pas encore de personnage.",
+            error: "Vos personnages n'ont pas pu être chargés."
           }
         }
       },
@@ -3567,7 +3602,8 @@ export default defineI18nConfig(() => ({
         world: "Monde",
         calendar: "Calendrier",
         events: "Évènements",
-        orphans: "Orphelins"
+        orphans: "Orphelins",
+        characters: "Personnages"
       }
     }
   }

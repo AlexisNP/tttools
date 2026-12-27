@@ -11,7 +11,7 @@ import {
 import type { Calendar } from "@@/models/CalendarConfig"
 import type { Moderation } from "@@/models/Moderation"
 import { useToast } from "~/components/ui/toast"
-import WorldPage from "~/pages/my/worlds/[id].vue"
+import WorldPage from "~/pages/my/worlds/[id]/index.vue"
 import { calendar, claims, events, GM_ID, OTHER_USER_ID } from "../../fixtures"
 import { byTestId, text } from "../../helpers"
 

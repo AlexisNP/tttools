@@ -37,8 +37,11 @@ export function keepYears(date: RPGDate): RPGDate {
   return { day: 1, month: NO_MONTH, year: date.year }
 }
 
-export function toFormCharacter(character: Character, calendars: Calendar[]): FormCharacter {
-  const calendar = calendars.find(({ id }) => id === character.calendarId)
+export function toFormCharacter(
+  character: Character | undefined,
+  calendars: Calendar[]
+): FormCharacter {
+  const calendar = calendars.find(({ id }) => id === character?.calendarId)
   const shown = calendar ?? mainFirst(calendars)[0]
   const toDate = (date: RPGDate | null | undefined, hidden = false): FormCharacterDate => {
     if (!date) return { date: null, yearOnly: !shown, hidden }
@@ -47,14 +50,14 @@ export function toFormCharacter(character: Character, calendars: Calendar[]): Fo
   }
 
   return {
-    name: character.name,
-    description: character.description ?? "",
-    hidden: character.hidden,
+    name: character?.name ?? "",
+    description: character?.description ?? "",
+    hidden: character?.hidden ?? true,
     calendarId: shown?.id ?? null,
-    birth: toDate(character.birth, character.hiddenBirth),
-    death: toDate(character.death, character.hiddenDeath),
-    wiki: character.wiki ?? "",
-    portrait: toFormBanner(character.portraitPath)
+    birth: toDate(character?.birth, character?.hiddenBirth),
+    death: toDate(character?.death, character?.hiddenDeath),
+    wiki: character?.wiki ?? "",
+    portrait: toFormBanner(character?.portraitPath)
   }
 }
 

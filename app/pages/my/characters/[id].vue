@@ -141,6 +141,7 @@ async function copyLink() {
         class="mb-5 md:mb-7"
         :items="[
           { label: character.world?.name, to: `/my/worlds/${character.worldId}` },
+          { translateKey: 'characters', to: `/my/worlds/${character.worldId}/characters` },
           { label: character.name }
         ]"
       />
@@ -201,9 +202,11 @@ async function copyLink() {
         </template>
       </CharacterProfile>
 
-      <LazyCharacterDialogEdit
+      <LazyCharacterDialogDetails
+        v-if="character.world"
         :open="isEditing"
         :character
+        :world="character.world"
         :calendars="worldCalendars"
         @saved="handleSaved"
         @close="closeEdit"

@@ -48,7 +48,7 @@ describe("a character's page", async () => {
   })
 
   const path = () => `/my/characters/${character.id}`
-  async function open(user: TestUser, width = 1440) {
+  async function open(user: TestUser, width = 1440, to = path()) {
     const page = await createPage(undefined, { viewport: { width, height: 900 } })
     page.setDefaultTimeout(15_000)
     await page
@@ -57,7 +57,7 @@ describe("a character's page", async () => {
         { name: "tttools_lang", value: "en", url: url("/") },
         ...user.cookies.map((cookie) => ({ ...cookie, url: url("/") }))
       ])
-    await page.goto(url(path()), { waitUntil: "hydration" })
+    await page.goto(url(to), { waitUntil: "hydration" })
     return page
   }
 
@@ -91,6 +91,37 @@ describe("a character's page", async () => {
     await page.getByTestId("character-form").waitFor()
     await check()
     await page.close()
+  })
+
+  it.each([
+    [1440, "/characters"],
+    [375, ""]
+  ])("is created at %ipx from /my/worlds/[id]%s, and then listed", async (width, from) => {
+    const name = `Tobin ${width}`
+    const page = await open(gm, width, `/my/worlds/${world.id}${from}`)
+    const trigger = page.getByTestId("character-new")
+    await (from ? trigger : trigger.getByRole("button")).click()
+    await page.getByTestId("character-name").fill(name)
+    await page
+      .getByTestId("character-portrait-file")
+      .setInputFiles({ name: "portrait.png", mimeType: "image/png", buffer: PNG })
+    await page.getByTestId("character-portrait-remove").waitFor()
+    await page.getByTestId("character-save").click()
+
+    await page.waitForURL("**/my/characters/*")
+    await page.getByRole("heading", { level: 1, name }).waitFor()
+    await page.getByTestId("character-status").getByText("Private").waitFor()
+    const id = Number(new URL(page.url()).pathname.split("/").at(-1))
+    expect(await portraitFiles(id)).toHaveLength(1)
+
+    await page.getByRole("link", { name: "Characters", exact: true }).click()
+    await page.waitForURL(`**/my/worlds/${world.id}/characters`)
+    await page.getByTestId("characters-search").fill(name)
+    await expect.poll(() => page.getByTestId("character-card").count()).toBe(1)
+    await page.getByTestId("character-card").getByRole("link", { name }).click()
+    await page.waitForURL(`**/my/characters/${id}`)
+    await page.close()
+    await removePortraitFiles(id)
   })
 
   it("saves the details and a portrait from the dialog", async () => {

@@ -3,6 +3,7 @@ import type { ComponentPublicInstance } from "vue"
 import { PhCircleNotch } from "@phosphor-icons/vue"
 import type { Calendar } from "@@/models/CalendarConfig"
 import { CHARACTER_NAME_MAX, CHARACTER_SUMMARY_MAX, type Character } from "@@/models/Characters"
+import type { World } from "@@/models/World"
 import { useToast } from "~/components/ui/toast"
 import { ToastLifetime } from "~/components/ui/toast/use-toast"
 import {
@@ -16,12 +17,13 @@ import {
 import { mainFirst } from "~/utils/mainCalendar"
 import { bannerChange } from "~/utils/worldBannerForm"
 
-const { character, calendars } = defineProps<{
-  character: Character
+const { character, world, calendars } = defineProps<{
+  character?: Character
+  world: World
   calendars: Calendar[]
 }>()
 
-const emit = defineEmits<{ saved: []; cancel: [] }>()
+const emit = defineEmits<{ saved: [id: number]; cancel: [] }>()
 
 const id = useId()
 const { t } = useI18n()
@@ -73,10 +75,10 @@ const isLoading = ref(false)
 const hasError = ref(false)
 const canSave = computed(() => isValidFormCharacter(form.value) && !isLoading.value)
 
-async function savePortrait() {
-  const url = `/api/characters/${character.id}/portrait`
+async function savePortrait(characterId: number) {
+  const url = `/api/characters/${characterId}/portrait`
   const { portrait } = form.value
-  const change = bannerChange(character.portraitPath, portrait)
+  const change = bannerChange(character?.portraitPath, portrait)
   if (change === "remove") await $fetch(url, { method: "DELETE" })
   if (change === "upload" && portrait.kind === "new") {
     const body = new FormData()
@@ -91,8 +93,16 @@ async function submit() {
   hasError.value = false
 
   const details = toCharacter(form.value)
-  const { error } = await tryCatch(
-    $fetch(`/api/characters/${character.id}`, { method: "PATCH", body: details })
+  const { data: saved, error } = await tryCatch(
+    character
+      ? $fetch<{ id: number }>(`/api/characters/${character.id}`, {
+          method: "PATCH",
+          body: details
+        })
+      : $fetch<{ id: number }>("/api/characters/create", {
+          method: "POST",
+          body: { ...details, worldId: world.id }
+        })
   )
   if (error) {
     hasError.value = !tellIfBanned(error)
@@ -100,23 +110,23 @@ async function submit() {
     return
   }
 
-  const { error: portraitError } = await tryCatch(savePortrait())
+  const { error: portraitError } = await tryCatch(savePortrait(saved.id))
   isLoading.value = false
   if (!portraitError || !tellIfBanned(portraitError)) {
     toast({
       title: portraitError
         ? t("entity.character.portrait.saveError")
-        : t("entity.character.saved", { name: details.name }),
+        : t(`entity.character.${character ? "saved" : "created"}`, { name: details.name }),
       variant: portraitError ? "destructive" : "success",
       duration: portraitError ? ToastLifetime.MEDIUM : ToastLifetime.SHORT
     })
   }
-  emit("saved")
+  emit("saved", saved.id)
 }
 </script>
 
 <template>
-  <form class="grid gap-6" data-testid="character-form" @submit.prevent="submit">
+  <form class="grid grid-cols-1 gap-6" data-testid="character-form" @submit.prevent="submit">
     <CharacterInputPortrait v-model="form.portrait">
       <div class="grid gap-2">
         <UiLabel :for="`${id}-name`">{{ $t("entity.character.name") }}</UiLabel>
@@ -166,17 +176,21 @@ async function submit() {
           {{ $t(`entity.character.${choice}`) }}
         </UiToggleGroupItem>
       </UiToggleGroup>
-      <p :id="`${id}-visibility-help`" class="text-caption text-muted-foreground">
-        {{ $t(`entity.character.${visibility}Help`, { world: character.world?.name ?? "" }) }}
+      <p :id="`${id}-visibility-help`" class="text-caption wrap-anywhere text-muted-foreground">
+        {{ $t(`entity.character.${visibility}Help`, { world: world.name }) }}
       </p>
     </div>
 
-    <div class="grid gap-6 border-t pt-6">
-      <div v-if="sortedCalendars.length" class="grid gap-2">
+    <div class="grid grid-cols-1 gap-6 border-t pt-6">
+      <div v-if="sortedCalendars.length" class="grid grid-cols-1 gap-2">
         <UiLabel :for="`${id}-calendar`">{{ $t("entity.character.dates.calendar") }}</UiLabel>
         <UiSelect v-model="calendarId">
-          <UiSelectTrigger :id="`${id}-calendar`" data-testid="character-calendar-select">
-            <UiSelectValue />
+          <UiSelectTrigger
+            :id="`${id}-calendar`"
+            class="min-w-0"
+            data-testid="character-calendar-select"
+          >
+            <span class="truncate"><UiSelectValue /></span>
           </UiSelectTrigger>
           <UiSelectContent position="popper">
             <UiSelectGroup>
@@ -242,13 +256,17 @@ async function submit() {
       {{ $t("entity.character.saveError") }}
     </FieldError>
 
+    <p v-if="!character" class="text-sm text-muted-foreground">
+      {{ $t("entity.character.sectionsLater") }}
+    </p>
+
     <footer class="flex justify-end gap-2">
       <UiButton type="button" variant="outline" :disabled="isLoading" @click="emit('cancel')">
         {{ $t("ui.action.cancel") }}
       </UiButton>
       <UiButton :disabled="!canSave" data-testid="character-save">
         <PhCircleNotch v-if="isLoading" size="18" class="animate-spin" />
-        {{ $t("ui.action.save") }}
+        {{ $t(character ? "ui.action.save" : "entity.character.create") }}
       </UiButton>
     </footer>
   </form>

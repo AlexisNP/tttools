@@ -161,6 +161,31 @@ describe("characters in the API", async () => {
       expect(await list(null)).toHaveLength(1000)
     })
 
+    it("gives the last edited first, sections included, and how many there are", async () => {
+      const busy = await createWorld(gm)
+      const [first, second, third] = [
+        await character(busy.id),
+        await character(busy.id),
+        await character(busy.id, { hidden: true })
+      ]
+      await createSection(first!.id, "Story")
+      const latest = async (user: TestUser | null, count: number) =>
+        (await call(user, "GET", `/api/characters/query?worldId=${busy.id}&latest=${count}`)).body
+      const ids = ({ data }: { data: Character[] }) => data.map(({ id }) => id)
+
+      const mine = await latest(gm, 2)
+      expect(ids(mine)).toEqual([first!.id, third!.id])
+      expect(mine.count).toBe(3)
+      expect(mine.data[0]).not.toHaveProperty("sectionEdits")
+
+      await call(gm, "PATCH", `/api/characters/${second!.id}`, details())
+      expect(ids(await latest(gm, 5))).toEqual([second!.id, first!.id, third!.id])
+
+      const visitors = await latest(null, 5)
+      expect(ids(visitors)).toEqual([second!.id, first!.id])
+      expect(visitors.count).toBe(2)
+    })
+
     it("refuses a query without a world or a character", async () => {
       expect((await call(gm, "GET", "/api/characters/query")).status).toBe(400)
     })

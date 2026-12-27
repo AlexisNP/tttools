@@ -5,6 +5,7 @@ import { createError, getMethod, readBody, readMultipartFormData } from "h3"
 import { CharacterFacts, CharacterFormDetails, CharacterInputDate } from "#components"
 import type { Calendar } from "@@/models/CalendarConfig"
 import type { Character } from "@@/models/Characters"
+import type { World } from "@@/models/World"
 import { Select } from "~/components/ui/select"
 import { useToast } from "~/components/ui/toast"
 import { useCalendar } from "~/stores/CalendarStore"
@@ -28,6 +29,14 @@ registerEndpoint("/api/characters/7", {
     return { id: 7 }
   }
 })
+registerEndpoint("/api/characters/create", {
+  method: "POST",
+  handler: async (event) => {
+    if (failure) throw createError(failure)
+    saves.push(await readBody(event))
+    return { id: 7 }
+  }
+})
 for (const method of ["POST", "DELETE"] as const) {
   registerEndpoint("/api/characters/7/portrait", {
     method,
@@ -45,6 +54,7 @@ const calendars: Calendar[] = [
   calendar({ id: 43, name: "Temple year", eras: [] })
 ]
 const birth = { day: 10, month: 1, year: -28 }
+const world: World = { id: 7, name: "Léïm", state: "published", gmId: GM_ID }
 const character = (overrides: Partial<Character> = {}): Character => ({
   id: 7,
   shortId: "abc",
@@ -53,7 +63,7 @@ const character = (overrides: Partial<Character> = {}): Character => ({
   hidden: false,
   calendarId: 42,
   worldId: 7,
-  world: { id: 7, name: "Léïm", state: "published", gmId: GM_ID },
+  world,
   ...overrides
 })
 
@@ -75,7 +85,7 @@ afterEach(() => {
 describe("character details form", () => {
   const mountForm = (overrides: Partial<Character> = {}, list = calendars) =>
     mountSuspended(CharacterFormDetails, {
-      props: { character: character(overrides), calendars: list },
+      props: { character: character(overrides), world, calendars: list },
       attachTo: document.body
     })
   type Form = Awaited<ReturnType<typeof mountForm>>
@@ -216,6 +226,38 @@ describe("character details form", () => {
     expect(saves).toHaveLength(1)
     expect(form.emitted("saved")).toHaveLength(1)
     expect(toasts()).toEqual(["The character was saved, but not its portrait. Try again."])
+  })
+
+  it("creates a private character in the main calendar, then sends its portrait", async () => {
+    prepareWorldBanner.mockResolvedValue(new Blob(["small"], { type: "image/webp" }))
+    const form = await mountSuspended(CharacterFormDetails, {
+      props: { world, calendars: calendars.toReversed() },
+      attachTo: document.body
+    })
+    expect(form.text()).toContain("You can write their sections once the character is created.")
+    expect(field(form, "save").text()).toBe("Create the character")
+    expect(isDisabled(form)).toBe(true)
+
+    await field(form, "name").setValue("Tobin")
+    await pick(form)
+    await submit(form)
+    expect(saves).toEqual([
+      {
+        worldId: 7,
+        name: "Tobin",
+        description: null,
+        hidden: true,
+        calendarId: 42,
+        birth: null,
+        death: null,
+        hiddenBirth: false,
+        hiddenDeath: false,
+        wiki: null
+      }
+    ])
+    expect(portraits).toEqual(["POST portrait"])
+    expect(form.emitted("saved")).toEqual([[7]])
+    expect(toasts()).toEqual(["Tobin was created."])
   })
 
   it("stays open when the save fails, and tells a banned account why", async () => {

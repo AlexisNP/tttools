@@ -2,14 +2,16 @@
 import { PhX } from "@phosphor-icons/vue"
 import type { Calendar } from "@@/models/CalendarConfig"
 import type { Character } from "@@/models/Characters"
+import type { World } from "@@/models/World"
 
 defineProps<{
   open: boolean
-  character: Character
+  character?: Character
+  world: World
   calendars: Calendar[]
 }>()
 
-const emit = defineEmits<{ saved: []; close: []; closed: [event: Event] }>()
+const emit = defineEmits<{ saved: [id: number]; close: []; closed: [event: Event] }>()
 </script>
 
 <template>
@@ -19,7 +21,11 @@ const emit = defineEmits<{ saved: []; close: []; closed: [event: Event] }>()
       @close-auto-focus="(event: Event) => emit('closed', event)"
     >
       <UiAlertDialogTitle class="pr-10 text-2xl wrap-anywhere">
-        {{ $t("entity.character.editTitle", { name: character.name }) }}
+        {{
+          character
+            ? $t("entity.character.editTitle", { name: character.name })
+            : $t("entity.character.new")
+        }}
       </UiAlertDialogTitle>
       <UiAlertDialogDescription class="sr-only">
         {{ $t("entity.character.editHelp") }}
@@ -37,7 +43,13 @@ const emit = defineEmits<{ saved: []; close: []; closed: [event: Event] }>()
         <PhX size="20" />
       </UiButton>
 
-      <CharacterFormDetails :character :calendars @saved="emit('saved')" @cancel="emit('close')" />
+      <CharacterFormDetails
+        :character
+        :world
+        :calendars
+        @saved="(id) => emit('saved', id)"
+        @cancel="emit('close')"
+      />
     </UiAlertDialogContent>
   </UiAlertDialog>
 </template>

@@ -61,6 +61,22 @@ export function withHiddenDates({ hiddenDates, ...character }: StoredCharacter):
   }
 }
 
+export const SECTION_EDITS_FIELDS = "sectionEdits:character_sections (updatedAt:updated_at)"
+
+export type StoredCharacterCard = StoredCharacter & {
+  createdAt: string
+  sectionEdits: { updatedAt: string }[]
+}
+
+export function toCharacterCard({ sectionEdits, ...character }: StoredCharacterCard): Character {
+  const edits = [
+    character.createdAt,
+    character.updatedAt ?? "",
+    ...sectionEdits.map(({ updatedAt }) => updatedAt)
+  ]
+  return { ...withHiddenDates(character), updatedAt: edits.toSorted().at(-1) }
+}
+
 const CHARACTER_ISSUE_MESSAGES: Record<CharacterIssue["code"], string> = {
   death_before_birth: "Le décès est avant la naissance."
 }

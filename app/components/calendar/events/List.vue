@@ -5,8 +5,6 @@ import {
   PhEyeClosed,
   PhMagnifyingGlass
 } from "@phosphor-icons/vue"
-import { currentPageFill } from "@/lib/interactive"
-import { cn } from "@/lib/utils"
 import type { CalendarEvent } from "@@/models/CalendarEvent"
 import { sortCategories } from "@@/models/Category"
 import {
@@ -339,38 +337,14 @@ function edit(event: CalendarEvent) {
       </UiAccordion>
     </section>
 
-    <div
-      v-if="listed.length > EVENTS_PER_PAGE"
-      class="mt-6 flex justify-end max-md:justify-center"
+    <ListPagination
+      :page
+      :total="listed.length"
+      :page-size="EVENTS_PER_PAGE"
+      class="mt-6 max-md:justify-center"
       data-testid="events-pagination"
-    >
-      <UiPagination
-        :page
-        :total="listed.length"
-        :items-per-page="EVENTS_PER_PAGE"
-        :sibling-count="1"
-        show-edges
-        @update:page="goToPage"
-      >
-        <UiPaginationList v-slot="{ items }" class="flex items-center gap-1">
-          <UiPaginationPrev />
-          <template v-for="(item, index) in items">
-            <UiPaginationListItem
-              v-if="item.type === 'page'"
-              :key="index"
-              :value="item.value"
-              as-child
-            >
-              <UiButton :class="cn('size-8 md:size-10 p-0', currentPageFill)" variant="outline">
-                {{ item.value }}
-              </UiButton>
-            </UiPaginationListItem>
-            <UiPaginationEllipsis v-else :key="item.type" :index="index" />
-          </template>
-          <UiPaginationNext />
-        </UiPaginationList>
-      </UiPagination>
-    </div>
+      @update:page="goToPage"
+    />
 
     <CalendarEventsBulkBar
       v-if="selectedEvents.length"

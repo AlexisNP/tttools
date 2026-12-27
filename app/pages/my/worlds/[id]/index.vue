@@ -2,6 +2,8 @@
 import type { RealtimeChannel } from "@supabase/supabase-js"
 import type { World } from "@@/models/World"
 import type { Calendar } from "@@/models/CalendarConfig"
+import type { Character } from "@@/models/Characters"
+import { textLink } from "@/lib/interactive"
 import { PhArrowBendDoubleUpLeft, PhPencil } from "@phosphor-icons/vue"
 import { useToast } from "~/components/ui/toast"
 import { ToastLifetime } from "~/components/ui/toast/use-toast"
@@ -49,6 +51,17 @@ const {
   query: { worldId: id }
 })
 const calendarNb = computed(() => calendars.value?.data?.length)
+
+const LATEST_CHARACTERS = 5
+const CHARACTERS_ON_PHONE = 3
+const {
+  data: characters,
+  status: characterStatus,
+  error: characterError
+} = useLazyFetch<{ data: Character[]; count: number }>("/api/characters/query", {
+  key: `world-latest-characters-${id}`,
+  query: { worldId: id, latest: LATEST_CHARACTERS }
+})
 
 const hiddenModeration = computed(() => {
   const data = world.value?.data
@@ -435,6 +448,50 @@ async function handleWorldSaved() {
             </li>
           </ul>
         </template>
+      </Spacing>
+    </section>
+
+    <section v-if="isOwner && world?.data" class="mt-10" data-testid="world-characters">
+      <Spacing size="lg">
+        <div class="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
+          <Heading level="h2">{{ $t("entity.character.namePlural") }}</Heading>
+          <NuxtLink
+            v-if="characters && characters.count > CHARACTERS_ON_PHONE"
+            :to="`/my/worlds/${id}/characters`"
+            :class="[textLink, 'text-sm']"
+            data-testid="characters-all"
+          >
+            {{ $t("entity.character.list.seeAll", { count: characters.count }) }}
+          </NuxtLink>
+        </div>
+
+        <ul class="grid grid-cols-1 lg:grid-cols-2 xl:grid-cols-3 gap-2">
+          <li v-if="characterStatus === 'pending' && !characters">
+            <LazyCardLoading />
+          </li>
+          <li v-else-if="characterError">
+            <LazyCardError>
+              <template #title>{{ $t("error.default.title") }}</template>
+              <template #content>{{ $t("entity.character.list.error") }}</template>
+            </LazyCardError>
+          </li>
+          <li
+            v-for="(character, index) in characters?.data"
+            :key="character.id"
+            :class="{ 'max-lg:hidden': index >= CHARACTERS_ON_PHONE }"
+          >
+            <CharacterPreviewCard :character :gm-id="worldGmId" />
+          </li>
+          <li v-if="calendars?.data">
+            <CharacterNew v-slot="{ open }" :world="world.data" :calendars="calendars.data">
+              <CardAdd
+                :label="$t('entity.character.new')"
+                data-testid="character-new"
+                @on-click="open"
+              />
+            </CharacterNew>
+          </li>
+        </ul>
       </Spacing>
     </section>
   </div>

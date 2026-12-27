@@ -47,6 +47,20 @@ describe("toFormCharacter", () => {
     expect(form(stored).death.yearOnly).toBe(true)
   })
 
+  it("starts a new character empty, private and in the main calendar", () => {
+    expect(toCharacter(toFormCharacter(undefined, calendars))).toEqual({
+      name: "",
+      description: null,
+      hidden: true,
+      calendarId: 2,
+      birth: null,
+      death: null,
+      hiddenBirth: false,
+      hiddenDeath: false,
+      wiki: null
+    })
+  })
+
   it("copies the dates, which the date picker changes in place", () => {
     form({ birth }).birth.date!.day = 9
     expect(birth.day).toBe(4)
