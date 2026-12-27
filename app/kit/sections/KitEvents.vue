@@ -3,6 +3,7 @@ import { PopoverAnchor } from "reka-ui"
 import {
   CalendarEvent as CalendarEventTile,
   CalendarEventCard,
+  CalendarEventCharacter,
   CalendarEventDetails,
   CalendarMoon,
   CalendarOrphansEventCard,
@@ -12,8 +13,10 @@ import {
   UiSwitch
 } from "#components"
 import type { CalendarEvent } from "@@/models/CalendarEvent"
+import type { CalendarCharacter } from "@@/models/Characters"
 import { rpgColors, type RPGColor } from "@@/models/Color"
 import { moonPhases } from "@@/models/Moon"
+import type { CharacterDate } from "#shared/utils/calendar"
 import KitMatrix from "../components/KitMatrix.vue"
 import KitSection from "../components/KitSection.vue"
 import KitThemed from "../components/KitThemed.vue"
@@ -33,6 +36,26 @@ function colourEvent(color: RPGColor | "none"): CalendarEvent {
 
 const tileColours = [...rpgColors, "none"] as const
 const tileRows = tileColours.map((color) => ({ key: color, label: color }))
+
+const characterRows = [
+  { key: "birth", label: "birth", name: "Nene Reed" },
+  { key: "birthday", label: "birthday", name: "Ysolde Marrow", age: 34 },
+  { key: "death", label: "death", name: "Hask" },
+  { key: "long", label: "long name", name: "Aldous Penhallow of Corvane", age: 108 }
+]
+type CharacterRow = (typeof characterRows)[number]
+
+const characterOf = ({ name }: CharacterRow): CalendarCharacter => ({
+  id: 1,
+  shortId: "kit",
+  name,
+  hidden: false
+})
+const characterDate = ({ key, age }: CharacterRow): CharacterDate => ({
+  kind: key === "birth" || key === "death" ? key : "birthday",
+  date: defaultDate.value,
+  age
+})
 
 const cardColours: RPGColor[] = ["red", "amber", "emerald", "sky", "violet", "black"]
 const cardRows = [
@@ -90,6 +113,29 @@ const detailsOpen = ref(false)
               ...colourEvent(row.key as RPGColor | 'none'),
               moderation: { hiddenAt: '2026-06-15T10:00:00Z' }
             }"
+          />
+        </div>
+      </template>
+    </KitMatrix>
+
+    <KitMatrix
+      :rows="characterRows"
+      :states="['default', 'hover', 'focus']"
+      caption="Character's date: plain, private, then hidden by moderation"
+    >
+      <template #default="{ row }">
+        <div class="grid w-36 gap-1">
+          <CalendarEventCharacter :character="characterOf(row)" :date="characterDate(row)" />
+          <CalendarEventCharacter
+            :character="{ ...characterOf(row), hidden: true }"
+            :date="characterDate(row)"
+          />
+          <CalendarEventCharacter
+            :character="{
+              ...characterOf(row),
+              moderation: { hiddenAt: '2026-06-15T10:00:00Z' }
+            }"
+            :date="characterDate(row)"
           />
         </div>
       </template>

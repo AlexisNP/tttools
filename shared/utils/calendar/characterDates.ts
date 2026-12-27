@@ -40,6 +40,13 @@ export function characterDatesBetween(
   return dates
 }
 
+export function isPrivateCharacterDate(
+  { hidden, hiddenBirth, hiddenDeath }: CalendarCharacter,
+  kind: CharacterDate["kind"]
+): boolean {
+  return hidden || Boolean(kind === "death" ? hiddenDeath : hiddenBirth)
+}
+
 export function characterForVisitors(character: CalendarCharacter): CalendarCharacter | null {
   if (character.hidden || character.moderation?.hiddenAt) return null
   const { hiddenBirth, hiddenDeath, ...shown } = character

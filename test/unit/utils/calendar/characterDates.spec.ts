@@ -6,6 +6,7 @@ import {
   characterDatesBetween,
   characterForVisitors,
   eventOccurrences,
+  isPrivateCharacterDate,
   monthBounds,
   yearBounds,
   type CalendarFrame
@@ -175,5 +176,19 @@ describe("characterForVisitors", () => {
       "birthday 4: 12/1/9",
       "birthday 5: 12/1/10"
     ])
+  })
+})
+
+describe("isPrivateCharacterDate", () => {
+  const character: CalendarCharacter = { id: 1, shortId: "ilse", name: "Ilse", hidden: false }
+  const kinds = ["birth", "birthday", "death"] as const
+  const privateKinds = (extra: Partial<CalendarCharacter>) =>
+    kinds.filter((kind) => isPrivateCharacterDate({ ...character, ...extra }, kind))
+
+  it("follows the character, then the date itself", () => {
+    expect(privateKinds({})).toEqual([])
+    expect(privateKinds({ hidden: true })).toEqual(kinds)
+    expect(privateKinds({ hiddenBirth: true })).toEqual(["birth", "birthday"])
+    expect(privateKinds({ hiddenDeath: true })).toEqual(["death"])
   })
 })

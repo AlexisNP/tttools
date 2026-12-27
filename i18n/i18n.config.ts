@@ -979,6 +979,12 @@ export default defineI18nConfig(() => ({
             deathFirst: "The death is before the birth.",
             in: "Dates in the {calendar}"
           },
+          onCalendar: {
+            birth: "{name}, birth",
+            birthday: "{name}, {age}",
+            birthdayOf: "Birthday",
+            death: "{name}, death"
+          },
           section: {
             add: "Add a section",
             title: "Section title",
@@ -2815,6 +2821,12 @@ export default defineI18nConfig(() => ({
             hidden: "Cachée aux visiteurs",
             deathFirst: "Le décès est avant la naissance.",
             in: "Dates du calendrier {calendar}"
+          },
+          onCalendar: {
+            birth: "{name}, naissance",
+            birthday: "{name}, {age}",
+            birthdayOf: "Anniversaire",
+            death: "{name}, décès"
           },
           section: {
             add: "Ajouter une section",
