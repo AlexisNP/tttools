@@ -70,6 +70,8 @@ select policies_are(
     'Allow GMs to add characters to their worlds',
     'Allow GMs to update their characters',
     'Allow GMs to delete their characters',
+    'Allow moderators to read reported or moderated characters',
+    'Allow moderators to update characters',
     'Banned accounts cannot post'
   ],
   'characters have exactly the expected policies'

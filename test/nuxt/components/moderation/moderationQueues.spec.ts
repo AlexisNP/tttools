@@ -255,7 +255,8 @@ describe("history page", () => {
     owner: null,
     world: null,
     calendar: null,
-    event: { id, title: `Event ${id}` }
+    event: { id, title: `Event ${id}` },
+    character: null
   })
 
   it("names an account by its public name, or its e-mail address without one", async () => {

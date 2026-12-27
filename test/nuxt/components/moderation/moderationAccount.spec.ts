@@ -86,7 +86,9 @@ const full = (): AccountDetail => ({
           state: "published",
           moderation: { hiddenAt: "2026-12-20T10:00:00Z" }
         }
-      ]
+      ],
+      characters: [],
+      characterNb: 0
     }
   ],
   reports: [report()],
@@ -121,7 +123,8 @@ const full = (): AccountDetail => ({
       owner: { id: ACCOUNT_ID, username: "vel@example.org", profile: { name: "velmaster" } },
       world: null,
       calendar: null,
-      event: null
+      event: null,
+      character: null
     },
     {
       id: 4,
@@ -137,7 +140,8 @@ const full = (): AccountDetail => ({
       owner: { id: ACCOUNT_ID, username: "vel@example.org" },
       world: { id: 7, name: "Vel" },
       calendar: { id: 4, shortId: "tides", name: "Tides of Vel" },
-      event: null
+      event: null,
+      character: null
     }
   ]
 })

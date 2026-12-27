@@ -200,7 +200,6 @@ describe("characters in the API", async () => {
       const mine = await latest(gm, 2)
       expect(ids(mine)).toEqual([first!.id, third!.id])
       expect(mine.count).toBe(3)
-      expect(mine.data[0]).not.toHaveProperty("sectionEdits")
 
       await call(gm, "PATCH", `/api/characters/${second!.id}`, details())
       expect(ids(await latest(gm, 5))).toEqual([second!.id, first!.id, third!.id])

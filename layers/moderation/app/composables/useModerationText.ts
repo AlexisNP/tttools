@@ -62,6 +62,7 @@ export function useModerationText() {
   function entryName(entry: ModerationHistoryEntry): string | undefined {
     if (entry.target === "world") return entry.world?.name
     if (entry.target === "calendar") return entry.calendar?.name
+    if (entry.target === "character") return entry.character?.name
     if (entry.target === "account") return personName(entry.owner) ?? undefined
     return entry.event?.title
   }

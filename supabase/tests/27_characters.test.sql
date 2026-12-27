@@ -61,6 +61,7 @@ select policies_are('public', 'character_hidden_dates', array[
 select policies_are('public', 'character_sections', array[
   'Allow GMs to manage their characters'' sections',
   'Allow public access to the sections of public characters',
+  'Allow moderators to read the sections others can see',
   'Banned accounts cannot post'
 ], 'sections have exactly the expected policies');
 select is(
@@ -153,6 +154,31 @@ from (values
   ('one too many', pg_temp.sections(92731, false) || pg_temp.sections(92732, false))
 ) refused (case_name, ids);
 select is(pg_temp.section_order(), 'Secret, Story', 'a refusal changes nothing');
+
+select pg_temp.as_admin();
+create function pg_temp.is_dated_by(change text) returns boolean language plpgsql as $$
+declare
+  dated boolean;
+begin
+  alter table public.characters disable trigger handle_updated_at;
+  update public.characters set updated_at = '2026-01-01' where id = 92731;
+  alter table public.characters enable trigger handle_updated_at;
+  perform pg_temp.as_user('00000000-0000-0000-0000-00000000f701');
+  execute change;
+  perform pg_temp.as_admin();
+  select updated_at = now() into dated from public.characters where id = 92731;
+  return dated;
+end $$;
+savepoint before_section_edits;
+select is(pg_temp.is_dated_by(change), true, 'the character is dated by ' || case_name)
+from (values
+  ('a new section', $$ insert into public.character_sections (character_id, title) values (92731, 'New') $$),
+  ('a section made private', $$ update public.character_sections set hidden = true where character_id = 92731 and title = 'Story' $$),
+  ('a deleted section', $$ delete from public.character_sections where character_id = 92731 and title = 'Secret' $$)
+) edits (case_name, change);
+select is(pg_temp.is_dated_by('select 1'), false, 'but not by nothing');
+rollback to before_section_edits;
+select pg_temp.as_user('00000000-0000-0000-0000-00000000f701');
 select throws_ok($$ insert into public.character_sections (character_id, title) values (92731, ' ') $$, '23514', null, 'a section has a title');
 select throws_ok($$ insert into public.character_sections (character_id, title, content) values (92731, 'X', repeat('x', 20001)) $$,
   '23514', null, 'and at most 20000 characters');

@@ -1160,18 +1160,21 @@ export default defineI18nConfig(() => ({
           world: "World",
           calendar: "Calendar",
           event: "Event",
+          character: "Character",
           account: "Account"
         },
         items: {
           world: 'the world "{name}"',
           calendar: 'the calendar "{name}"',
           event: 'the event "{name}"',
+          character: 'the character "{name}"',
           account: 'the account "{name}"'
         },
         deletedItems: {
           world: "a deleted world",
           calendar: "a deleted calendar",
           event: "a deleted event",
+          character: "a deleted character",
           account: "a deleted account"
         },
         history: {
@@ -2973,18 +2976,21 @@ export default defineI18nConfig(() => ({
           world: "Monde",
           calendar: "Calendrier",
           event: "Évènement",
+          character: "Personnage",
           account: "Compte"
         },
         items: {
           world: "le monde « {name} »",
           calendar: "le calendrier « {name} »",
           event: "l'évènement « {name} »",
+          character: "le personnage « {name} »",
           account: "le compte « {name} »"
         },
         deletedItems: {
           world: "un monde supprimé",
           calendar: "un calendrier supprimé",
           event: "un évènement supprimé",
+          character: "un personnage supprimé",
           account: "un compte supprimé"
         },
         history: {

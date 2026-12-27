@@ -32,6 +32,7 @@ export const CHARACTER_CARD_FIELDS = `
 export const CHARACTER_FIELDS = `
   ${CHARACTER_CARD_FIELDS},
   wiki,
+  moderation,
   worldId:world_id,
   sections:character_sections (${SECTION_FIELDS}),
   world:worlds (
@@ -77,20 +78,8 @@ export function withHiddenDates({ hiddenDates, ...character }: StoredCharacter):
   }
 }
 
-export const SECTION_EDITS_FIELDS = "sectionEdits:character_sections (updatedAt:updated_at)"
-
-export type StoredCharacterCard = StoredCharacter & {
-  createdAt: string
-  sectionEdits: { updatedAt: string }[]
-}
-
-export function toCharacterCard({ sectionEdits, ...character }: StoredCharacterCard): Character {
-  const edits = [
-    character.createdAt,
-    character.updatedAt ?? "",
-    ...sectionEdits.map(({ updatedAt }) => updatedAt)
-  ]
-  return { ...withHiddenDates(character), updatedAt: edits.toSorted().at(-1) }
+export function toCharacterCard(character: StoredCharacter): Character {
+  return { ...withHiddenDates(character), updatedAt: character.updatedAt ?? character.createdAt }
 }
 
 const CHARACTER_ISSUE_MESSAGES: Record<CharacterIssue["code"], string> = {

@@ -2,6 +2,7 @@ import type { RPGDate } from "@@/models/Date"
 import type {
   ReportDetail,
   ReportDetailCalendar,
+  ReportDetailCharacter,
   ReportDetailEvent,
   ReportDetailWorld,
   ReportOnItem,
@@ -12,11 +13,12 @@ export function detailWorld(detail: ReportDetail): ReportDetailWorld | null {
   if (!detail.item) return null
   if (detail.target === "world") return detail.item as ReportDetailWorld
   if (detail.target === "calendar") return (detail.item as ReportDetailCalendar).world
+  if (detail.target === "character") return (detail.item as ReportDetailCharacter).world
   return (detail.item as ReportDetailEvent).calendar?.world ?? null
 }
 
 export function detailCalendar(detail: ReportDetail): ReportDetailCalendar | null {
-  if (!detail.item || detail.target === "world") return null
+  if (!detail.item || detail.target === "world" || detail.target === "character") return null
   if (detail.target === "calendar") return detail.item as ReportDetailCalendar
   return (detail.item as ReportDetailEvent).calendar
 }

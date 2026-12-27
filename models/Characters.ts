@@ -3,6 +3,7 @@ import type { Calendar } from "./CalendarConfig"
 import { eventWikiSchema } from "./CalendarEvent"
 import type { Category } from "./Category"
 import { dateSchema, type RPGDate } from "./Date"
+import type { Moderation } from "./Moderation"
 import type { World } from "./World"
 
 export const CHARACTER_NAME_MAX = 120
@@ -49,6 +50,7 @@ export interface Character {
   sections?: CharacterSection[]
   category?: Category
   secondaryCategories?: Category[]
+  moderation?: Moderation | null
   createdAt?: string
   updatedAt?: string | null
 }

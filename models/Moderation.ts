@@ -2,9 +2,10 @@ import { z } from "zod"
 import type { Category } from "./Category"
 import type { CalendarEvent } from "./CalendarEvent"
 import type { CalendarMonth } from "./CalendarMonth"
+import type { CharacterSection } from "./Characters"
 import type { RPGDate } from "./Date"
 
-export const CONTENT_TARGETS = ["world", "calendar", "event"] as const
+export const CONTENT_TARGETS = ["world", "calendar", "event", "character"] as const
 export type ContentTarget = (typeof CONTENT_TARGETS)[number]
 
 export const REPORT_TARGETS = [...CONTENT_TARGETS, "account"] as const
@@ -48,6 +49,7 @@ export type BanReason = (typeof BAN_REASONS)[number]
 export const BAN_DAYS = [1, 7, 30, 90] as const
 export const BAN_DAYS_MAX = 90
 export const ACCOUNT_SEARCH_MIN = 3
+export const ACCOUNT_CHARACTERS = 50
 
 export const ACCOUNT_STATUSES = ["all", "banned"] as const
 export type AccountStatus = (typeof ACCOUNT_STATUSES)[number]
@@ -164,6 +166,7 @@ export interface ModerationHistoryEntry extends ModerationHistoryLine {
   world: { id: number; name: string } | null
   calendar: { id: number; shortId: string; name: string } | null
   event: { id: number; title: string } | null
+  character: ItemContext | null
 }
 
 export interface ReportSnapshot {
@@ -173,6 +176,7 @@ export interface ReportSnapshot {
   location?: string | null
   wiki?: string | null
   world?: string | null
+  sections?: Pick<CharacterSection, "title" | "content">[]
 }
 
 export interface ReportOnItem extends ContentReport {
@@ -214,6 +218,23 @@ export interface ReportDetailEvent {
   moderation?: Moderation | null
   updatedAt?: string
   calendar: ReportDetailCalendar | null
+}
+
+export interface ReportDetailCharacter {
+  id: number
+  shortId: string
+  name: string
+  description?: string | null
+  wiki?: string | null
+  hidden: boolean
+  portraitPath?: string | null
+  birth?: RPGDate | null
+  death?: RPGDate | null
+  sections: Pick<CharacterSection, "id" | "title" | "content">[]
+  moderation?: Moderation | null
+  updatedAt?: string | null
+  calendar: Pick<ReportDetailCalendar, "id" | "shortId" | "name" | "months"> | null
+  world: Omit<ReportDetailWorld, "moderation"> | null
 }
 
 export interface ItemContext {
@@ -298,7 +319,8 @@ export interface CalendarReview {
   openReports: { world: ReasonCount[]; calendar: ReasonCount[]; events: number } | null
 }
 
-export type ReportDetailItem = ReportDetailWorld | ReportDetailCalendar | ReportDetailEvent
+export type ReportDetailItem =
+  ReportDetailWorld | ReportDetailCalendar | ReportDetailEvent | ReportDetailCharacter
 
 export interface ReportDetail {
   target: ContentTarget
@@ -320,6 +342,14 @@ export interface AccountWorld {
     state: string
     moderation: Moderation | null
   }[]
+  characters: {
+    id: number
+    shortId: string
+    name: string
+    hidden: boolean
+    moderation: Moderation | null
+  }[]
+  characterNb: number
 }
 
 export interface AccountDetail {

@@ -46,14 +46,14 @@ export default defineEventHandler(async (event) => {
     return { ...result, data: result.data && withHiddenDates(result.data) }
   }
 
-  const characters = await allRows<StoredCharacterCard>((from, to) =>
+  const characters = await allRows<StoredCharacter>((from, to) =>
     client
       .from("characters")
-      .select(`${CHARACTER_CARD_FIELDS}, ${SECTION_EDITS_FIELDS}${hiddenDates}`, { count: "exact" })
+      .select(CHARACTER_CARD_FIELDS + hiddenDates, { count: "exact" })
       .eq("world_id", worldId!)
       .order("id")
       .range(from, to)
-      .overrideTypes<StoredCharacterCard[], { merge: false }>()
+      .overrideTypes<StoredCharacter[], { merge: false }>()
   )
   const cards = characters.map(toCharacterCard)
   if (!latest) return { data: cards }

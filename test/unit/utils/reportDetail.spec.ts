@@ -52,7 +52,7 @@ const eventDetail: ReportDetail = {
 }
 
 describe("report detail helpers", () => {
-  it("finds the world and calendar of an event, a calendar and a world", () => {
+  it("finds the world and calendar of what was reported", () => {
     expect(detailWorld(eventDetail)).toBe(world)
     expect(detailCalendar(eventDetail)).toBe(calendar)
 
@@ -63,6 +63,22 @@ describe("report detail helpers", () => {
     const worldDetail = { ...eventDetail, target: "world" as const, item: world }
     expect(detailWorld(worldDetail)).toBe(world)
     expect(detailCalendar(worldDetail)).toBeNull()
+
+    const characterDetail: ReportDetail = {
+      ...eventDetail,
+      target: "character",
+      item: {
+        id: 9,
+        shortId: "ysolde",
+        name: "Ysolde",
+        hidden: false,
+        sections: [],
+        calendar,
+        world
+      }
+    }
+    expect(detailWorld(characterDetail)).toBe(world)
+    expect(detailCalendar(characterDetail)).toBeNull()
   })
 
   it("names the item, or a deleted one by its latest snapshot", () => {

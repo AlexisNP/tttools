@@ -8,6 +8,7 @@ import {
   bannerFiles,
   createCalendar,
   createCategory,
+  createCharacter,
   createEvent,
   createUser,
   createWorld,
@@ -2876,6 +2877,59 @@ describe("API", async () => {
       })
       expect(long.status).toBe(401)
       expect(long.body.data.errors).toEqual(issue("too_long", ["details"]))
+    })
+
+    it("takes a report on a character, then its owner's review request", async () => {
+      const [character, secret] = [
+        await createCharacter(worldId, "Ilse Varn"),
+        await createCharacter(worldId, "Private", { hidden: true })
+      ]
+      const read = async (user: TestUser | null) =>
+        (await call(user, "GET", `/api/characters/query?id=${character.id}`)).body.data
+
+      const res = await report(other, {
+        target: "character",
+        targetId: character.id,
+        reason: "sexual"
+      })
+      expect(res.status).toBe(200)
+      expect(res.body).toMatchObject({ target: "character", targetId: character.id })
+      expect(await reported(other, "character", character.id)).toEqual({
+        report: { reason: "sexual", createdAt: res.body.createdAt }
+      })
+
+      const own = await report(gm, { target: "character", targetId: character.id, reason: "spam" })
+      expect(own.body.data.errors).toEqual(issue("report_own_content"))
+      const unseen = await report(other, {
+        target: "character",
+        targetId: secret.id,
+        reason: "spam"
+      })
+      expect(unseen.body.data.errors).toEqual(issue("report_target_not_found"))
+
+      expect((await requestReview(gm, "character", character.id)).body.data.errors).toEqual(
+        issue("review_not_needed")
+      )
+      expect((await read(gm)).moderation).toBeNull()
+
+      const hidden = await admin
+        .from("characters")
+        .update({ moderation_hidden_at: new Date().toISOString() })
+        .eq("id", character.id)
+      expect(hidden.error).toBeNull()
+      const note = await admin
+        .from("moderation_notes")
+        .insert({ character_id: character.id, note: "<p>Too much</p>" })
+      expect(note.error).toBeNull()
+
+      expect(await read(null)).toBeNull()
+      expect(await read(other)).toBeNull()
+      expect((await requestReview(gm, "character", character.id)).status).toBe(200)
+      expect((await read(gm)).moderation).toEqual({
+        hiddenAt: expect.any(String),
+        note: "<p>Too much</p>",
+        reviewRequestedAt: expect.any(String)
+      })
     })
 
     it("refuses the reporter's own content and what they cannot see", async () => {

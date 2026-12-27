@@ -2,6 +2,7 @@ import { randomBytes } from "node:crypto"
 import { createClient, type Session } from "@supabase/supabase-js"
 import { inject } from "vitest"
 import type { RPGDate } from "@@/models/Date"
+import type { ContentTarget } from "@@/models/Moderation"
 
 const supabase = inject("supabase")
 
@@ -172,11 +173,7 @@ export async function createSection(
   })
 }
 
-export async function reportContent(
-  user: TestUser,
-  target: "world" | "calendar" | "event",
-  targetId: number
-) {
+export async function reportContent(user: TestUser, target: ContentTarget, targetId: number) {
   const client = anonClient()
   const { error: sessionError } = await client.auth.setSession(user.session)
   if (sessionError) throw sessionError
