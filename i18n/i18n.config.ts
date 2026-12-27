@@ -281,6 +281,14 @@ export default defineI18nConfig(() => ({
           periodNav: "Calendar navigation",
           actions: "Actions on {name}",
           delete: "Delete the calendar",
+          main: {
+            badge: "Main calendar",
+            hint: "The main calendar is the one this world's inhabitants use every day.",
+            make: "Make it the main calendar",
+            done: '"{calendar}" is now the main calendar.',
+            error: "The main calendar could not be changed. Try again.",
+            onDelete: 'This is the world\'s main calendar. "{calendar}" will replace it.'
+          },
           export: {
             as: "Export ({format})",
             error: "The file could not be made. Try again.",
@@ -1857,6 +1865,14 @@ export default defineI18nConfig(() => ({
           periodNav: "Navigation du calendrier",
           actions: "Actions sur {name}",
           delete: "Supprimer le calendrier",
+          main: {
+            badge: "Calendrier principal",
+            hint: "Le calendrier principal est celui que les habitants de ce monde utilisent au quotidien.",
+            make: "En faire le calendrier principal",
+            done: '"{calendar}" est maintenant le calendrier principal.',
+            error: "Le calendrier principal n'a pas pu être changé. Réessayez.",
+            onDelete: 'C\'est le calendrier principal du monde. "{calendar}" le remplacera.'
+          },
           export: {
             as: "Exporter ({format})",
             error: "Le fichier n'a pas pu être créé. Réessayez.",

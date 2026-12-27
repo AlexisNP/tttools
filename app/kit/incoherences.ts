@@ -60,7 +60,7 @@ export const INCOHERENCES: Incoherence[] = [
       "app/components/calendar/dialog/UpdateEvent.vue:31",
       "app/components/calendar/dialog/DeleteEvent.vue:33",
       "app/components/calendar/dialog/QuickCreateEvent.vue:44",
-      "app/components/calendar/dialog/Delete.vue:64",
+      "app/components/calendar/dialog/Delete.vue:65",
       "app/components/world/dialog/Delete.vue:60"
     ],
     group: "overlays"

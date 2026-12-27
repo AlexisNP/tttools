@@ -41,7 +41,7 @@ function handleClose() {
       class="h-[90dvh] grid grid-rows-[auto_1fr_auto] items-start min-h-[66vh] max-w-4xl gap-6"
       @close-auto-focus="(e) => e.preventDefault()"
     >
-      <UiAlertDialogTitle>
+      <UiAlertDialogTitle class="pr-8 wrap-anywhere">
         <span class="text-2xl">
           <strong class="font-bold">{{ world?.name }}</strong>
           <span class="opacity-30"> · </span>

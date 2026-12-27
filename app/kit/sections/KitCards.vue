@@ -89,6 +89,33 @@ const exploreCards = WORLD_SCENES.map((scene, index) => ({
     </div>
 
     <div class="space-y-2">
+      <h3 class="text-sm font-semibold">Calendar preview card, main calendar</h3>
+      <p class="max-w-prose text-xs text-muted-foreground">
+        A world with several calendars marks its main one. On the others, the actions menu of the
+        last card can make it the main one. Log in to see it.
+      </p>
+      <KitThemed>
+        <div class="grid gap-4 sm:grid-cols-2" data-testid="kit-main-calendar">
+          <CalendarPreviewCard :calendar="calendar" :gm-id="user?.sub" show-actions is-main />
+          <CalendarPreviewCard :calendar="{ ...calendar, color: 'white' }" is-main />
+          <CalendarPreviewCard :calendar="{ ...calendar, color: undefined }" is-main />
+          <CalendarPreviewCard
+            :calendar="{ ...calendar, name: longName, color: 'amber' }"
+            :gm-id="user?.sub"
+            show-actions
+            is-main
+          />
+          <CalendarPreviewCard
+            :calendar="{ ...calendar, name: 'Temple year', color: 'sky' }"
+            :gm-id="user?.sub"
+            show-actions
+            can-be-main
+          />
+        </div>
+      </KitThemed>
+    </div>
+
+    <div class="space-y-2">
       <h3 class="text-sm font-semibold">Explore cards, with their world's landscape</h3>
       <p class="max-w-prose text-xs text-muted-foreground">
         The grid of the explore page, each card with the landscape of its world.
