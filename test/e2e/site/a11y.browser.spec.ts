@@ -188,11 +188,22 @@ describe("accessibility", async () => {
       await page.close()
     })
 
-    it("passes on the GM's events page", async () => {
+    it("passes on the GM's events page, with a selection and its dialog", async () => {
       const page = await open(viewport, gm)
       await page.goto(url(`/my/calendars/${calendarId}/events`), { waitUntil: "hydration" })
       await page.getByTestId("events-count").waitFor()
       expect(await violations(page)).toEqual([])
+
+      const row = page.getByTestId("event-row").filter({ hasText: "Market day" })
+      await row.getByTestId("event-row-select").click()
+      await row.getByTestId("event-row-toggle").click()
+      await page.getByTestId("events-bulk-bar").waitFor()
+      expect(await violations(page)).toEqual([])
+
+      await page.getByTestId("events-bulk-edit").click()
+      await page.getByTestId("bulk-place-change").click()
+      await page.getByTestId("bulk-new-place").waitFor()
+      expect(await violations(page, '[role="dialog"]')).toEqual([])
       await page.close()
     })
 
