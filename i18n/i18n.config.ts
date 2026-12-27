@@ -315,15 +315,22 @@ export default defineI18nConfig(() => ({
             withoutPrivate: "Without private content",
             withoutPrivateHint:
               "Leaves out hidden events, hidden categories with their events, and hidden moons, so that you can share the copy with your players.",
+            characterDates: {
+              title: "Characters' dates",
+              hint: "The yearly view never marks birthdays. This browser remembers your choice for this calendar.",
+              all: "All",
+              lifespan: "Births and deaths",
+              none: "None"
+            },
             hideMoons: "Hide the moons",
             hideMoonsHint:
               "Removes the moon phases from the days. This browser remembers your choice for this calendar.",
             guestPreview: "Preview as a guest",
             guestPreviewHint:
-              "See the calendar as visitors do, without hidden events, categories and moons. The preview stops when you leave the calendar."
+              "See the calendar as visitors do, without hidden events, categories, characters and moons. The preview stops when you leave the calendar."
           },
           guestPreview: {
-            notice: "Guest preview. Hidden events, categories and moons are left out.",
+            notice: "Guest preview. Hidden events, categories, characters and moons are left out.",
             stop: "Stop the preview"
           },
           events: {
@@ -974,6 +981,11 @@ export default defineI18nConfig(() => ({
             year: "Year",
             yearOnly: "Year only",
             hide: "Hide it from visitors",
+            onCalendar: {
+              both: "Both dates show on the calendar, with a birthday every year.",
+              birth: "The birth shows on the calendar, with a birthday every year.",
+              death: "The death shows on the calendar."
+            },
             hideHelp: "Visitors are not told that a date is hidden.",
             hidden: "Hidden from visitors",
             deathFirst: "The death is before the birth.",
@@ -2151,15 +2163,23 @@ export default defineI18nConfig(() => ({
             withoutPrivate: "Sans le contenu privé",
             withoutPrivateHint:
               "Laisse de côté les évènements privés, les catégories privées avec leurs évènements, et les lunes privées, pour que vous puissiez partager la copie avec vos joueurs.",
+            characterDates: {
+              title: "Dates des personnages",
+              hint: "La vue annuelle ne signale jamais les anniversaires. Ce navigateur retient votre choix pour ce calendrier.",
+              all: "Toutes",
+              lifespan: "Naissances et décès",
+              none: "Aucune"
+            },
             hideMoons: "Masquer les lunes",
             hideMoonsHint:
               "Retire les phases des lunes de l'affichage des jours. Ce navigateur retient votre choix pour ce calendrier.",
             guestPreview: "Aperçu invité",
             guestPreviewHint:
-              "Voyez le calendrier comme vos visiteurs, sans les évènements, catégories et lunes privés. L'aperçu s'arrête quand vous quittez le calendrier."
+              "Voyez le calendrier comme vos visiteurs, sans les évènements, catégories, personnages et lunes privés. L'aperçu s'arrête quand vous quittez le calendrier."
           },
           guestPreview: {
-            notice: "Aperçu invité. Les évènements, catégories et lunes privés sont masqués.",
+            notice:
+              "Aperçu invité. Les évènements, catégories, personnages et lunes privés sont masqués.",
             stop: "Arrêter l'aperçu"
           },
           events: {
@@ -2827,6 +2847,11 @@ export default defineI18nConfig(() => ({
             year: "Année",
             yearOnly: "Année seule",
             hide: "La cacher aux visiteurs",
+            onCalendar: {
+              both: "Les deux dates apparaissent dans le calendrier, avec un anniversaire chaque année.",
+              birth: "La naissance apparaît dans le calendrier, avec un anniversaire chaque année.",
+              death: "Le décès apparaît dans le calendrier."
+            },
             hideHelp: "Rien n'indique aux visiteurs qu'une date est cachée.",
             hidden: "Cachée aux visiteurs",
             deathFirst: "Le décès est avant la naissance.",

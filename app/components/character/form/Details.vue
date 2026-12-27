@@ -1,12 +1,13 @@
 <script lang="ts" setup>
 import type { ComponentPublicInstance } from "vue"
-import { PhCircleNotch } from "@phosphor-icons/vue"
+import { PhCalendarDots, PhCircleNotch } from "@phosphor-icons/vue"
 import type { Calendar } from "@@/models/CalendarConfig"
 import { CHARACTER_NAME_MAX, CHARACTER_SUMMARY_MAX, type Character } from "@@/models/Characters"
 import type { World } from "@@/models/World"
 import { useToast } from "~/components/ui/toast"
 import { ToastLifetime } from "~/components/ui/toast/use-toast"
 import {
+  datesOnCalendar,
   isDeathFirst,
   isValidFormCharacter,
   isValidFormWiki,
@@ -34,6 +35,7 @@ const { setActiveCalendar } = useCalendar()
 const form = ref(toFormCharacter(character, calendars))
 const sortedCalendars = computed(() => mainFirst(calendars))
 const hasDate = computed(() => !!form.value.birth.date || !!form.value.death.date)
+const onCalendar = computed(() => datesOnCalendar(form.value))
 const isWikiValid = computed(() => isValidFormWiki(form.value.wiki))
 const deathFirst = computed(() => isDeathFirst(form.value))
 
@@ -231,9 +233,15 @@ async function submit() {
       <FieldError v-if="deathFirst" role="alert" data-testid="character-death-first">
         {{ $t("entity.character.dates.deathFirst") }}
       </FieldError>
-      <p v-if="hasDate" class="-mt-3 text-caption text-muted-foreground">
-        {{ $t("entity.character.dates.hideHelp") }}
-      </p>
+      <div v-if="hasDate" class="-mt-3 grid gap-1.5 text-caption">
+        <p v-if="onCalendar" class="flex gap-1.5" data-testid="character-on-calendar">
+          <PhCalendarDots size="16" class="mt-0.5 shrink-0" aria-hidden="true" />
+          {{ $t(`entity.character.dates.onCalendar.${onCalendar}`) }}
+        </p>
+        <p class="text-muted-foreground">
+          {{ $t("entity.character.dates.hideHelp") }}
+        </p>
+      </div>
     </div>
 
     <div class="grid gap-2 border-t pt-6">

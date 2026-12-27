@@ -190,6 +190,9 @@ describe("a character's page", async () => {
     await page.getByRole("button", { name: "17", exact: true }).click()
     await page.keyboard.press("Escape")
     await death.getByTestId("character-date-hide").click()
+    expect(await page.getByTestId("character-on-calendar").textContent()).toContain(
+      "The death shows on the calendar."
+    )
     await fits()
     await page.getByTestId("character-save").click()
     await page.waitForURL("**/my/characters/*")

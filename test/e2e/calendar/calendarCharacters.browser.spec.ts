@@ -1,5 +1,5 @@
 import { afterAll, beforeAll, describe, expect, inject, it } from "vitest"
-import { createPage, setup, url } from "@nuxt/test-utils/e2e"
+import { createPage, fetch, setup, url } from "@nuxt/test-utils/e2e"
 import {
   createCalendar,
   createCharacter,
@@ -131,6 +131,50 @@ describe("characters' dates on a calendar", async () => {
     await card.waitFor({ state: "detached" })
     expect(problems).toEqual([])
     await page.close()
+  })
+
+  it.each([1440, 375])("keep the choice made in the options, at %ipx", async (width) => {
+    const { page, problems } = await open(null, width)
+    const death = page.getByRole("button", { name: "Hask, death" })
+    const birthday = page.getByRole("button", { name: "Ysolde Marrow, 34" })
+    const choose = async (name: string) => {
+      await page.getByTestId("calendar-options").click()
+      await page.getByRole("button", { name, exact: true }).click()
+      expect(
+        await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)
+      ).toBeLessThanOrEqual(0)
+      await page.keyboard.press("Escape")
+    }
+
+    await birthday.waitFor()
+    await choose("Births and deaths")
+    await birthday.waitFor({ state: "detached" })
+    await page.goto(page.url(), { waitUntil: "hydration" })
+    await death.waitFor()
+    expect(await birthday.count()).toBe(0)
+
+    await choose("None")
+    await death.waitFor({ state: "detached" })
+    await page.goto(page.url(), { waitUntil: "hydration" })
+    await page.getByRole("button", { name: "Harvest fair" }).waitFor()
+    expect(await page.getByTestId("character-date").count()).toBe(0)
+    expect(problems).toEqual([])
+    await page.close()
+  })
+
+  it("follow the choice in the page the server sends", async () => {
+    const kinds = async (choice?: string) => {
+      const cookie = encodeURIComponent(JSON.stringify([[calendar.id, choice]]))
+      const response = await fetch(`/calendars/${calendar.short_id}`, {
+        headers: { cookie: `tttools_character_dates=${choice ? cookie : ""}` }
+      })
+      const html = await response.text()
+      expect(html).toContain("Harvest fair")
+      return new Set([...html.matchAll(/data-kind="(\w+)"/g)].map(([, kind]) => kind))
+    }
+    expect(await kinds()).toEqual(new Set(["birthday", "death"]))
+    expect(await kinds("lifespan")).toEqual(new Set(["death"]))
+    expect(await kinds("none")).toEqual(new Set())
   })
 
   it("lead visitors to the public page", async () => {

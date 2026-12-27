@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from "vitest"
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { nextTick } from "vue"
 import { mockNuxtImport, registerEndpoint } from "@nuxt/test-utils/runtime"
 import { createPinia, setActivePinia } from "pinia"
@@ -1185,6 +1185,122 @@ describe("characters' dates", () => {
     expect(shown(store)).toEqual(["Private birth"])
     store.setActiveCalendar(calendar())
     expect(shown(store)).toEqual([])
+  })
+
+  describe("the viewer's choice", () => {
+    const cookie = async () => {
+      await nextTick()
+      const value = document.cookie.match(/(?:^|; )tttools_character_dates=([^;]*)/)?.[1]
+      return value ? JSON.parse(decodeURIComponent(value)) : null
+    }
+    const storeCookie = (value: unknown) => {
+      document.cookie = `tttools_character_dates=${encodeURIComponent(JSON.stringify(value))}; path=/`
+    }
+    const clearCookie = () => {
+      document.cookie = "tttools_character_dates=; path=/; max-age=0"
+    }
+    beforeEach(clearCookie)
+    afterEach(clearCookie)
+
+    it("shows them all, births and deaths only, or none", () => {
+      const store = setup(calendar({ characters: characters() }))
+      expect(store.characterDatesChoice).toBe("all")
+
+      store.setCharacterDatesChoice("lifespan")
+      expect(shown(store)).toEqual(["Private birth"])
+      store.setCharacterDatesChoice("none")
+      expect(shown(store)).toEqual([])
+      expect(store.hasCharacterDates).toBe(true)
+      store.setCharacterDatesChoice("all")
+      expect(shown(store)).toHaveLength(3)
+    })
+
+    it("is kept for each calendar, in a cookie the server reads too", async () => {
+      const store = setup(calendar({ characters: characters() }))
+      store.setCharacterDatesChoice("none")
+      store.setActiveCalendar(calendar({ id: 43, characters: characters() }))
+      expect(store.characterDatesChoice).toBe("all")
+      store.setCharacterDatesChoice("lifespan")
+      expect(await cookie()).toEqual([
+        [42, "none"],
+        [43, "lifespan"]
+      ])
+
+      setActivePinia(createPinia())
+      const later = setup(calendar({ characters: characters() }))
+      expect(shown(later)).toEqual([])
+      later.setCharacterDatesChoice("all")
+      expect(await cookie()).toEqual([[43, "lifespan"]])
+    })
+
+    it("is kept for the fifty calendars changed last", async () => {
+      storeCookie(Array.from({ length: 50 }, (_, index) => [index + 1, "none"]))
+      setup(calendar({ id: 500 })).setCharacterDatesChoice("lifespan")
+
+      const stored = await cookie()
+      expect(stored).toHaveLength(50)
+      expect([stored[0], stored.at(-1)]).toEqual([
+        [2, "none"],
+        [500, "lifespan"]
+      ])
+    })
+
+    it("is everything when the cookie is broken", async () => {
+      for (const broken of ["broken", { 42: "none" }, [42, null, [42, "some"]]]) {
+        storeCookie(broken)
+        setActivePinia(createPinia())
+        const store = setup(calendar({ characters: characters() }))
+        expect(store.characterDatesChoice).toBe("all")
+        store.setCharacterDatesChoice("none")
+        expect(await cookie()).toEqual([[42, "none"]])
+      }
+    })
+  })
+
+  it("are worth an option only when the calendar can place one", () => {
+    const yearOnly = character(5, "Old", { birth: day(1, -1, 3) })
+    expect(setup(calendar({ characters: [yearOnly] })).hasCharacterDates).toBe(false)
+    expect(setup(calendar({ characters: characters() })).hasCharacterDates).toBe(true)
+    expect(setup(calendar()).hasCharacterDates).toBe(false)
+  })
+
+  it("mark births and deaths in the year view, not birthdays", () => {
+    const store = setup(calendar({ characters: characters() }))
+    store.setViewType("year")
+    expect(store.hasBirthOrDeathOn(day(14, 1, 5))).toBe(true)
+    expect(store.hasBirthOrDeathOn(day(12, 1, 5))).toBe(false)
+
+    store.setCharacterDatesChoice("lifespan")
+    expect(store.hasBirthOrDeathOn(day(14, 1, 5))).toBe(true)
+    store.setCharacterDatesChoice("none")
+    expect(store.hasBirthOrDeathOn(day(14, 1, 5))).toBe(false)
+    store.setCharacterDatesChoice("all")
+  })
+
+  it("are stops between events, whichever is closer, unless none is shown", () => {
+    const store = setup(calendar({ characters: characters() }))
+    expect(store.findDateOutsideView("next")).toEqual(day(20, 1, 6))
+    expect(store.findDateOutsideView("prev")).toEqual(day(1, 0, 5))
+
+    store.jumpToDate(day(1, 1, 6))
+    expect(store.findDateOutsideView("next")).toEqual(day(3, 2, 7))
+    expect(store.findDateOutsideView("prev")).toEqual(day(14, 1, 5))
+
+    store.jumpToDate(day(1, 1, 5))
+    store.setCharacterDatesChoice("none")
+    expect(store.findDateOutsideView("next")).toEqual(day(3, 2, 7))
+    store.setCharacterDatesChoice("all")
+  })
+
+  it("are no stops in the guest preview when visitors cannot see them", () => {
+    user.value = claims(GM_ID)
+    const store = setup(calendar({ characters: characters() }))
+    store.jumpToDate(day(1, 0, 5))
+    const before = () => store.findDateOutsideView("prev")
+    expect(before()).toEqual(day(18, 1, 4))
+    store.setGuestPreview(true)
+    expect(before()).not.toEqual(day(18, 1, 4))
+    expect(before()).not.toEqual(day(16, 1, 4))
   })
 
   it("stay out of the calendar's events", () => {

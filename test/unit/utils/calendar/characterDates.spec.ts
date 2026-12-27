@@ -8,6 +8,7 @@ import {
   eventOccurrences,
   isPrivateCharacterDate,
   monthBounds,
+  nearestCharacterDateOutside,
   yearBounds,
   type CalendarFrame
 } from "#shared/utils/calendar"
@@ -138,6 +139,34 @@ describe("characterDatesBetween", () => {
       )
       expect(dates.length).toBeGreaterThan(40)
     }
+  })
+})
+
+describe("nearestCharacterDateOutside", () => {
+  const lives: Life[] = [
+    { birth: date(12, 1, 2), death: date(3, 2, 8) },
+    { birth: date(1, 0, 4), death: null },
+    { birth: null, death: date(20, 0, 7) }
+  ]
+  const nearest = (year: number, direction: "next" | "prev", characters = lives) =>
+    nearestCharacterDateOutside(characters, ...yearBounds(year, frame), direction, frame)
+
+  it("gives the closest birth or death on that side, passing over birthdays", () => {
+    expect(nearest(5, "next")).toEqual(date(20, 0, 7))
+    expect(nearest(5, "prev")).toEqual(date(1, 0, 4))
+    expect(nearest(4, "prev")).toEqual(date(12, 1, 2))
+    expect(nearest(7, "next")).toEqual(date(3, 2, 8))
+  })
+
+  it("gives nothing when there is none further", () => {
+    expect(nearest(8, "next")).toBeNull()
+    expect(nearest(2, "prev")).toBeNull()
+    expect(nearest(5, "next", [])).toBeNull()
+  })
+
+  it("passes over dates the calendar cannot place", () => {
+    const placeless = [{ birth: inYear(9), death: date(99, 1, 10) }]
+    expect(nearest(5, "next", placeless)).toBeNull()
   })
 })
 

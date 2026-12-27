@@ -83,6 +83,14 @@ export function isDeathFirst(form: FormCharacter): boolean {
   return characterIssues({ birth: form.birth.date, death: form.death.date }).length > 0
 }
 
+export function datesOnCalendar(form: FormCharacter): "both" | "birth" | "death" | null {
+  if (!form.calendarId) return null
+  const [birth, death] = [form.birth, form.death].map(({ date, yearOnly }) => !!date && !yearOnly)
+  if (birth && death) return "both"
+  if (birth) return "birth"
+  return death ? "death" : null
+}
+
 export function isValidFormCharacter(form: FormCharacter): boolean {
   return characterSchema.safeParse(toCharacter(form)).success && !isDeathFirst(form)
 }

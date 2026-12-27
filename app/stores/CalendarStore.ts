@@ -14,7 +14,11 @@ import type { Calendar } from "@@/models/CalendarConfig"
 import { sortEras } from "@@/models/Era"
 import { sortSeasons } from "@@/models/Season"
 
-export type { MoonOnDay } from "./calendar/display"
+export {
+  characterDatesChoices,
+  type CharacterDatesChoice,
+  type MoonOnDay
+} from "./calendar/display"
 export type { CalendarViewType } from "./calendar/view"
 export type { ShownCharacterDate } from "./calendar/characters"
 
@@ -33,7 +37,13 @@ export const useCalendar = defineStore("calendar", () => {
     ...dates
   })
   const events = useCalendarEvents({ ...structure, ...display, ...dates, ...view, viewBounds })
-  const characters = useCalendarCharacters({ ...structure, ...display, viewBounds })
+  const characters = useCalendarCharacters({
+    ...structure,
+    ...display,
+    ...dates,
+    ...events,
+    viewBounds
+  })
   const eventEditing = useCalendarEventEditing({ ...structure, ...events })
   const moderation = useCalendarModeration({ ...structure, ...events })
   const dialogs = useCalendarDialogs({

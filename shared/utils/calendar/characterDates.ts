@@ -40,6 +40,30 @@ export function characterDatesBetween(
   return dates
 }
 
+export function nearestCharacterDateOutside(
+  characters: readonly Pick<CalendarCharacter, "birth" | "death">[],
+  from: RPGDate,
+  to: RPGDate,
+  direction: "next" | "prev",
+  frame: CalendarFrame
+): RPGDate | null {
+  const [firstDay, lastDay] = [rpgDateToDays(from, frame), rpgDateToDays(to, frame)]
+  let nearest: { date: RPGDate; day: number } | null = null
+
+  for (const { birth, death } of characters) {
+    for (const date of [birth, death]) {
+      if (!date || !isCalendarDate(date, frame)) continue
+      const day = rpgDateToDays(date, frame)
+      const isCloser =
+        direction === "next"
+          ? day > lastDay && (!nearest || day < nearest.day)
+          : day < firstDay && (!nearest || day > nearest.day)
+      if (isCloser) nearest = { date, day }
+    }
+  }
+  return nearest?.date ?? null
+}
+
 export function isPrivateCharacterDate(
   { hidden, hiddenBirth, hiddenDeath }: CalendarCharacter,
   kind: CharacterDate["kind"]

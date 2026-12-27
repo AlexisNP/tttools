@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest"
 import type { Calendar } from "@@/models/CalendarConfig"
 import type { Character } from "@@/models/Characters"
 import {
+  datesOnCalendar,
   isDeathFirst,
   isSameSection,
   isSectionTooLong,
@@ -107,6 +108,24 @@ describe("isValidFormCharacter", () => {
     const backwards = form({ birth, death: { ...birth, year: 9 } })
     expect(isDeathFirst(backwards)).toBe(true)
     expect(isValidFormCharacter(backwards)).toBe(false)
+  })
+})
+
+describe("datesOnCalendar", () => {
+  const death = { ...birth, year: 40 }
+  const yearOnly = { day: 1, month: -1, year: 40 }
+
+  it("tells which full dates the calendar shows", () => {
+    expect(datesOnCalendar(form({ birth, death }))).toBe("both")
+    expect(datesOnCalendar(form({ birth }))).toBe("birth")
+    expect(datesOnCalendar(form({ death }))).toBe("death")
+    expect(datesOnCalendar(form({ birth, death: yearOnly }))).toBe("birth")
+  })
+
+  it("tells nothing without a full date or a calendar", () => {
+    expect(datesOnCalendar(form())).toBeNull()
+    expect(datesOnCalendar(form({ birth: yearOnly }))).toBeNull()
+    expect(datesOnCalendar(form({ calendarId: null, birth }, []))).toBeNull()
   })
 })
 

@@ -4,8 +4,14 @@ import { storeToRefs } from "pinia"
 import { computed, type ComputedRef } from "vue"
 import { cn } from "~/lib/utils"
 
-const { currentDate, selectDate, areDatesIdentical, hasEventOn, getFormattedDateTitle } =
-  useCalendar()
+const {
+  currentDate,
+  selectDate,
+  areDatesIdentical,
+  hasEventOn,
+  hasBirthOrDeathOn,
+  getFormattedDateTitle
+} = useCalendar()
 const { selectedDate, sortedMonths, defaultDate } = storeToRefs(useCalendar())
 
 const props = defineProps<{
@@ -29,7 +35,9 @@ const isSelectedDate = computed<boolean>(() => {
   return areDatesIdentical(tileDate.value, selectedDate.value)
 })
 
-const hasAtLeastOneEvent = computed<boolean>(() => hasEventOn(tileDate.value))
+const hasAtLeastOneEvent = computed<boolean>(
+  () => hasEventOn(tileDate.value) || hasBirthOrDeathOn(tileDate.value)
+)
 
 const dateName = computed(() => getFormattedDateTitle(tileDate.value, true))
 
