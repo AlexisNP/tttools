@@ -22,6 +22,8 @@ import {
 const emit = defineEmits<{ selecting: [isSelecting: boolean] }>()
 
 const { t } = useI18n()
+const route = useRoute()
+const router = useRouter()
 const { revealEditEventModal, deleteListedEvent } = useCalendar()
 const { keptEvents, categories, lastActiveEvent } = storeToRefs(useCalendar())
 
@@ -29,7 +31,6 @@ const query = ref("")
 const category = ref("all")
 const visibility = ref<EventListFilters["visibility"]>("all")
 const order = ref<EventListOrder>("category")
-const page = ref(1)
 const openIds = ref<string[]>([])
 
 const selectedIds = ref(new Set<number>())
@@ -52,6 +53,7 @@ const listed = computed(() =>
   })
 )
 const lastPage = computed(() => Math.max(1, Math.ceil(listed.value.length / EVENTS_PER_PAGE)))
+const page = ref(pageInAddress())
 const groups = computed(() =>
   pageOfGroups(
     groupEvents(listed.value, categories.value, order.value),
@@ -85,12 +87,24 @@ watch([query, category, visibility, order], () => {
 watch(lastPage, (last) => {
   if (page.value > last) page.value = last
 })
+watch(page, showPageInAddress)
+onMounted(showPageInAddress)
 
 watch(
   () => selectedEvents.value.length > 0,
   (isSelecting) => emit("selecting", isSelecting),
   { immediate: true }
 )
+
+function pageInAddress() {
+  const value = Number(route.query.page)
+  return Number.isInteger(value) && value > 0 ? Math.min(value, lastPage.value) : 1
+}
+
+function showPageInAddress() {
+  const shown = page.value > 1 ? String(page.value) : undefined
+  if (route.query.page !== shown) router.replace({ query: { ...route.query, page: shown } })
+}
 
 function isSelected({ id }: CalendarEvent) {
   return id !== undefined && selectedIds.value.has(id)

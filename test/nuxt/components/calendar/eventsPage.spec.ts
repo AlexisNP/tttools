@@ -226,12 +226,12 @@ describe("events page", () => {
     user.value = claims(GM_ID)
   })
 
-  async function mountPage(overrides: Partial<Calendar> = {}) {
+  async function mountPage(overrides: Partial<Calendar> = {}, query = "") {
     const id = ++nextId
     clearNuxtData("active-calendar")
     registerEndpoint("/api/calendars/query", () => ({ data: calendar({ id, ...overrides }) }))
     mounted = await mountSuspended(EventsPage, {
-      route: `/my/calendars/${id}/events`,
+      route: `/my/calendars/${id}/events${query}`,
       attachTo: document.body
     })
     await flushPromises()
@@ -278,6 +278,54 @@ describe("events page", () => {
 
     await click(byTestId("events-clear-selection"))
     expect(newEvent().className).not.toContain("max-md:hidden")
+  })
+
+  describe("on several pages", () => {
+    const sixty = {
+      events: Array.from({ length: 60 }, (_, index) => ({
+        id: index + 1,
+        title: `Event ${index + 1}`,
+        startDate: { day: 1, month: 0, year: index + 1 }
+      }))
+    }
+    const pageInAddress = () => useRoute().query.page
+    const goTo = (page: string) =>
+      click(
+        [...byTestId("events-pagination")!.querySelectorAll("button")].find(
+          (button) => text(button) === page
+        )!
+      )
+
+    it("opens the page in the address, and keeps the address up to date", async () => {
+      Element.prototype.scrollIntoView = vi.fn()
+      await mountPage(sixty, "?page=2")
+      expect(titles()[0]).toBe("Event 51")
+
+      await goTo("1")
+      expect(titles()[0]).toBe("Event 1")
+      await vi.waitFor(() => expect(pageInAddress()).toBeUndefined())
+
+      await goTo("2")
+      await vi.waitFor(() => expect(pageInAddress()).toBe("2"))
+
+      await search("event")
+      expect(titles()[0]).toBe("Event 1")
+      await vi.waitFor(() => expect(pageInAddress()).toBeUndefined())
+    })
+
+    it("opens the last page when the address goes past it", async () => {
+      await mountPage(sixty, "?page=9")
+
+      expect(titles()[0]).toBe("Event 51")
+      await vi.waitFor(() => expect(pageInAddress()).toBe("2"))
+    })
+
+    it.each(["abc", "0", "1.5"])("opens the first page for ?page=%s", async (value) => {
+      await mountPage(sixty, `?page=${value}`)
+
+      expect(titles()[0]).toBe("Event 1")
+      await vi.waitFor(() => expect(pageInAddress()).toBeUndefined())
+    })
   })
 
   it("is not for visitors", async () => {
