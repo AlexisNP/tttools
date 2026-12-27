@@ -6,6 +6,7 @@ import { useCalendarDisplay } from "./calendar/display"
 import { useCalendarDates } from "./calendar/dates"
 import { useCalendarView } from "./calendar/view"
 import { useCalendarEvents } from "./calendar/events"
+import { useCalendarCharacters } from "./calendar/characters"
 import { useCalendarEventEditing } from "./calendar/eventEditing"
 import { useCalendarModeration } from "./calendar/moderation"
 import { useCalendarDialogs } from "./calendar/dialogs"
@@ -15,6 +16,7 @@ import { sortSeasons } from "@@/models/Season"
 
 export type { MoonOnDay } from "./calendar/display"
 export type { CalendarViewType } from "./calendar/view"
+export type { ShownCharacterDate } from "./calendar/characters"
 
 export const useCalendar = defineStore("calendar", () => {
   const structure = useCalendarStructure()
@@ -31,6 +33,7 @@ export const useCalendar = defineStore("calendar", () => {
     ...dates
   })
   const events = useCalendarEvents({ ...structure, ...display, ...dates, ...view, viewBounds })
+  const characters = useCalendarCharacters({ ...structure, ...display, viewBounds })
   const eventEditing = useCalendarEventEditing({ ...structure, ...events })
   const moderation = useCalendarModeration({ ...structure, ...events })
   const dialogs = useCalendarDialogs({
@@ -84,6 +87,7 @@ export const useCalendar = defineStore("calendar", () => {
     placeView(isAnotherCalendar)
 
     events.baseEvents.value = calendarData.events
+    characters.characters.value = calendarData.characters ?? []
     structure.categories.value = calendarData.categories
   }
 
@@ -95,6 +99,7 @@ export const useCalendar = defineStore("calendar", () => {
     ...dates,
     ...view,
     ...events,
+    ...characters,
     ...eventEditing,
     ...moderation,
     ...dialogs,

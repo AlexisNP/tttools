@@ -17,7 +17,7 @@ const isPrivate = computed(() => isPrivateCharacterDate(character, date.kind))
 <template>
   <button
     type="button"
-    class="event-button element-character text-2xs md:text-xs font-medium h-6 px-1.25 md:px-2 flex w-full min-w-0 items-center gap-1 md:gap-1.25 text-left rounded-sm cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ring grain"
+    class="event-button element-character text-2xs md:text-xs font-medium h-6 px-0.75 md:px-2 flex w-full min-w-0 items-center gap-0.75 md:gap-1.25 text-left rounded-sm cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ring grain"
     :class="{ 'is-hidden': isPrivate && !isModerated, 'is-moderated': isModerated }"
     :data-kind="date.kind"
     data-testid="character-date"
@@ -31,7 +31,7 @@ const isPrivate = computed(() => isPrivateCharacterDate(character, date.kind))
     <span v-if="date.kind === 'birthday'" class="sr-only">
       {{ $t("entity.character.onCalendar.birthdayOf") }}
     </span>
-    <span class="truncate">
+    <span class="truncate leading-5">
       {{
         $t(`entity.character.onCalendar.${date.kind}`, { name: character.name, age: date.age ?? 0 })
       }}

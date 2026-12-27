@@ -6,7 +6,7 @@ import { VisuallyHidden } from "reka-ui"
 import { isMonthInWeek, isRegularMonth } from "@@/models/CalendarMonth"
 import { rpgDateToDays, rpgSpanInDays } from "#shared/utils/calendar"
 import { layoutMonth, monthRows, type MonthLayoutItem } from "~/utils/monthLayout"
-import type { MonthEventItem } from "./EventRow.vue"
+import type { MonthItem } from "./EventRow.vue"
 import type { MoonOnDay } from "@/stores/CalendarStore"
 
 const {
@@ -24,6 +24,7 @@ const {
   operationInProgress,
   eventSkeleton,
   currentEvents,
+  currentCharacterDates,
   frame,
   isDraggingEvent,
   weekdays,
@@ -96,14 +97,19 @@ const daysInMonth = computed(() => currentMonthDays.value)
 const rows = computed(() => monthRows(daysInMonth.value, columns.value, offset.value))
 
 /** Each event as the first and last day it covers, relative to the month (1 = first day) */
-const layoutItems = computed<MonthLayoutItem<MonthEventItem>[]>(() => {
+const layoutItems = computed<MonthLayoutItem<MonthItem>[]>(() => {
   const { currentMonth: month, currentYear: year } = currentDate
   const offset = rpgDateToDays({ day: 1, month, year }, frame.value) - 1
 
-  const items: MonthLayoutItem<MonthEventItem>[] = currentEvents.value.map((event) => {
+  const items: MonthLayoutItem<MonthItem>[] = currentEvents.value.map((event) => {
     const [first, last] = rpgSpanInDays(event.startDate, event.endDate, frame.value)
     return { item: { event, preview: false }, firstDay: first - offset, lastDay: last - offset }
   })
+
+  for (const shown of currentCharacterDates.value) {
+    const { day } = shown.date.date
+    items.push({ item: shown, firstDay: day, lastDay: day })
+  }
 
   const previewDay = dragOverDay.value
   if (

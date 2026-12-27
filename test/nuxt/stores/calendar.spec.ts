@@ -9,7 +9,7 @@ import type { RPGDate } from "@@/models/Date"
 import type { Era } from "@@/models/Era"
 import type { Moon } from "@@/models/Moon"
 import { MONTH_OCCURRENCES_MAX } from "~/stores/calendar/events"
-import { calendar, claims, events, GM_ID, OTHER_USER_ID } from "../fixtures"
+import { calendar, character, claims, events, GM_ID, OTHER_USER_ID } from "../fixtures"
 
 const { user } = await vi.hoisted(async () => {
   const { ref } = await import("vue")
@@ -1139,6 +1139,59 @@ describe("events", () => {
     await nextTick()
 
     expect(store.baseEvents.find((e) => e.id === 3)?.category?.name).toBe("festival")
+  })
+})
+
+describe("characters' dates", () => {
+  const day = (day: number, month: number, year: number): RPGDate => ({ day, month, year })
+  const characters = () => [
+    character(1, "Ilse", { birth: day(12, 1, 2), death: day(20, 1, 6) }),
+    character(2, "Private", { birth: day(14, 1, 5), hidden: true }),
+    character(3, "Unborn", { birth: day(16, 1, 4), hiddenBirth: true }),
+    character(4, "Doomed", { birth: day(3, 1, 0), death: day(18, 1, 4), hiddenDeath: true })
+  ]
+  const shown = (store: ReturnType<typeof setup>) =>
+    store.currentCharacterDates.map(({ character, date }) =>
+      [character.name, date.kind, date.age].filter((part) => part !== undefined).join(" ")
+    )
+
+  it("are those of the view, and follow it", () => {
+    const store = setup(calendar({ characters: characters() }))
+    expect(shown(store)).toEqual(["Ilse birthday 3", "Private birth", "Unborn birthday 1"])
+
+    store.jumpToDate(day(1, 1, 6))
+    expect(shown(store)).toEqual([
+      "Ilse birthday 4",
+      "Ilse death",
+      "Private birthday 1",
+      "Unborn birthday 2"
+    ])
+    store.incrementViewMonth()
+    expect(shown(store)).toEqual([])
+  })
+
+  it("are those of visitors in the guest preview, a hidden death not showing", () => {
+    user.value = claims(GM_ID)
+    const store = setup(calendar({ characters: characters() }))
+    store.setGuestPreview(true)
+
+    expect(shown(store)).toEqual(["Ilse birthday 3", "Doomed birthday 5"])
+    expect(store.currentCharacterDates.at(-1)!.character).not.toHaveProperty("hiddenDeath")
+  })
+
+  it("follow the characters loaded again, and go with a calendar loaded without them", () => {
+    const store = setup(calendar({ characters: characters() }))
+    store.setActiveCalendar(calendar({ characters: characters().slice(1, 2) }))
+    expect(shown(store)).toEqual(["Private birth"])
+    store.setActiveCalendar(calendar())
+    expect(shown(store)).toEqual([])
+  })
+
+  it("stay out of the calendar's events", () => {
+    const store = setup(calendar({ characters: characters() }))
+    expect(store.allEvents).toHaveLength(5)
+    expect(store.orphanedEvents).toEqual([])
+    expect(store.currentEvents.map(({ title }) => title)).toEqual(["Long war", "Harvest"])
   })
 })
 
