@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { PhTrash } from "@phosphor-icons/vue"
+import { PhPencilSimple, PhTrash } from "@phosphor-icons/vue"
 import {
   CountBadge,
   UiAccordion,
@@ -15,7 +15,7 @@ import {
   UiTabsTrigger
 } from "#components"
 import { cn } from "@/lib/utils"
-import { tabList, tabTrigger } from "@/lib/interactive"
+import { accordionRowTrigger, tabList, tabTrigger } from "@/lib/interactive"
 import KitMatrix from "../components/KitMatrix.vue"
 import KitSection from "../components/KitSection.vue"
 import KitThemed from "../components/KitThemed.vue"
@@ -38,6 +38,18 @@ const accordionRows = [
   { key: "open", label: "open" }
 ]
 const eras = ["Age of Dawn", "Age of Kings"]
+const rowEvents = [
+  {
+    title: "Arrival of the salt caravan",
+    text: "Forty mules, two of them carrying nothing but letters.",
+    date: "2 Thawmoon 1452"
+  },
+  {
+    title: "Lantern Night",
+    text: "Every house puts a light on the water for the sailors who did not come home.",
+    date: "1 Thawmoon 1452"
+  }
+]
 </script>
 
 <template>
@@ -181,6 +193,105 @@ const eras = ["Age of Dawn", "Age of Kings"]
             <UiAccordionHeader>
               <UiAccordionTrigger>
                 <span class="sr-only">Show the options</span>
+              </UiAccordionTrigger>
+            </UiAccordionHeader>
+          </UiAccordionItem>
+        </UiAccordion>
+      </template>
+    </KitMatrix>
+
+    <div class="space-y-2">
+      <h3 class="text-sm font-semibold">Accordion rows (live)</h3>
+      <p class="max-w-prose text-xs text-muted-foreground">
+        For lists read rather than edited: the trigger takes the row
+        (<code>accordionRowTrigger</code>), its title after the caret, without a border. Other
+        controls stay beside it. On a phone, the title wraps and the date goes under it.
+      </p>
+      <KitThemed v-slot="{ theme }" stack>
+        <div class="grid grid-cols-[minmax(0,1fr)] gap-4">
+          <UiAccordion
+            type="multiple"
+            :default-value="[rowEvents[1]!.title]"
+            class="divide-y divide-border rounded-md border border-border bg-card max-md:hidden"
+            data-testid="kit-accordion-rows"
+          >
+            <UiAccordionItem
+              v-for="event in rowEvents"
+              :key="event.title"
+              :value="event.title"
+              class="px-2 py-1.5"
+            >
+              <UiAccordionHeader class="gap-1">
+                <UiAccordionTrigger :class="accordionRowTrigger">
+                  <span class="max-w-[60%] shrink-0 truncate font-medium">{{ event.title }}</span>
+                  <span
+                    class="min-w-0 flex-1 truncate text-sm text-muted-foreground group-data-[state=open]:invisible"
+                  >
+                    {{ event.text }}
+                  </span>
+                  <span class="shrink-0 text-sm text-muted-foreground">{{ event.date }}</span>
+                </UiAccordionTrigger>
+                <UiButton
+                  variant="ghost"
+                  size="icon"
+                  class="size-9 shrink-0"
+                  :aria-label="`Edit ${event.title}, ${theme}`"
+                >
+                  <PhPencilSimple size="18" />
+                </UiButton>
+              </UiAccordionHeader>
+              <UiAccordionContent class="px-9 pt-1 pb-2 text-sm">
+                {{ event.text }}
+              </UiAccordionContent>
+            </UiAccordionItem>
+          </UiAccordion>
+
+          <UiAccordion
+            type="multiple"
+            :default-value="[rowEvents[1]!.title]"
+            class="w-[343px] max-w-full divide-y divide-border rounded-md border border-border bg-card"
+          >
+            <UiAccordionItem
+              v-for="event in rowEvents"
+              :key="event.title"
+              :value="event.title"
+              class="p-1"
+            >
+              <UiAccordionHeader>
+                <UiAccordionTrigger
+                  :class="cn(accordionRowTrigger, 'items-start py-1.5 [&>svg]:mt-1')"
+                >
+                  <span class="grid min-w-0 flex-1">
+                    <span class="font-medium wrap-anywhere">{{ event.title }}</span>
+                    <span class="text-sm text-muted-foreground">{{ event.date }}</span>
+                  </span>
+                </UiAccordionTrigger>
+              </UiAccordionHeader>
+              <UiAccordionContent class="pr-2 pb-2 pl-8.5 text-sm">
+                {{ event.text }}
+              </UiAccordionContent>
+            </UiAccordionItem>
+          </UiAccordion>
+        </div>
+      </KitThemed>
+    </div>
+
+    <KitMatrix
+      :rows="accordionRows"
+      :states="['default', 'hover', 'focus', 'active', 'disabled']"
+      caption="Accordion row trigger"
+      stack
+    >
+      <template #default="{ row, has }">
+        <UiAccordion
+          type="single"
+          :default-value="row.key === 'open' ? 'item' : undefined"
+          class="w-40"
+        >
+          <UiAccordionItem value="item" :disabled="has('disabled')">
+            <UiAccordionHeader>
+              <UiAccordionTrigger :class="accordionRowTrigger">
+                <span class="truncate font-medium">Lantern Night</span>
               </UiAccordionTrigger>
             </UiAccordionHeader>
           </UiAccordionItem>

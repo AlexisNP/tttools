@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import { sanitizeRichText } from "~/utils/richText"
+import { descriptionText, sanitizeRichText } from "~/utils/richText"
 
 describe("sanitizeRichText", () => {
   it("keeps what the editor writes", () => {
@@ -46,5 +46,26 @@ describe("sanitizeRichText", () => {
   it("gives an empty string for no description", () => {
     expect(sanitizeRichText(null)).toBe("")
     expect(sanitizeRichText(undefined)).toBe("")
+  })
+})
+
+describe("descriptionText", () => {
+  it("keeps the words on one line, apart between blocks and whole inside them", () => {
+    expect(
+      descriptionText(
+        "<h2>Night</h2><p>The <strong>lan</strong>terns<br>burn.</p><ul><li>one</li></ul>"
+      )
+    ).toBe("Night The lanterns burn. one")
+    expect(descriptionText("<p>Two\n  lines</p>")).toBe("Two lines")
+  })
+
+  it("decodes what the editor encodes, once", () => {
+    expect(descriptionText("<p>1&nbsp;&lt; 2 &amp; 3 &gt; 2</p>")).toBe("1 < 2 & 3 > 2")
+    expect(descriptionText("<p>&amp;lt;b&amp;gt;</p>")).toBe("&lt;b&gt;")
+  })
+
+  it("is empty without a description", () => {
+    expect(descriptionText(null)).toBe("")
+    expect(descriptionText("<p></p>")).toBe("")
   })
 })
