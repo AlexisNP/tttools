@@ -1,6 +1,5 @@
 <script lang="ts" setup>
 import { useEditor, EditorContent, type Content } from "@tiptap/vue-3"
-import StarterKit from "@tiptap/starter-kit"
 import {
   PhArrowUDownRight,
   PhArrowUUpLeft,
@@ -16,12 +15,15 @@ import {
   PhTextTSlash
 } from "@phosphor-icons/vue"
 import { cn } from "@/lib/utils"
+import { editorExtensions } from "@/lib/editor"
 import { pressedFill, underlineField, underlineFocusWithin } from "@/lib/interactive"
 
 const props = defineProps<{
   disableInlines?: boolean
   disableBlocks?: boolean
   disableHeadings?: boolean
+  links?: boolean
+  singleParagraph?: boolean
   labelledby?: string
   describedby?: string
   invalid?: boolean
@@ -33,8 +35,8 @@ const attributes = computed(() => {
   const named = props.labelledby || props.describedby || props.invalid !== undefined
   return {
     // The text area is styled as the descriptions are shown, from _content.css
-    class: "content wrap-anywhere!",
-    ...(named ? { role: "textbox", "aria-multiline": "true" } : {}),
+    class: cn("content wrap-anywhere!", props.singleParagraph && "min-h-16!"),
+    ...(named ? { role: "textbox", "aria-multiline": String(!props.singleParagraph) } : {}),
     ...(props.labelledby ? { "aria-labelledby": props.labelledby } : {}),
     ...(props.describedby ? { "aria-describedby": props.describedby } : {}),
     ...(props.invalid ? { "aria-invalid": "true" } : {})
@@ -43,7 +45,7 @@ const attributes = computed(() => {
 
 const editor = useEditor({
   content: model.value as Content,
-  extensions: [StarterKit],
+  extensions: editorExtensions(props),
   editorProps: { attributes: attributes.value },
 
   onUpdate: ({ editor }) => {
@@ -66,7 +68,7 @@ function clearFormatting() {
     <!-- Toolbar. Icon-only buttons -->
     <div class="flex flex-wrap gap-1.5">
       <!-- Heading styles -->
-      <div v-if="!props.disableHeadings" class="flex">
+      <div v-if="!props.disableHeadings && !props.singleParagraph" class="flex">
         <UiTooltipProvider :delay-duration="250">
           <UiTooltip>
             <UiTooltipTrigger as-child>
@@ -191,7 +193,7 @@ function clearFormatting() {
               <UiButton
                 :disabled="!editor.can().chain().focus().toggleStrike().run()"
                 variant="secondary"
-                :class="['size-7 rounded-s-none', pressedFill]"
+                :class="['size-7', props.links ? 'rounded-none' : 'rounded-s-none', pressedFill]"
                 size="icon"
                 :aria-pressed="editor.isActive('strike')"
                 :aria-label="$t('editor.strike')"
@@ -207,10 +209,12 @@ function clearFormatting() {
             </UiTooltipContent>
           </UiTooltip>
         </UiTooltipProvider>
+
+        <InputEditorLink v-if="props.links" :editor />
       </div>
 
       <!-- Block styles -->
-      <div v-if="!props.disableBlocks" class="flex">
+      <div v-if="!props.disableBlocks && !props.singleParagraph" class="flex">
         <UiTooltipProvider :delay-duration="250">
           <UiTooltip>
             <UiTooltipTrigger as-child>
