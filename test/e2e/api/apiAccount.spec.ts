@@ -74,6 +74,7 @@ describe("account API", async () => {
       events: 2,
       characters: 0,
       banners: 0,
+      portraits: 0,
       deletionDays: 14,
       deletion: null,
       ban: null,

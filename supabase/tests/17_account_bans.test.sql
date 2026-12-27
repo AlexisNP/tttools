@@ -100,7 +100,7 @@ select is_empty(
      where relnamespace = 'public'::regnamespace and relkind in ('r', 'p') and not relrowsecurity $$,
   'no table is without policies');
 select is(
-  (select string_agg(id, ', ' order by id) from storage.buckets), 'world-banners',
+  (select string_agg(id, ', ' order by id) from storage.buckets), 'character-portraits, world-banners',
   'the ban on files names every bucket');
 select is(
   (select string_agg(proname::text, ', ' order by proname::text) from pg_proc
@@ -253,7 +253,8 @@ from (values
   ('a line in the history', $$ insert into public.moderation_actions (action, target, target_id, world_id, owner_id)
     values ('request_review', 'world', 97101, 97101, auth.uid()) $$),
   ('a public name', $$ update public.profiles set name = 'New' where user_id = auth.uid() $$),
-  ('a banner', $$ insert into storage.objects (bucket_id, name) values ('world-banners', '97101/a.webp') $$)
+  ('a banner', $$ insert into storage.objects (bucket_id, name) values ('world-banners', '97101/a.webp') $$),
+  ('a portrait', $$ insert into storage.objects (bucket_id, name) values ('character-portraits', '97161/00000000-0000-4000-8000-00000000000a.webp') $$)
 ) refused (case_name, statement);
 select is_empty($$ update public.account_bans set expires_at = now() returning user_id $$, 'a person does not shorten their ban');
 select is_empty($$ delete from public.account_bans returning user_id $$, 'nor lifts it');

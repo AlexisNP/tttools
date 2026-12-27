@@ -1,14 +1,17 @@
 import { describe, expect, it } from "vitest"
 import {
   CHARACTER_NAME_MAX,
+  CHARACTER_PORTRAIT_MAX_BYTES,
   CHARACTER_SECTIONS_MAX,
   CHARACTER_SUMMARY_MAX,
   SECTION_CONTENT_MAX,
   SECTION_TITLE_MAX,
   characterIssues,
+  characterPortraitIssues,
   characterSchema,
   characterSectionOrderSchema,
   characterSectionSchema,
+  isCharacterPortraitType,
   isYearOnly
 } from "@@/models/Characters"
 import type { RPGDate } from "@@/models/Date"
@@ -118,5 +121,36 @@ describe("isYearOnly", () => {
   it("is a date without a month", () => {
     expect(isYearOnly(yearOnly(1418))).toBe(true)
     expect(isYearOnly(date(1418))).toBe(false)
+  })
+})
+
+describe("characterPortraitIssues", () => {
+  const issue = (code: string) => ({ code, field: "portrait" })
+
+  it.each([
+    ["no file", null, ["missing"]],
+    ["an empty file", { type: "image/webp", size: 0 }, ["missing"]],
+    ["another type", { type: "image/gif", size: 1024 }, ["wrong_type"]],
+    [
+      "a file over the limit",
+      { type: "image/png", size: CHARACTER_PORTRAIT_MAX_BYTES + 1 },
+      ["too_large"]
+    ],
+    [
+      "both",
+      { type: "image/gif", size: CHARACTER_PORTRAIT_MAX_BYTES + 1 },
+      ["wrong_type", "too_large"]
+    ]
+  ])("refuses %s", (_, file, codes) => {
+    expect(characterPortraitIssues(file)).toEqual(codes.map(issue))
+  })
+
+  it.each(["image/webp", "image/jpeg", "image/png"])("accepts %s up to the limit", (type) => {
+    expect(characterPortraitIssues({ type, size: CHARACTER_PORTRAIT_MAX_BYTES })).toEqual([])
+  })
+
+  it("knows the stored types only, not inherited keys", () => {
+    expect(isCharacterPortraitType("image/webp")).toBe(true)
+    expect(isCharacterPortraitType("toString")).toBe(false)
   })
 })

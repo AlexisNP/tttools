@@ -14,6 +14,7 @@ export interface AccountCounts {
   events: number
   characters: number
   banners: number
+  portraits: number
 }
 
 export interface AccountOverview extends AccountCounts {

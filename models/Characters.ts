@@ -11,6 +11,16 @@ export const SECTION_CONTENT_MAX = 20_000
 
 export const NO_MONTH = -1
 
+export const CHARACTER_PORTRAIT_BUCKET = "character-portraits"
+export const CHARACTER_PORTRAIT_MAX_BYTES = 1024 * 1024
+export const CHARACTER_PORTRAIT_MAX_SIDE = 800
+export const CHARACTER_PORTRAIT_TYPES = {
+  "image/webp": "webp",
+  "image/jpeg": "jpg",
+  "image/png": "png"
+} as const
+export type CharacterPortraitType = keyof typeof CHARACTER_PORTRAIT_TYPES
+
 export interface CharacterSection {
   id: number
   title: string
@@ -30,6 +40,7 @@ export interface Character {
   hiddenBirth?: boolean
   hiddenDeath?: boolean
   wiki?: string | null
+  portraitPath?: string | null
   worldId?: number
   sections?: CharacterSection[]
   category?: Category
@@ -80,6 +91,28 @@ export function characterIssues({
   const gap =
     death.year - birth.year || (yearsOnly ? 0 : death.month - birth.month || death.day - birth.day)
   return gap < 0 ? [{ code: "death_before_birth", field: "death" }] : []
+}
+
+export interface CharacterPortraitIssue {
+  code: "missing" | "wrong_type" | "too_large"
+  field: "portrait"
+}
+
+export function isCharacterPortraitType(type: string): type is CharacterPortraitType {
+  return Object.hasOwn(CHARACTER_PORTRAIT_TYPES, type)
+}
+
+export function characterPortraitIssues(
+  file: { type: string; size: number } | null | undefined
+): CharacterPortraitIssue[] {
+  if (!file || file.size === 0) return [{ code: "missing", field: "portrait" }]
+
+  const issues: CharacterPortraitIssue[] = []
+  if (!isCharacterPortraitType(file.type)) issues.push({ code: "wrong_type", field: "portrait" })
+  if (file.size > CHARACTER_PORTRAIT_MAX_BYTES) {
+    issues.push({ code: "too_large", field: "portrait" })
+  }
+  return issues
 }
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
