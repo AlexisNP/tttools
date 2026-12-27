@@ -1,8 +1,18 @@
 <script setup lang="ts">
-import { CalendarPreviewCard, CardAdd, CardError, CardLoading, WorldPreviewCard } from "#components"
+import {
+  CalendarPreviewCard,
+  CardAdd,
+  CardError,
+  CardLoading,
+  CharacterPortrait,
+  CharacterPreviewCard,
+  WorldPreviewCard
+} from "#components"
 import type { Calendar } from "@@/models/CalendarConfig"
+import type { Character } from "@@/models/Characters"
 import { WORLD_SCENES, type World } from "@@/models/World"
 import { kitCalendar } from "../kitCalendar"
+import { kitPortraits } from "../kitPortraits"
 import KitSection from "../components/KitSection.vue"
 import KitThemed from "../components/KitThemed.vue"
 
@@ -34,6 +44,50 @@ const world: World = {
 
 const authorId = "00000000-0000-4000-8000-000000000000"
 
+const inYear = (year: number) => ({ day: 1, month: 0, year })
+const characters: Character[] = [
+  {
+    id: -1,
+    shortId: "kit-1",
+    name: "Ysolde Marrow",
+    description: "Harbour captain of Gullhaven. She owes her ship to nobody.",
+    hidden: false,
+    portraitPath: kitPortraits.captain,
+    birth: inYear(1418)
+  },
+  {
+    id: -2,
+    shortId: "kit-2",
+    name: "The Pale Reeve",
+    description: "Collects the drowned's debts. Nobody has seen the face.",
+    hidden: true,
+    portraitPath: kitPortraits.reeve,
+    birth: inYear(1377),
+    death: inYear(1449)
+  },
+  {
+    id: -3,
+    shortId: "kit-3",
+    name: "The keeper of the third bridge of Gullhaven",
+    description: "Asks for a true story as a toll.",
+    hidden: false,
+    death: inYear(1450)
+  },
+  { id: -4, shortId: "kit-4", name: "Tobin", hidden: true },
+  {
+    id: -5,
+    shortId: "kit-5",
+    name: longName,
+    description:
+      "Rédige la chronique de chaque royaume depuis la chute de la capitale, et garde pour elle seule les pages qui pourraient déclencher une nouvelle guerre là-bas.",
+    hidden: true,
+    portraitPath: kitPortraits.wide,
+    birth: inYear(-120),
+    death: inYear(1449)
+  },
+  { id: -6, shortId: "kit-6", name: "Nene Adair", hidden: false }
+]
+
 const exploreColours = [undefined, "white", "emerald", undefined, "amber", "sky", "violet"] as const
 const exploreNames = [
   "Reckoning of the Pinewardens",
@@ -55,7 +109,7 @@ const exploreCards = WORLD_SCENES.map((scene, index) => ({
   <KitSection
     id="cards"
     title="Cards"
-    description="Calendar and world previews, as the dashboard and the world pages list them, and the add, error and loading cards. Cards are flat grained sheets; a linked card underlines its title on hover."
+    description="Calendar, world and character previews, as the dashboard and the world pages list them, and the add, error and loading cards. Cards are flat grained sheets; a linked card underlines its title on hover."
   >
     <div class="space-y-2">
       <h3 class="text-sm font-semibold">Calendar preview card</h3>
@@ -153,6 +207,51 @@ const exploreCards = WORLD_SCENES.map((scene, index) => ({
           />
           <WorldPreviewCard :world="{ ...world, color: 'white', scene: 'town' }" />
           <WorldPreviewCard :world="{ ...world, color: 'black', scene: 'dunes' }" />
+        </div>
+      </KitThemed>
+    </div>
+
+    <div class="space-y-2">
+      <h3 class="text-sm font-semibold">Character preview card</h3>
+      <p class="max-w-prose text-xs text-muted-foreground">
+        The portrait keeps the top of its image. Only the character's GM receives private
+        characters, so only they see "Private". Without a portrait, a summary or dates, the card
+        leaves them out.
+      </p>
+      <KitThemed>
+        <div class="grid gap-2 lg:grid-cols-2" data-testid="kit-characters">
+          <CharacterPreviewCard
+            v-for="character in characters"
+            :key="character.id"
+            :character
+            :gm-id="user?.sub"
+          />
+        </div>
+      </KitThemed>
+    </div>
+
+    <div class="space-y-2">
+      <h3 class="text-sm font-semibold">Portrait box</h3>
+      <p class="max-w-prose text-xs text-muted-foreground">
+        On a character's page, 260px wide, and 132px on phones. The box is always 4:5. In order: a
+        portrait, none, a wide image cut on both sides, a file that no longer exists.
+      </p>
+      <KitThemed>
+        <div class="flex flex-wrap items-start gap-4" data-testid="kit-portraits">
+          <div class="w-65">
+            <CharacterPortrait
+              :image="kitPortraits.captain"
+              :alt="$t('entity.character.portrait.alt', { name: 'Ysolde Marrow' })"
+            />
+          </div>
+          <div class="w-65"><CharacterPortrait /></div>
+          <div class="w-33">
+            <CharacterPortrait
+              :image="kitPortraits.wide"
+              :alt="$t('entity.character.portrait.alt', { name: 'Ysolde Marrow' })"
+            />
+          </div>
+          <div class="w-33"><CharacterPortrait :image="kitPortraits.missing" /></div>
         </div>
       </KitThemed>
     </div>

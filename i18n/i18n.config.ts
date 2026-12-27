@@ -906,7 +906,14 @@ export default defineI18nConfig(() => ({
           birthDate: "Date of birth",
           deathDate: "Date of death",
           nameSingular: "Character",
-          namePlural: "Characters"
+          namePlural: "Characters",
+          private: "Private",
+          bornIn: "Born in {year}",
+          diedIn: "Died in {year}",
+          lived: "{birth} to {death}",
+          portrait: {
+            alt: "Portrait of {name}"
+          }
         }
       },
       account: {
@@ -2592,7 +2599,14 @@ export default defineI18nConfig(() => ({
           birthDate: "Date de naissance",
           deathDate: "Date de décès",
           nameSingular: "Personnage",
-          namePlural: "Personnages"
+          namePlural: "Personnages",
+          private: "Privé",
+          bornIn: "Naissance en {year}",
+          diedIn: "Décès en {year}",
+          lived: "De {birth} à {death}",
+          portrait: {
+            alt: "Portrait de {name}"
+          }
         }
       },
       account: {
