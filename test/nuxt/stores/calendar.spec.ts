@@ -944,6 +944,10 @@ describe("display options", () => {
       expect(store.allEvents.map(({ title }) => title)).not.toContain("Ancient times")
       expect(store.allEvents.map(({ title }) => title)).not.toContain("In a private category")
       expect(store.allEvents).toHaveLength(4)
+      expect(store.keptEvents.map(({ title }) => title)).toEqual(
+        expect.arrayContaining(["Ancient times", "In a private category"])
+      )
+      expect(store.keptEvents).toHaveLength(6)
       expect(store.shownCategories.map(({ name }) => name)).not.toContain("Notes")
       expect(store.categories).toHaveLength(4)
       expect(moonNames(store)).toEqual(["Semetos"])
@@ -1419,6 +1423,66 @@ describe("event requests", () => {
     expect(store.isUpdatingEvent).toBe(false)
   })
 
+  describe("several events at once", () => {
+    const received: unknown[] = []
+    const answer = (handler: () => unknown) =>
+      registerEndpoint("/api/calendars/42/events", {
+        method: "PATCH",
+        handler: async (event) => {
+          received.push(await readBody(event))
+          return handler()
+        }
+      })
+    const find = (store: ReturnType<typeof setup>, id: number) =>
+      store.baseEvents.find((event) => event.id === id)
+
+    beforeEach(() => {
+      received.length = 0
+      answer(() => ({ updated: 2 }))
+    })
+
+    it("sends the changes once, and shows them on those events only", async () => {
+      const store = setup()
+      const category = store.categories[1]!
+      const [first, second, third] = [1, 2, 3].map((id) => ({ ...find(store, id)! }))
+
+      const request = store.updateEvents([1, 2], { category: category.id, hidden: true })
+      expect(store.isUpdatingEvent).toBe(true)
+      await request
+
+      expect(received).toEqual([{ ids: [1, 2], changes: { category: category.id, hidden: true } }])
+      expect(find(store, 1)).toEqual({ ...first, category, hidden: true })
+      expect(find(store, 2)).toEqual({ ...second, category, hidden: true })
+      expect(find(store, 3)).toEqual(third)
+      expect(store.isUpdatingEvent).toBe(false)
+    })
+
+    it("removes the category and the place", async () => {
+      const store = setup()
+      await store.updateEvents([1, 2], { location: "Ford" })
+      expect(find(store, 1)?.location).toBe("Ford")
+
+      await store.updateEvents([1, 2], { category: null, location: null })
+
+      expect(find(store, 1)?.category).toBeNull()
+      expect(find(store, 1)?.location).toBeUndefined()
+      expect(find(store, 2)?.location).toBeUndefined()
+    })
+
+    it("changes nothing and rejects when the save fails", async () => {
+      answer(() => {
+        throw createError({ status: 401 })
+      })
+      const store = setup()
+      const before = structuredClone(toRaw(store.baseEvents))
+
+      await expect(store.updateEvents([1, 2], { hidden: true })).rejects.toThrow()
+
+      expect(store.baseEvents).toEqual(before)
+      expect(store.isUpdatingEvent).toBe(false)
+    })
+  })
+
   it("removes the event after a deletion", async () => {
     registerEndpoint("/api/calendars/events/1", { method: "DELETE", handler: () => null })
     const store = setup()
@@ -1530,6 +1594,7 @@ describe("orphaned and broken events", () => {
       expect.arrayContaining(["Overlapping", "Backwards"])
     )
     expect(store.allEvents.map((e) => e.title)).not.toContain("Lost")
+    expect(store.keptEvents).toEqual(store.allEvents)
     expect(setup().brokenEvents).toEqual([])
   })
 

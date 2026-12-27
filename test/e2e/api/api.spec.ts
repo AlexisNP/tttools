@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto"
-import { afterAll, beforeAll, describe, expect, inject, it } from "vitest"
+import { afterAll, beforeAll, beforeEach, describe, expect, inject, it } from "vitest"
 import { fetch, setup } from "@nuxt/test-utils/e2e"
 import { call } from "../helpers/api"
 import {
@@ -86,6 +86,7 @@ describe("API", async () => {
       await call(gm, "DELETE", "/api/worlds/0/banner"),
       await call(gm, "PATCH", "/api/worlds/0/main-calendar", { calendarId: 1 }),
       await call(gm, "PATCH", "/api/calendars/0", calendar),
+      await call(gm, "PATCH", "/api/calendars/0/events", { ids: [1], changes: { hidden: true } }),
       await call(gm, "DELETE", "/api/calendars/0"),
       await call(gm, "PATCH", "/api/calendars/months/0", month),
       await call(gm, "DELETE", "/api/calendars/months/0"),
@@ -1842,6 +1843,145 @@ describe("API", async () => {
       expect(await titles(gm)).toContain("Secret plot")
       expect(await titles(null)).not.toContain("Secret plot")
       expect(await titles(other)).not.toContain("Secret plot")
+    })
+  })
+
+  describe("several events at once", () => {
+    let calendar: { id: number }
+    let elsewhere: { id: number }
+    let category: { id: number }
+    let ids: number[]
+
+    beforeAll(async () => {
+      const world = await createWorld(gm)
+      calendar = await createCalendar(world.id)
+      elsewhere = await createCalendar(world.id)
+      category = await createCategory(calendar.id, "Tides")
+    })
+
+    beforeEach(async () => {
+      ids = [
+        (await createEvent(calendar.id, "One", today, { location: "Docks" })).id,
+        (await createEvent(calendar.id, "Two", today, { hidden: true })).id,
+        (await createEvent(calendar.id, "Three", today, { location: "Keep" })).id
+      ]
+    })
+
+    afterAll(deleteWorlds)
+
+    const update = (user: TestUser | null, eventIds: unknown, changes: unknown) =>
+      call(user, "PATCH", `/api/calendars/${calendar.id}/events`, { ids: eventIds, changes })
+    const saved = async () => {
+      const { data, error } = await admin
+        .from("calendar_events")
+        .select("title, category, hidden, location")
+        .in("id", ids)
+        .order("id")
+      expect(error).toBeNull()
+      return data!.map((event) => [event.title, event.category, event.hidden, event.location])
+    }
+    const unchanged = [
+      ["One", null, false, "Docks"],
+      ["Two", null, true, null],
+      ["Three", null, false, "Keep"]
+    ]
+
+    it("changes only the fields given, of the events given", async () => {
+      const res = await update(gm, ids.slice(0, 2), { category: category.id })
+      expect(res.status).toBe(200)
+      expect(res.body).toEqual({ updated: 2 })
+      expect(await saved()).toEqual([
+        ["One", category.id, false, "Docks"],
+        ["Two", category.id, true, null],
+        ["Three", null, false, "Keep"]
+      ])
+
+      expect((await update(gm, ids.slice(1), { hidden: false })).status).toBe(200)
+      expect((await update(gm, ids.slice(1), { location: " Ford " })).status).toBe(200)
+      expect(await saved()).toEqual([
+        ["One", category.id, false, "Docks"],
+        ["Two", category.id, false, "Ford"],
+        ["Three", null, false, "Ford"]
+      ])
+
+      const cleared = await update(gm, [...ids, ids[0]], {
+        category: null,
+        hidden: true,
+        location: null
+      })
+      expect(cleared.body).toEqual({ updated: 3 })
+      expect(await saved()).toEqual([
+        ["One", null, true, null],
+        ["Two", null, true, null],
+        ["Three", null, true, null]
+      ])
+    })
+
+    it("refuses another calendar's category or event with 401, and saves nothing", async () => {
+      const otherCategory = await createCategory(elsewhere.id, "Elsewhere")
+      const otherEvent = await createEvent(elsewhere.id, "Elsewhere")
+
+      const badCategory = await update(gm, ids, { category: otherCategory.id, hidden: true })
+      expect(badCategory.status).toBe(401)
+      expect(badCategory.body.data.errors).toEqual([
+        { path: ["changes", "category"], code: "unknown_category", message: expect.any(String) }
+      ])
+
+      const badEvent = await update(gm, [...ids, otherEvent.id], { hidden: true })
+      expect(badEvent.status).toBe(401)
+      expect(badEvent.body.data.errors).toEqual([
+        { path: ["ids"], code: "unknown_event", message: expect.any(String) }
+      ])
+      expect(await saved()).toEqual(unchanged)
+    })
+
+    it("refuses a bad body with 401", async () => {
+      const paths = async (eventIds: unknown, changes: unknown) => {
+        const res = await update(gm, eventIds, changes)
+        expect(res.status).toBe(401)
+        return res.body.data.errors.map(({ path }: { path: string[] }) => path.join("."))
+      }
+
+      expect(await paths([], { hidden: true })).toEqual(["ids"])
+      expect(await paths(ids, {})).toEqual(["changes"])
+      expect(await paths(ids, { title: "Same" })).toContain("changes")
+      expect(await paths(ids, { location: " " })).toEqual(["changes.location"])
+      expect(await saved()).toEqual(unchanged)
+    })
+
+    it("does not let another user or a visitor change them", async () => {
+      const stolen = await update(other, ids, { hidden: true })
+      expect(stolen.status).toBe(401)
+      expect(stolen.body.data.errors[0].code).toBe("unknown_event")
+      expect((await update(null, ids, { hidden: true })).status).toBe(403)
+      expect(await saved()).toEqual(unchanged)
+    })
+
+    it("takes more events than a query returns", async () => {
+      const insert = async () => {
+        const { data, error } = await admin
+          .from("calendar_events")
+          .insert(
+            Array.from({ length: 900 }, (_, index) => ({
+              title: `Event ${index}`,
+              start_date: today,
+              calendar_id: calendar.id
+            }))
+          )
+          .select("id")
+        expect(error).toBeNull()
+        return data!.map(({ id }) => id)
+      }
+      const all = [...(await insert()), ...(await insert())]
+
+      const res = await update(gm, all, { location: "Everywhere" })
+      expect(res.body).toEqual({ updated: 1800 })
+      const { count } = await admin
+        .from("calendar_events")
+        .select("id", { count: "exact", head: true })
+        .eq("calendar_id", calendar.id)
+        .eq("location", "Everywhere")
+      expect(count).toBe(1800)
     })
   })
 

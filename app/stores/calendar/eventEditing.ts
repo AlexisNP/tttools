@@ -1,13 +1,15 @@
-import type { CalendarEvent } from "@@/models/CalendarEvent"
+import type { CalendarEvent, EventChanges } from "@@/models/CalendarEvent"
 import type { CalendarEvents } from "./events"
 import type { CalendarStructure } from "./structure"
 
 /** The event being created, edited or deleted, and the requests that save it */
 export function useCalendarEventEditing({
   activeCalendar,
+  categories,
   defaultDate,
   baseEvents
-}: Pick<CalendarStructure, "activeCalendar" | "defaultDate"> & Pick<CalendarEvents, "baseEvents">) {
+}: Pick<CalendarStructure, "activeCalendar" | "categories" | "defaultDate"> &
+  Pick<CalendarEvents, "baseEvents">) {
   const lastActiveEvent = ref<CalendarEvent | null>()
   const isCreatingEvent = ref<boolean>(false)
   const isUpdatingEvent = ref<boolean>(false)
@@ -72,6 +74,32 @@ export function useCalendarEventEditing({
     }
   }
 
+  async function updateEvents(ids: number[], changes: EventChanges) {
+    isUpdatingEvent.value = true
+
+    try {
+      await $fetch(`/api/calendars/${activeCalendar.value?.id}/events`, {
+        method: "PATCH",
+        body: { ids, changes }
+      })
+
+      const { category, hidden, location } = changes
+      const changed: Partial<CalendarEvent> = {
+        ...(category !== undefined && {
+          category: categories.value.find(({ id }) => id === category) ?? null
+        }),
+        ...(hidden !== undefined && { hidden }),
+        ...(location !== undefined && { location: location ?? undefined })
+      }
+      const updated = new Set(ids)
+      baseEvents.value = baseEvents.value.map((event) =>
+        event.id && updated.has(event.id) ? { ...event, ...changed } : event
+      )
+    } finally {
+      isUpdatingEvent.value = false
+    }
+  }
+
   async function deleteEventFromSkeleton() {
     abortController = new AbortController()
     isDeletingEvent.value = true
@@ -110,6 +138,7 @@ export function useCalendarEventEditing({
     resetSkeleton,
     submitSkeleton,
     updateEventFromSkeleton,
+    updateEvents,
     deleteEventFromSkeleton,
     cancelLatestRequest
   }
