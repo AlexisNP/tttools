@@ -18,6 +18,8 @@ const { event, showCategory = false } = defineProps<{
   showCategory?: boolean
 }>()
 
+const selected = defineModel<boolean>("selected", { required: true })
+
 const emit = defineEmits<{ edit: []; delete: [] }>()
 
 const { t } = useI18n()
@@ -45,76 +47,95 @@ const hasFacts = computed(
 </script>
 
 <template>
-  <UiAccordionItem :value="String(event.id)" class="p-1 md:px-2 md:py-1.5" data-testid="event-row">
-    <UiAccordionHeader class="gap-1">
-      <UiAccordionTrigger
-        :class="
-          cn(
-            accordionRowTrigger,
-            'max-md:min-h-11 max-md:items-start max-md:py-1.5 max-md:[&>svg]:mt-1'
-          )
-        "
-        data-testid="event-row-toggle"
-      >
-        <span
-          v-if="showCategory"
-          class="bgc -mr-2 shrink-0 max-md:mt-1.5"
-          :class="`element-${event.category?.color ?? 'none'}`"
-          aria-hidden="true"
+  <UiAccordionItem
+    :value="String(event.id)"
+    :class="
+      cn('p-1 first:rounded-t-md last:rounded-b-md md:px-2 md:py-1.5', selected && 'bg-muted')
+    "
+    :data-selected="selected"
+    data-testid="event-row"
+  >
+    <div class="flex items-start gap-0.5 md:gap-1">
+      <label class="grid h-11 w-8 shrink-0 cursor-pointer place-items-center md:h-9">
+        <UiCheckbox
+          v-model="selected"
+          :aria-label="t('entity.calendar.events.selectOne', { event: event.title })"
+          data-testid="event-row-select"
         />
-        <span class="grid min-w-0 flex-1 md:contents">
+      </label>
+      <UiAccordionHeader class="min-w-0 flex-1 gap-1">
+        <UiAccordionTrigger
+          :class="
+            cn(
+              accordionRowTrigger,
+              'max-md:min-h-11 max-md:items-start max-md:gap-2 max-md:py-1.5 max-md:pl-1 max-md:[&>svg]:mt-1',
+              selected && 'hover:bg-muted-pressed'
+            )
+          "
+          data-testid="event-row-toggle"
+        >
           <span
-            class="font-medium wrap-anywhere md:group-data-[state=closed]:max-w-[60%] md:min-w-0 md:group-data-[state=closed]:truncate md:group-data-[state=open]:flex-1"
-          >
-            {{ event.title }}
+            v-if="showCategory"
+            class="bgc -mr-2 shrink-0 max-md:mt-1.5"
+            :class="`element-${event.category?.color ?? 'none'}`"
+            aria-hidden="true"
+          />
+          <span class="grid min-w-0 flex-1 md:contents">
+            <span
+              class="font-medium wrap-anywhere md:group-data-[state=closed]:max-w-[60%] md:min-w-0 md:group-data-[state=closed]:truncate md:group-data-[state=open]:flex-1"
+            >
+              {{ event.title }}
+            </span>
+            <span
+              class="min-w-0 flex-1 truncate text-sm text-muted-foreground group-data-[state=open]:hidden max-md:hidden"
+              :class="{ 'group-hover:text-foreground': selected }"
+              data-testid="event-row-snippet"
+            >
+              {{ snippet }}
+            </span>
+            <span
+              class="text-sm text-muted-foreground md:order-1 md:min-w-36 md:shrink-0 md:text-right"
+              :class="{ 'group-hover:text-foreground': selected }"
+              data-testid="event-row-date"
+            >
+              {{ formatBareDate(event.startDate) }}
+            </span>
           </span>
-          <span
-            class="min-w-0 flex-1 truncate text-sm text-muted-foreground group-data-[state=open]:hidden max-md:hidden"
-            data-testid="event-row-snippet"
-          >
-            {{ snippet }}
-          </span>
-          <span
-            class="text-sm text-muted-foreground md:order-1 md:min-w-36 md:shrink-0 md:text-right"
-            data-testid="event-row-date"
-          >
-            {{ formatBareDate(event.startDate) }}
-          </span>
-        </span>
-        <PhEyeClosed
-          v-if="isPrivateEvent(event)"
-          size="18"
-          class="shrink-0 text-muted-foreground"
-          role="img"
-          :aria-label="t('entity.calendar.event.isHidden')"
-          data-testid="event-row-hidden"
-        />
-      </UiAccordionTrigger>
+          <PhEyeClosed
+            v-if="isPrivateEvent(event)"
+            size="18"
+            class="shrink-0 text-muted-foreground"
+            role="img"
+            :aria-label="t('entity.calendar.event.isHidden')"
+            data-testid="event-row-hidden"
+          />
+        </UiAccordionTrigger>
 
-      <UiButton
-        variant="ghost"
-        size="icon-sm"
-        class="shrink-0 max-md:hidden"
-        :aria-label="t('entity.editOne', { entity: event.title })"
-        data-testid="event-row-edit"
-        @click="emit('edit')"
-      >
-        <PhPencilSimple size="18" aria-hidden="true" />
-      </UiButton>
-      <UiButton
-        variant="ghost"
-        size="icon-sm"
-        class="shrink-0 max-md:hidden"
-        :aria-label="t('entity.deleteOne', { entity: event.title })"
-        data-testid="event-row-delete"
-        @click="emit('delete')"
-      >
-        <PhTrash size="18" aria-hidden="true" />
-      </UiButton>
-    </UiAccordionHeader>
+        <UiButton
+          variant="ghost"
+          size="icon-sm"
+          :class="cn('shrink-0 max-md:hidden', selected && 'hover:bg-muted-pressed')"
+          :aria-label="t('entity.editOne', { entity: event.title })"
+          data-testid="event-row-edit"
+          @click="emit('edit')"
+        >
+          <PhPencilSimple size="18" aria-hidden="true" />
+        </UiButton>
+        <UiButton
+          variant="ghost"
+          size="icon-sm"
+          :class="cn('shrink-0 max-md:hidden', selected && 'hover:bg-muted-pressed')"
+          :aria-label="t('entity.deleteOne', { entity: event.title })"
+          data-testid="event-row-delete"
+          @click="emit('delete')"
+        >
+          <PhTrash size="18" aria-hidden="true" />
+        </UiButton>
+      </UiAccordionHeader>
+    </div>
 
     <UiAccordionContent
-      class="grid gap-2 pt-1 pr-2 pb-2 pl-8.5 text-sm md:pr-21"
+      class="grid gap-2 pt-1 pr-2 pb-2 pl-15.5 text-sm md:pr-21 md:pl-17.5"
       data-testid="event-row-details"
     >
       <ul v-if="hasFacts" class="flex flex-wrap gap-x-5 gap-y-1 max-md:flex-col">

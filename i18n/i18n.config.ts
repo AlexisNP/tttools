@@ -336,7 +336,29 @@ export default defineI18nConfig(() => ({
             expandAll: "Expand all",
             collapseAll: "Collapse all",
             noMatch: "No event matches these filters.",
-            empty: "This calendar has no events yet."
+            empty: "This calendar has no events yet.",
+            selectAll: "Select all",
+            selectOne: "Select {event}",
+            selected: "{count} event selected | {count} events selected",
+            clear: "Clear the selection",
+            bulk: {
+              region: "Edit several events",
+              title: "Edit {count} event | Edit {count} events",
+              hint: "Only the fields you change are saved. The rest of each event stays the same.",
+              keep: "Leave as is",
+              change: "Change",
+              remove: "Remove",
+              place: "Place",
+              newPlace: "New place",
+              replacesPlaces:
+                "{count} of these events already has a place. It will be replaced. | {count} of these events already have a place. It will be replaced.",
+              removesPlaces:
+                "{count} event will lose its place. | {count} events will lose their place.",
+              staysHidden:
+                "{count} event will stay hidden, because its category is hidden. | {count} events will stay hidden, because their category is hidden.",
+              done: "{count} event was updated. | {count} events were updated.",
+              error: "No event was changed. Reload the page and try again."
+            }
           },
           orphans: {
             title: "Orphaned events",
@@ -1944,7 +1966,29 @@ export default defineI18nConfig(() => ({
             expandAll: "Tout déplier",
             collapseAll: "Tout replier",
             noMatch: "Aucun évènement ne correspond à ces filtres.",
-            empty: "Ce calendrier n'a pas encore d'évènement."
+            empty: "Ce calendrier n'a pas encore d'évènement.",
+            selectAll: "Tout sélectionner",
+            selectOne: "Sélectionner {event}",
+            selected: "{count} évènement sélectionné | {count} évènements sélectionnés",
+            clear: "Vider la sélection",
+            bulk: {
+              region: "Modifier plusieurs évènements",
+              title: "Modifier {count} évènement | Modifier {count} évènements",
+              hint: "Seuls les champs que vous changez sont enregistrés. Le reste de chaque évènement ne change pas.",
+              keep: "Ne pas changer",
+              change: "Changer",
+              remove: "Retirer",
+              place: "Lieu",
+              newPlace: "Nouveau lieu",
+              replacesPlaces:
+                "{count} de ces évènements a déjà un lieu. Il sera remplacé. | {count} de ces évènements ont déjà un lieu. Il sera remplacé.",
+              removesPlaces:
+                "{count} évènement perdra son lieu. | {count} évènements perdront leur lieu.",
+              staysHidden:
+                "{count} évènement restera privé, car sa catégorie est privée. | {count} évènements resteront privés, car leur catégorie est privée.",
+              done: "{count} évènement a été modifié. | {count} évènements ont été modifiés.",
+              error: "Aucun évènement n'a été modifié. Rechargez la page et réessayez."
+            }
           },
           orphans: {
             title: "Évènements orphelins",

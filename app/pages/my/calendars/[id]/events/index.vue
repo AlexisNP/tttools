@@ -39,6 +39,8 @@ const breadcrumbs = computed<BreadcrumbItem[]>(() => {
   ]
 })
 
+const isSelecting = ref(false)
+
 const toFixCount = computed(() => orphanedEvents.value.length + brokenEvents.value.length)
 </script>
 
@@ -68,7 +70,9 @@ const toFixCount = computed(() => orphanedEvents.value.length + brokenEvents.val
 
           <div class="flex items-center justify-between gap-4">
             <Heading level="h1">{{ t("entity.calendar.events.title") }}</Heading>
-            <CalendarDialogQuickCreateEvent />
+            <div :class="{ 'max-md:hidden': isSelecting && keptEvents.length }">
+              <CalendarDialogQuickCreateEvent />
+            </div>
           </div>
         </Spacing>
       </header>
@@ -96,7 +100,7 @@ const toFixCount = computed(() => orphanedEvents.value.length + brokenEvents.val
         </div>
       </WarningNote>
 
-      <CalendarEventsList v-if="keptEvents.length" />
+      <CalendarEventsList v-if="keptEvents.length" @selecting="isSelecting = $event" />
       <div
         v-else
         class="grid justify-items-center gap-2 py-12 text-center"

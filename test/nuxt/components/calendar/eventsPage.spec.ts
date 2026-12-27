@@ -268,6 +268,18 @@ describe("events page", () => {
     expect(byTestId("events-search")).toBeNull()
   })
 
+  it("puts the phone's new event button away while events are selected", async () => {
+    await mountPage()
+    const newEvent = () => document.querySelector("header [aria-label='New event']")!.parentElement!
+    expect(newEvent().className).not.toContain("max-md:hidden")
+
+    await click(byTestId("events-select-all"))
+    expect(newEvent().className).toContain("max-md:hidden")
+
+    await click(byTestId("events-clear-selection"))
+    expect(newEvent().className).not.toContain("max-md:hidden")
+  })
+
   it("is not for visitors", async () => {
     user.value = claims(OTHER_USER_ID)
     await mountPage()

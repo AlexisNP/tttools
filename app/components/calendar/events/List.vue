@@ -19,6 +19,8 @@ import {
   type EventListOrder
 } from "~/utils/eventList"
 
+const emit = defineEmits<{ selecting: [isSelecting: boolean] }>()
+
 const { t } = useI18n()
 const { revealEditEventModal, deleteListedEvent } = useCalendar()
 const { keptEvents, categories, lastActiveEvent } = storeToRefs(useCalendar())
@@ -30,7 +32,12 @@ const order = ref<EventListOrder>("category")
 const page = ref(1)
 const openIds = ref<string[]>([])
 
+const selectedIds = ref(new Set<number>())
+const isBulkDialogOpen = ref(false)
+
 const listStart = useTemplateRef<HTMLElement>("listStart")
+const searchField = useTemplateRef<ComponentPublicInstance>("searchField")
+const selectAllLabel = useTemplateRef<HTMLElement>("selectAllLabel")
 
 const sortedCategories = computed(() => sortCategories(categories.value))
 const searchable = computed(() => searchableEvents(keptEvents.value))
@@ -58,6 +65,12 @@ const openCount = computed(() => {
   return listed.value.filter((event) => open.has(String(event.id))).length
 })
 
+const selectedEvents = computed(() => listed.value.filter(isSelected))
+const allSelected = computed(() => {
+  if (!selectedEvents.value.length) return false
+  return selectedEvents.value.length === listed.value.length || "indeterminate"
+})
+
 const countText = computed(() => {
   const count = listed.value.length
   const total = keptEvents.value.length
@@ -72,6 +85,42 @@ watch([query, category, visibility, order], () => {
 watch(lastPage, (last) => {
   if (page.value > last) page.value = last
 })
+
+watch(
+  () => selectedEvents.value.length > 0,
+  (isSelecting) => emit("selecting", isSelecting),
+  { immediate: true }
+)
+
+function isSelected({ id }: CalendarEvent) {
+  return id !== undefined && selectedIds.value.has(id)
+}
+
+function select({ id }: CalendarEvent, isChosen: boolean) {
+  if (id === undefined) return
+  if (isChosen) selectedIds.value.add(id)
+  else selectedIds.value.delete(id)
+}
+
+function setAllSelected(value: boolean | "indeterminate") {
+  selectedIds.value = new Set(value ? listed.value.flatMap(({ id }) => id ?? []) : [])
+}
+
+function focusListStart() {
+  if (listed.value.length) selectAllLabel.value?.querySelector("button")?.focus()
+  else searchField.value?.$el.focus()
+}
+
+function clearSelection() {
+  setAllSelected(false)
+  focusListStart()
+}
+
+function restoreFocus(event: Event) {
+  if (selectedEvents.value.length) return
+  event.preventDefault()
+  focusListStart()
+}
 
 function setOrder(value: unknown) {
   if (value === "category" || value === "date") order.value = value
@@ -102,6 +151,7 @@ function edit(event: CalendarEvent) {
           aria-hidden="true"
         />
         <UiInput
+          ref="searchField"
           v-model="query"
           type="search"
           autocomplete="off"
@@ -149,6 +199,26 @@ function edit(event: CalendarEvent) {
       ref="listStart"
       class="mt-2 grid scroll-mt-4 grid-cols-2 items-center gap-2 md:mt-4 md:flex md:flex-wrap"
     >
+      <div
+        class="flex items-center gap-x-4 max-md:order-last max-md:col-span-2 max-md:justify-between md:mr-auto md:max-lg:w-full"
+      >
+        <label
+          ref="selectAllLabel"
+          class="flex min-h-9 cursor-pointer items-center gap-2 pl-3.25 text-sm md:gap-2.5 md:pl-4.25"
+          :class="{ 'pointer-events-none opacity-50': !listed.length }"
+        >
+          <UiCheckbox
+            :model-value="allSelected"
+            :disabled="!listed.length"
+            data-testid="events-select-all"
+            @update:model-value="setAllSelected"
+          />
+          {{ t("entity.calendar.events.selectAll") }}
+        </label>
+        <p class="text-sm text-muted-foreground" aria-live="polite" data-testid="events-count">
+          {{ countText }}
+        </p>
+      </div>
       <UiToggleGroup
         type="single"
         variant="outline"
@@ -195,13 +265,6 @@ function edit(event: CalendarEvent) {
         <PhArrowsInLineVertical size="16" aria-hidden="true" />
         {{ t("entity.calendar.events.collapseAll") }}
       </UiButton>
-      <p
-        class="text-sm text-muted-foreground max-md:col-span-2 max-md:py-1 md:order-first md:mr-auto md:max-lg:w-full"
-        aria-live="polite"
-        data-testid="events-count"
-      >
-        {{ countText }}
-      </p>
     </div>
 
     <p
@@ -253,7 +316,9 @@ function edit(event: CalendarEvent) {
           v-for="event in group.events"
           :key="event.id"
           :event
+          :selected="isSelected(event)"
           :show-category="group.key === 'date'"
+          @update:selected="select(event, $event)"
           @edit="edit(event)"
           @delete="deleteListedEvent(event)"
         />
@@ -292,5 +357,18 @@ function edit(event: CalendarEvent) {
         </UiPaginationList>
       </UiPagination>
     </div>
+
+    <CalendarEventsBulkBar
+      v-if="selectedEvents.length"
+      :count="selectedEvents.length"
+      @clear="clearSelection"
+      @edit="isBulkDialogOpen = true"
+    />
+    <CalendarEventsBulkDialog
+      v-model:open="isBulkDialogOpen"
+      :events="selectedEvents"
+      @saved="setAllSelected(false)"
+      @close-auto-focus="restoreFocus"
+    />
   </div>
 </template>
