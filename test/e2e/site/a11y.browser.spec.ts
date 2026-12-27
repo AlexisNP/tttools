@@ -53,6 +53,16 @@ describe("accessibility", async () => {
     characterShortId = character.short_id
     await createSection(characterId, "Story", { content: "<p>Born on a barge.</p>" })
     await createCharacter(worldId, "Tobin", { hidden: true })
+    const born = { day: 12, month: 1, year: 5 }
+    await Promise.all([
+      createCharacter(worldId, "Newborn", { calendar_id: calendar.id, birth: born }),
+      createCharacter(worldId, "Hask", {
+        calendar_id: calendar.id,
+        birth: { ...born, year: 1 },
+        death: { ...born, day: 20 }
+      }),
+      createCharacter(worldId, "Veil", { calendar_id: calendar.id, birth: born, hidden: true })
+    ])
     await createSection(characterId, "Secrets", { content: "<p>Hers.</p>", hidden: true })
     showcaseShortId = (await createShowcaseCalendar(gm)).short_id
     const reported = await createEvent(calendar.id, "Market day", { day: 3, month: 1, year: 5 })
@@ -112,6 +122,7 @@ describe("accessibility", async () => {
         "/rules",
         `/users/${gm.id}`,
         `/calendars/${showcaseShortId}`,
+        `/calendars/${shortId}`,
         `/characters/${characterShortId}`,
         "/characters/no-such-character",
         "/no-such-page"
@@ -245,6 +256,12 @@ describe("accessibility", async () => {
       await page.locator("button.event-button", { hasText: "Market day" }).first().click()
       await page.locator(".event-popover").waitFor()
       expect(await violations(page, ".event-popover")).toEqual([])
+      await page.keyboard.press("Escape")
+
+      expect(await page.getByTestId("character-date").count()).toBe(4)
+      await page.getByRole("button", { name: "Veil, birth" }).click()
+      await page.getByTestId("character-date-private").waitFor()
+      expect(await violations(page, '[data-testid="character-date-details"]')).toEqual([])
       await page.keyboard.press("Escape")
 
       await page.getByRole("button", { name: "New event" }).click()
