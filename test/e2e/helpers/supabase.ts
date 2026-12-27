@@ -147,6 +147,31 @@ export async function createEvent(
   })
 }
 
+export async function createCharacter(
+  worldId: number,
+  name: string,
+  extra: Record<string, unknown> = {}
+) {
+  return insert<{ id: number; short_id: string; name: string }>("characters", {
+    name,
+    world_id: worldId,
+    hidden: false,
+    ...extra
+  })
+}
+
+export async function createSection(
+  characterId: number,
+  title: string,
+  extra: Record<string, unknown> = {}
+) {
+  return insert<{ id: number; title: string }>("character_sections", {
+    title,
+    character_id: characterId,
+    ...extra
+  })
+}
+
 export async function reportContent(
   user: TestUser,
   target: "world" | "calendar" | "event",
@@ -206,6 +231,21 @@ export async function removeBannerFiles(...worldIds: number[]) {
     const names = await bannerFiles(worldId)
     if (names.length) {
       await admin.storage.from("world-banners").remove(names.map((name) => `${worldId}/${name}`))
+    }
+  }
+}
+
+export async function portraitFiles(characterId: number): Promise<string[]> {
+  const { data, error } = await admin.storage.from("character-portraits").list(String(characterId))
+  if (error) throw error
+  return data.map((file) => file.name)
+}
+
+export async function removePortraitFiles(...characterIds: number[]) {
+  for (const id of characterIds) {
+    const names = await portraitFiles(id)
+    if (names.length) {
+      await admin.storage.from("character-portraits").remove(names.map((name) => `${id}/${name}`))
     }
   }
 }

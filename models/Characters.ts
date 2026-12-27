@@ -2,6 +2,7 @@ import { z } from "zod"
 import { eventWikiSchema } from "./CalendarEvent"
 import type { Category } from "./Category"
 import { dateSchema, type RPGDate } from "./Date"
+import type { World } from "./World"
 
 export const CHARACTER_NAME_MAX = 120
 export const CHARACTER_SUMMARY_MAX = 160
@@ -42,6 +43,7 @@ export interface Character {
   wiki?: string | null
   portraitPath?: string | null
   worldId?: number
+  world?: World
   sections?: CharacterSection[]
   category?: Category
   secondaryCategories?: Category[]
@@ -61,6 +63,10 @@ export const characterSchema = z.object({
   wiki: eventWikiSchema.nullable()
 })
 export type CharacterRequest = z.infer<typeof characterSchema>
+
+export const postCharacterSchema = characterSchema.extend({
+  worldId: z.number().int().positive()
+})
 
 export const characterSectionSchema = z.object({
   title: z.string().trim().min(1).max(SECTION_TITLE_MAX),
