@@ -12,7 +12,6 @@ import type { Calendar } from "@@/models/CalendarConfig"
 import type { Character } from "@@/models/Characters"
 import { WORLD_SCENES, type World } from "@@/models/World"
 import { kitCalendar } from "../kitCalendar"
-import { kitPortraits } from "../kitPortraits"
 import KitSection from "../components/KitSection.vue"
 import KitThemed from "../components/KitThemed.vue"
 
@@ -44,6 +43,12 @@ const world: World = {
 
 const authorId = "00000000-0000-4000-8000-000000000000"
 
+const kitPortraits = {
+  captain: "https://picsum.photos/id/1027/560/700",
+  reeve: "https://picsum.photos/id/338/560/700",
+  wide: "https://picsum.photos/id/64/1200/600",
+  missing: "data:image/webp,missing"
+}
 const inYear = (year: number) => ({ day: 1, month: 0, year })
 const characters: Character[] = [
   {

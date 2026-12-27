@@ -1,0 +1,161 @@
+import { afterAll, beforeAll, describe, expect, inject, it } from "vitest"
+import { createPage, setup, url } from "@nuxt/test-utils/e2e"
+import { violations } from "../helpers/a11y"
+import {
+  admin,
+  createCalendar,
+  createCharacter,
+  createSection,
+  createUser,
+  createWorld,
+  deleteUser,
+  portraitFiles,
+  removePortraitFiles,
+  type TestUser
+} from "../helpers/supabase"
+
+const PNG = Buffer.from(
+  "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=",
+  "base64"
+)
+
+describe("a character's page", async () => {
+  await setup({ host: inject("e2eHost"), browser: true })
+
+  let gm: TestUser
+  let other: TestUser
+  let world: { id: number; name: string }
+  let calendar: { id: number; name: string }
+  let character: { id: number; short_id: string }
+
+  beforeAll(async () => {
+    ;[gm, other] = await Promise.all([createUser("Character GM"), createUser("Other")])
+    world = await createWorld(gm)
+    calendar = await createCalendar(world.id)
+    character = await createCharacter(world.id, "Ysolde Marrow", {
+      calendar_id: calendar.id,
+      birth: { day: 4, month: 1, year: -28 }
+    })
+    const { error } = await admin
+      .from("character_hidden_dates")
+      .insert({ character_id: character.id, death: { day: 9, month: 1, year: 5 } })
+    if (error) throw error
+    await createSection(character.id, "Story", { content: "<p>Born on a barge.</p>" })
+  })
+  afterAll(async () => {
+    await removePortraitFiles(character.id)
+    await Promise.all([gm, other].map(deleteUser))
+  })
+
+  const path = () => `/my/characters/${character.id}`
+  async function open(user: TestUser, width = 1440) {
+    const page = await createPage(undefined, { viewport: { width, height: 900 } })
+    page.setDefaultTimeout(15_000)
+    await page
+      .context()
+      .addCookies([
+        { name: "tttools_lang", value: "en", url: url("/") },
+        ...user.cookies.map((cookie) => ({ ...cookie, url: url("/") }))
+      ])
+    await page.goto(url(path()), { waitUntil: "hydration" })
+    return page
+  }
+
+  it("is written on the server, dates in the calendar included", async () => {
+    const html = await (await fetch(url(path()), { headers: { cookie: gm.cookie } })).text()
+    for (const text of ["Ysolde Marrow", "4 Secundo -28", "9 Secundo 5", "Born on a barge."]) {
+      expect(html).toContain(text)
+    }
+  })
+
+  it("is not found for anyone else, even when the character is public", async () => {
+    const page = await open(other)
+    await page.getByTestId("character-not-found").waitFor()
+    expect(await page.getByTestId("character-edit").count()).toBe(0)
+    expect(await page.content()).not.toContain("9 Secundo 5")
+    await page.close()
+  })
+
+  it.each([1440, 375])("passes axe and fits at %ipx, forms open", async (width) => {
+    const page = await open(gm, width)
+    const check = async () => {
+      expect(await violations(page)).toEqual([])
+      expect(
+        await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)
+      ).toBeLessThanOrEqual(0)
+    }
+    await page.getByTestId("character-section-edit").click()
+    await page.getByTestId("character-section-form").waitFor()
+    await check()
+    await page.getByTestId("character-edit").click()
+    await page.getByTestId("character-form").waitFor()
+    await check()
+    await page.close()
+  })
+
+  it("saves the details and a portrait from the dialog", async () => {
+    const page = await open(gm)
+    await page.getByTestId("character-add-portrait").click()
+    await page.getByTestId("character-description").fill("Harbour captain")
+    await page
+      .getByTestId("character-portrait-file")
+      .setInputFiles({ name: "portrait.png", mimeType: "image/png", buffer: PNG })
+    await page.getByTestId("character-portrait-remove").waitFor()
+    await page.getByTestId("character-save").click()
+    await page.getByTestId("character-form").waitFor({ state: "detached" })
+
+    await expect
+      .poll(() => page.getByTestId("character-summary").textContent())
+      .toContain("Harbour captain")
+    expect(await portraitFiles(character.id)).toHaveLength(1)
+    expect(
+      await page.getByTestId("character-portrait").locator("img").getAttribute("src")
+    ).toContain(`/character-portraits/${character.id}/`)
+    await expect
+      .poll(() => page.evaluate(() => document.activeElement?.getAttribute("data-testid")))
+      .toBe("character-edit")
+    await page.close()
+  })
+
+  it("offers its public link only while visitors can open it", async () => {
+    const page = await open(gm)
+    await page.context().grantPermissions(["clipboard-read", "clipboard-write"])
+    await page.getByTestId("character-copy-link").click()
+    await expect
+      .poll(() => page.evaluate(() => navigator.clipboard.readText()))
+      .toMatch(new RegExp(`/characters/${character.short_id}$`))
+
+    await admin.from("characters").update({ hidden: true }).eq("id", character.id)
+    await page.reload()
+    await page.getByTestId("character-status").getByText("Private").waitFor()
+    expect(await page.getByTestId("character-copy-link").count()).toBe(0)
+    await page.close()
+  })
+
+  it("asks before leaving a section that is not saved", async () => {
+    const page = await open(gm)
+    const toWorld = page.getByRole("link", { name: world.name })
+    await page.getByTestId("character-section-edit").click()
+    await page.getByTestId("character-section-title").fill("Her story")
+    await toWorld.click()
+    await page.getByTestId("character-stay").click()
+    expect(new URL(page.url()).pathname).toBe(path())
+    expect(await page.getByTestId("character-section-title").inputValue()).toBe("Her story")
+
+    await toWorld.click()
+    await page.getByTestId("character-leave").click()
+    await page.waitForURL(`**/my/worlds/${world.id}`)
+    await page.close()
+  })
+
+  it("is deleted with its portrait, and leads back to the world", async () => {
+    const page = await open(gm)
+    await page.getByTestId("character-delete").click()
+    await page.getByTestId("character-delete-confirm").click()
+    await page.waitForURL(`**/my/worlds/${world.id}`)
+    const { data } = await admin.from("characters").select("id").eq("id", character.id)
+    expect(data).toEqual([])
+    expect(await portraitFiles(character.id)).toEqual([])
+    await page.close()
+  })
+})
