@@ -1,3 +1,4 @@
+import type { Announcement, AnnouncementRequest } from "@@/models/Announcement"
 import type {
   AccountDecisionRequest,
   BanRequest,
@@ -68,6 +69,14 @@ export function useModeration() {
     })
   }
 
+  function publishAnnouncement(request: AnnouncementRequest) {
+    return $fetch<Announcement>("/api/admin/announcement", { method: "PUT", body: request })
+  }
+
+  function removeAnnouncement(id: number) {
+    return $fetch(`/api/admin/announcement/${id}`, { method: "DELETE" })
+  }
+
   return {
     reportItem,
     reportOpen,
@@ -79,6 +88,8 @@ export function useModeration() {
     moderateAccount,
     banAccount,
     unbanAccount,
-    requestReview
+    requestReview,
+    publishAnnouncement,
+    removeAnnouncement
   }
 }

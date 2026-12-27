@@ -4,6 +4,11 @@ import { ConfigProvider } from "reka-ui"
 const { locale } = useI18n()
 const { siteUrl } = useRuntimeConfig().public
 
+const announcement = useTemplateRef("announcement")
+const { height: announcementHeight } = useElementSize(announcement, undefined, {
+  box: "border-box"
+})
+
 /**
  * The page's language on <html>, following the one chosen: screen readers pick their voice
  * from it, and browsers their hyphenation and translation offers. Without it, French pages
@@ -43,14 +48,21 @@ useHead({
 </script>
 
 <template>
-  <div class="h-screen">
+  <div
+    class="flex h-screen flex-col"
+    :style="{ '--navbar-viewport': `calc(100dvh - ${announcementHeight}px)` }"
+  >
     <NuxtLoadingIndicator color="var(--primary)" />
 
-    <ConfigProvider>
-      <NuxtLayout>
-        <NuxtPage />
-      </NuxtLayout>
-    </ConfigProvider>
+    <Announcement ref="announcement" />
+
+    <div class="min-h-0 flex-1">
+      <ConfigProvider>
+        <NuxtLayout>
+          <NuxtPage />
+        </NuxtLayout>
+      </ConfigProvider>
+    </div>
 
     <ClientOnly>
       <UiToaster />

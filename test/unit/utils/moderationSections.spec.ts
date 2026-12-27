@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest"
 import {
   moderationSection,
-  moderationSectionCount
+  moderationSectionCount,
+  visibleModerationSections
 } from "#layers/moderation/app/utils/moderationSections"
 
 const summary = {
@@ -21,6 +22,7 @@ describe("moderationSection", () => {
     expect(moderationSection("/admin/hidden")).toBe("hidden")
     expect(moderationSection("/admin/accounts")).toBe("accounts")
     expect(moderationSection("/admin/history")).toBe("history")
+    expect(moderationSection("/admin/announcement")).toBe("announcement")
   })
 
   it("lights the parent of a detail page", () => {
@@ -33,6 +35,22 @@ describe("moderationSection", () => {
     expect(moderationSection("/my")).toBeNull()
     expect(moderationSection("/administration")).toBeNull()
     expect(moderationSection("/admin/reportsX")).toBeNull()
+  })
+})
+
+describe("visibleModerationSections", () => {
+  const common = ["overview", "reports", "validation", "hidden", "accounts", "history"]
+
+  it("ends with the announcement for admins and super admins", () => {
+    for (const role of ["admin", "sa"]) {
+      expect(visibleModerationSections(role)).toEqual([...common, "announcement"])
+    }
+  })
+
+  it("leaves the announcement out for everyone else", () => {
+    for (const role of ["moderator", undefined, null]) {
+      expect(visibleModerationSections(role)).toEqual(common)
+    }
   })
 })
 

@@ -1,5 +1,6 @@
 import { afterAll, beforeAll, describe, expect, inject, it } from "vitest"
 import { setup } from "@nuxt/test-utils/e2e"
+import { ANNOUNCEMENT_ROLES } from "@@/models/Announcement"
 import { DEFINITIVE_BAN_ROLES, MODERATOR_ROLES } from "@@/models/Moderation"
 import { call } from "../helpers/api"
 import {
@@ -114,6 +115,7 @@ describe("admin API", async () => {
       data!.filter(({ permission }) => permission === wanted).map(({ role }) => role)
     expect(rolesWith("content.moderate").sort()).toEqual([...MODERATOR_ROLES].sort())
     expect(rolesWith("users.ban").sort()).toEqual([...DEFINITIVE_BAN_ROLES].sort())
+    expect(rolesWith("announcements.publish").sort()).toEqual([...ANNOUNCEMENT_ROLES].sort())
   })
 
   it("counts what waits for moderators", async () => {

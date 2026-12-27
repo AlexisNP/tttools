@@ -2,14 +2,19 @@
 import { cn } from "@/lib/utils"
 import { tabList, tabTrigger } from "@/lib/interactive"
 import {
-  MODERATION_SECTIONS,
   MODERATION_SECTION_PATHS,
   moderationSection,
-  moderationSectionCount
+  moderationSectionCount,
+  visibleModerationSections
 } from "../../utils/moderationSections"
 
 const route = useRoute()
+const user = useSupabaseUser()
 const { data } = useModerationSummary()
+
+const sections = computed(() =>
+  visibleModerationSections(user.value?.user_role as string | undefined)
+)
 
 const current = computed(() => moderationSection(route.path))
 
@@ -32,7 +37,7 @@ onMounted(() => {
     data-testid="moderation-sections"
   >
     <NuxtLink
-      v-for="section in MODERATION_SECTIONS"
+      v-for="section in sections"
       :key="section"
       :to="MODERATION_SECTION_PATHS[section]"
       :aria-current="current === section ? 'page' : undefined"

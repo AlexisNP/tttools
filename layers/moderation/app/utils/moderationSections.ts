@@ -1,3 +1,4 @@
+import { canAnnounce } from "@@/models/Announcement"
 import type { ModerationSummary } from "@@/models/Moderation"
 
 export const MODERATION_SECTIONS = [
@@ -6,7 +7,8 @@ export const MODERATION_SECTIONS = [
   "validation",
   "hidden",
   "accounts",
-  "history"
+  "history",
+  "announcement"
 ] as const
 export type ModerationSection = (typeof MODERATION_SECTIONS)[number]
 
@@ -16,7 +18,12 @@ export const MODERATION_SECTION_PATHS: Record<ModerationSection, string> = {
   validation: "/admin/validation",
   hidden: "/admin/hidden",
   accounts: "/admin/accounts",
-  history: "/admin/history"
+  history: "/admin/history",
+  announcement: "/admin/announcement"
+}
+
+export function visibleModerationSections(role: string | null | undefined): ModerationSection[] {
+  return MODERATION_SECTIONS.filter((section) => section !== "announcement" || canAnnounce(role))
 }
 
 export function moderationSection(path: string): ModerationSection | null {

@@ -85,6 +85,17 @@ describe("sidebar menu", () => {
     expect(byTestId("moderation-sidebar-reports")!.getAttribute("href")).toBe("/admin/reports")
   })
 
+  it("lists the announcement for admins", async () => {
+    user.value = { ...claims(OTHER_USER_ID), user_role: "admin" }
+    mounted = await mountSuspended(SidebarMenu, { route: "/admin", attachTo: document.body })
+
+    const link = byTestId("moderation-sidebar-announcement")!
+    expect([link.textContent!.trim(), link.getAttribute("href")]).toEqual([
+      "Announcement",
+      "/admin/announcement"
+    ])
+  })
+
   it("only shows the moderation link on other pages", async () => {
     user.value = { ...claims(OTHER_USER_ID), user_role: "moderator" }
     mounted = await mountSuspended(SidebarMenu, { route: "/about", attachTo: document.body })

@@ -1,4 +1,5 @@
 import type { PostgrestError } from "@supabase/supabase-js"
+import { ANNOUNCEMENT_TEXT_MAX, type AnnouncementIssue } from "@@/models/Announcement"
 import {
   BAN_DAYS_MAX,
   type ModerationIssue,
@@ -10,6 +11,7 @@ import { issuesByCode, type RequestIssue } from "@@/server/utils/apiErrors"
 const INVALID_REPORT = "Le signalement n'est pas valide."
 const INVALID_REVIEW_REQUEST = "La demande de vérification n'est pas valide."
 const INVALID_DECISION = "La décision n'est pas valide."
+const INVALID_ANNOUNCEMENT = "L'annonce n'est pas valide."
 
 const REPORT_ISSUE_MESSAGES: Record<ReportIssue["code"], string> = {
   details_required: "Précisez ce qui ne va pas.",
@@ -75,6 +77,11 @@ const ACCOUNT_DECISION_ISSUES = {
   ...issuesByCode("note", { note_required: MODERATION_ISSUE_MESSAGES.note_required })
 }
 
+const ANNOUNCEMENT_ISSUE_MESSAGES: Record<AnnouncementIssue["code"], string> = {
+  text_required: "Écrivez l'annonce dans cette langue.",
+  too_long: `L'annonce doit faire ${ANNOUNCEMENT_TEXT_MAX} caractères au plus.`
+}
+
 const ADMINS_ONLY_MESSAGE =
   "Seul un administrateur peut bannir définitivement ou modifier un bannissement définitif."
 
@@ -94,6 +101,10 @@ export function reviewRequestDatabaseError(error: PostgrestError) {
 
 export function moderationIssuesError(issues: ModerationIssue[]) {
   return fieldIssuesError(issues, MODERATION_ISSUE_MESSAGES, INVALID_DECISION)
+}
+
+export function announcementIssuesError(issues: AnnouncementIssue[]) {
+  return fieldIssuesError(issues, ANNOUNCEMENT_ISSUE_MESSAGES, INVALID_ANNOUNCEMENT)
 }
 
 export function moderateDatabaseError(error: PostgrestError) {

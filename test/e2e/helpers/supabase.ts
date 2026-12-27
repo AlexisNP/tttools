@@ -168,6 +168,31 @@ export async function clearModeration(...worldIds: number[]) {
   }
 }
 
+export interface StoredAnnouncement {
+  text_fr: string
+  text_en: string
+  published_at: string
+  ends_at: string | null
+}
+
+export async function takeAnnouncement(): Promise<StoredAnnouncement | null> {
+  const { data, error } = await admin
+    .from("announcements")
+    .delete()
+    .gt("id", 0)
+    .select("text_fr, text_en, published_at, ends_at")
+    .maybeSingle<StoredAnnouncement>()
+  if (error) throw error
+  return data
+}
+
+export async function restoreAnnouncement(announcement: StoredAnnouncement | null) {
+  await takeAnnouncement()
+  if (!announcement) return
+  const { error } = await admin.from("announcements").insert(announcement)
+  if (error) throw error
+}
+
 /** Names of a world's banner files in storage (deleting users does not delete them) */
 export async function bannerFiles(worldId: number): Promise<string[]> {
   const { data, error } = await admin.storage.from("world-banners").list(String(worldId))
