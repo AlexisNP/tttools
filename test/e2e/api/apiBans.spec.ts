@@ -24,10 +24,12 @@ const ALLOWED = [
   "POST /api/account/deletion"
 ]
 const MODERATORS_ONLY = [
+  "DELETE /api/admin/announcement/[id]",
   "POST /api/admin/accounts/ban",
   "POST /api/admin/accounts/moderate",
   "POST /api/admin/accounts/unban",
-  "POST /api/admin/moderate"
+  "POST /api/admin/moderate",
+  "PUT /api/admin/announcement"
 ]
 
 function writeRoutes() {
