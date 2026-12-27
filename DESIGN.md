@@ -271,6 +271,8 @@ Notes:
 
 - **The selected state is ink, not green.** Green means "act". A chosen tab is a fact, so it
   is printed in ink, like the Month / Year / Timeline strip on the tile.
+- **The announcement strip** at the top of every page is filled with sea-green, so that nobody
+  misses it. It is the one place where green is not an action.
 - **The "today" day number** is a terracotta circle with white text (light) or night text
   (dark), and carries `aria-current="date"`.
 - **The pressed state is new.** The kit lists "Nothing looks pressed" as an incoherence; this

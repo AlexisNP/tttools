@@ -3,9 +3,9 @@ import type { ModerationSummary } from "@@/models/Moderation"
 import { cn } from "@/lib/utils"
 import { focusRing, sidebarLink } from "@/lib/interactive"
 import {
-  MODERATION_SECTIONS,
   MODERATION_SECTION_PATHS,
   moderationSectionCount,
+  visibleModerationSections,
   type ModerationSection
 } from "../../utils/moderationSections"
 
@@ -13,6 +13,11 @@ const props = defineProps<{
   summary?: ModerationSummary
   current: ModerationSection | null
 }>()
+
+const user = useSupabaseUser()
+const sections = computed(() =>
+  visibleModerationSections(user.value?.user_role as string | undefined)
+)
 
 const { data } = props.summary ? { data: computed(() => props.summary) } : useModerationSummary()
 </script>
@@ -22,7 +27,7 @@ const { data } = props.summary ? { data: computed(() => props.summary) } : useMo
     :aria-label="$t('admin.sectionsLabel')"
     class="mt-0.5 ml-[18px] flex flex-col gap-0.5 border-l border-border"
   >
-    <li v-for="section in MODERATION_SECTIONS" :key="section">
+    <li v-for="section in sections" :key="section">
       <NuxtLink
         :to="MODERATION_SECTION_PATHS[section]"
         :aria-current="current === section ? 'page' : undefined"

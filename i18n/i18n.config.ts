@@ -1024,7 +1024,8 @@ export default defineI18nConfig(() => ({
           validation: "Validation",
           hidden: "Taken down",
           accounts: "Accounts",
-          history: "History"
+          history: "History",
+          announcement: "Announcement"
         },
         sectionsNav: "Moderation sections",
         time: {
@@ -1333,6 +1334,37 @@ export default defineI18nConfig(() => ({
             not_banned: "This account is not banned any more.",
             duration_not_allowed: "A temporary ban lasts 1 to 90 days.",
             admins_only: "Only an admin can ban for good, or change or lift a definitive ban."
+          }
+        },
+        announcement: {
+          intro:
+            "A short message at the top of every page, for visitors and for people with an account. Anyone can close it.",
+          current: "Shown now",
+          none: "No announcement is shown.",
+          french: "French",
+          english: "English",
+          shownUntil: "Published on {from}. Shown until {to}.",
+          shownForever: "Published on {from}. Shown until an admin removes it.",
+          remove: "Remove the announcement",
+          new: "New announcement",
+          hint: 'Give the time of day, not a delay. "In two hours" is wrong once the announcement has been up for a while.',
+          textFr: "Text in French",
+          textEn: "Text in English",
+          count: "{count} of {max} characters.",
+          duration: "How long it stays",
+          hours: "{count} hour | {count} hours",
+          days: "{count} day | {count} days",
+          untilRemoved: "Until an admin removes it",
+          replaces: "It will replace the announcement shown now.",
+          publish: "Publish the announcement",
+          done: {
+            publish: "Announcement published",
+            remove: "Announcement removed"
+          },
+          errors: {
+            title: "The announcement was not changed",
+            text_required: "write the announcement in this language.",
+            too_long: "the text is longer than {max} characters."
           }
         },
         detail: {
@@ -2685,7 +2717,8 @@ export default defineI18nConfig(() => ({
           validation: "Validation",
           hidden: "Retirés",
           accounts: "Comptes",
-          history: "Historique"
+          history: "Historique",
+          announcement: "Annonce"
         },
         sectionsNav: "Sections de la modération",
         time: {
@@ -3000,6 +3033,37 @@ export default defineI18nConfig(() => ({
             duration_not_allowed: "Un bannissement temporaire dure de 1 à 90 jours.",
             admins_only:
               "Seul un administrateur peut bannir définitivement, ou modifier ou lever un bannissement définitif."
+          }
+        },
+        announcement: {
+          intro:
+            "Un court message en haut de toutes les pages, pour les visiteurs comme pour les comptes. Chacun peut le fermer.",
+          current: "Affichée en ce moment",
+          none: "Aucune annonce n'est affichée.",
+          french: "Français",
+          english: "Anglais",
+          shownUntil: "Publiée le {from}. Affichée jusqu'au {to}.",
+          shownForever: "Publiée le {from}. Affichée jusqu'à son retrait.",
+          remove: "Retirer l'annonce",
+          new: "Nouvelle annonce",
+          hint: "Donnez l'heure plutôt qu'un délai. « Dans deux heures » devient faux dès que l'annonce est affichée depuis un moment.",
+          textFr: "Texte en français",
+          textEn: "Texte en anglais",
+          count: "{count} caractères sur {max}.",
+          duration: "Durée d'affichage",
+          hours: "{count} heure | {count} heures",
+          days: "{count} jour | {count} jours",
+          untilRemoved: "Jusqu'à son retrait",
+          replaces: "Elle remplacera l'annonce affichée en ce moment.",
+          publish: "Publier l'annonce",
+          done: {
+            publish: "Annonce publiée",
+            remove: "Annonce retirée"
+          },
+          errors: {
+            title: "L'annonce n'a pas été modifiée",
+            text_required: "écrivez l'annonce dans cette langue.",
+            too_long: "le texte dépasse {max} caractères."
           }
         },
         detail: {
