@@ -17,7 +17,6 @@ import {
   PhRepeat,
   PhClockCounterClockwise
 } from "@phosphor-icons/vue"
-import type { CollisionPadding } from "@@/models/Popover"
 
 const {
   getFormattedDateTitle,
@@ -36,21 +35,6 @@ const props = defineProps<{
   /** Side on large screens, picked from the room around the event */
   side?: PopoverSide
 }>()
-
-const { isLg } = useScreen()
-const collisionPadLg: CollisionPadding = {
-  top: 50,
-  bottom: 50,
-  left: 50,
-  right: 50
-}
-/** On small screens; its sides are also in the popover's max width */
-const collisionPad: CollisionPadding = {
-  top: 80,
-  bottom: 80,
-  left: 12.5,
-  right: 12.5
-}
 
 // Ref for the popover
 const eventDetails = ref<HTMLElement>()
@@ -117,17 +101,10 @@ function deployDeleteModal() {
 </script>
 
 <template>
-  <!-- No wider than the screen less the collision padding (12.5px a side): wider, it would
-  overflow phones, as the padding keeps it from the left edge -->
-  <UiPopoverContent
-    class="max-w-[calc(100vw-25px)] w-96 event-popover grain"
-    :align="'center'"
-    :align-offset="isLg ? 50 : 25"
-    :side-offset="8"
-    :side="isLg ? (side ?? 'left') : 'top'"
-    :collision-padding="isLg ? collisionPadLg : collisionPad"
-    :class="cn(event.category ? `element-${event.category.color}` : '')"
-    @focus-outside.prevent
+  <CalendarEventDetailsContent
+    class="event-popover"
+    :class="event.category ? `element-${event.category.color}` : ''"
+    :side
     @open-auto-focus="focusPopover"
   >
     <div ref="eventDetails" class="grid gap-1">
@@ -330,5 +307,5 @@ function deployDeleteModal() {
         </UiTooltipContent>
       </UiTooltip>
     </UiTooltipProvider>
-  </UiPopoverContent>
+  </CalendarEventDetailsContent>
 </template>

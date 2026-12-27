@@ -87,4 +87,58 @@ describe("characters' dates on a calendar", async () => {
     expect(problems).toEqual([])
     await page.close()
   })
+
+  it.each([1440, 375])("open a card that leads to the character, at %ipx", async (width) => {
+    const { page, problems } = await open(gm, width)
+    const tile = page.getByRole("button", { name: "Hask, death" })
+    const card = page.getByRole("dialog", { name: "Hask" })
+
+    await tile.focus()
+    await page.keyboard.press("Enter")
+    await card.getByText("Death", { exact: true }).waitFor()
+    const box = (await card.boundingBox())!
+    expect(box.x).toBeGreaterThanOrEqual(0)
+    expect(box.x + box.width).toBeLessThanOrEqual(width)
+
+    await page.keyboard.press("Escape")
+    await card.waitFor({ state: "detached" })
+    expect(await tile.evaluate((button) => button === document.activeElement)).toBe(true)
+
+    await tile.click()
+    await card.getByRole("link", { name: "See the character" }).click()
+    await page.waitForURL(/\/my\/characters\/\d+$/)
+    await page.getByRole("heading", { name: "Hask" }).waitFor()
+    expect(problems).toEqual([])
+    await page.close()
+  })
+
+  it("open in place of an event's details, and from the list of a full day", async () => {
+    const { page, problems } = await open(gm, 1440)
+    const hask = page.getByRole("dialog", { name: "Hask" })
+
+    await page.getByRole("button", { name: "Harvest fair" }).click()
+    await page.getByRole("button", { name: "Event actions" }).waitFor()
+    await page.getByRole("button", { name: "Hask, death" }).click()
+    await hask.waitFor()
+    expect(await page.getByRole("button", { name: "Event actions" }).count()).toBe(0)
+    await page.keyboard.press("Escape")
+
+    await page.getByRole("button", { name: /\d+ others/ }).click()
+    await page.getByRole("button", { name: "Triplet 6, 6" }).click()
+    const card = page.getByRole("dialog", { name: "Triplet 6" })
+    await card.getByRole("button", { name: "Go to the birth" }).click()
+    await page.getByRole("button", { name: "Triplet 6, birth" }).waitFor()
+    await card.waitFor({ state: "detached" })
+    expect(problems).toEqual([])
+    await page.close()
+  })
+
+  it("lead visitors to the public page", async () => {
+    const { page } = await open(null, 1440)
+    await page.getByRole("button", { name: "Hask, death" }).click()
+    await page.getByRole("link", { name: "See the character" }).click()
+    await page.waitForURL(/\/characters\/[^/]+$/)
+    await page.getByRole("heading", { name: "Hask" }).waitFor()
+    await page.close()
+  })
 })

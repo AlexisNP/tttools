@@ -1,5 +1,6 @@
 import type { CalendarEvent } from "@@/models/CalendarEvent"
 import { salvagedEvent } from "#shared/utils/calendar"
+import type { ShownCharacterDate } from "./characters"
 import type { CalendarEventEditing } from "./eventEditing"
 import type { CalendarStructure } from "./structure"
 import type { CalendarView } from "./view"
@@ -38,10 +39,19 @@ export function useCalendarDialogs({
    */
   const isEventDetailsOpen = ref<boolean>(false)
   const detailsEvent = shallowRef<CalendarEvent | null>(null)
+  const detailsCharacter = shallowRef<ShownCharacterDate | null>(null)
   const detailsAnchor = shallowRef<HTMLElement | null>(null)
 
   function openEventDetails(event: CalendarEvent, anchor: HTMLElement) {
     detailsEvent.value = event
+    detailsCharacter.value = null
+    detailsAnchor.value = anchor
+    isEventDetailsOpen.value = true
+  }
+
+  function openCharacterDetails(shown: ShownCharacterDate, anchor: HTMLElement) {
+    detailsEvent.value = null
+    detailsCharacter.value = shown
     detailsAnchor.value = anchor
     isEventDetailsOpen.value = true
   }
@@ -54,6 +64,11 @@ export function useCalendarDialogs({
   function toggleEventDetails(event: CalendarEvent, anchor: HTMLElement) {
     if (isEventDetailsOpen.value && detailsAnchor.value === anchor) closeEventDetails()
     else openEventDetails(event, anchor)
+  }
+
+  function toggleCharacterDetails(shown: ShownCharacterDate, anchor: HTMLElement) {
+    if (isEventDetailsOpen.value && detailsAnchor.value === anchor) closeEventDetails()
+    else openCharacterDetails(shown, anchor)
   }
 
   // Another month, year or view: the event buttons are replaced, so the details go too
@@ -92,10 +107,13 @@ export function useCalendarDialogs({
     revealDeleteEventModal,
     isEventDetailsOpen,
     detailsEvent,
+    detailsCharacter,
     detailsAnchor,
     openEventDetails,
+    openCharacterDetails,
     closeEventDetails,
     toggleEventDetails,
+    toggleCharacterDetails,
     salvageEvent,
     deleteListedEvent,
     isEditCalendarOpen,

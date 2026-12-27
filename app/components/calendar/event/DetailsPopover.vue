@@ -9,8 +9,14 @@ import { seriesOf } from "@@/models/CalendarEvent"
  * an event moves this one onto it (see `toggleEventDetails` in the calendar store).
  */
 const { closeEventDetails, revealDeleteEventModal } = useCalendar()
-const { isEventDetailsOpen, detailsEvent, detailsAnchor, lastActiveEvent, isReadOnly } =
-  storeToRefs(useCalendar())
+const {
+  isEventDetailsOpen,
+  detailsEvent,
+  detailsCharacter,
+  detailsAnchor,
+  lastActiveEvent,
+  isReadOnly
+} = storeToRefs(useCalendar())
 
 // Beside the event when there is room (w-96 + offset + collision padding), else above/below
 const DETAILS_ROOM = 384 + 8 + 50
@@ -84,8 +90,17 @@ onKeyStroke("Delete", () => {
   <UiPopover :open="isEventDetailsOpen" @update:open="handleOpenChange">
     <PopoverAnchor :reference class="hidden" />
 
+    <LazyCalendarEventCharacterDetails
+      v-if="detailsCharacter"
+      :character="detailsCharacter.character"
+      :date="detailsCharacter.date"
+      :side
+      @query:close-popover="closeEventDetails"
+      @interact-outside="handleInteractOutside"
+      @close-auto-focus="handleCloseAutoFocus"
+    />
     <LazyCalendarEventDetails
-      v-if="detailsEvent"
+      v-else-if="detailsEvent"
       :event="detailsEvent"
       :side
       @query:close-popover="closeEventDetails"

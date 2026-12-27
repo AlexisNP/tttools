@@ -84,7 +84,11 @@ export function kitCalendar(locale: TemplateLocale): Calendar {
   })
   const characters: CalendarCharacter[] = [
     character(1, "Nene Reed", { birth: day(18) }),
-    character(2, "Ysolde Marrow", { birth: { ...day(19), year: today.year - 34 } }),
+    character(2, "Ysolde Marrow", {
+      description: "Harbour captain of Gullhaven. She owes her ship to nobody.",
+      birth: { ...day(19), year: today.year - 34 },
+      portraitPath: "https://picsum.photos/id/1027/560/700"
+    }),
     character(3, "Veil", { birth: { ...day(28), year: today.year - 40 }, hidden: true }),
     character(4, "Hask", { death: day(29) })
   ]

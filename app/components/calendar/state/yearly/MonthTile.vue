@@ -44,7 +44,7 @@ const initial = (name: string) => Array.from(name)[0] ?? ""
     </h2>
     <p
       v-if="extraDaysLabel"
-      class="mb-2 px-1 text-2xs md:text-xs text-muted-foreground truncate"
+      class="mb-2 px-1 text-2xs md:text-xs leading-4 text-muted-foreground truncate"
       data-testid="extra-days"
     >
       {{ $t(extraDaysLabel) }}

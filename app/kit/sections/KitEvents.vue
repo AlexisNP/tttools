@@ -4,6 +4,7 @@ import {
   CalendarEvent as CalendarEventTile,
   CalendarEventCard,
   CalendarEventCharacter,
+  CalendarEventCharacterDetails,
   CalendarEventDetails,
   CalendarMoon,
   CalendarOrphansEventCard,
@@ -21,7 +22,7 @@ import KitMatrix from "../components/KitMatrix.vue"
 import KitSection from "../components/KitSection.vue"
 import KitThemed from "../components/KitThemed.vue"
 
-const { baseEvents, moons, defaultDate } = storeToRefs(useCalendar())
+const { baseEvents, currentCharacterDates, moons, defaultDate } = storeToRefs(useCalendar())
 
 /** The kit calendar's event in each colour's own category (see `kitCalendar`) */
 function colourEvent(color: RPGColor | "none"): CalendarEvent {
@@ -86,6 +87,10 @@ const brokenEvent = computed<CalendarEvent>(() => ({
 
 const moonColor = computed(() => moons.value?.[0]?.color ?? "#e5e7eb")
 const moonShadow = computed(() => moons.value?.[0]?.shadowColor ?? "#1f2937")
+
+const cards = computed(() =>
+  currentCharacterDates.value.filter(({ date }) => date.kind === "birthday")
+)
 
 /** The details popover only opens on an anchor: the switch opens both side by side */
 const detailsOpen = ref(false)
@@ -199,7 +204,9 @@ const detailsOpen = ref(false)
       </p>
       <div class="flex items-center gap-2">
         <UiSwitch id="kit-pin-details" v-model="detailsOpen" data-testid="kit-pin-details" />
-        <UiLabel for="kit-pin-details">Open: a multi-day event, and a private one</UiLabel>
+        <UiLabel for="kit-pin-details"
+          >Open: a multi-day event, a private one, a birthday, and a private character's</UiLabel
+        >
       </div>
       <div class="grid gap-4 md:grid-cols-2">
         <div
@@ -211,6 +218,21 @@ const detailsOpen = ref(false)
             <PopoverAnchor class="size-px" />
             <CalendarEventDetails
               :event="event"
+              side="top"
+              @open-auto-focus="(e: Event) => e.preventDefault()"
+            />
+          </UiPopover>
+        </div>
+        <div
+          v-for="{ character, date } in cards"
+          :key="character.id"
+          class="flex h-[20rem] items-end justify-center rounded-lg border"
+        >
+          <UiPopover :open="detailsOpen">
+            <PopoverAnchor class="size-px" />
+            <CalendarEventCharacterDetails
+              :character
+              :date
               side="top"
               @open-auto-focus="(e: Event) => e.preventDefault()"
             />

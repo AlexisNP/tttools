@@ -983,7 +983,17 @@ export default defineI18nConfig(() => ({
             birth: "{name}, birth",
             birthday: "{name}, {age}",
             birthdayOf: "Birthday",
-            death: "{name}, death"
+            death: "{name}, death",
+            kind: {
+              birth: "Birth",
+              birthday: "Birthday",
+              birthdayAge: "Birthday, {count} year | Birthday, {count} years",
+              death: "Death",
+              deathAge: "Death, aged {count}"
+            },
+            private: "Private character",
+            see: "See the character",
+            goToBirth: "Go to the birth"
           },
           section: {
             add: "Add a section",
@@ -2826,7 +2836,17 @@ export default defineI18nConfig(() => ({
             birth: "{name}, naissance",
             birthday: "{name}, {age}",
             birthdayOf: "Anniversaire",
-            death: "{name}, décès"
+            death: "{name}, décès",
+            kind: {
+              birth: "Naissance",
+              birthday: "Anniversaire",
+              birthdayAge: "Anniversaire, {count} an | Anniversaire, {count} ans",
+              death: "Décès",
+              deathAge: "Décès, à {count} an | Décès, à {count} ans"
+            },
+            private: "Personnage privé",
+            see: "Voir le personnage",
+            goToBirth: "Aller à la naissance"
           },
           section: {
             add: "Ajouter une section",

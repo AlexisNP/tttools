@@ -95,10 +95,10 @@ function handleDragEnd() {
     <!-- One line: a multi-day bar has room for the whole title, a single day gets "…" -->
     <div v-if="isModerated" class="flex items-center gap-1">
       <PhEyeSlash size="12" weight="bold" class="shrink-0" aria-hidden="true" />
-      <span class="truncate">{{ eventTitle }}</span>
+      <span class="truncate leading-5">{{ eventTitle }}</span>
       <span class="sr-only">{{ $t("moderationNotice.hidden.event") }}</span>
     </div>
-    <div v-else class="truncate">
+    <div v-else class="truncate leading-5">
       {{ eventTitle }}
     </div>
   </button>
