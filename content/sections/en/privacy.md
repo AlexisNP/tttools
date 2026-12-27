@@ -53,6 +53,7 @@ They are only used to make the site work, so the site does not ask for your cons
 - **Session cookies** (their names start with "sb-") keep you signed in. They identify your account. They are removed when you sign out, or 400 days after your last visit at most.
 - **"tttools_lang"** remembers your language, for one year.
 - **"tttools_hidden_moons"** remembers the calendars whose moons you hid, for one year.
+- **"tttools_character_dates"** remembers the calendars where you chose which characters' dates to show, and your choice, for one year.
 - **"tttools_announcement"** remembers the last announcement you closed, for one year.
 - **In your browser's local storage**, the site keeps your light or dark theme and the last search tab you used, until you clear them. They are not sent to the server.
 
