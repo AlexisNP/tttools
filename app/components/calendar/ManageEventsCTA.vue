@@ -15,15 +15,13 @@ const label = computed(() =>
 <template>
   <UiButton
     v-if="activeCalendar"
-    variant="outline"
-    size="xs"
-    class="gap-1.5"
+    class="w-full gap-1.5"
     as-child
     :aria-label="label"
     data-testid="calendar-manage-events"
   >
     <NuxtLink :to="`/my/calendars/${activeCalendar.id}/events`">
-      <PhListChecks size="16" aria-hidden="true" />
+      <PhListChecks size="18" aria-hidden="true" />
       <span class="inline-flex items-center">
         {{ t("entity.calendar.events.open") }}
         <CountBadge v-if="toFix > 0" :count="toFix" inline />
