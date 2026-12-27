@@ -168,6 +168,82 @@ describe("a character's page", async () => {
     await removePortraitFiles(id)
   })
 
+  it.each([1440, 375])("goes from the first draft to the bin at %ipx", async (width) => {
+    const name = `Hask ${width}`
+    const page = await open(gm, width, `/my/worlds/${world.id}`)
+    const fits = async (shown = page) =>
+      expect(
+        await shown.evaluate(() => document.documentElement.scrollWidth - innerWidth)
+      ).toBeLessThanOrEqual(0)
+    const titles = (shown = page) =>
+      shown.getByTestId("character-section").getByRole("heading").allTextContents()
+
+    await page.getByTestId("character-new").getByRole("button").click()
+    await page.getByTestId("character-name").fill(name)
+    await page
+      .getByTestId("character-portrait-file")
+      .setInputFiles({ name: "portrait.png", mimeType: "image/png", buffer: PNG })
+    await page.getByTestId("character-portrait-remove").waitFor()
+    await page.getByTestId("character-public").click()
+    const death = page.getByTestId("character-death")
+    await death.getByRole("button").first().click()
+    await page.getByRole("button", { name: "17", exact: true }).click()
+    await page.keyboard.press("Escape")
+    await death.getByTestId("character-date-hide").click()
+    await fits()
+    await page.getByTestId("character-save").click()
+    await page.waitForURL("**/my/characters/*")
+    const id = Number(new URL(page.url()).pathname.split("/").at(-1))
+    await page.getByTestId("character-date-hidden").waitFor()
+    const died = (await page.getByTestId("character-died").textContent())!
+    expect(died).toContain("17 ")
+
+    for (const [title, isPrivate] of [
+      ["Story", false],
+      ["Secrets", true],
+      ["Allies", false]
+    ] as const) {
+      await page.getByTestId("character-section-add").click()
+      const form = page.getByTestId("character-section-form")
+      await form.getByTestId("character-section-title").fill(title)
+      await form.locator(".ProseMirror").fill(`About ${title}.`)
+      if (isPrivate) await form.getByTestId("character-section-hidden").click()
+      await form.getByTestId("character-section-save").click()
+      await form.waitFor({ state: "detached" })
+    }
+    await page.getByTestId("character-section-menu").nth(2).click()
+    await page.getByTestId("character-section-up").click()
+    await expect.poll(() => titles()).toEqual(["Story", "Allies", "Secrets"])
+    await fits()
+
+    const { data: stored } = await admin.from("characters").select("short_id").eq("id", id).single()
+    const link = `/characters/${stored!.short_id}`
+    const visitor = await open(null, width, link)
+    await visitor.getByRole("heading", { level: 1, name }).waitFor()
+    expect(await titles(visitor)).toEqual(["Story", "Allies"])
+    expect(await visitor.getByTestId("character-portrait").locator("img").count()).toBe(1)
+    const seen = await visitor.content()
+    for (const secret of ["About Secrets", "Died", "hiddenDeath"]) {
+      expect(seen).not.toContain(secret)
+    }
+    await fits(visitor)
+
+    await page.getByTestId("character-edit").click()
+    await page.getByTestId("character-name").fill(`${name}, retired`)
+    await page.getByTestId("character-save").click()
+    await page.getByRole("heading", { level: 1, name: `${name}, retired` }).waitFor()
+    await visitor.reload()
+    await visitor.getByRole("heading", { level: 1, name: `${name}, retired` }).waitFor()
+
+    await page.getByTestId("character-delete").click()
+    await page.getByTestId("character-delete-confirm").click()
+    await page.waitForURL(`**/my/worlds/${world.id}`)
+    expect(await portraitFiles(id)).toEqual([])
+    await visitor.reload()
+    await visitor.getByRole("heading", { name: "Character not found" }).waitFor()
+    await Promise.all([page.close(), visitor.close()])
+  })
+
   it("saves the details and a portrait from the dialog", async () => {
     const page = await open(gm)
     await page.getByTestId("character-add-portrait").click()

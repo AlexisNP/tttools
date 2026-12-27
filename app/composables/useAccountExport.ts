@@ -1,5 +1,6 @@
 import type { Zippable } from "fflate"
-import type { AccountExport } from "@@/models/Account"
+import type { AccountExport, AccountExportWorld } from "@@/models/Account"
+import { CHARACTER_PORTRAIT_BUCKET } from "@@/models/Characters"
 import { WORLD_BANNER_BUCKET } from "@@/models/World"
 
 export function useAccountExport() {
@@ -13,15 +14,35 @@ export function useAccountExport() {
       t("account.export.readme.data"),
       t("account.export.readme.calendars"),
       t("account.export.readme.banners"),
+      t("account.export.readme.portraits"),
       t("account.export.readme.reports")
     ].join("\n")
   }
 
-  async function bannerImage(path: string): Promise<Uint8Array> {
-    const { publicUrl } = supabase.storage.from(WORLD_BANNER_BUCKET).getPublicUrl(path).data
+  async function storedImage(bucket: string, path: string): Promise<Uint8Array> {
+    const { publicUrl } = supabase.storage.from(bucket).getPublicUrl(path).data
     const response = await fetch(publicUrl)
-    if (!response.ok) throw new Error(`Banner ${path} could not be read`)
+    if (!response.ok) throw new Error(`Image ${path} could not be read`)
     return new Uint8Array(await response.arrayBuffer())
+  }
+
+  function worldImages({ id, banner_path: banner, characters }: AccountExportWorld) {
+    return [
+      ...(banner
+        ? [{ path: accountBannerPath(id, banner), bucket: WORLD_BANNER_BUCKET, stored: banner }]
+        : []),
+      ...characters.flatMap(({ id: characterId, portrait_path: portrait }) =>
+        portrait
+          ? [
+              {
+                path: accountPortraitPath(characterId, portrait),
+                bucket: CHARACTER_PORTRAIT_BUCKET,
+                stored: portrait
+              }
+            ]
+          : []
+      )
+    ]
   }
 
   async function exportAccount(): Promise<{ skipped: string[] }> {
@@ -51,12 +72,12 @@ export function useAccountExport() {
           }
         }
 
-        if (!world.banner_path) continue
-        const bannerPath = accountBannerPath(world.id, world.banner_path)
-        try {
-          files[bannerPath] = [await bannerImage(world.banner_path), { level: 0 }]
-        } catch {
-          skipped.push(bannerPath)
+        for (const { path, bucket, stored } of worldImages(world)) {
+          try {
+            files[path] = [await storedImage(bucket, stored), { level: 0 }]
+          } catch {
+            skipped.push(path)
+          }
         }
       }
 

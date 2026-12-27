@@ -50,7 +50,6 @@ const {
   key: `world-calendars-${id}`,
   query: { worldId: id }
 })
-const calendarNb = computed(() => calendars.value?.data?.length)
 
 const LATEST_CHARACTERS = 5
 const CHARACTERS_ON_PHONE = 3
@@ -336,7 +335,6 @@ async function handleWorldSaved() {
             target="world"
             :target-id="world.data.id"
             :moderation="hiddenModeration"
-            :calendar-nb="calendarNb"
             class="max-w-3xl"
             @requested="setReviewRequested"
           />

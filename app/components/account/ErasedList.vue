@@ -3,7 +3,7 @@ import type { AccountCounts } from "@@/models/Account"
 
 const { counts } = defineProps<{ counts: AccountCounts }>()
 
-const COUNTED = ["worlds", "calendars", "events", "characters", "banners"] as const
+const COUNTED = ["worlds", "calendars", "events", "characters", "banners", "portraits"] as const
 const held = computed(() => COUNTED.filter((key) => counts[key] > 0))
 </script>
 

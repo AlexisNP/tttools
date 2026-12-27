@@ -83,9 +83,11 @@ export default defineI18nConfig(() => ({
           archived: "Archived",
           help: {
             world: {
-              published: "Anyone can see this world and the calendars you make public in it.",
-              draft: "Only you can see this world and its calendars, public ones included.",
-              archived: "Only you can see this archived world and its calendars."
+              published:
+                "Anyone can see this world, with the calendars and characters you make public in it.",
+              draft:
+                "Only you can see this world, its calendars and its characters, public ones included.",
+              archived: "Only you can see this archived world, its calendars and its characters."
             },
             calendar: {
               published:
@@ -1032,7 +1034,7 @@ export default defineI18nConfig(() => ({
         signedInAs: "Signed in as {email}",
         publicName: {
           title: "Your public profile",
-          text: "This name is shown on your public calendars and on your profile, which lists them all. Your e-mail address and your Google name are never shown.",
+          text: "This name is shown on your public calendars and characters, and on your profile, which lists them all. Your e-mail address and your Google name are never shown.",
           label: "Public name",
           hint: '2 to 40 characters. Leave it empty to stay "an unnamed author".',
           save: "Save",
@@ -1052,7 +1054,8 @@ export default defineI18nConfig(() => ({
             "Your account closes as soon as you confirm, and is erased {days} days later. You can restore it until then.",
           now: {
             title: "As soon as you confirm",
-            hidden: "Nobody else can see your worlds and calendars. Links you shared stop working.",
+            hidden:
+              "Nobody else can see your worlds, calendars and characters. Links you shared stop working.",
             signIn:
               "You can still sign in, but only to restore your account or download your data. Signing in does not cancel the deletion."
           },
@@ -1084,7 +1087,7 @@ export default defineI18nConfig(() => ({
         },
         restore: {
           action: "Restore my account",
-          done: "Account restored. Your public worlds and calendars are visible again.",
+          done: "Account restored. Your public worlds, calendars and characters are visible again.",
           doneBanned: "Account restored."
         },
         failed: "This could not be done. Try again in a few minutes.",
@@ -1095,9 +1098,9 @@ export default defineI18nConfig(() => ({
           },
           text: {
             until:
-              "Until then, only you can see your worlds and calendars, and you cannot create or edit anything.",
+              "Until then, only you can see your worlds, calendars and characters, and you cannot create or edit anything.",
             definitive:
-              "Only you can see your worlds and calendars, and you cannot create or edit anything. This ban has no end date."
+              "Only you can see your worlds, calendars and characters, and you cannot create or edit anything. This ban has no end date."
           },
           why: "Why",
           rules: "This goes against the {rules}.",
@@ -1114,11 +1117,12 @@ export default defineI18nConfig(() => ({
           calendars: "1 calendar | {n} calendars",
           events: "1 event | {n} events",
           characters: "1 character | {n} characters",
-          banners: "1 banner image | {n} banner images"
+          banners: "1 banner image | {n} banner images",
+          portraits: "1 portrait | {n} portraits"
         },
         export: {
           title: "Your data",
-          text: "Download everything TTTools stores about you in one ZIP file: account details, sign-in history, worlds, characters, calendars, events and banners, private content included. Each calendar is also saved as a file you can import again.",
+          text: "Download everything TTTools stores about you in one ZIP file: account details, sign-in history, worlds, characters, calendars, events, banners and portraits, private content included. Each calendar is also saved as a file you can import again.",
           action: "Download my data",
           done: "Data downloaded",
           skipped: "These files could not be read and are missing: {files}",
@@ -1128,6 +1132,7 @@ export default defineI18nConfig(() => ({
             data: "data.json: your account, sign-in history, worlds, characters, calendars and events, the reports you sent, and the moderators' decisions about your content and account.",
             calendars: "calendars: each calendar as a file you can import into a TTTools world.",
             banners: "banners: the images of your worlds.",
+            portraits: "portraits: the images of your characters.",
             reports:
               "If someone reported your content or your account, their report is not in this file, to protect them."
           }
@@ -1601,8 +1606,6 @@ export default defineI18nConfig(() => ({
         },
         onlyYou: {
           world: "Only you can see it and everything in it.",
-          worldCount:
-            "Only you can see it. | Only you can see it and its calendar. | Only you can see it and its {count} calendars.",
           calendar: "Only you can see it.",
           character: "Only you can see it."
         },
@@ -1901,9 +1904,11 @@ export default defineI18nConfig(() => ({
           help: {
             world: {
               published:
-                "Tout le monde peut voir ce monde et les calendriers que vous y rendez publics.",
-              draft: "Vous seul pouvez voir ce monde et ses calendriers, même publics.",
-              archived: "Vous seul pouvez voir ce monde archivé et ses calendriers."
+                "Tout le monde peut voir ce monde, avec les calendriers et les personnages que vous y rendez publics.",
+              draft:
+                "Vous seul pouvez voir ce monde, ses calendriers et ses personnages, même publics.",
+              archived:
+                "Vous seul pouvez voir ce monde archivé, ses calendriers et ses personnages."
             },
             calendar: {
               published:
@@ -2866,7 +2871,7 @@ export default defineI18nConfig(() => ({
         signedInAs: "Connecté avec {email}",
         publicName: {
           title: "Votre profil public",
-          text: "Ce nom apparaît sur vos calendriers publics et sur votre profil, qui les liste tous. Votre adresse e-mail et votre nom Google n'y sont jamais.",
+          text: "Ce nom apparaît sur vos calendriers et personnages publics, et sur votre profil, qui les liste tous. Votre adresse e-mail et votre nom Google n'y sont jamais.",
           label: "Nom public",
           hint: "De 2 à 40 caractères. Laissez vide pour rester «\u00a0un auteur anonyme\u00a0».",
           save: "Enregistrer",
@@ -2887,7 +2892,7 @@ export default defineI18nConfig(() => ({
           now: {
             title: "Dès que vous confirmez",
             hidden:
-              "Plus personne d'autre ne voit vos mondes et vos calendriers. Les liens que vous avez partagés ne fonctionnent plus.",
+              "Plus personne d'autre ne voit vos mondes, vos calendriers et vos personnages. Les liens que vous avez partagés ne fonctionnent plus.",
             signIn:
               "Vous pouvez encore vous connecter, mais uniquement pour restaurer votre compte ou télécharger vos données. Vous connecter n'annule pas la suppression."
           },
@@ -2923,7 +2928,7 @@ export default defineI18nConfig(() => ({
         },
         restore: {
           action: "Restaurer mon compte",
-          done: "Compte restauré. Vos mondes et calendriers publics sont de nouveau visibles.",
+          done: "Compte restauré. Vos mondes, calendriers et personnages publics sont de nouveau visibles.",
           doneBanned: "Compte restauré."
         },
         failed: "L'opération a échoué. Réessayez dans quelques minutes.",
@@ -2934,9 +2939,9 @@ export default defineI18nConfig(() => ({
           },
           text: {
             until:
-              "D'ici là, vous seul·e voyez vos mondes et vos calendriers, et vous ne pouvez rien créer ni modifier.",
+              "D'ici là, vous seul·e voyez vos mondes, vos calendriers et vos personnages, et vous ne pouvez rien créer ni modifier.",
             definitive:
-              "Vous seul·e voyez vos mondes et vos calendriers, et vous ne pouvez rien créer ni modifier. Ce bannissement n'a pas de date de fin."
+              "Vous seul·e voyez vos mondes, vos calendriers et vos personnages, et vous ne pouvez rien créer ni modifier. Ce bannissement n'a pas de date de fin."
           },
           why: "Pourquoi",
           rules: "C'est contraire aux {rules}.",
@@ -2954,11 +2959,12 @@ export default defineI18nConfig(() => ({
           calendars: "1 calendrier | {n} calendriers",
           events: "1 évènement | {n} évènements",
           characters: "1 personnage | {n} personnages",
-          banners: "1 image de bannière | {n} images de bannière"
+          banners: "1 image de bannière | {n} images de bannière",
+          portraits: "1 portrait | {n} portraits"
         },
         export: {
           title: "Vos données",
-          text: "Téléchargez tout ce que TTTools conserve sur vous dans un fichier ZIP : informations du compte, historique de connexion, mondes, personnages, calendriers, évènements et bannières, contenu privé compris. Chaque calendrier est aussi enregistré dans un fichier que vous pourrez réimporter.",
+          text: "Téléchargez tout ce que TTTools conserve sur vous dans un fichier ZIP : informations du compte, historique de connexion, mondes, personnages, calendriers, évènements, bannières et portraits, contenu privé compris. Chaque calendrier est aussi enregistré dans un fichier que vous pourrez réimporter.",
           action: "Télécharger mes données",
           done: "Données téléchargées",
           skipped: "Ces fichiers n'ont pas pu être lus et manquent : {files}",
@@ -2969,6 +2975,7 @@ export default defineI18nConfig(() => ({
             calendars:
               "calendars : chaque calendrier dans un fichier que vous pouvez importer dans un monde TTTools.",
             banners: "banners : les images de vos mondes.",
+            portraits: "portraits : les images de vos personnages.",
             reports:
               "Si quelqu'un a signalé votre contenu ou votre compte, son signalement n'est pas dans ce fichier, pour le protéger."
           }
@@ -3451,8 +3458,6 @@ export default defineI18nConfig(() => ({
         },
         onlyYou: {
           world: "Vous seul pouvez le voir, ainsi que tout son contenu.",
-          worldCount:
-            "Vous seul pouvez le voir. | Vous seul pouvez le voir, ainsi que son calendrier. | Vous seul pouvez le voir, ainsi que ses {count} calendriers.",
           calendar: "Vous seul pouvez le voir.",
           character: "Vous seul pouvez le voir."
         },

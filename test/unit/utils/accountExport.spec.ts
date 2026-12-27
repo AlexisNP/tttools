@@ -2,7 +2,8 @@ import { describe, expect, it } from "vitest"
 import {
   accountBannerPath,
   accountCalendarPath,
-  accountExportFileName
+  accountExportFileName,
+  accountPortraitPath
 } from "~/utils/accountExport"
 
 const now = new Date(2026, 11, 22, 10, 30)
@@ -24,5 +25,9 @@ describe("account export file names", () => {
   it("names a banner after its world, with the image's own extension", () => {
     expect(accountBannerPath(3, "3/0b0e.webp")).toBe("banners/3.webp")
     expect(accountBannerPath(3, "3/0b0e.png")).toBe("banners/3.png")
+  })
+
+  it("names a portrait after its character", () => {
+    expect(accountPortraitPath(9, "9/7c1d.webp")).toBe("portraits/9.webp")
   })
 })
