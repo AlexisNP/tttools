@@ -1,5 +1,7 @@
 import { z } from "zod"
-import type { ProfileWorld, PublicProfile } from "@@/models/Profile"
+import { PROFILE_CHARACTERS, type ProfileWorld, type PublicProfile } from "@@/models/Profile"
+
+type StoredWorld = Omit<ProfileWorld, "characterNb"> & { characterNb: { count: number }[] }
 
 const paramsSchema = z.object({ id: z.uuid() })
 
@@ -26,15 +28,19 @@ export default defineEventHandler(async (event): Promise<PublicProfile> => {
       .from("worlds")
       .select(
         `id, name, description,
-        calendars!inner (
+        calendars (
           id, shortId:short_id, name, color, isMain:is_main, createdAt:created_at,
           eventNb:calendar_events (count)
-        )`
+        ),
+        characters (${CHARACTER_CARD_FIELDS}),
+        characterNb:characters (count)`
       )
       .eq("gm_id", params.id)
       .order("id")
       .order("id", { referencedTable: "calendars" })
-      .overrideTypes<ProfileWorld[], { merge: false }>()
+      .order("id", { referencedTable: "characters" })
+      .limit(PROFILE_CHARACTERS, { referencedTable: "characters" })
+      .overrideTypes<StoredWorld[], { merge: false }>()
   ])
 
   if (profile.error || worlds.error) throw unknownError()
@@ -50,5 +56,11 @@ export default defineEventHandler(async (event): Promise<PublicProfile> => {
       "Le profil demandé est introuvable."
     )
   }
-  return { id: params.id, name: profile.data.name, worlds: worlds.data }
+  return {
+    id: params.id,
+    name: profile.data.name,
+    worlds: worlds.data
+      .map((world) => ({ ...world, characterNb: world.characterNb[0]?.count ?? 0 }))
+      .filter(({ calendars, characterNb }) => calendars.length || characterNb)
+  }
 })

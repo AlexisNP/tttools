@@ -25,7 +25,7 @@ describe("a character's page", async () => {
   let gm: TestUser
   let other: TestUser
   let world: { id: number; name: string }
-  let calendar: { id: number; name: string }
+  let calendar: { id: number; short_id: string; name: string }
   let character: { id: number; short_id: string }
 
   beforeAll(async () => {
@@ -48,14 +48,14 @@ describe("a character's page", async () => {
   })
 
   const path = () => `/my/characters/${character.id}`
-  async function open(user: TestUser, width = 1440, to = path()) {
+  async function open(user: TestUser | null, width = 1440, to = path()) {
     const page = await createPage(undefined, { viewport: { width, height: 900 } })
     page.setDefaultTimeout(15_000)
     await page
       .context()
       .addCookies([
         { name: "tttools_lang", value: "en", url: url("/") },
-        ...user.cookies.map((cookie) => ({ ...cookie, url: url("/") }))
+        ...(user?.cookies ?? []).map((cookie) => ({ ...cookie, url: url("/") }))
       ])
     await page.goto(url(to), { waitUntil: "hydration" })
     return page
@@ -66,6 +66,50 @@ describe("a character's page", async () => {
     for (const text of ["Ysolde Marrow", "4 Secundo -28", "9 Secundo 5", "Born on a barge."]) {
       expect(html).toContain(text)
     }
+  })
+
+  it("shows visitors neither the hidden date nor the private section, even in the HTML", async () => {
+    const secret = await createSection(character.id, "Secrets", {
+      content: "<p>She sank it.</p>",
+      hidden: true
+    })
+    const to = `/characters/${character.short_id}`
+    for (const cookie of ["", other.cookie, gm.cookie]) {
+      const html = await (
+        await fetch(url(to), { headers: { cookie: `${cookie}; tttools_lang=en` } })
+      ).text()
+      for (const shown of ["Ysolde Marrow", "4 Secundo -28", "33 years", "Born on a barge."]) {
+        expect(html).toContain(shown)
+      }
+      for (const hidden of ["9 Secundo", "Secrets", "She sank it", "Hidden from", "hiddenDeath"]) {
+        expect(html).not.toContain(hidden)
+      }
+      expect(html.includes("as everyone sees it"), "the GM only").toBe(cookie === gm.cookie)
+    }
+
+    const page = await open(null, 375, to)
+    expect(await page.getByTestId("character-section-edit").count()).toBe(0)
+    expect(
+      await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)
+    ).toBeLessThanOrEqual(0)
+    await page.getByTestId("character-calendar").getByRole("link").click()
+    await page.waitForURL(`**/calendars/${calendar.short_id}`)
+    await page.close()
+    await admin.from("character_sections").delete().eq("id", secret.id)
+  })
+
+  it("leads from the author's profile to the character, and the GM back to their page", async () => {
+    const page = await open(gm, 1440, `/users/${gm.id}`)
+    await page
+      .getByTestId("profile-characters")
+      .getByRole("link", { name: "Ysolde Marrow" })
+      .click()
+    await page.waitForURL(`**/characters/${character.short_id}`)
+    await expect.poll(() => page.getByTestId("character-section").count()).toBe(1)
+    await page.getByTestId("character-own").getByRole("link").click()
+    await page.waitForURL(`**${path()}`)
+    await page.getByTestId("character-date-hidden").waitFor()
+    await page.close()
   })
 
   it("is not found for anyone else, even when the character is public", async () => {

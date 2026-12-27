@@ -120,7 +120,7 @@ async function handleDeleted() {
 }
 
 async function copyLink() {
-  const url = `${origin}/characters/${character.value?.shortId}`
+  const url = `${origin}${characterPath(character.value?.shortId ?? "")}`
   const { error } = await tryCatch((async () => navigator.clipboard.writeText(url))())
   toast({
     title: t(`entity.character.${error ? "copyError" : "linkCopied"}`),

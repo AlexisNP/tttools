@@ -1,8 +1,11 @@
 import { z } from "zod"
 import type { Calendar } from "./CalendarConfig"
+import type { Character } from "./Characters"
 
 export const PROFILE_NAME_MIN = 2
 export const PROFILE_NAME_MAX = 40
+
+export const PROFILE_CHARACTERS = 3
 
 export interface OwnProfile {
   name: string | null
@@ -20,6 +23,8 @@ export interface ProfileWorld {
   name: string
   description: string | null
   calendars: ProfileCalendar[]
+  characters: Character[]
+  characterNb: number
 }
 
 export interface PublicProfile {

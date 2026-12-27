@@ -119,14 +119,38 @@ describe("characters in the API", async () => {
         wiki: "https://example.com/ilse",
         portraitPath: null,
         worldId: world.id,
-        world: { id: world.id, name: world.name, gmId: gm.id, state: "published" }
+        world: { id: world.id, name: world.name, gmId: gm.id, state: "published" },
+        calendar: { id: calendar.id, today: { day: 10, month: 1, year: 5 } }
       })
+      expect(body.data.calendar.months).toHaveLength(3)
       expect(body.data.sections).toEqual([
         { id: expect.any(Number), title: "First", content: "<p>Hello</p>", hidden: false },
         { id: expect.any(Number), title: "Second", content: "", hidden: false }
       ])
       expect(await titles(other, id)).toEqual(["First", "Second"])
       expect(await titles(gm, id)).toEqual(["First", "Second", "Secret"])
+    })
+
+    it("gives the GM the public page as visitors see it", async () => {
+      const draft = await createCalendar(world.id, "draft")
+      const { id, short_id } = await character(world.id, { calendar_id: draft.id, birth })
+      await createSection(id, "Secret", { hidden: true })
+      const { error } = await admin
+        .from("character_hidden_dates")
+        .insert({ character_id: id, death })
+      expect(error).toBeNull()
+
+      const page = async (user: TestUser | null, shortId = short_id) =>
+        (await call(user, "GET", `/api/characters/query?shortId=${shortId}`)).body
+      const visitor = await page(null)
+      expect(visitor.data).toMatchObject({ id, birth, death: null, calendar: null, sections: [] })
+      expect(await page(gm)).toEqual(visitor)
+      expect((await read(gm, id))?.death).toEqual(death)
+
+      const { short_id: hidden } = await character(world.id, { hidden: true })
+      for (const shortId of [hidden, "no-such-id"]) {
+        expect(await page(gm, shortId)).toEqual({ data: null })
+      }
     })
 
     it("shows private characters and those of private worlds to the GM only", async () => {

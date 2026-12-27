@@ -44,6 +44,22 @@ export const CHARACTER_FIELDS = `
   )
 `
 
+export const PUBLIC_CHARACTER_FIELDS = `
+  ${CHARACTER_FIELDS},
+  calendar:calendars (
+    id,
+    shortId:short_id,
+    name,
+    today,
+    months:calendar_months (${MONTH_FIELDS}),
+    weekdays,
+    weekStart:week_start,
+    leapRules:leap_rules,
+    seasons,
+    eras
+  )
+`
+
 export const HIDDEN_DATES_FIELDS = "hiddenDates:character_hidden_dates (birth, death)"
 
 export type StoredCharacter = Character & {

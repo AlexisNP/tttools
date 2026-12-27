@@ -30,6 +30,7 @@ describe("accessibility", async () => {
   let worldId: number
   let calendarId: number
   let characterId: number
+  let characterShortId: string
   let shortId: string
   let showcaseShortId: string
   let moderator: TestUser
@@ -44,12 +45,13 @@ describe("accessibility", async () => {
     const calendar = await createCalendar(worldId)
     calendarId = calendar.id
     shortId = calendar.short_id
-    characterId = (
-      await createCharacter(worldId, "Ysolde Marrow", {
-        description: "Harbour captain",
-        birth: { day: 1, month: -1, year: 1418 }
-      })
-    ).id
+    const character = await createCharacter(worldId, "Ysolde Marrow", {
+      description: "Harbour captain",
+      birth: { day: 1, month: -1, year: 1418 }
+    })
+    characterId = character.id
+    characterShortId = character.short_id
+    await createSection(characterId, "Story", { content: "<p>Born on a barge.</p>" })
     await createCharacter(worldId, "Tobin", { hidden: true })
     await createSection(characterId, "Secrets", { content: "<p>Hers.</p>", hidden: true })
     showcaseShortId = (await createShowcaseCalendar(gm)).short_id
@@ -110,6 +112,8 @@ describe("accessibility", async () => {
         "/rules",
         `/users/${gm.id}`,
         `/calendars/${showcaseShortId}`,
+        `/characters/${characterShortId}`,
+        "/characters/no-such-character",
         "/no-such-page"
       ]) {
         await page.goto(url(path), { waitUntil: "hydration" })

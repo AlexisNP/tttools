@@ -19,6 +19,10 @@ export function calendarPath(shortId: string | undefined): string {
   return `/calendars/${encodeURIComponent(shortId ?? "")}`
 }
 
+export function characterPath(shortId: string): string {
+  return `/characters/${encodeURIComponent(shortId)}`
+}
+
 export function jsonLdDocument(nodes: JsonLdNode[]): string {
   return JSON.stringify({ "@context": "https://schema.org", "@graph": nodes })
 }

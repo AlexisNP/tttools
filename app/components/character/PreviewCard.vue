@@ -11,7 +11,7 @@ const user = useSupabaseUser()
 const link = computed(() =>
   user.value && gmId && user.value.sub === gmId
     ? `/my/characters/${character.id}`
-    : `/characters/${character.shortId}`
+    : characterPath(character.shortId)
 )
 const dates = computed(() => cardDates(character))
 </script>

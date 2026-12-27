@@ -1,27 +1,46 @@
 import { z } from "zod"
 import { serverSupabaseClient, serverSupabaseUser } from "#supabase/server"
+import type { Character } from "@@/models/Characters"
 
 const querySchema = z
   .object({
     id: z.coerce.number().positive().int().optional(),
     shortId: z.string().min(1).optional(),
     worldId: z.coerce.number().positive().int().optional(),
-    latest: z.coerce.number().positive().int().optional()
+    latest: z.coerce.number().positive().int().optional(),
+    asVisitor: z.coerce.boolean().optional()
   })
   .refine(({ id, shortId, worldId }) => id || shortId || worldId)
 
 export default defineEventHandler(async (event) => {
-  const client = await serverSupabaseClient(event)
-  const { id, shortId, worldId, latest } = await getValidatedQuery(event, querySchema.parse)
-  const hiddenDates = (await serverSupabaseUser(event)) ? `, ${HIDDEN_DATES_FIELDS}` : ""
+  const { id, shortId, worldId, latest, asVisitor } = await getValidatedQuery(
+    event,
+    querySchema.parse
+  )
 
-  if (id || shortId) {
-    const character = client
+  if (shortId) {
+    const { data, error } = await visitorSupabaseClient(event)
+      .from("characters")
+      .select(PUBLIC_CHARACTER_FIELDS)
+      .eq("short_id", shortId)
+      .order("position", { referencedTable: "sections" })
+      .order("id", { referencedTable: "sections" })
+      .maybeSingle<Character>()
+    if (error) throw unknownError()
+    return { data }
+  }
+
+  const client = asVisitor ? visitorSupabaseClient(event) : await serverSupabaseClient(event)
+  const isSignedIn = !asVisitor && Boolean(await serverSupabaseUser(event))
+  const hiddenDates = isSignedIn ? `, ${HIDDEN_DATES_FIELDS}` : ""
+
+  if (id) {
+    const result = await client
       .from("characters")
       .select(CHARACTER_FIELDS + hiddenDates)
       .order("position", { referencedTable: "sections" })
       .order("id", { referencedTable: "sections" })
-    const result = await (shortId ? character.eq("short_id", shortId) : character.eq("id", id!))
+      .eq("id", id)
       .limit(1)
       .single<StoredCharacter>()
     return { ...result, data: result.data && withHiddenDates(result.data) }

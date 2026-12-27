@@ -85,6 +85,7 @@ export default defineNuxtConfig({
       exclude: [
         "/calendars(/*)?",
         "/explore(/*)?",
+        "/characters(/*)?",
         "/users(/*)?",
         "/about(/*)?",
         "/privacy(/*)?",

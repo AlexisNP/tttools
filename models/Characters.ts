@@ -1,4 +1,5 @@
 import { z } from "zod"
+import type { Calendar } from "./CalendarConfig"
 import { eventWikiSchema } from "./CalendarEvent"
 import type { Category } from "./Category"
 import { dateSchema, type RPGDate } from "./Date"
@@ -36,6 +37,7 @@ export interface Character {
   description?: string | null
   hidden: boolean
   calendarId?: number | null
+  calendar?: Calendar | null
   birth?: RPGDate | null
   death?: RPGDate | null
   hiddenBirth?: boolean
