@@ -50,8 +50,8 @@ insert into public.calendar_events (id, title, start_date, calendar_id, category
   (9931, 'Public event', '{"day":1,"month":0,"year":1}', 9911, 9921, false),
   (9932, 'Private event', '{"day":2,"month":0,"year":1}', 9911, null, true),
   (9933, 'Event of someone else', '{"day":2,"month":0,"year":1}', 9914, null, false);
-insert into public.characters (id, name, birth, world_id) values
-  (9941, 'Asménys', '{"day":1,"month":0,"year":1}', 9901);
+insert into public.characters (id, name, birth, world_id, hidden) values
+  (9941, 'Asménys', '{"day":1,"month":0,"year":1}', 9901, false);
 
 -- The table ----------------------------------------------------------------------------------
 select policies_are('public', 'account_deletions', array[

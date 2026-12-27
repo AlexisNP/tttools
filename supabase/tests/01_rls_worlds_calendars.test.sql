@@ -36,11 +36,11 @@ insert into public.calendar_months (name, days, position, calendar_id) values
 
 -- Worlds ---------------------------------------------------------------------
 select pg_temp.as_anon();
-select results_eq('select id from public.worlds where id >= 9000 order by id', array[9001::bigint],
+select results_eq('select id from public.worlds where id between 9000 and 9199 order by id', array[9001::bigint],
   'visitors see published worlds only');
 
 select pg_temp.as_user('00000000-0000-0000-0000-00000000a002');
-select results_eq('select id from public.worlds where id >= 9000 order by id', array[9001::bigint],
+select results_eq('select id from public.worlds where id between 9000 and 9199 order by id', array[9001::bigint],
   'other users see published worlds only');
 select throws_ok(
   $$ insert into public.worlds (name, gm_id) values ('Stolen', '00000000-0000-0000-0000-00000000a001') $$,
@@ -51,7 +51,7 @@ select results_eq($$ with d as (delete from public.worlds where id = 9001 return
   array[0], 'other users cannot delete a world');
 
 select pg_temp.as_user('00000000-0000-0000-0000-00000000a001');
-select results_eq('select id from public.worlds where id >= 9000 order by id', array[9001::bigint, 9002::bigint],
+select results_eq('select id from public.worlds where id between 9000 and 9199 order by id', array[9001::bigint, 9002::bigint],
   'the GM sees their draft world too');
 select lives_ok(
   $$ insert into public.worlds (name, gm_id) values ('New world', '00000000-0000-0000-0000-00000000a001') $$,
@@ -61,18 +61,18 @@ select results_eq($$ with u as (update public.worlds set name = 'Renamed' where 
 
 -- Calendars --------------------------------------------------------------------
 select pg_temp.as_anon();
-select results_eq('select id from public.calendars where id >= 9000 order by id', array[9101::bigint],
+select results_eq('select id from public.calendars where id between 9000 and 9199 order by id', array[9101::bigint],
   'visitors see published calendars of published worlds only');
 
 select pg_temp.as_user('00000000-0000-0000-0000-00000000a002');
-select results_eq('select id from public.calendars where id >= 9000 order by id', array[9101::bigint],
+select results_eq('select id from public.calendars where id between 9000 and 9199 order by id', array[9101::bigint],
   'other users see published calendars of published worlds only');
 select throws_ok(
   $$ insert into public.calendars (name, world_id, today) values ('Intruder', 9001, '{"day":1,"month":0,"year":1}') $$,
   '42501', null, 'other users cannot add a calendar to a world');
 
 select pg_temp.as_user('00000000-0000-0000-0000-00000000a001');
-select results_eq('select id from public.calendars where id >= 9000 order by id',
+select results_eq('select id from public.calendars where id between 9000 and 9199 order by id',
   array[9101::bigint, 9102::bigint, 9103::bigint], 'the GM sees all their calendars');
 select lives_ok(
   $$ insert into public.calendars (name, world_id, today) values ('Lunar', 9001, '{"day":1,"month":0,"year":1}') $$,
@@ -80,7 +80,7 @@ select lives_ok(
 
 -- Months -----------------------------------------------------------------------
 select pg_temp.as_anon();
-select results_eq('select calendar_id from public.calendar_months where calendar_id >= 9000 order by 1',
+select results_eq('select calendar_id from public.calendar_months where calendar_id between 9000 and 9199 order by 1',
   array[9101::bigint], 'visitors see the months of public calendars only');
 
 select pg_temp.as_user('00000000-0000-0000-0000-00000000a002');
@@ -91,7 +91,7 @@ select results_eq($$ with d as (delete from public.calendar_months where calenda
   array[0], 'other users cannot delete months');
 
 select pg_temp.as_user('00000000-0000-0000-0000-00000000a001');
-select results_eq('select calendar_id from public.calendar_months where calendar_id >= 9000 order by 1',
+select results_eq('select calendar_id from public.calendar_months where calendar_id between 9000 and 9199 order by 1',
   array[9101::bigint, 9102::bigint, 9103::bigint], 'the GM sees the months of all their calendars');
 select lives_ok(
   $$ insert into public.calendar_months (name, days, position, calendar_id) values ('Secundo', 28, 1, 9102) $$,

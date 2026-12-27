@@ -3110,8 +3110,8 @@ describe("API", async () => {
         createWorld(gm, "draft")
       ])
       await admin.from("characters").insert([
-        { name: "Asménys", birth: today, world_id: published.id },
-        { name: "Secret NPC", birth: today, world_id: draft.id }
+        { name: "Asménys", birth: today, world_id: published.id, hidden: false },
+        { name: "Secret NPC", birth: today, world_id: draft.id, hidden: false }
       ])
       const names = async (user: TestUser | null, worldId: number) =>
         (await call(user, "GET", `/api/characters/query?worldId=${worldId}`)).body.data.map(
