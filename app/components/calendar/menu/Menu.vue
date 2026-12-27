@@ -59,13 +59,7 @@ const hasMenuButton = computed(() => route.meta.calendarSidebar === "id")
         <li>
           <CalendarSearchCTA />
         </li>
-        <!-- Below md, orphaned events and the calendar edit are in the options menu -->
-        <li v-if="!isReadOnly" class="max-md:hidden empty:hidden">
-          <ClientOnly>
-            <CalendarOrphansCTA />
-            <template #fallback />
-          </ClientOnly>
-        </li>
+        <!-- Below md, the calendar edit is in the options menu -->
         <li v-if="!isReadOnly" class="max-md:hidden">
           <CalendarEditCTA />
         </li>

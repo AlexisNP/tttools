@@ -51,6 +51,7 @@ const moderationSummary = {
 const crumbs = [
   { label: "Kit world", to: "/kit" },
   { label: "Gregorian calendar", to: "/kit" },
+  { translateKey: "events", to: "/kit" },
   { translateKey: "orphans" }
 ]
 </script>

@@ -102,6 +102,7 @@ async function copyUrl() {
           )
         }}
       </p>
+      <CalendarManageEventsCTA v-if="!isReadOnly" />
     </div>
 
     <UiTabs v-model="activeTab">

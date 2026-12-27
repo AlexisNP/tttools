@@ -9,7 +9,6 @@ import {
   deleteUser,
   type TestUser
 } from "../helpers/supabase"
-import { openCalendarOptions } from "../helpers/calendarOptions"
 
 type Page = Awaited<ReturnType<typeof createPage>>
 
@@ -52,6 +51,17 @@ describe("orphaned events", async () => {
     return dialog
   }
 
+  const countBadge = (page: Page) =>
+    page.getByTestId("calendar-manage-events").getByTestId("count-badge")
+
+  /** Goes from the calendar's sidebar to its events, then to those to fix */
+  async function openOrphans(page: Page, calendarId: number) {
+    await page.getByTestId("calendar-manage-events").click()
+    await page.waitForURL(url(`/my/calendars/${calendarId}/events`))
+    await page.getByTestId("events-see-to-fix").click()
+    await page.waitForURL(url(`/my/calendars/${calendarId}/events/orphans`))
+  }
+
   const eventRow = async (id: number) =>
     (
       await admin
@@ -75,8 +85,9 @@ describe("orphaned events", async () => {
     })
     afterAll(() => page?.close())
 
-    it("are kept when their month is removed, and counted in the calendar header", async () => {
-      expect(await page.getByTestId("calendar-orphans").count()).toBe(0)
+    it("are kept when their month is removed, and counted in the calendar sidebar", async () => {
+      await page.getByTestId("calendar-manage-events").waitFor()
+      expect(await countBadge(page).count()).toBe(0)
       const dialog = await openCalendarForm(page)
 
       await dialog.getByRole("button", { name: "Remove Secundo from this calendar" }).click()
@@ -92,14 +103,14 @@ describe("orphaned events", async () => {
         .toEqual({
           startDate: "Secundo"
         })
-      const button = page.getByTestId("calendar-orphans")
-      await expect.poll(() => button.textContent()).toBe("2")
-      expect(await button.getAttribute("aria-label")).toBe("2 events to fix")
+      await expect.poll(() => countBadge(page).textContent()).toBe("2")
+      expect(await page.getByTestId("calendar-manage-events").getAttribute("aria-label")).toBe(
+        "Manage events, 2 events to fix"
+      )
     })
 
     it("are listed on their own page, with the breadcrumbs and the regular sidebar", async () => {
-      await page.getByTestId("calendar-orphans").click()
-      await page.waitForURL(url(`/my/calendars/${calendarId}/orphans`))
+      await openOrphans(page, calendarId)
       await page.getByTestId("orphans-list").waitFor()
 
       expect(await page.getByRole("heading", { level: 1 }).textContent()).toContain(
@@ -112,7 +123,10 @@ describe("orphaned events", async () => {
       expect(await crumbs.getByRole("link", { name: /^Calendar / }).getAttribute("href")).toBe(
         `/my/calendars/${calendarId}`
       )
-      expect(await crumbs.textContent()).toContain("Orphaned events")
+      expect(await crumbs.getByRole("link", { name: "Events" }).getAttribute("href")).toBe(
+        `/my/calendars/${calendarId}/events`
+      )
+      expect(await crumbs.textContent()).toContain("Orphans")
       expect(await page.getByTestId("calendar-sidebar").count()).toBe(0)
 
       const card = page.getByTestId(`orphan-${fairId}`)
@@ -157,7 +171,8 @@ describe("orphaned events", async () => {
         .locator("button.event-button", { hasText: "Secundo fair" })
         .first()
         .waitFor({ timeout: 10_000 })
-      expect(await page.getByTestId("calendar-orphans").count()).toBe(0)
+      await page.getByTestId("calendar-manage-events").waitFor()
+      expect(await countBadge(page).count()).toBe(0)
     })
   })
 
@@ -192,12 +207,11 @@ describe("orphaned events", async () => {
       await dialog.getByRole("button", { name: "Save" }).click()
       await expect.poll(() => dialog.isVisible()).toBe(false)
 
-      await expect.poll(() => page.getByTestId("calendar-orphans").textContent()).toBe("1")
+      await expect.poll(() => countBadge(page).textContent()).toBe("1")
     })
 
     it("are fixed from the Events to fix tab", async () => {
-      await page.getByTestId("calendar-orphans").click()
-      await page.waitForURL(url(`/my/calendars/${calendarId}/orphans`))
+      await openOrphans(page, calendarId)
 
       // Orphaned events are the default tab, even when only broken events are listed
       const orphanedTab = page.getByTestId("orphans-tab-orphaned")
@@ -226,7 +240,7 @@ describe("orphaned events", async () => {
     })
   })
 
-  it("fit a phone's width, and are reached from the options", async () => {
+  it("fit a phone's width, and are reached from the menu", async () => {
     const { id } = await createCalendar(world.id, "published", { today })
     await createEvent(
       id,
@@ -236,10 +250,10 @@ describe("orphaned events", async () => {
     )
 
     const page = await openPage(`/my/calendars/${id}`, 375)
-    expect(await page.getByTestId("calendar-orphans").isVisible()).toBe(false)
-    const options = await openCalendarOptions(page)
-    await options.getByTestId("options-orphans").click()
-    await page.waitForURL(url(`/my/calendars/${id}/orphans`))
+    await page.getByRole("button", { name: "Menu", exact: true }).click()
+    expect(await countBadge(page).textContent()).toBe("1")
+    await openOrphans(page, id)
+    await expect.poll(() => page.getByRole("dialog").count()).toBe(0)
     await page.getByTestId("orphans-list").waitFor()
 
     expect(

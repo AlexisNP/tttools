@@ -6,7 +6,6 @@ import {
   PhFileJs,
   PhFileZip,
   PhFlag,
-  PhLinkBreak,
   PhPencilSimple
 } from "@phosphor-icons/vue"
 import type { CalendarViewType } from "@/stores/CalendarStore"
@@ -15,9 +14,8 @@ import { ToastLifetime } from "~/components/ui/toast/use-toast"
 
 /**
  * The calendar page's options, behind the gear, in tabs: how the calendar is shown, and for its
- * GM, saving it to a file. The GM can also edit the calendar and reach its orphaned events from
- * here on phones, where their buttons have no room. Changes apply at once; the dialog stays open
- * until closed.
+ * GM, saving it to a file. The GM can also edit the calendar from here on phones, where its button
+ * has no room. Changes apply at once; the dialog stays open until closed.
  */
 defineProps<{
   modalState?: boolean
@@ -47,11 +45,8 @@ const {
   moons,
   hideMoons,
   isGuestPreview,
-  orphanedEvents,
   brokenEvents
 } = storeToRefs(calendarStore)
-
-const orphansCount = computed(() => orphanedEvents.value.length + brokenEvents.value.length)
 
 const { exporting, exportCalendar } = useCalendarExport()
 
@@ -125,19 +120,6 @@ async function exportAs(format: CalendarExportFormat) {
       >
         <PhPencilSimple size="18" />
         {{ $t("entity.calendar.editCalendar") }}
-      </UiButton>
-
-      <UiButton
-        v-if="!isReadOnly && !isMd && orphansCount > 0 && activeCalendar"
-        variant="secondary"
-        class="justify-self-start gap-2"
-        as-child
-        data-testid="options-orphans"
-      >
-        <NuxtLink :to="`/my/calendars/${activeCalendar.id}/orphans`">
-          <PhLinkBreak size="18" aria-hidden="true" />
-          {{ $t("entity.calendar.orphans.open", { count: orphansCount }, orphansCount) }}
-        </NuxtLink>
       </UiButton>
 
       <UiTabs v-model:model-value="activeTab">

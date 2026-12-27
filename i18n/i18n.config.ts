@@ -317,6 +317,8 @@ export default defineI18nConfig(() => ({
           },
           events: {
             title: "Events",
+            open: "Manage events",
+            openToFix: "Manage events, {count} event to fix | Manage events, {count} events to fix",
             toFix:
               "{count} event has dates that need fixing. They no longer exist, or no longer fit together. | {count} events have dates that need fixing. They no longer exist, or no longer fit together.",
             seeToFix: "See this event | See these events",
@@ -350,7 +352,6 @@ export default defineI18nConfig(() => ({
             emptyOrphans: "No orphaned events.",
             emptyBroken: "No events to fix.",
             back: "Back to the calendar",
-            open: "{count} event to fix | {count} events to fix",
             wasOn: "Was on {date}",
             wasFromTo: "Was from {startDate} to {endDate}",
             isOn: "On {date}",
@@ -646,7 +647,7 @@ export default defineI18nConfig(() => ({
               "{count} event's dates would no longer fit together. It will stay on the calendar, but you will need to fix it: | {count} events' dates would no longer fit together. They will stay on the calendar, but you will need to fix them:",
             monthHasEvents:
               "{month} holds events. They will be kept as orphaned events, which you can move or delete.",
-            orphansHint: "You will find them on the calendar's Orphaned events page.",
+            orphansHint: "You will find them under Manage events, on the Orphaned events page.",
             monthHasToday: "Today is in {month}. Change today before removing this month.",
             categoryEvents:
               "Deleted categories are taken off their events, which will have no category:",
@@ -1607,7 +1608,7 @@ export default defineI18nConfig(() => ({
         world: "World",
         calendar: "Calendar",
         events: "Events",
-        orphans: "Orphaned events"
+        orphans: "Orphans"
       }
     },
     fr: {
@@ -1923,6 +1924,9 @@ export default defineI18nConfig(() => ({
           },
           events: {
             title: "Évènements",
+            open: "Gérer les évènements",
+            openToFix:
+              "Gérer les évènements, {count} évènement à corriger | Gérer les évènements, {count} évènements à corriger",
             toFix:
               "{count} évènement a des dates à corriger. Elles n'existent plus, ou ne vont plus ensemble. | {count} évènements ont des dates à corriger. Elles n'existent plus, ou ne vont plus ensemble.",
             seeToFix: "Voir cet évènement | Voir ces évènements",
@@ -1957,7 +1961,6 @@ export default defineI18nConfig(() => ({
             emptyOrphans: "Aucun évènement orphelin.",
             emptyBroken: "Aucun évènement à corriger.",
             back: "Retour au calendrier",
-            open: "{count} évènement à corriger | {count} évènements à corriger",
             wasOn: "Était le {date}",
             wasFromTo: "Était du {startDate} au {endDate}",
             isOn: "Le {date}",
@@ -2262,7 +2265,8 @@ export default defineI18nConfig(() => ({
               "Les dates de {count} évènement n'iraient plus ensemble. Il restera sur le calendrier, mais il faudra le corriger : | Les dates de {count} évènements n'iraient plus ensemble. Ils resteront sur le calendrier, mais il faudra les corriger :",
             monthHasEvents:
               "{month} contient des évènements. Ils seront conservés comme évènements orphelins, que vous pourrez déplacer ou supprimer.",
-            orphansHint: "Vous les retrouverez sur la page Évènements orphelins du calendrier.",
+            orphansHint:
+              "Vous les retrouverez dans Gérer les évènements, sur la page Évènements orphelins.",
             monthHasToday: "La date du jour est en {month}. Changez-la avant de retirer ce mois.",
             categoryEvents:
               "Les catégories supprimées sont retirées de leurs évènements, qui n'auront plus de catégorie :",
@@ -3242,7 +3246,7 @@ export default defineI18nConfig(() => ({
         world: "Monde",
         calendar: "Calendrier",
         events: "Évènements",
-        orphans: "Évènements orphelins"
+        orphans: "Orphelins"
       }
     }
   }

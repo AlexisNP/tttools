@@ -254,7 +254,9 @@ describe("events page", () => {
     const id = await mountPage({ events: [...events(), lost, backwards] })
 
     expect(text(byTestId("events-to-fix"))).toContain("2 events have dates that need fixing.")
-    expect(byTestId("events-see-to-fix")!.getAttribute("href")).toBe(`/my/calendars/${id}/orphans`)
+    expect(byTestId("events-see-to-fix")!.getAttribute("href")).toBe(
+      `/my/calendars/${id}/events/orphans`
+    )
     expect(titles()).toContain("Backwards")
     expect(titles()).not.toContain("Lost")
   })

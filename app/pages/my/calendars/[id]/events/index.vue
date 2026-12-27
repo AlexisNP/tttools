@@ -86,7 +86,10 @@ const toFixCount = computed(() => orphanedEvents.value.length + brokenEvents.val
             class="border-current text-inherit hover:bg-current/10 active:bg-current/20"
             as-child
           >
-            <NuxtLink :to="`/my/calendars/${loaded.id}/orphans`" data-testid="events-see-to-fix">
+            <NuxtLink
+              :to="`/my/calendars/${loaded.id}/events/orphans`"
+              data-testid="events-see-to-fix"
+            >
               {{ t("entity.calendar.events.seeToFix", { count: toFixCount }, toFixCount) }}
             </NuxtLink>
           </UiButton>

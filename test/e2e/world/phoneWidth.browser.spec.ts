@@ -119,7 +119,8 @@ describe("long names on a phone", async () => {
     for (const path of [
       `/my/worlds/${worldId}`,
       `/my/calendars/${calendarId}`,
-      `/my/calendars/${calendarId}/orphans`
+      `/my/calendars/${calendarId}/events`,
+      `/my/calendars/${calendarId}/events/orphans`
     ]) {
       const page = await open(path)
       const breadcrumb = page.getByRole("navigation", { name: "breadcrumb" })

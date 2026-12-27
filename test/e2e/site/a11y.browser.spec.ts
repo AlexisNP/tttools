@@ -59,7 +59,7 @@ describe("accessibility", async () => {
     })
     if (error) throw error
     await admin.from("profiles").update({ name: "A11y author" }).eq("user_id", gm.id)
-    // An orphan: the header has its button, and the orphaned events page a card
+    // An orphan: the sidebar's button has a count, and the orphaned events page a card
     await createEvent(
       calendar.id,
       "Lost festival",
@@ -188,9 +188,17 @@ describe("accessibility", async () => {
       await page.close()
     })
 
+    it("passes on the GM's events page", async () => {
+      const page = await open(viewport, gm)
+      await page.goto(url(`/my/calendars/${calendarId}/events`), { waitUntil: "hydration" })
+      await page.getByTestId("events-count").waitFor()
+      expect(await violations(page)).toEqual([])
+      await page.close()
+    })
+
     it("passes on the GM's orphaned events page", async () => {
       const page = await open(viewport, gm)
-      await page.goto(url(`/my/calendars/${calendarId}/orphans`), { waitUntil: "hydration" })
+      await page.goto(url(`/my/calendars/${calendarId}/events/orphans`), { waitUntil: "hydration" })
       await page.getByTestId("orphans-list").waitFor()
       expect(await violations(page)).toEqual([])
       await page.close()
