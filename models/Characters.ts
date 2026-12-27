@@ -55,6 +55,21 @@ export interface Character {
   updatedAt?: string | null
 }
 
+export type CalendarCharacter = Pick<
+  Character,
+  | "id"
+  | "shortId"
+  | "name"
+  | "description"
+  | "hidden"
+  | "birth"
+  | "death"
+  | "hiddenBirth"
+  | "hiddenDeath"
+  | "portraitPath"
+  | "moderation"
+>
+
 export const characterSchema = z.object({
   name: z.string().trim().min(1).max(CHARACTER_NAME_MAX),
   description: z.string().trim().max(CHARACTER_SUMMARY_MAX).nullable(),

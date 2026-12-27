@@ -109,7 +109,13 @@ export default defineEventHandler(async (event) => {
             .eq("review_status", "approved")
         : undefined
     ])
-    if (isFull && result.data) result.data = await withAllEvents(client, result.data)
+    if (isFull && result.data) {
+      const [calendar, characters] = await Promise.all([
+        withAllEvents(client, result.data),
+        calendarCharacters(event, client, result.data)
+      ])
+      result.data = { ...calendar, characters }
+    }
     if (approved && result.data) result.data = { ...result.data, listed: approved.count === 1 }
     return result
   }

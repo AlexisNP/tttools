@@ -2,6 +2,7 @@ import type { SupabaseClient } from "@supabase/supabase-js"
 import {
   CHARACTER_PORTRAIT_BUCKET,
   CHARACTER_SECTIONS_MAX,
+  type CalendarCharacter,
   type Character,
   type CharacterIssue,
   type CharacterPortraitIssue
@@ -68,7 +69,10 @@ export type StoredCharacter = Character & {
   hiddenDates?: { birth: RPGDate | null; death: RPGDate | null } | null
 }
 
-export function withHiddenDates({ hiddenDates, ...character }: StoredCharacter): Character {
+export function withHiddenDates<T extends CalendarCharacter>({
+  hiddenDates,
+  ...character
+}: T & Pick<StoredCharacter, "hiddenDates">) {
   if (!hiddenDates) return character
   return {
     ...character,
