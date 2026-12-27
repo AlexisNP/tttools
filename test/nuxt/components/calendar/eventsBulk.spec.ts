@@ -1,0 +1,348 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
+import { mountSuspended, registerEndpoint } from "@nuxt/test-utils/runtime"
+import { flushPromises } from "@vue/test-utils"
+import { createError, readBody } from "h3"
+import { CalendarEventsList } from "#components"
+import { useToast } from "~/components/ui/toast"
+import type { Calendar } from "@@/models/CalendarConfig"
+import { calendar, events } from "../../fixtures"
+import { allByTestId, byTestId, text } from "../../helpers"
+
+let mounted: Awaited<ReturnType<typeof mountSuspended>> | undefined
+const received: unknown[] = []
+
+function answer(handler: () => unknown = () => ({ updated: 1 })) {
+  registerEndpoint("/api/calendars/42/events", {
+    method: "PATCH",
+    handler: async (event) => {
+      received.push(await readBody(event))
+      return handler()
+    }
+  })
+}
+
+async function mountList(overrides: Partial<Calendar> = {}) {
+  const store = useCalendar()
+  store.setActiveCalendar(calendar(overrides))
+  store.setGuestPreview(false)
+  mounted = await mountSuspended(CalendarEventsList, { attachTo: document.body })
+  return store
+}
+
+const row = (title: string) =>
+  allByTestId("event-row").find((element) => text(element).includes(title))!
+const checkbox = (title: string) =>
+  row(title).querySelector<HTMLElement>('[data-testid="event-row-select"]')!
+const selected = () =>
+  allByTestId("event-row")
+    .filter((element) => element.querySelector('[aria-checked="true"]'))
+    .map((element) => text(element.querySelector(".font-medium")))
+const selectAllState = () => byTestId("events-select-all")!.getAttribute("aria-checked")
+const isSaveDisabled = () => byTestId<HTMLButtonElement>("bulk-save")!.disabled
+
+async function click(element: HTMLElement | null) {
+  element!.click()
+  await flushPromises()
+}
+
+async function type(testId: string, value: string) {
+  const input = byTestId<HTMLInputElement>(testId)!
+  input.value = value
+  input.dispatchEvent(new Event("input"))
+  await flushPromises()
+}
+
+async function choose(testId: string, option: string) {
+  byTestId(testId)!.dispatchEvent(
+    new PointerEvent("pointerdown", { bubbles: true, button: 0, pointerType: "mouse" })
+  )
+  await flushPromises()
+  const item = [...document.body.querySelectorAll<HTMLElement>('[role="option"]')].find(
+    (element) => text(element) === option
+  )!
+  item.dispatchEvent(new PointerEvent("pointerup", { bubbles: true, pointerType: "mouse" }))
+  await flushPromises()
+}
+
+async function openDialog(...titles: string[]) {
+  for (const title of titles) await click(checkbox(title))
+  await click(byTestId("events-bulk-edit"))
+}
+
+async function save() {
+  const calls = received.length
+  await click(byTestId("bulk-save"))
+  await vi.waitFor(() => expect(received.length).toBeGreaterThan(calls))
+  await vi.waitFor(() => expect(useCalendar().isUpdatingEvent).toBe(false))
+  await flushPromises()
+}
+
+beforeEach(() => {
+  received.length = 0
+  answer()
+})
+
+afterEach(() => {
+  mounted?.unmount()
+  mounted = undefined
+  document.body.innerHTML = ""
+  useToast().toasts.value.splice(0)
+})
+
+describe("selecting events", () => {
+  it("selects one event, then all of them, then none", async () => {
+    await mountList()
+    expect(checkbox("Harvest").getAttribute("aria-label")).toBe("Select Harvest")
+    expect(selectAllState()).toBe("false")
+    expect(byTestId("events-bulk-bar")).toBeNull()
+
+    await click(checkbox("Harvest"))
+    expect(selected()).toEqual(["Harvest"])
+    expect(selectAllState()).toBe("mixed")
+    expect(text(byTestId("events-selected"))).toBe("1 event selected")
+    expect(text(byTestId("events-bulk-edit"))).toBe("Edit 1 event")
+
+    await click(byTestId("events-select-all"))
+    expect(selected()).toHaveLength(5)
+    expect(selectAllState()).toBe("true")
+    expect(text(byTestId("events-selected"))).toBe("5 events selected")
+
+    await click(checkbox("Founding"))
+    expect(selectAllState()).toBe("mixed")
+    await click(checkbox("Founding"))
+    await click(byTestId("events-select-all"))
+    expect(selected()).toEqual([])
+    expect(byTestId("events-bulk-bar")).toBeNull()
+  })
+
+  it("does not open the event it selects", async () => {
+    await mountList()
+
+    await click(checkbox("Harvest"))
+
+    expect(
+      row("Harvest")
+        .querySelector('[data-testid="event-row-toggle"]')!
+        .getAttribute("aria-expanded")
+    ).toBe("false")
+  })
+
+  it("keeps the selection when the order changes, and clears it on request", async () => {
+    await mountList()
+    await click(checkbox("Harvest"))
+    await click(checkbox("Founding"))
+
+    await click(byTestId("events-order-date"))
+    expect(selected()).toEqual(["Founding", "Harvest"])
+
+    await click(byTestId("events-clear-selection"))
+    expect(selected()).toEqual([])
+    expect(document.activeElement).toBe(byTestId("events-select-all"))
+  })
+
+  it("counts only the events the filters list", async () => {
+    await mountList()
+    await click(checkbox("Harvest"))
+    await click(checkbox("Founding"))
+
+    await type("events-search", "harvest")
+    expect(text(byTestId("events-selected"))).toBe("1 event selected")
+    expect(selectAllState()).toBe("true")
+
+    await type("events-search", "nothing like it")
+    expect(byTestId("events-bulk-bar")).toBeNull()
+    expect(byTestId<HTMLButtonElement>("events-select-all")!.disabled).toBe(true)
+  })
+
+  it("selects every event listed, on all pages", async () => {
+    await mountList({
+      events: Array.from({ length: 60 }, (_, index) => ({
+        id: index + 1,
+        title: `Event ${index + 1}`,
+        startDate: { day: 1, month: 0, year: index + 1 }
+      }))
+    })
+
+    await click(byTestId("events-select-all"))
+
+    expect(text(byTestId("events-selected"))).toBe("60 events selected")
+  })
+
+  it("drops a deleted event, and tells the page when nothing is selected any more", async () => {
+    const store = await mountList()
+    const selecting = () => mounted!.emitted("selecting")!.at(-1)
+    expect(selecting()).toEqual([false])
+    await click(checkbox("Harvest"))
+    expect(selecting()).toEqual([true])
+
+    store.baseEvents = store.baseEvents.filter(({ title }) => title !== "Harvest")
+    await flushPromises()
+
+    expect(byTestId("events-bulk-bar")).toBeNull()
+    expect(selecting()).toEqual([false])
+  })
+})
+
+describe("editing several events", () => {
+  it("opens with every field left as is, which cannot be saved", async () => {
+    await mountList()
+    await openDialog("Harvest", "Founding")
+
+    const dialog = document.querySelector('[role="dialog"]')
+    expect(text(dialog!.querySelector("h2"))).toBe("Edit 2 events")
+    expect(text(byTestId("bulk-category"))).toBe("Leave as is")
+    expect(byTestId("bulk-visibility-keep")!.dataset.state).toBe("on")
+    expect(byTestId("bulk-place-keep")!.dataset.state).toBe("on")
+    expect(isSaveDisabled()).toBe(true)
+
+    await click(byTestId("bulk-visibility-keep"))
+    expect(byTestId("bulk-visibility-keep")!.dataset.state).toBe("on")
+  })
+
+  it("moves the events to another category, sending nothing else", async () => {
+    const store = await mountList()
+    await openDialog("Harvest", "Founding")
+
+    await choose("bulk-category", "Commerce")
+    expect(text(byTestId("bulk-category"))).toBe("Commerce")
+    await save()
+
+    expect(received).toEqual([{ ids: [1, 3], changes: { category: 3 } }])
+    expect(store.baseEvents.filter(({ category }) => category?.id === 3)).toHaveLength(2)
+    await vi.waitFor(() => expect(byTestId("events-bulk-form")).toBeNull())
+    expect(selected()).toEqual([])
+    expect(useToast().toasts.value[0]).toMatchObject({
+      title: "2 events were updated.",
+      variant: "success"
+    })
+    expect(document.activeElement).toBe(byTestId("events-select-all"))
+  })
+
+  it("focuses the search when the saved events leave the filters", async () => {
+    await mountList()
+    await choose("events-visibility", "Hidden")
+    await openDialog("Ancient times")
+    await click(byTestId("bulk-visibility-public"))
+    await save()
+
+    await vi.waitFor(() => expect(byTestId("events-no-match")).not.toBeNull())
+    expect(document.activeElement).toBe(byTestId("events-search"))
+  })
+
+  it("hides the events, sending nothing else", async () => {
+    await mountList()
+    await openDialog("Founding")
+
+    await click(byTestId("bulk-visibility-hidden"))
+    await save()
+
+    expect(received).toEqual([{ ids: [1], changes: { hidden: true } }])
+    expect(row("Founding").querySelector('[data-testid="event-row-hidden"]')).not.toBeNull()
+  })
+
+  it("changes the place, once one is written", async () => {
+    await mountList()
+    await openDialog("Founding")
+    expect(byTestId("bulk-new-place")).toBeNull()
+
+    await click(byTestId("bulk-place-change"))
+    expect(isSaveDisabled()).toBe(true)
+    await type("bulk-new-place", "   ")
+    expect(isSaveDisabled()).toBe(true)
+    await type("bulk-new-place", " Low Harbour ")
+    expect(byTestId("bulk-places")).toBeNull()
+    await save()
+
+    expect(received).toEqual([{ ids: [1], changes: { location: "Low Harbour" } }])
+  })
+
+  it("says how many places are replaced or removed", async () => {
+    const [harvest, future, founding] = events()
+    await mountList({
+      events: [{ ...harvest!, location: "Ford" }, { ...future!, location: "Quay" }, founding!]
+    })
+    await click(byTestId("events-select-all"))
+    await click(byTestId("events-bulk-edit"))
+    expect(byTestId("bulk-places")).toBeNull()
+
+    await click(byTestId("bulk-place-change"))
+    expect(text(byTestId("bulk-places"))).toBe(
+      "2 of these events already have a place. It will be replaced."
+    )
+    await click(byTestId("bulk-place-remove"))
+    expect(text(byTestId("bulk-places"))).toBe("2 events will lose their place.")
+    await save()
+
+    expect(received).toEqual([{ ids: [1, 3, 5], changes: { location: null } }])
+  })
+
+  it("says how many events stay hidden by their category, the new one if it changes", async () => {
+    const secrets = { id: 9, name: "secrets", hidden: true }
+    const [harvest, , founding] = events()
+    await mountList({
+      categories: [secrets, { id: 2, name: "fête", color: "lime" }],
+      events: [{ ...harvest!, category: secrets }, founding!]
+    })
+    await click(byTestId("events-select-all"))
+    await click(byTestId("events-bulk-edit"))
+    expect(byTestId("bulk-stays-hidden")).toBeNull()
+
+    await click(byTestId("bulk-visibility-public"))
+    expect(text(byTestId("bulk-stays-hidden"))).toBe(
+      "1 event will stay hidden, because its category is hidden."
+    )
+    await choose("bulk-category", "Secrets")
+    expect(text(byTestId("bulk-stays-hidden"))).toContain("2 events will stay hidden")
+    await choose("bulk-category", "Fête")
+    expect(byTestId("bulk-stays-hidden")).toBeNull()
+  })
+
+  it("forgets the changes of a dialog that was cancelled, keeping the selection", async () => {
+    await mountList()
+    await openDialog("Founding")
+    await click(byTestId("bulk-visibility-hidden"))
+    await click(byTestId("bulk-cancel"))
+    await vi.waitFor(() => expect(byTestId("events-bulk-form")).toBeNull())
+    expect(selected()).toEqual(["Founding"])
+
+    await click(byTestId("events-bulk-edit"))
+    expect(byTestId("bulk-visibility-keep")!.dataset.state).toBe("on")
+    expect(received).toEqual([])
+  })
+
+  it("keeps the dialog and the selection when the save fails", async () => {
+    answer(() => {
+      throw createError({ statusCode: 500 })
+    })
+    await mountList()
+    await openDialog("Founding")
+    await click(byTestId("bulk-visibility-hidden"))
+    await save()
+
+    await vi.waitFor(() => expect(useToast().toasts.value).toHaveLength(1))
+    expect(useToast().toasts.value[0]).toMatchObject({
+      title: "No event was changed. Reload the page and try again.",
+      variant: "destructive"
+    })
+    expect(byTestId("bulk-visibility-hidden")!.dataset.state).toBe("on")
+    expect(isSaveDisabled()).toBe(false)
+    expect(selected()).toEqual(["Founding"])
+  })
+
+  it("tells a banned account why nothing was saved", async () => {
+    answer(() => {
+      throw createError({
+        statusCode: 403,
+        data: { errors: [{ path: [], code: "account_banned", message: "Refusé" }] }
+      })
+    })
+    await mountList()
+    await openDialog("Founding")
+    await click(byTestId("bulk-visibility-hidden"))
+    await save()
+
+    await vi.waitFor(() => expect(useToast().toasts.value).toHaveLength(1))
+    expect(useToast().toasts.value[0]).toMatchObject({ title: "Not saved" })
+    expect(selected()).toEqual(["Founding"])
+  })
+})

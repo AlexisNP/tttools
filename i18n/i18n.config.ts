@@ -315,6 +315,51 @@ export default defineI18nConfig(() => ({
             notice: "Guest preview. Hidden events, categories and moons are left out.",
             stop: "Stop the preview"
           },
+          events: {
+            title: "Events",
+            open: "Manage events",
+            openToFix: "Manage events, {count} event to fix | Manage events, {count} events to fix",
+            toFix:
+              "{count} event has dates that need fixing. They no longer exist, or no longer fit together. | {count} events have dates that need fixing. They no longer exist, or no longer fit together.",
+            seeToFix: "See this event | See these events",
+            search: "Search events",
+            allCategories: "All categories",
+            noCategory: "No category",
+            hiddenCategory: "Hidden category",
+            visibility: "Visibility",
+            anyVisibility: "Public and hidden",
+            count: "{count} event | {count} events",
+            countOf: "{count} of {total} events",
+            order: "Order of the events",
+            byCategory: "By category",
+            byDate: "By date",
+            expandAll: "Expand all",
+            collapseAll: "Collapse all",
+            noMatch: "No event matches these filters.",
+            empty: "This calendar has no events yet.",
+            selectAll: "Select all",
+            selectOne: "Select {event}",
+            selected: "{count} event selected | {count} events selected",
+            clear: "Clear the selection",
+            bulk: {
+              region: "Edit several events",
+              title: "Edit {count} event | Edit {count} events",
+              hint: "Only the fields you change are saved. The rest of each event stays the same.",
+              keep: "Leave as is",
+              change: "Change",
+              remove: "Remove",
+              place: "Place",
+              newPlace: "New place",
+              replacesPlaces:
+                "{count} of these events already has a place. It will be replaced. | {count} of these events already have a place. It will be replaced.",
+              removesPlaces:
+                "{count} event will lose its place. | {count} events will lose their place.",
+              staysHidden:
+                "{count} event will stay hidden, because its category is hidden. | {count} events will stay hidden, because their category is hidden.",
+              done: "{count} event was updated. | {count} events were updated.",
+              error: "No event was changed. Reload the page and try again."
+            }
+          },
           orphans: {
             title: "Orphaned events",
             intro:
@@ -329,7 +374,6 @@ export default defineI18nConfig(() => ({
             emptyOrphans: "No orphaned events.",
             emptyBroken: "No events to fix.",
             back: "Back to the calendar",
-            open: "{count} event to fix | {count} events to fix",
             wasOn: "Was on {date}",
             wasFromTo: "Was from {startDate} to {endDate}",
             isOn: "On {date}",
@@ -625,7 +669,7 @@ export default defineI18nConfig(() => ({
               "{count} event's dates would no longer fit together. It will stay on the calendar, but you will need to fix it: | {count} events' dates would no longer fit together. They will stay on the calendar, but you will need to fix them:",
             monthHasEvents:
               "{month} holds events. They will be kept as orphaned events, which you can move or delete.",
-            orphansHint: "You will find them on the calendar's Orphaned events page.",
+            orphansHint: "You will find them under Manage events, on the Orphaned events page.",
             monthHasToday: "Today is in {month}. Change today before removing this month.",
             categoryEvents:
               "Deleted categories are taken off their events, which will have no category:",
@@ -1585,7 +1629,8 @@ export default defineI18nConfig(() => ({
         profile: "Projects",
         world: "World",
         calendar: "Calendar",
-        orphans: "Orphaned events"
+        events: "Events",
+        orphans: "Orphans"
       }
     },
     fr: {
@@ -1899,6 +1944,52 @@ export default defineI18nConfig(() => ({
             notice: "Aperçu invité. Les évènements, catégories et lunes privés sont masqués.",
             stop: "Arrêter l'aperçu"
           },
+          events: {
+            title: "Évènements",
+            open: "Gérer les évènements",
+            openToFix:
+              "Gérer les évènements, {count} évènement à corriger | Gérer les évènements, {count} évènements à corriger",
+            toFix:
+              "{count} évènement a des dates à corriger. Elles n'existent plus, ou ne vont plus ensemble. | {count} évènements ont des dates à corriger. Elles n'existent plus, ou ne vont plus ensemble.",
+            seeToFix: "Voir cet évènement | Voir ces évènements",
+            search: "Rechercher un évènement",
+            allCategories: "Toutes les catégories",
+            noCategory: "Sans catégorie",
+            hiddenCategory: "Catégorie privée",
+            visibility: "Visibilité",
+            anyVisibility: "Publics et privés",
+            count: "{count} évènement | {count} évènements",
+            countOf: "{count} évènement sur {total} | {count} évènements sur {total}",
+            order: "Ordre des évènements",
+            byCategory: "Par catégorie",
+            byDate: "Par date",
+            expandAll: "Tout déplier",
+            collapseAll: "Tout replier",
+            noMatch: "Aucun évènement ne correspond à ces filtres.",
+            empty: "Ce calendrier n'a pas encore d'évènement.",
+            selectAll: "Tout sélectionner",
+            selectOne: "Sélectionner {event}",
+            selected: "{count} évènement sélectionné | {count} évènements sélectionnés",
+            clear: "Vider la sélection",
+            bulk: {
+              region: "Modifier plusieurs évènements",
+              title: "Modifier {count} évènement | Modifier {count} évènements",
+              hint: "Seuls les champs que vous changez sont enregistrés. Le reste de chaque évènement ne change pas.",
+              keep: "Ne pas changer",
+              change: "Changer",
+              remove: "Retirer",
+              place: "Lieu",
+              newPlace: "Nouveau lieu",
+              replacesPlaces:
+                "{count} de ces évènements a déjà un lieu. Il sera remplacé. | {count} de ces évènements ont déjà un lieu. Il sera remplacé.",
+              removesPlaces:
+                "{count} évènement perdra son lieu. | {count} évènements perdront leur lieu.",
+              staysHidden:
+                "{count} évènement restera privé, car sa catégorie est privée. | {count} évènements resteront privés, car leur catégorie est privée.",
+              done: "{count} évènement a été modifié. | {count} évènements ont été modifiés.",
+              error: "Aucun évènement n'a été modifié. Rechargez la page et réessayez."
+            }
+          },
           orphans: {
             title: "Évènements orphelins",
             intro:
@@ -1914,7 +2005,6 @@ export default defineI18nConfig(() => ({
             emptyOrphans: "Aucun évènement orphelin.",
             emptyBroken: "Aucun évènement à corriger.",
             back: "Retour au calendrier",
-            open: "{count} évènement à corriger | {count} évènements à corriger",
             wasOn: "Était le {date}",
             wasFromTo: "Était du {startDate} au {endDate}",
             isOn: "Le {date}",
@@ -2219,7 +2309,8 @@ export default defineI18nConfig(() => ({
               "Les dates de {count} évènement n'iraient plus ensemble. Il restera sur le calendrier, mais il faudra le corriger : | Les dates de {count} évènements n'iraient plus ensemble. Ils resteront sur le calendrier, mais il faudra les corriger :",
             monthHasEvents:
               "{month} contient des évènements. Ils seront conservés comme évènements orphelins, que vous pourrez déplacer ou supprimer.",
-            orphansHint: "Vous les retrouverez sur la page Évènements orphelins du calendrier.",
+            orphansHint:
+              "Vous les retrouverez dans Gérer les évènements, sur la page Évènements orphelins.",
             monthHasToday: "La date du jour est en {month}. Changez-la avant de retirer ce mois.",
             categoryEvents:
               "Les catégories supprimées sont retirées de leurs évènements, qui n'auront plus de catégorie :",
@@ -3198,7 +3289,8 @@ export default defineI18nConfig(() => ({
         profile: "Projets",
         world: "Monde",
         calendar: "Calendrier",
-        orphans: "Évènements orphelins"
+        events: "Évènements",
+        orphans: "Orphelins"
       }
     }
   }

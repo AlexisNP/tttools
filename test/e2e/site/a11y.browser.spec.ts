@@ -59,7 +59,7 @@ describe("accessibility", async () => {
     })
     if (error) throw error
     await admin.from("profiles").update({ name: "A11y author" }).eq("user_id", gm.id)
-    // An orphan: the header has its button, and the orphaned events page a card
+    // An orphan: the sidebar's button has a count, and the orphaned events page a card
     await createEvent(
       calendar.id,
       "Lost festival",
@@ -188,9 +188,28 @@ describe("accessibility", async () => {
       await page.close()
     })
 
+    it("passes on the GM's events page, with a selection and its dialog", async () => {
+      const page = await open(viewport, gm)
+      await page.goto(url(`/my/calendars/${calendarId}/events`), { waitUntil: "hydration" })
+      await page.getByTestId("events-count").waitFor()
+      expect(await violations(page)).toEqual([])
+
+      const row = page.getByTestId("event-row").filter({ hasText: "Market day" })
+      await row.getByTestId("event-row-select").click()
+      await row.getByTestId("event-row-toggle").click()
+      await page.getByTestId("events-bulk-bar").waitFor()
+      expect(await violations(page)).toEqual([])
+
+      await page.getByTestId("events-bulk-edit").click()
+      await page.getByTestId("bulk-place-change").click()
+      await page.getByTestId("bulk-new-place").waitFor()
+      expect(await violations(page, '[role="dialog"]')).toEqual([])
+      await page.close()
+    })
+
     it("passes on the GM's orphaned events page", async () => {
       const page = await open(viewport, gm)
-      await page.goto(url(`/my/calendars/${calendarId}/orphans`), { waitUntil: "hydration" })
+      await page.goto(url(`/my/calendars/${calendarId}/events/orphans`), { waitUntil: "hydration" })
       await page.getByTestId("orphans-list").waitFor()
       expect(await violations(page)).toEqual([])
       await page.close()

@@ -62,14 +62,17 @@ export function useCalendarEvents({
       .sort((a, b) => compareDates(a.startDate, b.startDate))
   )
 
-  // Order base events by dates, orphaned ones left out, and private ones in the guest preview
-  const allEvents = computed<CalendarEvent[]>(() =>
+  const keptEvents = computed<CalendarEvent[]>(() =>
     baseEvents.value
       .filter((event) => !isOrphanedEvent(event, frame.value))
-      .filter(
-        (event) => !isGuestPreview.value || (!isPrivateEvent(event) && !event.moderation?.hiddenAt)
-      )
       .sort((a, b) => compareDates(a.startDate, b.startDate, "desc"))
+  )
+
+  // Order base events by dates, orphaned ones left out, and private ones in the guest preview
+  const allEvents = computed<CalendarEvent[]>(() =>
+    keptEvents.value.filter(
+      (event) => !isGuestPreview.value || (!isPrivateEvent(event) && !event.moderation?.hiddenAt)
+    )
   )
 
   const datedEvents = computed(() =>
@@ -197,6 +200,7 @@ export function useCalendarEvents({
     baseEvents,
     orphanedEvents,
     brokenEvents,
+    keptEvents,
     allEvents,
     currentEvents,
     hasEventOn,

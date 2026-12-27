@@ -141,29 +141,6 @@ describe("calendar options", () => {
     await vi.waitFor(() => expect(dialog()).toBeNull())
   })
 
-  it("lead the GM to the orphaned events from here on phones, when there are some", async () => {
-    setWindowWidth(375)
-    await mountGear()
-    await openOptions()
-    expect(byTestId("options-orphans")).toBeNull()
-    mounted!.unmount()
-    document.body.innerHTML = ""
-
-    await mountGear(GM_ID, [], { events: [...events(), orphaned] })
-    await openOptions()
-    const link = byTestId("options-orphans")!
-    expect(link.getAttribute("href")).toBe("/my/calendars/42/orphans")
-    expect(link.textContent!.trim()).toBe("1 event to fix")
-    mounted!.unmount()
-    document.body.innerHTML = ""
-
-    // From md up, the calendar header has its own button
-    setWindowWidth(1440)
-    await mountGear(GM_ID, [], { events: [...events(), orphaned] })
-    await openOptions()
-    expect(byTestId("options-orphans")).toBeNull()
-  })
-
   it("show visitors the display options only, without tabs or the guest preview", async () => {
     setWindowWidth(375)
     await mountGear(OTHER_USER_ID)
@@ -253,14 +230,6 @@ describe("calendar options", () => {
 
     expect(byTestId("options-report")).toBeNull()
     expect(byTestId("options-author")).toBeNull()
-  })
-
-  it("never lead visitors to the orphaned events", async () => {
-    setWindowWidth(375)
-    await mountGear(OTHER_USER_ID, [], { events: [...events(), orphaned] })
-    await openOptions()
-
-    expect(byTestId("options-orphans")).toBeNull()
   })
 
   it("say that events to fix are left out of the export", async () => {
