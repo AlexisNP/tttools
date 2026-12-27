@@ -41,7 +41,8 @@ export const CHARACTER_FIELDS = `
     gmId:gm_id,
     authorName:author_name,
     scene,
-    state
+    state,
+    moderation
   )
 `
 

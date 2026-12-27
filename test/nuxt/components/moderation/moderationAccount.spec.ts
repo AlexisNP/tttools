@@ -87,8 +87,17 @@ const full = (): AccountDetail => ({
           moderation: { hiddenAt: "2026-12-20T10:00:00Z" }
         }
       ],
-      characters: [],
-      characterNb: 0
+      characters: [
+        {
+          id: 31,
+          shortId: "ysolde",
+          name: "Ysolde Marrow",
+          hidden: false,
+          moderation: { hiddenAt: "2026-12-20T10:00:00Z" }
+        },
+        { id: 32, shortId: "hask", name: "Hask", hidden: true, moderation: null }
+      ],
+      characterNb: 2
     }
   ],
   reports: [report()],
@@ -214,7 +223,14 @@ describe("account page of the dashboard", () => {
     expect(tale!.getAttribute("href")).toBe("/admin/calendars/3")
     expect(text(tale!.parentElement)).toBe("Annales de Vel")
     expect(text(tides!.parentElement)).toBe("Tides of Vel Hidden")
-    expect(text(document.body)).toContain("Private worlds and calendars are not listed here.")
+    const [ysolde, hask] = allByTestId("account-character")
+    expect(ysolde!.getAttribute("href")).toBe("/admin/reports/character/31")
+    expect(text(ysolde!.parentElement)).toBe("Ysolde Marrow Hidden")
+    expect(text(hask!.parentElement)).toBe("Hask Private")
+    expect(text(byTestId("account-world"))).toContain("Characters")
+    expect(text(document.body)).toContain(
+      "Private worlds, calendars and characters are not listed here, unless they were reported."
+    )
 
     const item = byTestId("account-reported-item")!
     expect(item.querySelector("a")!.getAttribute("href")).toBe("/admin/reports/event/9")
@@ -227,6 +243,12 @@ describe("account page of the dashboard", () => {
     expect(text(byTestId("removed-name"))).toBe('The name was "Crude <b>name</b>".')
     expect(byTestId("removed-name")!.querySelector("b")).toBeNull()
     expect(history.querySelector("b")!.textContent).toBe("link")
+  })
+
+  it("says how many characters of a world are not listed", async () => {
+    detail.worlds[0]!.characterNb = 63
+    await openPage()
+    expect(text(byTestId("account-world"))).toContain("Characters, 2 of 63")
   })
 
   it("goes by the e-mail address without a name, and can only be banned", async () => {

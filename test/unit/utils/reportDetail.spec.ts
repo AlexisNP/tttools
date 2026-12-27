@@ -3,6 +3,7 @@ import type { ReportDetail, ReportOnItem } from "@@/models/Moderation"
 import {
   bareDate,
   changedSince,
+  characterBareDate,
   detailCalendar,
   detailName,
   detailWorld,
@@ -100,5 +101,12 @@ describe("report detail helpers", () => {
   it("writes a date with the calendar's months in order", () => {
     expect(bareDate({ day: 3, month: 1, year: 5 }, calendar.months)).toBe("3 Secundo 5")
     expect(bareDate({ day: 3, month: 4, year: 5 }, calendar.months)).toBe("3 ? 5")
+  })
+
+  it("writes a character's date, or its year when that is all there is to show", () => {
+    expect(characterBareDate({ day: 3, month: 1, year: -5 }, calendar.months)).toBe("3 Secundo -5")
+    expect(characterBareDate({ day: 1, month: -1, year: 5 }, calendar.months)).toBe("5")
+    expect(characterBareDate({ day: 3, month: 1, year: 5 }, undefined)).toBe("5")
+    expect(characterBareDate({ day: 3, month: 1, year: 5 }, [])).toBe("5")
   })
 })

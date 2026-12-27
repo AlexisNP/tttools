@@ -39,6 +39,9 @@ export function useModerationText() {
     if (item.target === "calendar" && item.world) {
       return t("admin.context.calendar", { world: item.world.name })
     }
+    if (item.target === "character" && item.world) {
+      return t("admin.context.character", { world: item.world.name })
+    }
     return ""
   }
 
@@ -48,6 +51,9 @@ export function useModerationText() {
     }
     if (item.target === "calendar" && item.world) {
       return t("admin.overview.calendarIn", { world: item.world.name })
+    }
+    if (item.target === "character" && item.world) {
+      return t("admin.overview.characterIn", { world: item.world.name })
     }
     return t(`admin.kinds.${item.target}`)
   }

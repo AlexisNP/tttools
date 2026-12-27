@@ -1,4 +1,5 @@
 <script lang="ts" setup>
+import { PhFlag } from "@phosphor-icons/vue"
 import { CHARACTER_PORTRAIT_BUCKET, type Character } from "@@/models/Characters"
 import { textLink } from "@/lib/interactive"
 
@@ -7,6 +8,7 @@ const { siteUrl } = useRuntimeConfig().public
 const requestEvent = useRequestEvent()
 const user = useSupabaseUser()
 const { setActiveCalendar } = useCalendar()
+const { reportItem } = useModeration()
 
 const shortId = String(useRoute().params.id)
 
@@ -77,6 +79,18 @@ if (import.meta.server && character.value) {
             <template #author><AuthorLink :id="world.gmId" :name="world.authorName" /></template>
             <template #world>{{ world.name }}</template>
           </i18n-t>
+          <ModerationReportButton
+            v-if="!isOwn"
+            type="button"
+            size="sm"
+            variant="outline"
+            class="mt-2 gap-1.5 justify-self-start"
+            :aria-label="$t('report.entry.character')"
+            :item="{ target: 'character', targetId: character.id, name: character.name }"
+          >
+            <PhFlag size="16" aria-hidden="true" />
+            {{ $t("report.entry.short") }}
+          </ModerationReportButton>
         </template>
       </CharacterProfile>
     </template>
@@ -90,5 +104,6 @@ if (import.meta.server && character.value) {
         </UiButton>
       </div>
     </ScenePattern>
+    <LazyModerationReportDialog v-if="reportItem" />
   </div>
 </template>

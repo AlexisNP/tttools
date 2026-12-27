@@ -36,7 +36,7 @@ const title = computed(() =>
 const consequence = computed(() => {
   if (!isHidden.value) return t("moderationNotice.notListed.text")
   if (props.target === "event") return ""
-  if (props.target === "calendar") return t("moderationNotice.onlyYou.calendar")
+  if (props.target !== "world") return t(`moderationNotice.onlyYou.${props.target}`)
   return props.calendarNb === undefined
     ? t("moderationNotice.onlyYou.world")
     : t("moderationNotice.onlyYou.worldCount", props.calendarNb)

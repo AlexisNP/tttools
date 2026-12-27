@@ -91,7 +91,7 @@ describe("calendar notices", () => {
     await mount()
 
     expect(text(byTestId("moderation-notice-world"))).toContain(
-      "Only you can see it and its calendars."
+      "Only you can see it and everything in it."
     )
     byTestId("moderation-notice-request")!.click()
     await vi.waitFor(() => expect(requests).toEqual([{ target: "world", targetId: 7 }]))

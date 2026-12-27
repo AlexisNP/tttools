@@ -61,6 +61,20 @@ describe("a character's public page", () => {
     }
   })
 
+  it("lets everyone but its GM report it", async () => {
+    await mountPage({}, OTHER_USER_ID)
+    const button = byTestId("report-character")!
+    expect(text(button)).toBe("Report")
+    expect(button.getAttribute("aria-label")).toBe("Report the character")
+    button.click()
+    await vi.waitFor(() => expect(text(document.body)).toContain("Report this character"))
+    useModeration().closeReport()
+    mounted!.unmount()
+
+    await mountPage({}, GM_ID)
+    expect(byTestId("report-character")).toBeNull()
+  })
+
   it("shows the year only when the calendar is private", async () => {
     await mountPage({ calendar: null, calendarId: 43 })
     expect(text(byTestId("character-born"))).toBe("Born-28")

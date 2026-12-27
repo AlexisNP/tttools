@@ -1195,6 +1195,7 @@ export default defineI18nConfig(() => ({
         context: {
           event: "In {calendar}, world {world}",
           calendar: "Calendar of the world {world}",
+          character: "Character of the world {world}",
           deleted: "Deleted by its owner"
         },
         overview: {
@@ -1203,6 +1204,7 @@ export default defineI18nConfig(() => ({
           noReports: "No report is open.",
           eventIn: "Event in {calendar}",
           calendarIn: "Calendar of the world {world}",
+          characterIn: "Character of the world {world}",
           reportedMeta: "Reported {times}, last {when}.",
           latest: "Latest actions",
           fullHistory: "Full history",
@@ -1241,6 +1243,7 @@ export default defineI18nConfig(() => ({
             world: "Worlds",
             calendar: "Calendars",
             event: "Events",
+            character: "Characters",
             account: "Accounts"
           },
           empty: "No report here."
@@ -1289,7 +1292,8 @@ export default defineI18nConfig(() => ({
           },
           context: {
             calendar: "Calendar of the world {world}",
-            event: "Event in {calendar}"
+            event: "Event in {calendar}",
+            character: "Character of the world {world}"
           }
         },
         calendar: {
@@ -1339,7 +1343,8 @@ export default defineI18nConfig(() => ({
             world:
               "World of {owner}, without calendar | World of {owner}, with its calendar | World of {owner}, with its {count} calendars",
             calendar: "Calendar of the world {world}",
-            event: "Event in {calendar}"
+            event: "Event in {calendar}",
+            character: "Character of the world {world}"
           },
           by: "{date}, by {name}",
           requested: "Review requested {when}",
@@ -1381,8 +1386,10 @@ export default defineI18nConfig(() => ({
           seeProfile: "See the profile",
           reports: "Reports on this account, {count}",
           contentReports: "Reports on their content, {count}",
-          content: "Worlds and calendars",
-          private: "Private worlds and calendars are not listed here.",
+          content: "Worlds, calendars and characters",
+          private:
+            "Private worlds, calendars and characters are not listed here, unless they were reported.",
+          someCharacters: "Characters, {shown} of {count}",
           hidden: "Hidden",
           dismiss: "Dismiss the reports",
           dismissHint: "Closes them and leaves the account as it is.",
@@ -1492,12 +1499,14 @@ export default defineI18nConfig(() => ({
           intro: {
             event: "An event of the calendar {calendar}, in the world {world}, owned by {owner}.",
             calendar: "A calendar of the world {world}, owned by {owner}.",
+            character: "A character of the world {world}, owned by {owner}.",
             world: "A world owned by {owner}."
           },
           unknownOwner: "a deleted account",
           reportedSince: "Reported {times}, first {when}.",
           goToReview: "Go to the decision",
           whatReported: "What was reported",
+          content: "The content",
           version: "Version",
           first: "When first reported",
           now: "Now",
@@ -1505,19 +1514,25 @@ export default defineI18nConfig(() => ({
           unchanged: {
             event: "The event has not changed since.",
             calendar: "The calendar has not changed since.",
+            character: "The character has not changed since.",
             world: "The world has not changed since."
           },
           changed: {
             event: "The event changed since.",
             calendar: "The calendar changed since.",
+            character: "The character changed since.",
             world: "The world changed since."
           },
           deleted: {
             event: "The event no longer exists. Its owner deleted it.",
             calendar: "The calendar no longer exists. Its owner deleted it.",
+            character: "The character no longer exists. Its owner deleted it.",
             world: "The world no longer exists. Its owner deleted it."
           },
           inWorld: "In the world {world}",
+          born: "Born: {date}",
+          died: "Died: {date}",
+          portraitNow: 'Reports do not keep the portrait. The one shown today is under "Now".',
           wiki: "Wiki link: {url}",
           reports: "Reports, {count}",
           by: "by {name}, {date}",
@@ -1525,22 +1540,24 @@ export default defineI18nConfig(() => ({
           noHistory: {
             event: "Nothing was decided on this event yet.",
             calendar: "Nothing was decided on this calendar yet.",
+            character: "Nothing was decided on this character yet.",
             world: "Nothing was decided on this world yet.",
             account: "Nothing was decided on this account or its content yet."
           },
           review: "Review",
           otherDecision: "The page is up to date.",
           note: "Note to the owner",
-          noteHint:
-            "Needed to hide. The owner reads it on their calendar. {count} of {max} characters.",
+          noteHint: "Needed to hide. The owner reads it. {count} of {max} characters.",
           hide: {
             event: "Hide the event",
             calendar: "Hide the calendar",
+            character: "Hide the character",
             world: "Hide the world"
           },
           restore: {
             event: "Restore the event",
             calendar: "Restore the calendar",
+            character: "Restore the character",
             world: "Restore the world"
           },
           dismiss: "Dismiss the reports",
@@ -1549,6 +1566,8 @@ export default defineI18nConfig(() => ({
               "Hiding closes the open reports as resolved. Dismissing closes them and leaves the event as it is.",
             calendar:
               "Hiding closes the open reports as resolved. Dismissing closes them and leaves the calendar as it is.",
+            character:
+              "Hiding closes the open reports as resolved. Dismissing closes them and leaves the character as it is.",
             world:
               "Hiding closes the open reports as resolved. Dismissing closes them and leaves the world as it is."
           },
@@ -1566,7 +1585,7 @@ export default defineI18nConfig(() => ({
           },
           errors: {
             title: "The decision was not saved",
-            note_required: "Write a note for the owner. They read it on their calendar.",
+            note_required: "Write a note. The owner reads it.",
             too_long: "Keep the note under 500 characters.",
             target_not_found: "This content no longer exists.",
             unknown: "Something went wrong. Try again in a moment."
@@ -1577,13 +1596,15 @@ export default defineI18nConfig(() => ({
         hidden: {
           world: "This world is hidden by moderation",
           calendar: "This calendar is hidden by moderation",
+          character: "This character is hidden by moderation",
           event: "Hidden by moderation"
         },
         onlyYou: {
-          world: "Only you can see it and its calendars.",
+          world: "Only you can see it and everything in it.",
           worldCount:
             "Only you can see it. | Only you can see it and its calendar. | Only you can see it and its {count} calendars.",
-          calendar: "Only you can see it."
+          calendar: "Only you can see it.",
+          character: "Only you can see it."
         },
         notListed: {
           title: "Not listed on Explore",
@@ -1631,6 +1652,7 @@ export default defineI18nConfig(() => ({
         title: {
           event: "Report this event",
           calendar: "Report this calendar",
+          character: "Report this character",
           world: "Report this world",
           account: "Report this account"
         },
@@ -1714,6 +1736,7 @@ export default defineI18nConfig(() => ({
           title: {
             event: "You already reported this event",
             calendar: "You already reported this calendar",
+            character: "You already reported this character",
             world: "You already reported this world",
             account: "You already reported this account"
           },
@@ -1735,6 +1758,8 @@ export default defineI18nConfig(() => ({
           calendar: "Report the calendar",
           world: "Report its world",
           event: "Report the event",
+          character: "Report the character",
+          short: "Report",
           author: "Report its author",
           authorTitle: "Author",
           authorText: "{calendar} is a calendar by {author}."
@@ -3011,6 +3036,7 @@ export default defineI18nConfig(() => ({
         context: {
           event: "Dans {calendar}, monde {world}",
           calendar: "Calendrier du monde {world}",
+          character: "Personnage du monde {world}",
           deleted: "Supprimé par son propriétaire"
         },
         overview: {
@@ -3019,6 +3045,7 @@ export default defineI18nConfig(() => ({
           noReports: "Aucun signalement ouvert.",
           eventIn: "Évènement dans {calendar}",
           calendarIn: "Calendrier du monde {world}",
+          characterIn: "Personnage du monde {world}",
           reportedMeta: "Signalé {times}, dernièrement {when}.",
           latest: "Dernières décisions",
           fullHistory: "Tout l'historique",
@@ -3058,6 +3085,7 @@ export default defineI18nConfig(() => ({
             world: "Mondes",
             calendar: "Calendriers",
             event: "Évènements",
+            character: "Personnages",
             account: "Comptes"
           },
           empty: "Aucun signalement ici."
@@ -3107,7 +3135,8 @@ export default defineI18nConfig(() => ({
           },
           context: {
             calendar: "Calendrier du monde {world}",
-            event: "Évènement de {calendar}"
+            event: "Évènement de {calendar}",
+            character: "Personnage du monde {world}"
           }
         },
         calendar: {
@@ -3157,7 +3186,8 @@ export default defineI18nConfig(() => ({
             world:
               "Monde de {owner}, sans calendrier | Monde de {owner}, avec son calendrier | Monde de {owner}, avec ses {count} calendriers",
             calendar: "Calendrier du monde {world}",
-            event: "Évènement de {calendar}"
+            event: "Évènement de {calendar}",
+            character: "Personnage du monde {world}"
           },
           by: "{date}, par {name}",
           requested: "Vérification demandée {when}",
@@ -3199,8 +3229,10 @@ export default defineI18nConfig(() => ({
           seeProfile: "Voir le profil",
           reports: "Signalements sur ce compte, {count}",
           contentReports: "Signalements sur son contenu, {count}",
-          content: "Mondes et calendriers",
-          private: "Les mondes et calendriers privés n'apparaissent pas ici.",
+          content: "Mondes, calendriers et personnages",
+          private:
+            "Les mondes, calendriers et personnages privés n'apparaissent pas ici, sauf s'ils ont été signalés.",
+          someCharacters: "Personnages, {shown} sur {count}",
           hidden: "Masqué",
           dismiss: "Classer les signalements",
           dismissHint: "Les clôt et laisse le compte tel quel.",
@@ -3315,12 +3347,14 @@ export default defineI18nConfig(() => ({
             event:
               "Un évènement du calendrier {calendar}, dans le monde {world}, appartenant à {owner}.",
             calendar: "Un calendrier du monde {world}, appartenant à {owner}.",
+            character: "Un personnage du monde {world}, appartenant à {owner}.",
             world: "Un monde appartenant à {owner}."
           },
           unknownOwner: "un compte supprimé",
           reportedSince: "Signalé {times}, la première fois {when}.",
           goToReview: "Aller à la décision",
           whatReported: "Ce qui a été signalé",
+          content: "Le contenu",
           version: "Version",
           first: "Au premier signalement",
           now: "Maintenant",
@@ -3328,19 +3362,26 @@ export default defineI18nConfig(() => ({
           unchanged: {
             event: "L'évènement n'a pas changé depuis.",
             calendar: "Le calendrier n'a pas changé depuis.",
+            character: "Le personnage n'a pas changé depuis.",
             world: "Le monde n'a pas changé depuis."
           },
           changed: {
             event: "L'évènement a changé depuis.",
             calendar: "Le calendrier a changé depuis.",
+            character: "Le personnage a changé depuis.",
             world: "Le monde a changé depuis."
           },
           deleted: {
             event: "L'évènement n'existe plus. Son propriétaire l'a supprimé.",
             calendar: "Le calendrier n'existe plus. Son propriétaire l'a supprimé.",
+            character: "Le personnage n'existe plus. Son propriétaire l'a supprimé.",
             world: "Le monde n'existe plus. Son propriétaire l'a supprimé."
           },
           inWorld: "Dans le monde {world}",
+          born: "Naissance\u00a0: {date}",
+          died: "Décès\u00a0: {date}",
+          portraitNow:
+            "Les signalements ne gardent pas le portrait. Celui d'aujourd'hui est dans «\u00a0Maintenant\u00a0».",
           wiki: "Lien wiki : {url}",
           reports: "Signalements, {count}",
           by: "par {name}, {date}",
@@ -3348,6 +3389,7 @@ export default defineI18nConfig(() => ({
           noHistory: {
             event: "Rien n'a encore été décidé sur cet évènement.",
             calendar: "Rien n'a encore été décidé sur ce calendrier.",
+            character: "Rien n'a encore été décidé sur ce personnage.",
             world: "Rien n'a encore été décidé sur ce monde.",
             account: "Rien n'a encore été décidé sur ce compte ni sur son contenu."
           },
@@ -3355,15 +3397,17 @@ export default defineI18nConfig(() => ({
           otherDecision: "La page est à jour.",
           note: "Note au propriétaire",
           noteHint:
-            "Obligatoire pour masquer. Le propriétaire la lit sur son calendrier. {count} sur {max} caractères.",
+            "Obligatoire pour masquer. Le propriétaire la lit. {count} sur {max} caractères.",
           hide: {
             event: "Masquer l'évènement",
             calendar: "Masquer le calendrier",
+            character: "Masquer le personnage",
             world: "Masquer le monde"
           },
           restore: {
             event: "Rétablir l'évènement",
             calendar: "Rétablir le calendrier",
+            character: "Rétablir le personnage",
             world: "Rétablir le monde"
           },
           dismiss: "Classer les signalements",
@@ -3372,6 +3416,8 @@ export default defineI18nConfig(() => ({
               "Masquer clôt les signalements ouverts comme résolus. Classer les clôt et laisse l'évènement tel quel.",
             calendar:
               "Masquer clôt les signalements ouverts comme résolus. Classer les clôt et laisse le calendrier tel quel.",
+            character:
+              "Masquer clôt les signalements ouverts comme résolus. Classer les clôt et laisse le personnage tel quel.",
             world:
               "Masquer clôt les signalements ouverts comme résolus. Classer les clôt et laisse le monde tel quel."
           },
@@ -3389,7 +3435,7 @@ export default defineI18nConfig(() => ({
           },
           errors: {
             title: "La décision n'a pas été enregistrée",
-            note_required: "Écrivez une note au propriétaire. Il la lit sur son calendrier.",
+            note_required: "Écrivez une note. Le propriétaire la lit.",
             too_long: "La note doit faire 500 caractères au plus.",
             target_not_found: "Ce contenu n'existe plus.",
             unknown: "Une erreur est survenue. Réessayez dans un moment."
@@ -3400,13 +3446,15 @@ export default defineI18nConfig(() => ({
         hidden: {
           world: "Ce monde est masqué par la modération",
           calendar: "Ce calendrier est masqué par la modération",
+          character: "Ce personnage est masqué par la modération",
           event: "Masqué par la modération"
         },
         onlyYou: {
-          world: "Vous seul pouvez le voir, ainsi que ses calendriers.",
+          world: "Vous seul pouvez le voir, ainsi que tout son contenu.",
           worldCount:
             "Vous seul pouvez le voir. | Vous seul pouvez le voir, ainsi que son calendrier. | Vous seul pouvez le voir, ainsi que ses {count} calendriers.",
-          calendar: "Vous seul pouvez le voir."
+          calendar: "Vous seul pouvez le voir.",
+          character: "Vous seul pouvez le voir."
         },
         notListed: {
           title: "Non listé dans Explorer",
@@ -3455,6 +3503,7 @@ export default defineI18nConfig(() => ({
         title: {
           event: "Signaler cet évènement",
           calendar: "Signaler ce calendrier",
+          character: "Signaler ce personnage",
           world: "Signaler ce monde",
           account: "Signaler ce compte"
         },
@@ -3538,6 +3587,7 @@ export default defineI18nConfig(() => ({
           title: {
             event: "Vous avez déjà signalé cet évènement",
             calendar: "Vous avez déjà signalé ce calendrier",
+            character: "Vous avez déjà signalé ce personnage",
             world: "Vous avez déjà signalé ce monde",
             account: "Vous avez déjà signalé ce compte"
           },
@@ -3559,6 +3609,8 @@ export default defineI18nConfig(() => ({
           calendar: "Signaler le calendrier",
           world: "Signaler son monde",
           event: "Signaler l'évènement",
+          character: "Signaler le personnage",
+          short: "Signaler",
           author: "Signaler son auteur",
           authorTitle: "Auteur",
           authorText: "{calendar} est un calendrier créé par {author}."

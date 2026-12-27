@@ -1,3 +1,4 @@
+import { isYearOnly } from "@@/models/Characters"
 import type { RPGDate } from "@@/models/Date"
 import type {
   ReportDetail,
@@ -42,6 +43,13 @@ export function changedSince(detail: ReportDetail, iso: string | undefined): boo
   const updatedAt = detail.item?.updatedAt
   if (!updatedAt || !iso) return false
   return new Date(updatedAt).getTime() > new Date(iso).getTime()
+}
+
+export function characterBareDate(
+  date: RPGDate,
+  months: { name: string; position: number }[] | undefined
+): string {
+  return isYearOnly(date) || !months?.length ? String(date.year) : bareDate(date, months)
 }
 
 export function bareDate(date: RPGDate, months: { name: string; position: number }[] = []): string {

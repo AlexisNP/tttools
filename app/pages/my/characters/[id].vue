@@ -10,6 +10,7 @@ import {
 } from "@phosphor-icons/vue"
 import type { Calendar } from "@@/models/CalendarConfig"
 import type { Character, CharacterSection } from "@@/models/Characters"
+import type { ContentTarget } from "@@/models/Moderation"
 import { useToast } from "~/components/ui/toast"
 import { ToastLifetime } from "~/components/ui/toast/use-toast"
 
@@ -61,6 +62,39 @@ const status = computed(() => {
     ? t("entity.character.public")
     : t("entity.character.publicLater", { world: character.value?.world?.name })
 })
+
+const notices = computed(() => {
+  const { id: targetId, moderation, worldId, world } = character.value ?? {}
+  return [
+    { target: "world" as const, targetId: worldId, moderation: world?.moderation },
+    { target: "character" as const, targetId, moderation }
+  ].flatMap((notice) =>
+    notice.targetId && notice.moderation?.hiddenAt
+      ? [{ ...notice, targetId: notice.targetId, moderation: notice.moderation }]
+      : []
+  )
+})
+const isShared = computed(
+  () =>
+    !character.value?.hidden &&
+    character.value?.world?.state === "published" &&
+    !notices.value.length
+)
+
+function setReviewRequested(target: ContentTarget, reviewRequestedAt: string) {
+  const current = character.value
+  if (!current) return
+  const requested = <T extends Pick<Character, "moderation">>(content: T): T => ({
+    ...content,
+    moderation: { ...content.moderation, reviewRequestedAt }
+  })
+  loaded.value = {
+    data:
+      target === "character"
+        ? requested(current)
+        : { ...current, world: current.world && requested(current.world) }
+  }
+}
 
 const hasUnsaved = ref(false)
 const leaveTo = ref<string | null>(null)
@@ -146,6 +180,15 @@ async function copyLink() {
         ]"
       />
 
+      <div v-if="notices.length" class="mb-6 grid max-w-3xl gap-3">
+        <ModerationNotice
+          v-for="notice in notices"
+          :key="notice.target"
+          v-bind="notice"
+          @requested="(at) => setReviewRequested(notice.target, at)"
+        />
+      </div>
+
       <CharacterProfile
         v-model:sections="sections"
         v-model:unsaved="hasUnsaved"
@@ -154,6 +197,7 @@ async function copyLink() {
       >
         <template #header>
           <p
+            v-if="character.hidden || !notices.length"
             class="flex items-center gap-1.5 text-sm text-muted-foreground"
             data-testid="character-status"
           >
@@ -175,7 +219,7 @@ async function copyLink() {
               <span class="sm:hidden">{{ $t("ui.action.edit") }}</span>
             </UiButton>
             <UiButton
-              v-if="!character.hidden && character.world?.state === 'published'"
+              v-if="isShared"
               type="button"
               size="sm"
               variant="outline"
