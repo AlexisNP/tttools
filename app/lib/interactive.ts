@@ -141,6 +141,9 @@ export const activeFill =
 export const checkedFill =
   "data-[state=checked]:bg-foreground data-[state=checked]:text-background data-[state=checked]:hover:bg-foreground"
 
+export const halfCheckedFill =
+  "data-[state=indeterminate]:bg-foreground data-[state=indeterminate]:text-background data-[state=indeterminate]:hover:bg-foreground"
+
 /** Unchecked checkbox: kraft on hover */
 export const uncheckedHover = "data-[state=unchecked]:hover:bg-muted"
 
