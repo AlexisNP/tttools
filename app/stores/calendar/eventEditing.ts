@@ -86,14 +86,14 @@ export function useCalendarEventEditing({
       const { category, hidden, location } = changes
       const changed: Partial<CalendarEvent> = {
         ...(category !== undefined && {
-          category: categories.value.find(({ id }) => id === category) ?? null
+          category: toRaw(categories.value.find(({ id }) => id === category)) ?? null
         }),
         ...(hidden !== undefined && { hidden }),
         ...(location !== undefined && { location: location ?? undefined })
       }
       const updated = new Set(ids)
-      baseEvents.value = baseEvents.value.map((event) =>
-        event.id && updated.has(event.id) ? { ...event, ...changed } : event
+      baseEvents.value = toRaw(baseEvents.value).map((event) =>
+        event.id && updated.has(event.id) ? { ...toRaw(event), ...changed } : event
       )
     } finally {
       isUpdatingEvent.value = false

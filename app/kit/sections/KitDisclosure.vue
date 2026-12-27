@@ -223,7 +223,7 @@ const rowEvents = [
             >
               <UiAccordionHeader class="gap-1">
                 <UiAccordionTrigger :class="accordionRowTrigger">
-                  <span class="max-w-[60%] shrink-0 truncate font-medium">{{ event.title }}</span>
+                  <span class="max-w-[60%] min-w-0 truncate font-medium">{{ event.title }}</span>
                   <span
                     class="min-w-0 flex-1 truncate text-sm text-muted-foreground group-data-[state=open]:invisible"
                   >

@@ -315,6 +315,27 @@ export default defineI18nConfig(() => ({
             notice: "Guest preview. Hidden events, categories and moons are left out.",
             stop: "Stop the preview"
           },
+          events: {
+            title: "Events",
+            toFix:
+              "{count} event has dates that need fixing. They no longer exist, or no longer fit together. | {count} events have dates that need fixing. They no longer exist, or no longer fit together.",
+            seeToFix: "See this event | See these events",
+            search: "Search events",
+            allCategories: "All categories",
+            noCategory: "No category",
+            hiddenCategory: "Hidden category",
+            visibility: "Visibility",
+            anyVisibility: "Public and hidden",
+            count: "{count} event | {count} events",
+            countOf: "{count} of {total} events",
+            order: "Order of the events",
+            byCategory: "By category",
+            byDate: "By date",
+            expandAll: "Expand all",
+            collapseAll: "Collapse all",
+            noMatch: "No event matches these filters.",
+            empty: "This calendar has no events yet."
+          },
           orphans: {
             title: "Orphaned events",
             intro:
@@ -1585,6 +1606,7 @@ export default defineI18nConfig(() => ({
         profile: "Projects",
         world: "World",
         calendar: "Calendar",
+        events: "Events",
         orphans: "Orphaned events"
       }
     },
@@ -1898,6 +1920,27 @@ export default defineI18nConfig(() => ({
           guestPreview: {
             notice: "Aperçu invité. Les évènements, catégories et lunes privés sont masqués.",
             stop: "Arrêter l'aperçu"
+          },
+          events: {
+            title: "Évènements",
+            toFix:
+              "{count} évènement a des dates à corriger. Elles n'existent plus, ou ne vont plus ensemble. | {count} évènements ont des dates à corriger. Elles n'existent plus, ou ne vont plus ensemble.",
+            seeToFix: "Voir cet évènement | Voir ces évènements",
+            search: "Rechercher un évènement",
+            allCategories: "Toutes les catégories",
+            noCategory: "Sans catégorie",
+            hiddenCategory: "Catégorie privée",
+            visibility: "Visibilité",
+            anyVisibility: "Publics et privés",
+            count: "{count} évènement | {count} évènements",
+            countOf: "{count} évènement sur {total} | {count} évènements sur {total}",
+            order: "Ordre des évènements",
+            byCategory: "Par catégorie",
+            byDate: "Par date",
+            expandAll: "Tout déplier",
+            collapseAll: "Tout replier",
+            noMatch: "Aucun évènement ne correspond à ces filtres.",
+            empty: "Ce calendrier n'a pas encore d'évènement."
           },
           orphans: {
             title: "Évènements orphelins",
@@ -3198,6 +3241,7 @@ export default defineI18nConfig(() => ({
         profile: "Projets",
         world: "Monde",
         calendar: "Calendrier",
+        events: "Évènements",
         orphans: "Évènements orphelins"
       }
     }

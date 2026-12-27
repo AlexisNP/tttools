@@ -1457,6 +1457,16 @@ describe("event requests", () => {
       expect(store.isUpdatingEvent).toBe(false)
     })
 
+    it("leaves events the dialogs can copy", async () => {
+      const store = setup()
+
+      await store.updateEvents([1, 2], { category: store.categories[1]!.id! })
+
+      for (const event of store.keptEvents) {
+        expect(() => structuredClone(toRaw(event))).not.toThrow()
+      }
+    })
+
     it("removes the category and the place", async () => {
       const store = setup()
       await store.updateEvents([1, 2], { location: "Ford" })
