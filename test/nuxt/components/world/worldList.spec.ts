@@ -1,9 +1,11 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { mockNuxtImport, mountSuspended, registerEndpoint } from "@nuxt/test-utils/runtime"
 import { flushPromises } from "@vue/test-utils"
+import { createError } from "h3"
 import ProjectsPage from "~/pages/my/index.vue"
 import { CardLoading, WorldPreviewCard } from "#components"
 import { claims, GM_ID } from "../../fixtures"
+import { byTestId, text } from "../../helpers"
 
 const { user } = await vi.hoisted(async () => {
   const { ref } = await import("vue")
@@ -14,6 +16,7 @@ mockNuxtImport("useSupabaseUser", () => () => user)
 let page: Awaited<ReturnType<typeof mountSuspended>> | undefined
 let names: string[] = []
 let answers: (() => void)[] = []
+let isFailing = false
 
 async function answer() {
   await vi.waitFor(() => expect(answers).toHaveLength(1))
@@ -28,8 +31,10 @@ beforeEach(async () => {
   user.value = claims(GM_ID)
   names = ["Léïm", "The Shattered Coast"]
   answers = []
+  isFailing = false
   clearNuxtData("user-worlds")
   registerEndpoint("/api/worlds/query", async () => {
+    if (isFailing) throw createError({ statusCode: 500 })
     await new Promise<void>((resolve) => answers.push(resolve))
     return {
       data: names.map((name, index) => ({ id: index + 1, name, gmId: GM_ID, state: "published" }))
@@ -75,5 +80,22 @@ describe("projects page", () => {
     expect(cards()[0]!.text()).toContain("Léïm, renamed")
     expect(cards()[0]!.find("a").element).toBe(link)
     expect(document.activeElement).toBe(link)
+  })
+  it("says when the worlds cannot load, and shows them once they do", async () => {
+    await answer()
+    clearNuxtData("user-worlds")
+    isFailing = true
+    await refreshNuxtData("user-worlds")
+    await vi.waitFor(() =>
+      expect(text(byTestId("card-error"))).toContain("Your worlds could not be loaded.")
+    )
+    expect(isLoading()).toBe(false)
+
+    isFailing = false
+    const reload = refreshNuxtData("user-worlds")
+    await answer()
+    await reload
+    await vi.waitFor(() => expect(cards()).toHaveLength(2))
+    expect(byTestId("card-error")).toBeNull()
   })
 })

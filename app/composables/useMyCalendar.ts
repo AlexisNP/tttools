@@ -20,7 +20,9 @@ export async function useMyCalendar(id: string) {
       full: true
     }
   })
-  const { data: calendar, status } = fetched
+  const { data: calendar, status, error } = fetched
+
+  watch(error, (failure) => throwLoadError(failure, "Calendar not loaded"))
 
   const { setActiveCalendar } = useCalendar()
   watch(
@@ -35,8 +37,9 @@ export async function useMyCalendar(id: string) {
 
   await fetched
 
-  if (import.meta.server && calendar.value?.data) {
-    setActiveCalendar(calendar.value.data)
+  if (import.meta.server) {
+    throwLoadError(error.value, "Calendar not loaded")
+    if (calendar.value?.data) setActiveCalendar(calendar.value.data)
   }
 
   return { calendar, status }

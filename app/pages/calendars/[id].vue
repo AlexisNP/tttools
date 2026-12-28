@@ -19,6 +19,7 @@ const user = useSupabaseUser()
 const {
   data: calendar,
   status: calendarStatus,
+  error,
   refresh: calRefresh
 } = await useLazyFetch<{ data: Calendar }>("/api/calendars/query", {
   key: "active-calendar",
@@ -27,6 +28,8 @@ const {
     full: true
   }
 })
+if (import.meta.server) throwLoadError(error.value, "Calendar not loaded")
+watch(error, (failure) => throwLoadError(failure, "Calendar not loaded"))
 
 const listedCalendar = computed(() => (calendar.value?.data?.listed ? calendar.value.data : null))
 useIndexable(() => (listedCalendar.value ? calendarPath(listedCalendar.value.shortId) : null))

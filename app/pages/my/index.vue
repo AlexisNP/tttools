@@ -129,6 +129,9 @@ async function handleWorldSaved() {
             />
           </li>
         </ul>
+        <CardError v-else-if="worldStatus === 'error'" class="max-w-xl">
+          <template #content>{{ $t("entity.world.loadError") }}</template>
+        </CardError>
       </Spacing>
     </section>
 

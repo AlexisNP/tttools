@@ -586,7 +586,7 @@ describe("API", async () => {
       const draft = await createCalendar((await createWorld(gm)).id, "draft")
       const path = `/api/calendars/query?shortId=${draft.short_id}&full=true`
 
-      expect((await call(null, "GET", path)).body.data).toBeNull()
+      expect(await call(null, "GET", path)).toMatchObject({ status: 200, body: { data: null } })
       expect((await call(gm, "GET", path)).body.data).toMatchObject({
         id: draft.id,
         months: expect.any(Array)

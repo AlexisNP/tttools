@@ -95,10 +95,11 @@ export default defineEventHandler(async (event) => {
 
   // Read in full, a calendar comes with all its events, even past PostgREST's row limit
   if (query.shortId || query.id) {
-    const [result, approved] = await Promise.all([
-      (query.shortId ? output.eq("short_id", query.shortId) : output.eq("id", query.id!))
-        .limit(1)
-        .single<Calendar>(),
+    const [{ data: calendar, error }, approved] = await Promise.all([
+      (query.shortId
+        ? output.eq("short_id", query.shortId)
+        : output.eq("id", query.id!)
+      ).maybeSingle<Calendar>(),
       query.shortId
         ? client
             .from("calendars")
@@ -109,15 +110,17 @@ export default defineEventHandler(async (event) => {
             .eq("review_status", "approved")
         : undefined
     ])
-    if (isFull && result.data) {
-      const [calendar, characters] = await Promise.all([
-        withAllEvents(client, result.data),
-        calendarCharacters(event, client, result.data)
-      ])
-      result.data = { ...calendar, characters }
-    }
-    if (approved && result.data) result.data = { ...result.data, listed: approved.count === 1 }
-    return result
+    if (error || approved?.error) throw unknownError()
+    if (!calendar) return { data: null }
+
+    const listed = approved && { listed: approved.count === 1 }
+    if (!isFull) return { data: { ...calendar, ...listed } }
+
+    const [complete, characters] = await Promise.all([
+      withAllEvents(client, calendar),
+      calendarCharacters(event, client, calendar)
+    ])
+    return { data: { ...complete, characters, ...listed } }
   }
 
   if (query.worldId) {

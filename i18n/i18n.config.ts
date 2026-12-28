@@ -213,6 +213,7 @@ export default defineI18nConfig(() => ({
           editSingle: "Edit world",
           notFound: "World not found",
           notFoundDescription: "The link is not valid, or the world has been deleted or archived.",
+          loadError: "Your worlds could not be loaded.",
           backToList: "Go back to worlds",
           createDialog: {
             title: "Create a world",
@@ -2095,6 +2096,7 @@ export default defineI18nConfig(() => ({
           editSingle: "Modifier le monde",
           notFound: "Aucun monde trouvé",
           notFoundDescription: "Le lien n'est pas valide, ou le monde a été supprimé ou archivé.",
+          loadError: "Vos mondes n'ont pas pu être chargés.",
           backToList: "Retourner aux mondes",
           createDialog: {
             title: "Créer un monde",
