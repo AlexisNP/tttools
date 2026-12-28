@@ -2,6 +2,8 @@
 import type { RealtimeChannel } from "@supabase/supabase-js"
 import type { World } from "@@/models/World"
 import type { Calendar } from "@@/models/CalendarConfig"
+import type { Character } from "@@/models/Characters"
+import { textLink } from "@/lib/interactive"
 import { PhArrowBendDoubleUpLeft, PhPencil } from "@phosphor-icons/vue"
 import { useToast } from "~/components/ui/toast"
 import { ToastLifetime } from "~/components/ui/toast/use-toast"
@@ -13,6 +15,7 @@ const id = route.params.id
 const user = useSupabaseUser()
 const { t } = useI18n()
 const { toast } = useToast()
+const { tellIfBanned } = useAccountBan()
 
 // Redirect user back home when they log out on the page
 watch(user, (n) => {
@@ -47,7 +50,17 @@ const {
   key: `world-calendars-${id}`,
   query: { worldId: id }
 })
-const calendarNb = computed(() => calendars.value?.data?.length)
+
+const LATEST_CHARACTERS = 5
+const CHARACTERS_ON_PHONE = 3
+const {
+  data: characters,
+  status: characterStatus,
+  error: characterError
+} = useLazyFetch<{ data: Character[]; count: number }>("/api/characters/query", {
+  key: `world-latest-characters-${id}`,
+  query: { worldId: id, latest: LATEST_CHARACTERS }
+})
 
 const hiddenModeration = computed(() => {
   const data = world.value?.data
@@ -61,9 +74,9 @@ function setReviewRequested(reviewRequestedAt: string) {
   world.value = { data: { ...data, moderation: { ...data.moderation, reviewRequestedAt } } }
 }
 
-const sortedCalendars = computed(() =>
-  calendars.value?.data ? calendars.value.data.toSorted((a, b) => (a.id ?? 0) - (b.id ?? 0)) : []
-)
+const sortedCalendars = computed(() => mainFirst(calendars.value?.data ?? []))
+const hasChoice = computed(() => sortedCalendars.value.length > 1)
+const isOwner = computed(() => Boolean(user.value) && user.value?.sub === worldGmId.value)
 
 const band = computed(() => {
   const data = world.value?.data
@@ -94,7 +107,7 @@ onMounted(() => {
   worldChannel = supabase
     .channel("realtime-world-channel")
     .on("postgres_changes", { event: "*", schema: "public", table: "worlds" }, async () =>
-      refresh()
+      Promise.all([refresh(), refreshCalendars()])
     )
     .subscribe()
   calendarChannel = supabase
@@ -163,6 +176,44 @@ async function handleCalendarSaved() {
   hideUpdateDialog()
 }
 
+async function makeMain(calendar: Calendar) {
+  const { error } = await tryCatch(
+    $fetch(`/api/worlds/${id}/main-calendar`, {
+      method: "PATCH",
+      body: { calendarId: calendar.id }
+    })
+  )
+  if (error) {
+    if (tellIfBanned(error)) return
+    toast({
+      title: t("entity.calendar.main.error"),
+      variant: "destructive",
+      duration: ToastLifetime.MEDIUM
+    })
+    return
+  }
+
+  await refreshCalendars()
+  toast({
+    title: t("entity.calendar.main.done", { calendar: calendar.name }),
+    variant: "success",
+    duration: ToastLifetime.SHORT
+  })
+
+  await nextTick()
+  if (document.activeElement === document.body) {
+    document
+      .getElementById(`calendar-${calendar.id}`)
+      ?.querySelector<HTMLElement>('[aria-haspopup="menu"]')
+      ?.focus()
+  }
+}
+
+const replacement = computed(() =>
+  markedCalendar.value
+    ? nextMainCalendar(sortedCalendars.value, markedCalendar.value)?.name
+    : undefined
+)
 function deployDeleteCalendarModal(calendar: Calendar) {
   lastUpdateRequest++
   isDeleteCalendarModalOpen.value = true
@@ -180,7 +231,7 @@ function hideEditModal() {
   isEditWorldModalOpen.value = false
 }
 async function handleWorldSaved() {
-  await refresh()
+  await Promise.all([refresh(), refreshCalendars()])
   hideEditModal()
 }
 </script>
@@ -256,7 +307,7 @@ async function handleWorldSaved() {
         v-if="world.data.bannerPath"
         :path="world.data.bannerPath"
         variant="page"
-        class="-mt-8 -mx-5 md:-mx-8"
+        class="-mt-8 -mx-5 md:-mx-14"
       />
 
       <header class="mb-8" :class="{ 'relative -mt-16': world.data.bannerPath }">
@@ -284,7 +335,6 @@ async function handleWorldSaved() {
             target="world"
             :target-id="world.data.id"
             :moderation="hiddenModeration"
-            :calendar-nb="calendarNb"
             class="max-w-3xl"
             @requested="setReviewRequested"
           />
@@ -320,16 +370,24 @@ async function handleWorldSaved() {
       <LazyCalendarDialogDelete
         :calendar="markedCalendar"
         :modal-state="isDeleteCalendarModalOpen"
+        :replacement="replacement"
         @on-close="hideDeleteCalendarModal"
       />
     </template>
 
     <section v-if="status === 'pending' || world?.data">
       <Spacing size="lg">
-        <div class="flex items-center gap-3">
+        <div class="grid gap-1">
           <Heading level="h2">
             {{ $t("entity.calendar.namePlural") }}
           </Heading>
+          <p
+            v-if="isOwner && hasChoice"
+            class="text-sm text-muted-foreground"
+            data-testid="main-calendar-hint"
+          >
+            {{ $t("entity.calendar.main.hint") }}
+          </p>
         </div>
 
         <!-- Only before the first load: a refresh (realtime) keeps the cards, and their open menus -->
@@ -359,12 +417,19 @@ async function handleWorldSaved() {
 
         <template v-else-if="calendars?.data && calendarStatus !== 'error' && worldGmId">
           <ul class="grid grid-cols-1 lg:grid-cols-2 xl:grid-cols-3 gap-2">
-            <li v-for="calendar in sortedCalendars" :key="calendar.id">
+            <li
+              v-for="calendar in sortedCalendars"
+              :id="`calendar-${calendar.id}`"
+              :key="calendar.id"
+            >
               <LazyCalendarPreviewCard
                 :calendar="calendar"
                 :gm-id="worldGmId"
                 show-actions
+                :is-main="hasChoice && calendar.isMain"
+                :can-be-main="hasChoice && !calendar.isMain"
                 @on-edit="() => deployUpdateDialog(calendar)"
+                @on-make-main="() => makeMain(calendar)"
                 @on-delete="() => deployDeleteCalendarModal(calendar)"
               />
             </li>
@@ -381,6 +446,50 @@ async function handleWorldSaved() {
             </li>
           </ul>
         </template>
+      </Spacing>
+    </section>
+
+    <section v-if="isOwner && world?.data" class="mt-10" data-testid="world-characters">
+      <Spacing size="lg">
+        <div class="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
+          <Heading level="h2">{{ $t("entity.character.namePlural") }}</Heading>
+          <NuxtLink
+            v-if="characters && characters.count > CHARACTERS_ON_PHONE"
+            :to="`/my/worlds/${id}/characters`"
+            :class="[textLink, 'text-sm']"
+            data-testid="characters-all"
+          >
+            {{ $t("entity.character.list.seeAll", { count: characters.count }) }}
+          </NuxtLink>
+        </div>
+
+        <ul class="grid grid-cols-1 lg:grid-cols-2 xl:grid-cols-3 gap-2">
+          <li v-if="characterStatus === 'pending' && !characters">
+            <LazyCardLoading />
+          </li>
+          <li v-else-if="characterError">
+            <LazyCardError>
+              <template #title>{{ $t("error.default.title") }}</template>
+              <template #content>{{ $t("entity.character.list.error") }}</template>
+            </LazyCardError>
+          </li>
+          <li
+            v-for="(character, index) in characters?.data"
+            :key="character.id"
+            :class="{ 'max-lg:hidden': index >= CHARACTERS_ON_PHONE }"
+          >
+            <CharacterPreviewCard :character :gm-id="worldGmId" />
+          </li>
+          <li v-if="calendars?.data">
+            <CharacterNew v-slot="{ open }" :world="world.data" :calendars="calendars.data">
+              <CardAdd
+                :label="$t('entity.character.new')"
+                data-testid="character-new"
+                @on-click="open"
+              />
+            </CharacterNew>
+          </li>
+        </ul>
       </Spacing>
     </section>
   </div>

@@ -17,7 +17,7 @@ OVH SAS
 
 ## Conditions générales d'utilisation
 
-**Date d'entrée en vigueur : 22 décembre 2026**
+**Date d'entrée en vigueur : 27 décembre 2026**
 
 ### 1. Acceptation des conditions
 
@@ -69,7 +69,7 @@ Les [règles du site](/rules) disent aussi comment se comporter envers les autre
 
 #### 5.3 Modération
 Quand un contenu ou un compte enfreint les présentes conditions, les [règles du site](/rules) ou la loi, nous pouvons :
-- Masquer un évènement, un calendrier ou un monde aux autres personnes
+- Masquer un évènement, un calendrier, un personnage ou un monde aux autres personnes
 - Retirer un calendrier d'Explorer
 - Retirer un nom public
 - Bannir un compte, pour 90 jours au plus ou définitivement

@@ -1,0 +1,62 @@
+<script lang="ts" setup>
+import { PhUsers } from "@phosphor-icons/vue"
+import type { CalendarEvent } from "@@/models/CalendarEvent"
+
+const SHOWN_AT_ONCE = 4
+
+const { event } = defineProps<{
+  event: Pick<CalendarEvent, "startDate" | "endDate">
+}>()
+const emit = defineEmits<{ "query:close-popover": [] }>()
+
+const { getCharacterAgesDuring, selectDate } = useCalendar()
+const { pinnedCharacters, sidebarTab, detailsAnchor } = storeToRefs(useCalendar())
+const { openSidebar } = useUiStore()
+const { isLg } = useScreen()
+
+const titleId = useId()
+
+function seeAllAges() {
+  selectDate(event.startDate)
+  sidebarTab.value = "ages"
+  if (isLg.value) return
+  detailsAnchor.value?.focus({ preventScroll: true })
+  emit("query:close-popover")
+  openSidebar("lg")
+}
+</script>
+
+<template>
+  <section class="mt-2 grid gap-2" data-testid="event-ages">
+    <hr class="border-border" />
+    <div v-if="pinnedCharacters.length">
+      <p :id="titleId" class="text-sm font-semibold">
+        {{ $t("entity.character.ages.duringEvent") }}
+      </p>
+      <ul
+        class="lg:max-h-46 lg:overflow-y-auto"
+        :aria-labelledby="titleId"
+        :tabindex="pinnedCharacters.length > SHOWN_AT_ONCE ? 0 : undefined"
+      >
+        <li
+          v-for="character in pinnedCharacters"
+          :key="character.id"
+          class="border-b border-current/25"
+          data-testid="event-ages-row"
+        >
+          <CalendarCharacterAge :character :ages="getCharacterAgesDuring(character, event)" />
+        </li>
+      </ul>
+    </div>
+    <UiButton
+      size="xs"
+      variant="outline"
+      class="justify-self-start gap-1.5 border-current/30 hover:bg-current/15 active:bg-current/30"
+      data-testid="event-ages-all"
+      @click="seeAllAges"
+    >
+      <PhUsers size="16" aria-hidden="true" />
+      {{ $t("entity.character.ages.seeAll") }}
+    </UiButton>
+  </section>
+</template>

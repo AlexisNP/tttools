@@ -31,9 +31,9 @@ insert into public.worlds (id, name, gm_id, state) values
   (9601, 'Published world', '00000000-0000-0000-0000-00000000c001', 'published'),
   (9602, 'Draft world', '00000000-0000-0000-0000-00000000c001', 'draft'),
   (9603, 'Other user''s world', '00000000-0000-0000-0000-00000000c002', 'published');
-insert into public.characters (id, name, birth, world_id) values
-  (9701, 'Asménys', '{"day":1,"month":0,"year":1}', 9601),
-  (9702, 'Secret NPC', '{"day":1,"month":0,"year":1}', 9602);
+insert into public.characters (id, name, birth, world_id, hidden) values
+  (9701, 'Asménys', '{"day":1,"month":0,"year":1}', 9601, false),
+  (9702, 'Secret NPC', '{"day":1,"month":0,"year":1}', 9602, false);
 
 -- Users ------------------------------------------------------------------------
 select pg_temp.as_anon();
@@ -70,20 +70,22 @@ select policies_are(
     'Allow GMs to add characters to their worlds',
     'Allow GMs to update their characters',
     'Allow GMs to delete their characters',
+    'Allow moderators to read reported or moderated characters',
+    'Allow moderators to update characters',
     'Banned accounts cannot post'
   ],
   'characters have exactly the expected policies'
 );
 
 select pg_temp.as_anon();
-select results_eq('select id from public.characters where id >= 9700 order by id', array[9701::bigint],
+select results_eq('select id from public.characters where id between 9700 and 9799 order by id', array[9701::bigint],
   'visitors see the characters of published worlds only');
 select throws_ok(
   $$ insert into public.characters (name, birth, world_id) values ('Anonymous', '{"day":1,"month":0,"year":1}', 9601) $$,
   '42501', null, 'visitors cannot add characters');
 
 select pg_temp.as_user('00000000-0000-0000-0000-00000000c002');
-select results_eq('select id from public.characters where id >= 9700 order by id', array[9701::bigint],
+select results_eq('select id from public.characters where id between 9700 and 9799 order by id', array[9701::bigint],
   'other users see the characters of published worlds only');
 select throws_ok(
   $$ insert into public.characters (name, birth, world_id) values ('Intruder', '{"day":1,"month":0,"year":1}', 9601) $$,
@@ -97,7 +99,7 @@ select results_eq($$ with d as (delete from public.characters where id = 9701 re
   array[0], 'other users cannot delete characters');
 
 select pg_temp.as_user('00000000-0000-0000-0000-00000000c001');
-select results_eq('select id from public.characters where id >= 9700 order by id',
+select results_eq('select id from public.characters where id between 9700 and 9799 order by id',
   array[9701::bigint, 9702::bigint], 'the GM sees the characters of their draft world');
 select lives_ok(
   $$ insert into public.characters (name, birth, world_id) values ('Hero', '{"day":1,"month":0,"year":1}', 9602) $$,

@@ -9,12 +9,13 @@ const isOpen = ref(false)
   <UiButton
     variant="secondary"
     size="icon"
+    class="max-md:size-7"
     :aria-label="$t('entity.calendar.seeOptions')"
     data-testid="calendar-options"
     @click="isOpen = true"
   >
     <PhGear class="max-md:hidden" size="20" weight="fill" />
-    <PhDotsThreeVertical class="md:hidden" size="26" weight="bold" />
+    <PhDotsThreeVertical class="md:hidden" size="20" weight="bold" />
   </UiButton>
 
   <LazyCalendarDialogOptions :modal-state="isOpen" @on-close="isOpen = false" />

@@ -56,6 +56,14 @@ const checkStates = [
   "checked+disabled"
 ]
 
+const halfCheckedRows = [{ key: "select-all", label: "Checkbox" }]
+const halfCheckedStates = [
+  "half-checked",
+  "half-checked+hover",
+  "half-checked+focus",
+  "half-checked+disabled"
+]
+
 const selectRows = [
   { key: "placeholder", label: "placeholder" },
   { key: "value", label: "value" },
@@ -206,6 +214,24 @@ const sampleCategories = [
           >
             Private
           </UiLabel>
+        </div>
+      </template>
+    </KitMatrix>
+
+    <KitMatrix
+      :rows="halfCheckedRows"
+      :states="halfCheckedStates"
+      caption="Half-checked checkbox (indeterminate), when only some of the list is selected"
+      stack
+    >
+      <template #default="{ state, has, theme }">
+        <div class="flex items-center gap-2">
+          <UiCheckbox
+            :id="`kit-half-${state}-${theme}`"
+            model-value="indeterminate"
+            :disabled="has('disabled')"
+          />
+          <UiLabel :for="`kit-half-${state}-${theme}`">Select all</UiLabel>
         </div>
       </template>
     </KitMatrix>

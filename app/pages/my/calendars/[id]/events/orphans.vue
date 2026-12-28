@@ -37,6 +37,7 @@ const breadcrumbs = computed<BreadcrumbItem[]>(() => {
   return [
     ...(data.world ? [{ label: data.world.name, to: `/my/worlds/${data.world.id}` }] : []),
     { label: data.name, to: `/my/calendars/${data.id}` },
+    { translateKey: "events", to: `/my/calendars/${data.id}/events` },
     { translateKey: "orphans" }
   ]
 })

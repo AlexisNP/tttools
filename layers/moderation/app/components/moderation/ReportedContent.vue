@@ -2,28 +2,33 @@
 import type {
   ReportDetail,
   ReportDetailCalendar,
+  ReportDetailCharacter,
   ReportDetailEvent,
-  ReportDetailWorld
+  ReportDetailWorld,
+  ReportSnapshot
 } from "@@/models/Moderation"
-import { bareDate, changedSince, firstReport } from "../../utils/reportDetail"
+import { bareDate, changedSince, characterBareDate, firstReport } from "../../utils/reportDetail"
 
 const { detail } = defineProps<{ detail: ReportDetail }>()
 
 const { t, locale } = useI18n()
 
 type Version = "first" | "now"
-const version = ref<Version>("first")
-
 const first = computed(() => firstReport(detail))
+const version = ref<Version>(first.value ? "first" : "now")
 
 interface Shown {
   title?: string
+  summary?: string | null
   description?: string | null
   location?: string | null
   wiki?: string | null
   world?: string | null
   date?: string
   category?: ReportDetailEvent["category"]
+  lifeDates?: string[]
+  portrait?: string | null
+  sections?: ReportSnapshot["sections"]
 }
 
 const shownFirst = computed<Shown | null>(() => {
@@ -31,7 +36,9 @@ const shownFirst = computed<Shown | null>(() => {
   if (!snapshot) return null
   return {
     title: snapshot.title ?? snapshot.name,
-    description: snapshot.description,
+    ...(detail.target === "character"
+      ? { summary: snapshot.description, sections: snapshot.sections }
+      : { description: snapshot.description }),
     location: snapshot.location,
     wiki: snapshot.wiki,
     world: snapshot.world
@@ -63,6 +70,26 @@ const shownNow = computed<Shown | null>(() => {
     const calendar = item as ReportDetailCalendar
     return { title: calendar.name, world: calendar.world?.name }
   }
+  if (detail.target === "character") {
+    const character = item as ReportDetailCharacter
+    const { birth, death, calendar } = character
+    return {
+      title: character.name,
+      summary: character.description,
+      wiki: character.wiki,
+      world: character.world?.name,
+      portrait: character.portraitPath,
+      sections: character.sections,
+      lifeDates: [
+        ...(birth
+          ? [t("admin.detail.born", { date: characterBareDate(birth, calendar?.months) })]
+          : []),
+        ...(death
+          ? [t("admin.detail.died", { date: characterBareDate(death, calendar?.months) })]
+          : [])
+      ]
+    }
+  }
   const world = item as ReportDetailWorld
   return { title: world.name, description: world.description }
 })
@@ -71,6 +98,10 @@ const shown = computed(() => (version.value === "first" ? shownFirst.value : sho
 
 const metaLine = computed(() =>
   [shown.value?.date, shown.value?.location].filter(Boolean).join(", ")
+)
+
+const hasUncopiedPortrait = computed(
+  () => version.value === "first" && Boolean(shownNow.value?.portrait)
 )
 
 const copiedLine = computed(() => {
@@ -91,8 +122,10 @@ const copiedLine = computed(() => {
   <section aria-labelledby="reported-content" class="grid gap-3" data-testid="reported-content">
     <UiTabs v-model="version" class="grid gap-3">
       <div class="flex flex-wrap items-center justify-between gap-3">
-        <Heading id="reported-content" level="h2">{{ t("admin.detail.whatReported") }}</Heading>
-        <UiTabsList :aria-label="t('admin.detail.version')">
+        <Heading id="reported-content" level="h2">{{
+          t(`admin.detail.${first ? "whatReported" : "content"}`)
+        }}</Heading>
+        <UiTabsList v-if="first" :aria-label="t('admin.detail.version')">
           <UiTabsTrigger value="first" data-testid="reported-first">
             {{ t("admin.detail.first") }}
           </UiTabsTrigger>
@@ -130,11 +163,51 @@ const copiedLine = computed(() => {
             <p v-if="shown.world" class="text-muted-foreground">
               {{ t("admin.detail.inWorld", { world: shown.world }) }}
             </p>
+            <p
+              v-if="shown.summary"
+              class="max-w-prose wrap-anywhere"
+              data-testid="reported-summary"
+            >
+              {{ shown.summary }}
+            </p>
+            <p
+              v-if="shown.lifeDates?.length"
+              class="flex flex-wrap gap-x-4 text-caption text-muted-foreground"
+              data-testid="reported-dates"
+            >
+              <span v-for="date in shown.lifeDates" :key="date">{{ date }}</span>
+            </p>
+            <div v-if="shown.portrait" class="w-32">
+              <CharacterPortrait
+                :image="shown.portrait"
+                :alt="t('entity.character.portrait.alt', { name: shown.title })"
+              />
+            </div>
+            <p
+              v-if="hasUncopiedPortrait"
+              class="max-w-prose text-caption text-muted-foreground"
+              data-testid="reported-portrait-note"
+            >
+              {{ t("admin.detail.portraitNow") }}
+            </p>
             <RichText
               v-if="shown.description"
               class="content max-w-prose"
               :html="shown.description"
             />
+            <section
+              v-for="(section, index) in shown.sections"
+              :key="index"
+              class="grid gap-1.5"
+              data-testid="reported-section"
+            >
+              <h3 class="font-bold wrap-anywhere">{{ section.title }}</h3>
+              <RichText
+                v-if="section.content"
+                class="content max-w-prose"
+                :html="section.content"
+              />
+            </section>
             <p v-if="shown.wiki" class="break-all text-caption text-muted-foreground">
               {{ t("admin.detail.wiki", { url: shown.wiki }) }}
             </p>

@@ -179,6 +179,42 @@ describe("calendar card menu", () => {
   })
 })
 
+describe("main calendar on its card", () => {
+  const mountMain = async (props: { isMain?: boolean; canBeMain?: boolean }) => {
+    mounted = await mountSuspended(CalendarPreviewCard, {
+      props: { calendar: listed({ isMain: true }), gmId: GM_ID, showActions: true, ...props },
+      attachTo: document.body
+    })
+    return mounted
+  }
+
+  it("has its badge only when the page asks for it", async () => {
+    await mountMain({})
+    expect(item("main")).toBeNull()
+
+    mounted!.unmount()
+    await mountMain({ isMain: true })
+    expect(item("main").textContent!.trim()).toBe("Main calendar")
+  })
+
+  it("is chosen from the menu, only when the page allows it", async () => {
+    await mountMain({ isMain: true })
+    await openMenu()
+    expect(item("make-main")).toBeNull()
+
+    mounted!.unmount()
+    document.body.innerHTML = ""
+    const wrapper = await mountMain({ canBeMain: true })
+    await openMenu()
+    expect(item("make-main").textContent!.trim()).toBe("Make it the main calendar")
+    item("make-main").click()
+    await flushPromises()
+
+    expect(wrapper.emitted("on-make-main")).toHaveLength(1)
+    expect(wrapper.emitted("on-edit")).toBeUndefined()
+  })
+})
+
 describe("calendar card's metadata", () => {
   afterEach(() => mounted?.unmount())
 

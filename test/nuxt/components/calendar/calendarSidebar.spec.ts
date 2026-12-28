@@ -23,7 +23,7 @@ async function mountPanel(route = "/calendars/abc123", data = calendar({ shortId
 }
 
 /** Opens a tab of the panel: only the open one is rendered */
-async function openTab(tab: "date" | "math") {
+async function openTab(tab: "date" | "math" | "ages") {
   byTestId(`calendar-sidebar-tab-${tab}`)!.dispatchEvent(new MouseEvent("mousedown", { button: 0 }))
   await flushPromises()
 }
@@ -135,6 +135,23 @@ describe("calendar sidebar panel", () => {
 
     await mountPanel()
     expect(byTestId("calendar-sidebar-draft-hint")).toBeNull()
+  })
+
+  it("leads the GM to the calendar's events, on both of its pages, but not visitors", async () => {
+    user.value = claims(GM_ID)
+    for (const route of ["/my/calendars/42", "/calendars/abc123"]) {
+      await mountPanel(route)
+      expect(byTestId("calendar-manage-events")!.getAttribute("href")).toBe(
+        "/my/calendars/42/events"
+      )
+      mounted!.unmount()
+      useCalendar().activeCalendar = null
+    }
+
+    user.value = null
+    await mountPanel()
+    expect(byTestId("calendar-sidebar-copy-url")).not.toBeNull()
+    expect(byTestId("calendar-manage-events")).toBeNull()
   })
 })
 

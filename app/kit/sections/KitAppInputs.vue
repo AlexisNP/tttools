@@ -26,6 +26,9 @@ const { defaultDate } = storeToRefs(useCalendar())
 const sampleHtml =
   "<p>The <strong>market</strong> opens at dawn, in the <em>main square</em>.</p><ul><li>Bread</li><li>Cheese</li></ul>"
 
+const sampleLine =
+  '<p>New release <strong>in two hours</strong>. <a href="/rules">Read more</a></p>'
+
 /** One set of values per copy, so that the light and dark copies can be tried apart */
 function sampleValues() {
   return {
@@ -40,6 +43,7 @@ function sampleValues() {
     date: { ...defaultDate.value } as RPGDate | null,
     emptyDate: null as RPGDate | null,
     html: sampleHtml,
+    line: sampleLine,
     // Two with the same name, so that the list shows its issue
     categories: toFormCategories([
       { name: "Feasts", color: "amber", hidden: false },
@@ -145,6 +149,22 @@ const values = reactive({ page: sampleValues(), dark: sampleValues() })
             <div class="grid gap-4 sm:grid-cols-2">
               <InputEditor v-model="values[theme].html" />
               <RichText class="content" :html="values[theme].html" />
+            </div>
+          </template>
+        </KitThemed>
+      </ClientOnly>
+    </div>
+
+    <div class="space-y-2">
+      <h3 class="text-sm font-semibold">
+        Rich text editor for one paragraph, with links, and the same text as shown
+      </h3>
+      <ClientOnly>
+        <KitThemed stack>
+          <template #default="{ theme }">
+            <div class="grid gap-4 sm:grid-cols-2">
+              <InputEditor v-model="values[theme].line" links single-paragraph />
+              <RichText class="content" :html="values[theme].line" />
             </div>
           </template>
         </KitThemed>

@@ -141,6 +141,9 @@ export const activeFill =
 export const checkedFill =
   "data-[state=checked]:bg-foreground data-[state=checked]:text-background data-[state=checked]:hover:bg-foreground"
 
+export const halfCheckedFill =
+  "data-[state=indeterminate]:bg-foreground data-[state=indeterminate]:text-background data-[state=indeterminate]:hover:bg-foreground"
+
 /** Unchecked checkbox: kraft on hover */
 export const uncheckedHover = "data-[state=unchecked]:hover:bg-muted"
 
@@ -184,3 +187,6 @@ export const navLink =
 /** Sidebar menu link: faded ink, kraft on hover, the current page in ink with an ink rule */
 export const sidebarLink =
   "border-l-2 border-transparent text-muted-foreground hover:bg-muted hover:text-foreground active:bg-muted-pressed active:text-foreground aria-[current=page]:border-foreground aria-[current=page]:text-foreground"
+
+export const accordionRowTrigger =
+  "size-auto min-h-9 min-w-0 flex-1 justify-start gap-2.5 border-transparent px-2 text-left"

@@ -11,3 +11,7 @@ export function accountCalendarPath(id: number, name: string, now: Date): string
 export function accountBannerPath(worldId: number, storedPath: string): string {
   return `banners/${worldId}.${storedPath.split(".").pop()}`
 }
+
+export function accountPortraitPath(characterId: number, storedPath: string): string {
+  return `portraits/${characterId}.${storedPath.split(".").pop()}`
+}

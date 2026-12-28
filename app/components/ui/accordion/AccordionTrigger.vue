@@ -37,7 +37,7 @@ const forwardedProps = useForwardProps(delegatedProps)
     <PhCaretRight
       size="16"
       weight="bold"
-      class="transition-transform duration-200 group-data-[state=open]:rotate-90"
+      class="shrink-0 transition-transform duration-200 group-data-[state=open]:rotate-90"
       aria-hidden="true"
     />
     <slot />

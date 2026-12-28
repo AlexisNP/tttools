@@ -1,0 +1,79 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
+import { mockNuxtImport, mountSuspended, registerEndpoint } from "@nuxt/test-utils/runtime"
+import { flushPromises } from "@vue/test-utils"
+import ProjectsPage from "~/pages/my/index.vue"
+import { CardLoading, WorldPreviewCard } from "#components"
+import { claims, GM_ID } from "../../fixtures"
+
+const { user } = await vi.hoisted(async () => {
+  const { ref } = await import("vue")
+  return { user: ref<Record<string, unknown> | null>(null) }
+})
+mockNuxtImport("useSupabaseUser", () => () => user)
+
+let page: Awaited<ReturnType<typeof mountSuspended>> | undefined
+let names: string[] = []
+let answers: (() => void)[] = []
+
+async function answer() {
+  await vi.waitFor(() => expect(answers).toHaveLength(1))
+  answers.pop()!()
+  await flushPromises()
+}
+
+const cards = () => page!.findAllComponents(WorldPreviewCard)
+const isLoading = () => page!.findComponent(CardLoading).exists()
+
+beforeEach(async () => {
+  user.value = claims(GM_ID)
+  names = ["Léïm", "The Shattered Coast"]
+  answers = []
+  clearNuxtData("user-worlds")
+  registerEndpoint("/api/worlds/query", async () => {
+    await new Promise<void>((resolve) => answers.push(resolve))
+    return {
+      data: names.map((name, index) => ({ id: index + 1, name, gmId: GM_ID, state: "published" }))
+    }
+  })
+  page = await mountSuspended(ProjectsPage, { route: "/my", attachTo: document.body })
+})
+
+afterEach(() => {
+  page?.unmount()
+  page = undefined
+  document.body.innerHTML = ""
+  user.value = null
+})
+
+describe("projects page", () => {
+  it("shows a loading card until the worlds arrive", async () => {
+    await vi.waitFor(() => expect(isLoading()).toBe(true))
+    expect(cards()).toHaveLength(0)
+
+    await answer()
+
+    await vi.waitFor(() => expect(cards()).toHaveLength(2))
+    expect(isLoading()).toBe(false)
+  })
+
+  it("keeps its cards and the focus while the worlds reload", async () => {
+    await answer()
+    await vi.waitFor(() => expect(cards()).toHaveLength(2))
+    const link = cards()[0]!.find("a").element
+    link.focus()
+
+    names = ["Léïm, renamed", "The Shattered Coast", "Low Harbour"]
+    const reload = refreshNuxtData("user-worlds")
+    await vi.waitFor(() => expect(answers).toHaveLength(1))
+    await flushPromises()
+    expect(isLoading()).toBe(false)
+    expect(cards()).toHaveLength(2)
+
+    await answer()
+    await reload
+    await vi.waitFor(() => expect(cards()).toHaveLength(3))
+    expect(cards()[0]!.text()).toContain("Léïm, renamed")
+    expect(cards()[0]!.find("a").element).toBe(link)
+    expect(document.activeElement).toBe(link)
+  })
+})

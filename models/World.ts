@@ -89,3 +89,5 @@ export const postWorldSchema = z.object({
   gmId: z.string().optional().nullable(),
   state: z.string().optional().nullable().default("draft")
 })
+
+export const mainCalendarSchema = z.object({ calendarId: z.number().int().positive() })

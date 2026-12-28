@@ -1,7 +1,7 @@
 import { serverSupabaseClient } from "#supabase/server"
 import type { ModerationSummary } from "@@/models/Moderation"
 
-const MODERATED_TABLES = ["worlds", "calendars", "calendar_events"] as const
+const MODERATED_TABLES = ["worlds", "calendars", "calendar_events", "characters"] as const
 
 export default defineEventHandler(async (event): Promise<ModerationSummary> => {
   await requireModerator(event)

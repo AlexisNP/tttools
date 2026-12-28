@@ -5,6 +5,9 @@ import { useCalendar } from "@/stores/CalendarStore"
 const { setGuestPreview } = useCalendar()
 const { openSidebar } = useUiStore()
 const { activeCalendar, isReadOnly, isGuestPreview } = storeToRefs(useCalendar())
+
+const route = useRoute()
+const hasMenuButton = computed(() => route.meta.calendarSidebar === "id")
 </script>
 
 <template>
@@ -31,18 +34,19 @@ const { activeCalendar, isReadOnly, isGuestPreview } = storeToRefs(useCalendar()
     <div class="px-5 md:px-8 flex items-center justify-between gap-2">
       <menu class="flex items-center gap-1 md:gap-2">
         <!-- Below lg, the sidebar's date tools are in a sheet: they open from here -->
-        <li class="lg:hidden">
+        <li class="lg:hidden" :class="{ 'max-md:hidden': hasMenuButton }">
           <UiButton
             variant="outline"
             size="icon"
+            class="max-md:size-7"
             :aria-label="$t('entity.calendar.sidebar.open')"
             data-testid="calendar-sidebar-open"
             @click="openSidebar('lg')"
           >
-            <PhCalendarDots size="20" />
+            <PhCalendarDots class="size-4 md:size-5" />
           </UiButton>
         </li>
-        <li v-if="!isReadOnly">
+        <li v-if="!isReadOnly" class="max-md:absolute">
           <LazyCalendarDialogQuickCreateEvent />
         </li>
         <!-- Lined up with the sub-navigation, or set apart from the new event button -->
@@ -55,13 +59,7 @@ const { activeCalendar, isReadOnly, isGuestPreview } = storeToRefs(useCalendar()
         <li>
           <CalendarSearchCTA />
         </li>
-        <!-- Below md, orphaned events and the calendar edit are in the options menu -->
-        <li v-if="!isReadOnly" class="max-md:hidden empty:hidden">
-          <ClientOnly>
-            <CalendarOrphansCTA />
-            <template #fallback />
-          </ClientOnly>
-        </li>
+        <!-- Below md, the calendar edit is in the options menu -->
         <li v-if="!isReadOnly" class="max-md:hidden">
           <CalendarEditCTA />
         </li>

@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto"
-import { afterAll, beforeAll, describe, expect, inject, it } from "vitest"
+import { afterAll, beforeAll, beforeEach, describe, expect, inject, it } from "vitest"
 import { fetch, setup } from "@nuxt/test-utils/e2e"
 import { call } from "../helpers/api"
 import {
@@ -8,6 +8,7 @@ import {
   bannerFiles,
   createCalendar,
   createCategory,
+  createCharacter,
   createEvent,
   createUser,
   createWorld,
@@ -84,7 +85,9 @@ describe("API", async () => {
       await call(gm, "DELETE", "/api/worlds/0"),
       await upload(gm, 0, PNG),
       await call(gm, "DELETE", "/api/worlds/0/banner"),
+      await call(gm, "PATCH", "/api/worlds/0/main-calendar", { calendarId: 1 }),
       await call(gm, "PATCH", "/api/calendars/0", calendar),
+      await call(gm, "PATCH", "/api/calendars/0/events", { ids: [1], changes: { hidden: true } }),
       await call(gm, "DELETE", "/api/calendars/0"),
       await call(gm, "PATCH", "/api/calendars/months/0", month),
       await call(gm, "DELETE", "/api/calendars/months/0"),
@@ -389,6 +392,89 @@ describe("API", async () => {
       expect((await call(gm, "DELETE", `/api/worlds/${id}`)).status).toBe(204)
       expect(await exists("worlds", id)).toBe(false)
       expect(await bannerFiles(id)).toEqual([])
+    })
+  })
+
+  describe("main calendar", () => {
+    let world: { id: number }
+    let elsewhere: { id: number }
+    let first: { id: number }
+    let second: { id: number }
+
+    beforeAll(async () => {
+      world = await createWorld(gm)
+      const otherWorld = await createWorld(gm)
+      first = await createCalendar(world.id)
+      second = await createCalendar(world.id)
+      elsewhere = await createCalendar(otherWorld.id)
+    })
+
+    afterAll(deleteWorlds)
+
+    const choose = (user: TestUser | null, calendarId: unknown) =>
+      call(user, "PATCH", `/api/worlds/${world.id}/main-calendar`, { calendarId })
+    const mains = async (user: TestUser | null = gm) => {
+      const { body } = await call(user, "GET", `/api/calendars/query?worldId=${world.id}`)
+      expect(body.error).toBeNull()
+      return body.data
+        .filter(({ isMain }: { isMain: boolean }) => isMain)
+        .map(({ id }: { id: number }) => id)
+    }
+
+    it("is the world's oldest calendar until the GM chooses another", async () => {
+      expect(await mains()).toEqual([first.id])
+
+      const chosen = await choose(gm, second.id)
+      expect(chosen.status).toBe(200)
+      expect(chosen.body).toMatchObject({ id: world.id })
+      expect(await mains()).toEqual([second.id])
+      expect(await mains(null)).toEqual([second.id])
+
+      expect((await choose(gm, first.id)).status).toBe(200)
+      expect(await mains()).toEqual([first.id])
+    })
+
+    it("refuses a calendar that is not in the world, and a bad body, with 401", async () => {
+      for (const id of [elsewhere.id, 2_000_000_000]) {
+        const res = await choose(gm, id)
+        expect(res.status).toBe(401)
+        expect(res.body.data.errors).toEqual([
+          { path: ["calendarId"], code: "not_in_world", message: expect.any(String) }
+        ])
+      }
+      for (const id of [0, "1", null, undefined]) {
+        const res = await choose(gm, id)
+        expect(res.status).toBe(401)
+        expect(res.body.data.errors[0].path).toEqual(["calendarId"])
+      }
+      expect(await mains()).toEqual([first.id])
+    })
+
+    it("does not let another user or a visitor choose", async () => {
+      expect((await choose(other, second.id)).status).toBe(500)
+      expect((await choose(null, second.id)).status).toBe(403)
+      expect(await mains()).toEqual([first.id])
+    })
+
+    it("is only told in a world's list", async () => {
+      const single = await call(gm, "GET", `/api/calendars/query?id=${first.id}`)
+      expect(single.body.data).not.toHaveProperty("isMain")
+
+      const { error } = await admin
+        .from("calendars")
+        .update({ list_on_explore: true, review_status: "approved" })
+        .eq("id", first.id)
+      expect(error).toBeNull()
+      const listed = await call(null, "GET", "/api/calendars/query?listed=true")
+      const calendar = listed.body.data.find(({ id }: { id: number }) => id === first.id)
+      expect(calendar).toBeDefined()
+      expect(calendar).not.toHaveProperty("isMain")
+    })
+
+    it("goes back to the oldest one left when the main calendar is deleted", async () => {
+      expect((await choose(gm, second.id)).status).toBe(200)
+      expect((await call(gm, "DELETE", `/api/calendars/${second.id}`)).status).toBe(204)
+      expect(await mains()).toEqual([first.id])
     })
   })
 
@@ -1761,6 +1847,145 @@ describe("API", async () => {
     })
   })
 
+  describe("several events at once", () => {
+    let calendar: { id: number }
+    let elsewhere: { id: number }
+    let category: { id: number }
+    let ids: number[]
+
+    beforeAll(async () => {
+      const world = await createWorld(gm)
+      calendar = await createCalendar(world.id)
+      elsewhere = await createCalendar(world.id)
+      category = await createCategory(calendar.id, "Tides")
+    })
+
+    beforeEach(async () => {
+      ids = [
+        (await createEvent(calendar.id, "One", today, { location: "Docks" })).id,
+        (await createEvent(calendar.id, "Two", today, { hidden: true })).id,
+        (await createEvent(calendar.id, "Three", today, { location: "Keep" })).id
+      ]
+    })
+
+    afterAll(deleteWorlds)
+
+    const update = (user: TestUser | null, eventIds: unknown, changes: unknown) =>
+      call(user, "PATCH", `/api/calendars/${calendar.id}/events`, { ids: eventIds, changes })
+    const saved = async () => {
+      const { data, error } = await admin
+        .from("calendar_events")
+        .select("title, category, hidden, location")
+        .in("id", ids)
+        .order("id")
+      expect(error).toBeNull()
+      return data!.map((event) => [event.title, event.category, event.hidden, event.location])
+    }
+    const unchanged = [
+      ["One", null, false, "Docks"],
+      ["Two", null, true, null],
+      ["Three", null, false, "Keep"]
+    ]
+
+    it("changes only the fields given, of the events given", async () => {
+      const res = await update(gm, ids.slice(0, 2), { category: category.id })
+      expect(res.status).toBe(200)
+      expect(res.body).toEqual({ updated: 2 })
+      expect(await saved()).toEqual([
+        ["One", category.id, false, "Docks"],
+        ["Two", category.id, true, null],
+        ["Three", null, false, "Keep"]
+      ])
+
+      expect((await update(gm, ids.slice(1), { hidden: false })).status).toBe(200)
+      expect((await update(gm, ids.slice(1), { location: " Ford " })).status).toBe(200)
+      expect(await saved()).toEqual([
+        ["One", category.id, false, "Docks"],
+        ["Two", category.id, false, "Ford"],
+        ["Three", null, false, "Ford"]
+      ])
+
+      const cleared = await update(gm, [...ids, ids[0]], {
+        category: null,
+        hidden: true,
+        location: null
+      })
+      expect(cleared.body).toEqual({ updated: 3 })
+      expect(await saved()).toEqual([
+        ["One", null, true, null],
+        ["Two", null, true, null],
+        ["Three", null, true, null]
+      ])
+    })
+
+    it("refuses another calendar's category or event with 401, and saves nothing", async () => {
+      const otherCategory = await createCategory(elsewhere.id, "Elsewhere")
+      const otherEvent = await createEvent(elsewhere.id, "Elsewhere")
+
+      const badCategory = await update(gm, ids, { category: otherCategory.id, hidden: true })
+      expect(badCategory.status).toBe(401)
+      expect(badCategory.body.data.errors).toEqual([
+        { path: ["changes", "category"], code: "unknown_category", message: expect.any(String) }
+      ])
+
+      const badEvent = await update(gm, [...ids, otherEvent.id], { hidden: true })
+      expect(badEvent.status).toBe(401)
+      expect(badEvent.body.data.errors).toEqual([
+        { path: ["ids"], code: "unknown_event", message: expect.any(String) }
+      ])
+      expect(await saved()).toEqual(unchanged)
+    })
+
+    it("refuses a bad body with 401", async () => {
+      const paths = async (eventIds: unknown, changes: unknown) => {
+        const res = await update(gm, eventIds, changes)
+        expect(res.status).toBe(401)
+        return res.body.data.errors.map(({ path }: { path: string[] }) => path.join("."))
+      }
+
+      expect(await paths([], { hidden: true })).toEqual(["ids"])
+      expect(await paths(ids, {})).toEqual(["changes"])
+      expect(await paths(ids, { title: "Same" })).toContain("changes")
+      expect(await paths(ids, { location: " " })).toEqual(["changes.location"])
+      expect(await saved()).toEqual(unchanged)
+    })
+
+    it("does not let another user or a visitor change them", async () => {
+      const stolen = await update(other, ids, { hidden: true })
+      expect(stolen.status).toBe(401)
+      expect(stolen.body.data.errors[0].code).toBe("unknown_event")
+      expect((await update(null, ids, { hidden: true })).status).toBe(403)
+      expect(await saved()).toEqual(unchanged)
+    })
+
+    it("takes more events than a query returns", async () => {
+      const insert = async () => {
+        const { data, error } = await admin
+          .from("calendar_events")
+          .insert(
+            Array.from({ length: 900 }, (_, index) => ({
+              title: `Event ${index}`,
+              start_date: today,
+              calendar_id: calendar.id
+            }))
+          )
+          .select("id")
+        expect(error).toBeNull()
+        return data!.map(({ id }) => id)
+      }
+      const all = [...(await insert()), ...(await insert())]
+
+      const res = await update(gm, all, { location: "Everywhere" })
+      expect(res.body).toEqual({ updated: 1800 })
+      const { count } = await admin
+        .from("calendar_events")
+        .select("id", { count: "exact", head: true })
+        .eq("calendar_id", calendar.id)
+        .eq("location", "Everywhere")
+      expect(count).toBe(1800)
+    })
+  })
+
   describe("event categories", () => {
     // Regression: the GM used to get no categories at all on a draft calendar
     it("shows the GM the categories of a draft calendar, not visitors", async () => {
@@ -2654,6 +2879,59 @@ describe("API", async () => {
       expect(long.body.data.errors).toEqual(issue("too_long", ["details"]))
     })
 
+    it("takes a report on a character, then its owner's review request", async () => {
+      const [character, secret] = [
+        await createCharacter(worldId, "Ilse Varn"),
+        await createCharacter(worldId, "Private", { hidden: true })
+      ]
+      const read = async (user: TestUser | null) =>
+        (await call(user, "GET", `/api/characters/query?id=${character.id}`)).body.data
+
+      const res = await report(other, {
+        target: "character",
+        targetId: character.id,
+        reason: "sexual"
+      })
+      expect(res.status).toBe(200)
+      expect(res.body).toMatchObject({ target: "character", targetId: character.id })
+      expect(await reported(other, "character", character.id)).toEqual({
+        report: { reason: "sexual", createdAt: res.body.createdAt }
+      })
+
+      const own = await report(gm, { target: "character", targetId: character.id, reason: "spam" })
+      expect(own.body.data.errors).toEqual(issue("report_own_content"))
+      const unseen = await report(other, {
+        target: "character",
+        targetId: secret.id,
+        reason: "spam"
+      })
+      expect(unseen.body.data.errors).toEqual(issue("report_target_not_found"))
+
+      expect((await requestReview(gm, "character", character.id)).body.data.errors).toEqual(
+        issue("review_not_needed")
+      )
+      expect((await read(gm)).moderation).toBeNull()
+
+      const hidden = await admin
+        .from("characters")
+        .update({ moderation_hidden_at: new Date().toISOString() })
+        .eq("id", character.id)
+      expect(hidden.error).toBeNull()
+      const note = await admin
+        .from("moderation_notes")
+        .insert({ character_id: character.id, note: "<p>Too much</p>" })
+      expect(note.error).toBeNull()
+
+      expect(await read(null)).toBeNull()
+      expect(await read(other)).toBeNull()
+      expect((await requestReview(gm, "character", character.id)).status).toBe(200)
+      expect((await read(gm)).moderation).toEqual({
+        hiddenAt: expect.any(String),
+        note: "<p>Too much</p>",
+        reviewRequestedAt: expect.any(String)
+      })
+    })
+
     it("refuses the reporter's own content and what they cannot see", async () => {
       const own = await report(gm, { target: "event", targetId: eventId, reason: "spam" })
       expect(own.status).toBe(401)
@@ -2886,8 +3164,8 @@ describe("API", async () => {
         createWorld(gm, "draft")
       ])
       await admin.from("characters").insert([
-        { name: "Asménys", birth: today, world_id: published.id },
-        { name: "Secret NPC", birth: today, world_id: draft.id }
+        { name: "Asménys", birth: today, world_id: published.id, hidden: false },
+        { name: "Secret NPC", birth: today, world_id: draft.id, hidden: false }
       ])
       const names = async (user: TestUser | null, worldId: number) =>
         (await call(user, "GET", `/api/characters/query?worldId=${worldId}`)).body.data.map(

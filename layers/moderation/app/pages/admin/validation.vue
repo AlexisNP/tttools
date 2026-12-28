@@ -43,6 +43,9 @@ function requestContext(item: ReviewRequestItem) {
   if (item.target === "calendar" && item.world) {
     return t("admin.validation.context.calendar", { world: item.world.name })
   }
+  if (item.target === "character" && item.world) {
+    return t("admin.validation.context.character", { world: item.world.name })
+  }
   return t(`admin.kinds.${item.target}`)
 }
 

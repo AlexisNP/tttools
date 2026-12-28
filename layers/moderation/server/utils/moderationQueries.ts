@@ -40,7 +40,8 @@ export const HISTORY_FIELDS = `
   owner:users!moderation_actions_owner_id_fkey (${PERSON_FIELDS}),
   world:worlds (id, name),
   calendar:calendars (id, shortId:short_id, name),
-  event:calendar_events (id, title)
+  event:calendar_events (id, title),
+  character:characters (id, name)
 `
 
 const REVIEW_QUEUES = {

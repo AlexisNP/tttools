@@ -2,6 +2,7 @@ import type { H3Event } from "h3"
 import type { PostgrestError } from "@supabase/supabase-js"
 import { z } from "zod"
 import { serverSupabaseUser } from "#supabase/server"
+import { canAnnounce } from "@@/models/Announcement"
 import { canModerate, type AdminPage } from "@@/models/Moderation"
 
 export const ADMIN_PAGE_SIZE = 20
@@ -10,6 +11,12 @@ const ROWS_PER_REQUEST = 1000
 export async function requireModerator(event: H3Event) {
   const user = await serverSupabaseUser(event)
   if (!user || !canModerate(user.user_role as string | undefined)) throw forbiddenError()
+  return user
+}
+
+export async function requireAnnouncer(event: H3Event) {
+  const user = await requireModerator(event)
+  if (!canAnnounce(user.user_role as string | undefined)) throw forbiddenError()
   return user
 }
 

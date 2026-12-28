@@ -88,7 +88,7 @@ describe("world visibility input", () => {
       attachTo: document.body
     })
     expect(help().textContent).toBe(
-      "Only you can see this world and its calendars, public ones included."
+      "Only you can see this world, its calendars and its characters, public ones included."
     )
   })
 })

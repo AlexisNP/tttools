@@ -2,9 +2,9 @@
 import { cn } from "@/lib/utils"
 
 /**
- * A count in the warning colours. By default it is pinned to the corner of an icon button (the
- * orphaned events to salvage), whose name says the count to screen readers, so it is hidden.
- * `inline` places it after a label instead (a tab's count), where screen readers read it.
+ * A count in the warning colours. By default it is pinned to the corner of an icon button, whose
+ * name says the count to screen readers, so it is hidden. `inline` places it after a label instead
+ * (a tab's count, the events to fix), where screen readers read it.
  */
 const { inline = false } = defineProps<{ count: number; inline?: boolean }>()
 </script>

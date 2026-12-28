@@ -35,10 +35,11 @@ const name = computed(() => profile.value?.name || t("profile.unnamedTitle"))
 const worlds = computed(() => profile.value?.worlds ?? [])
 const counts = computed(() => {
   const calendarNb = worlds.value.reduce((sum, { calendars }) => sum + calendars.length, 0)
-  return t("profile.counts", {
-    worlds: t("account.count.worlds", worlds.value.length),
-    calendars: t("account.count.calendars", calendarNb)
-  })
+  const characterNb = worlds.value.reduce((sum, world) => sum + world.characterNb, 0)
+  const parts = [t("account.count.worlds", worlds.value.length)]
+  if (calendarNb) parts.push(t("account.count.calendars", calendarNb))
+  if (characterNb) parts.push(t("account.count.characters", characterNb))
+  return t("profile.counts", { list: parts.slice(0, -1).join(", "), last: parts.at(-1) })
 })
 </script>
 
@@ -115,11 +116,22 @@ const counts = computed(() => {
             class="content max-w-prose wrap-anywhere"
             :html="world.description"
           />
-          <ul class="grid grid-cols-1 gap-2 lg:grid-cols-2 xl:grid-cols-3">
-            <li v-for="calendar in world.calendars" :key="calendar.id">
-              <CalendarPreviewCard :calendar="calendar" />
+          <ul
+            v-if="world.calendars.length"
+            class="grid grid-cols-1 gap-2 lg:grid-cols-2 xl:grid-cols-3"
+          >
+            <li v-for="calendar in mainFirst(world.calendars)" :key="calendar.id">
+              <CalendarPreviewCard
+                :calendar="calendar"
+                :is-main="world.calendars.length > 1 && calendar.isMain"
+              />
             </li>
           </ul>
+          <CharacterProfileCards
+            v-if="world.characterNb"
+            :world
+            :class="{ 'mt-4': world.calendars.length }"
+          />
         </section>
       </template>
     </div>

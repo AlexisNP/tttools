@@ -142,6 +142,25 @@ export function isCalendarEvent(object: any): object is CalendarEvent {
 /** Most events a calendar may be created with (a template's sample events, an imported file's) */
 export const CALENDAR_EVENTS_MAX = 2000
 
+export const CALENDAR_EVENTS_LIMIT = 5000
+
+export const eventChangesSchema = z
+  .strictObject({
+    category: z.number().int().positive().nullable().optional(),
+    hidden: z.boolean().optional(),
+    location: z.string().trim().min(1).max(EVENT_LOCATION_MAX).nullable().optional()
+  })
+  .refine((changes) => Object.values(changes).some((value) => value !== undefined), {
+    message: "At least one field must change"
+  })
+
+export type EventChanges = z.infer<typeof eventChangesSchema>
+
+export const patchEventsSchema = z.object({
+  ids: z.array(z.number().int().positive()).min(1).max(CALENDAR_EVENTS_LIMIT),
+  changes: eventChangesSchema
+})
+
 /**
  * A link to an event's wiki page. Only web addresses: the link is shown to viewers, and an
  * imported file could carry a `javascript:` one.

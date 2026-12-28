@@ -11,7 +11,7 @@ import {
 import type { Calendar } from "@@/models/CalendarConfig"
 import type { Moderation } from "@@/models/Moderation"
 import { useToast } from "~/components/ui/toast"
-import WorldPage from "~/pages/my/worlds/[id].vue"
+import WorldPage from "~/pages/my/worlds/[id]/index.vue"
 import { calendar, claims, events, GM_ID, OTHER_USER_ID } from "../../fixtures"
 import { byTestId, text } from "../../helpers"
 
@@ -91,7 +91,7 @@ describe("calendar notices", () => {
     await mount()
 
     expect(text(byTestId("moderation-notice-world"))).toContain(
-      "Only you can see it and its calendars."
+      "Only you can see it and everything in it."
     )
     byTestId("moderation-notice-request")!.click()
     await vi.waitFor(() => expect(requests).toEqual([{ target: "world", targetId: 7 }]))
@@ -127,17 +127,6 @@ describe("calendar notices", () => {
 })
 
 describe("notice", () => {
-  it("counts the world's calendars", async () => {
-    const props = { target: "world" as const, targetId: 7, moderation: hidden }
-    const wrapper = await mountSuspended(ModerationNotice, { props: { ...props, calendarNb: 2 } })
-    mounted = wrapper
-    expect(wrapper.text()).toContain("Only you can see it and its 2 calendars.")
-    await wrapper.setProps({ calendarNb: 1 })
-    expect(wrapper.text()).toContain("Only you can see it and its calendar.")
-    await wrapper.setProps({ calendarNb: 0 })
-    expect(wrapper.text()).toContain("Only you can see it.")
-  })
-
   it("explains a refused request", async () => {
     registerEndpoint("/api/moderation/request-review", {
       method: "POST",
@@ -255,7 +244,7 @@ describe("hidden event", () => {
 })
 
 describe("world page", () => {
-  it("tells the owner the world is hidden, with its number of calendars", async () => {
+  it("tells the owner the world is hidden, with everything in it", async () => {
     user.value = claims(GM_ID)
     registerEndpoint("/api/worlds/query", () => ({ data: { ...world, moderation: hidden } }))
     registerEndpoint("/api/calendars/query", () => ({
@@ -265,7 +254,7 @@ describe("world page", () => {
 
     await vi.waitFor(() =>
       expect(text(byTestId("moderation-notice-world"))).toContain(
-        "Only you can see it and its 2 calendars."
+        "Only you can see it and everything in it."
       )
     )
     byTestId("moderation-notice-request")!.click()

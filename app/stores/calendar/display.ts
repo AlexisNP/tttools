@@ -10,7 +10,12 @@ export interface MoonOnDay {
   phase: MoonPhase
 }
 
-/** The viewer's display options: hidden moons and the GM's guest preview */
+export const characterDatesChoices = ["all", "lifespan", "none"] as const
+export type CharacterDatesChoice = (typeof characterDatesChoices)[number]
+
+export const CHARACTER_DATES_MAX = 50
+
+/** The viewer's display options: hidden moons, characters' dates and the GM's guest preview */
 export function useCalendarDisplay({
   activeCalendar,
   moons,
@@ -44,6 +49,33 @@ export function useCalendarDisplay({
     if (!id) return
     const others = hiddenMoonCalendars.value.filter((calendarId) => calendarId !== id)
     hiddenMoonsCookie.value = hide ? [...others, id].slice(-HIDDEN_MOONS_MAX) : others
+  }
+
+  const characterDatesCookie = useCookie<[number, CharacterDatesChoice][]>(
+    "tttools_character_dates",
+    { default: () => [], maxAge: 60 * 60 * 24 * 365, sameSite: "lax" }
+  )
+  const characterDatesByCalendar = computed<[number, CharacterDatesChoice][]>(() =>
+    Array.isArray(characterDatesCookie.value)
+      ? characterDatesCookie.value.filter(
+          (entry) => Array.isArray(entry) && characterDatesChoices.includes(entry[1])
+        )
+      : []
+  )
+
+  const characterDatesChoice = computed<CharacterDatesChoice>(
+    () =>
+      characterDatesByCalendar.value.find(([id]) => id === activeCalendar.value?.id)?.[1] ?? "all"
+  )
+
+  function setCharacterDatesChoice(choice: CharacterDatesChoice) {
+    const id = activeCalendar.value?.id
+    if (!id) return
+    const others = characterDatesByCalendar.value.filter(([calendarId]) => calendarId !== id)
+    characterDatesCookie.value =
+      choice === "all"
+        ? others
+        : [...others, [id, choice] as [number, CharacterDatesChoice]].slice(-CHARACTER_DATES_MAX)
   }
 
   /**
@@ -81,6 +113,8 @@ export function useCalendarDisplay({
   return {
     hideMoons,
     setHideMoons,
+    characterDatesChoice,
+    setCharacterDatesChoice,
     isGuestPreview,
     setGuestPreview,
     shownMoons,

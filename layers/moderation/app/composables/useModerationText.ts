@@ -39,6 +39,9 @@ export function useModerationText() {
     if (item.target === "calendar" && item.world) {
       return t("admin.context.calendar", { world: item.world.name })
     }
+    if (item.target === "character" && item.world) {
+      return t("admin.context.character", { world: item.world.name })
+    }
     return ""
   }
 
@@ -48,6 +51,9 @@ export function useModerationText() {
     }
     if (item.target === "calendar" && item.world) {
       return t("admin.overview.calendarIn", { world: item.world.name })
+    }
+    if (item.target === "character" && item.world) {
+      return t("admin.overview.characterIn", { world: item.world.name })
     }
     return t(`admin.kinds.${item.target}`)
   }
@@ -62,6 +68,7 @@ export function useModerationText() {
   function entryName(entry: ModerationHistoryEntry): string | undefined {
     if (entry.target === "world") return entry.world?.name
     if (entry.target === "calendar") return entry.calendar?.name
+    if (entry.target === "character") return entry.character?.name
     if (entry.target === "account") return personName(entry.owner) ?? undefined
     return entry.event?.title
   }

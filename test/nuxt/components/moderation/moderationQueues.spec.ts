@@ -81,6 +81,16 @@ describe("validation page", () => {
           },
           decidedBy: "Yanis",
           editedSinceDecision: true
+        },
+        {
+          target: "character",
+          targetId: 31,
+          title: "Ysolde Marrow",
+          calendar: null,
+          world: { id: 7, name: "Vel" },
+          moderation: { hiddenAt: ago(DAY), reviewRequestedAt: ago(DAY / 2) },
+          decidedBy: null,
+          editedSinceDecision: false
         }
       ],
       waiting: {
@@ -131,12 +141,15 @@ describe("validation page", () => {
     })
     await vi.waitFor(() => expect(allByTestId("validation-waiting")).toHaveLength(1))
 
-    const [request] = allByTestId("validation-request")
+    const [request, character] = allByTestId("validation-request")
     expect(request!.querySelector("a")!.getAttribute("href")).toBe("/admin/reports/world/4")
     expect(text(request)).toContain("Names a real person.")
     expect(text(request)).toMatch(/Hidden by Yanis on /)
     expect(text(request)).toContain("Yesterday at")
     expect(text(request)).toContain("Edited since then")
+
+    expect(text(character)).toContain("Character of the world Vel")
+    expect(character!.querySelector("a")!.getAttribute("href")).toBe("/admin/reports/character/31")
 
     const [coast] = allByTestId("validation-waiting")
     const [sun] = allByTestId("validation-edited")
@@ -203,6 +216,31 @@ describe("taken down page", () => {
     )
   })
 
+  it("places a hidden character in its world", async () => {
+    const character: HiddenItem = {
+      ...hidden,
+      target: "character",
+      targetId: 31,
+      title: "Ysolde Marrow",
+      shortId: "ysolde",
+      calendarNb: null,
+      world: { id: 7, name: "Vel" }
+    }
+    registerEndpoint("/api/admin/hidden", () => ({
+      items: [character, { ...character, targetId: 32, world: null }],
+      total: 2,
+      page: 1,
+      pageSize: 20
+    }))
+    mounted = await mountSuspended(HiddenPage, { route: "/admin/hidden", attachTo: document.body })
+    await vi.waitFor(() => expect(allByTestId("hidden-item")).toHaveLength(2))
+
+    const [placed, lost] = allByTestId("hidden-item").map((row) => row.querySelector("th")!)
+    expect(text(placed)).toBe("Ysolde MarrowCharacter of the world Vel")
+    expect(placed!.querySelector("a")!.getAttribute("href")).toBe("/admin/reports/character/31")
+    expect(text(lost)).toBe("Ysolde MarrowCharacter")
+  })
+
   it("goes back a page once the last item of a page is restored", async () => {
     let restored = false
     registerEndpoint("/api/admin/hidden", (event) => {
@@ -255,7 +293,8 @@ describe("history page", () => {
     owner: null,
     world: null,
     calendar: null,
-    event: { id, title: `Event ${id}` }
+    event: { id, title: `Event ${id}` },
+    character: null
   })
 
   it("names an account by its public name, or its e-mail address without one", async () => {
@@ -459,9 +498,7 @@ describe("calendar review page", () => {
 
     byTestId("calendar-reject")!.click()
     await flushPromises()
-    expect(text(byTestId("calendar-note-error"))).toBe(
-      "Write a note for the owner. They read it on their calendar."
-    )
+    expect(text(byTestId("calendar-note-error"))).toBe("Write a note. The owner reads it.")
     expect(bodies).toEqual([])
 
     byTestId("calendar-approve")!.click()

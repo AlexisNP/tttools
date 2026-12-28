@@ -58,7 +58,6 @@ function handleClosing() {
     <UiAlertDialogContent
       :disable-outside-pointer-events="true"
       :trap-focus="true"
-      class="min-w-96"
       @escape-key-down="handleClosing"
       @focus-outside="handleClosing"
       @interact-outside="handleClosing"
@@ -75,18 +74,30 @@ function handleClosing() {
 
       <form @submit.prevent="handleAction">
         <footer class="flex gap-2 justify-between">
-          <UiButton type="button" size="sm" variant="outline" @click="handleClosing">
+          <UiButton
+            type="button"
+            size="sm"
+            variant="outline"
+            class="shrink-0"
+            @click="handleClosing"
+          >
             {{ $t("ui.action.back") }}
           </UiButton>
 
-          <div class="flex gap-2 justify-end">
+          <div class="flex min-w-0 gap-2 justify-end">
             <Transition name="fade-delay">
               <UiButton v-if="isLoading" type="button" size="sm" variant="destructive">
                 {{ $t("ui.action.cancel") }}
               </UiButton>
             </Transition>
 
-            <UiButton v-if="world" size="sm" variant="destructive" :disabled="isLoading">
+            <UiButton
+              v-if="world"
+              size="sm"
+              variant="destructive"
+              class="h-auto min-h-9 min-w-0 py-1.5 whitespace-normal wrap-anywhere"
+              :disabled="isLoading"
+            >
               <Transition name="fade">
                 <PhCircleNotch v-if="isLoading" size="20" class="animate-spin" />
               </Transition>

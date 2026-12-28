@@ -3,6 +3,7 @@ import { $fetch, createPage, fetch, setup } from "@nuxt/test-utils/e2e"
 import {
   admin,
   createCalendar,
+  createCharacter,
   createShowcaseCalendar,
   createUser,
   createWorld,
@@ -406,6 +407,47 @@ describe("server-rendered pages", async () => {
     const html = await $fetch<string>(`/calendars/${draft.short_id}`, inLang("en"))
     expect(preview(html)["og:title"]).toBe("Calendar not found")
     expect(html).not.toContain(draft.name)
+  })
+
+  it("previews a public character with its summary, and its portrait or its world's landscape", async () => {
+    const world = await createWorld(gm)
+    await admin.from("worlds").update({ scene: "tide" }).eq("id", world.id)
+    const name = '"><script>window.pwned=1</script>'
+    const { id, short_id } = await createCharacter(world.id, name, {
+      description: "Harbour captain"
+    })
+    const path = `/characters/${short_id}`
+    const read = async () => $fetch<string>(path, inLang("en"))
+
+    const html = await read()
+    const landscape = preview(html)
+    expect(landscape).toMatchObject({
+      "og:title": name,
+      "og:description": "Harbour captain",
+      "og:image:width": "1200",
+      "twitter:card": "summary_large_image"
+    })
+    expect(new URL(landscape["og:url"]!).pathname).toBe(path)
+    expect(new URL(landscape["og:image"]!).pathname).toBe("/images/previews/tide.png")
+    expect(indexing(html)).toEqual({ robots: ["noindex, nofollow"], canonical: [] })
+    expect(await runsInjectedScript(path)).toBe(false)
+
+    const portrait = `${id}/portrait.webp`
+    await admin.from("characters").update({ name: "Ysolde", portrait_path: portrait }).eq("id", id)
+    const tags = preview(await read())
+    expect(tags).toMatchObject({
+      "og:image": `${inject("supabase").url}/storage/v1/object/public/character-portraits/${portrait}`,
+      "og:image:alt": "Portrait of Ysolde",
+      "twitter:card": "summary"
+    })
+    expect(tags).not.toHaveProperty("og:image:width")
+
+    await admin.from("characters").update({ hidden: true }).eq("id", id)
+    const missing = await fetch(path, inLang("en"))
+    expect(missing.status).toBe(404)
+    const page = await missing.text()
+    expect(preview(page)["og:title"]).toBe("Character not found")
+    expect(page).not.toContain("Ysolde")
   })
 
   it("keeps a calendar's name from leaving the preview's tags", async () => {

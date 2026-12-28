@@ -5,6 +5,7 @@ import { call } from "../helpers/api"
 import {
   admin,
   createCalendar,
+  createCharacter,
   createEvent,
   createUser,
   createWorld,
@@ -124,6 +125,68 @@ describe("profiles API", async () => {
 
     for (const user of [author, nobody, moderator]) {
       expect((await profile(user, author.id)).body).toEqual(res.body)
+    }
+  })
+
+  it("shows the public characters of each world, three at first", async () => {
+    const lone = await createWorld(author)
+    const shown: number[] = []
+    for (let index = 0; index < 4; index++) {
+      shown.push((await createCharacter(lone.id, `Guard ${index}`)).id)
+    }
+    const secret = await createCharacter(lone.id, "Secret", { hidden: true })
+    const inDraft = await createCharacter((await createWorld(author, "draft")).id, "Draft")
+    const { error } = await admin
+      .from("character_hidden_dates")
+      .insert({ character_id: shown[0], death: { day: 1, month: 0, year: 1241 } })
+    expect(error).toBeNull()
+
+    try {
+      const visitor = await profile(null, author.id)
+      const listed = (visitor.body as PublicProfile).worlds.find(({ id }) => id === lone.id)!
+      expect(listed).toMatchObject({ calendars: [], characterNb: 4 })
+      expect(listed.characters.map(({ id }) => id)).toEqual(shown.slice(0, 3))
+      expect((visitor.body as PublicProfile).worlds.map(({ id }) => id)).toEqual([worldId, lone.id])
+      expect((await profile(author, author.id)).body).toEqual(visitor.body)
+
+      for (const user of [null, author]) {
+        const all = await call(
+          user,
+          "GET",
+          `/api/characters/query?worldId=${lone.id}&asVisitor=true`
+        )
+        expect(all.body.data.map(({ id }: { id: number }) => id)).toEqual(shown)
+        expect(JSON.stringify([visitor.body, all.body])).not.toMatch(/hidden_?dates|"year":1241/i)
+      }
+    } finally {
+      await admin
+        .from("characters")
+        .delete()
+        .in("id", [...shown, secret.id, inDraft.id])
+    }
+  })
+
+  it("marks the world's main calendar, and none when it is private", async () => {
+    const choose = async (calendarId: number | null) => {
+      const { error } = await admin
+        .from("worlds")
+        .update({ main_calendar_id: calendarId })
+        .eq("id", worldId)
+      expect(error).toBeNull()
+    }
+    const mains = async (user: TestUser | null) =>
+      ((await profile(user, author.id)).body as PublicProfile).worlds[0]!.calendars.filter(
+        ({ isMain }) => isMain
+      ).map(({ id }) => id)
+
+    try {
+      await choose(publicIds[1]!)
+      for (const user of [null, author]) expect(await mains(user)).toEqual([publicIds[1]])
+
+      await choose(otherIds[0]!)
+      for (const user of [null, author]) expect(await mains(user)).toEqual([])
+    } finally {
+      await choose(null)
     }
   })
 

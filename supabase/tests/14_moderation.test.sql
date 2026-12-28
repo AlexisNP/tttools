@@ -375,6 +375,107 @@ select pg_temp.as_user('00000000-0000-0000-0000-00000000e003', 'moderator');
 select results_eq('select id from public.calendars where id = 9814', array[9814::bigint],
   'moderators still read a hidden calendar its owner made a draft');
 
+-- Characters -------------------------------------------------------------------------------
+select pg_temp.as_admin();
+insert into public.worlds (id, name, gm_id, state, moderation_hidden_at) values
+  (9871, 'World of characters', '00000000-0000-0000-0000-00000000e001', 'published', null),
+  (9872, 'Hidden world', '00000000-0000-0000-0000-00000000e001', 'published', now()),
+  (9873, 'Private world', '00000000-0000-0000-0000-00000000e001', 'draft', null);
+insert into public.characters (id, name, description, wiki, world_id, hidden) values
+  (9881, 'Reported', 'Summary', 'https://example.com', 9871, false),
+  (9882, 'Private', null, null, 9871, true),
+  (9883, 'In a hidden world', null, null, 9872, false),
+  (9884, 'In a private world', null, null, 9873, false),
+  (9885, 'Deleted after its report', null, null, 9871, false);
+insert into public.character_hidden_dates (character_id, death) values (9881, '{"day":1,"month":0,"year":1}');
+insert into public.character_sections (character_id, title, content, position, hidden) values
+  (9881, 'Second', '', 1, false), (9881, 'First', '<p>Buy now</p>', 0, false), (9881, 'Secret', '<p>Plot</p>', 2, true),
+  (9882, 'Story', '', 0, false), (9883, 'Story', '', 0, false);
+create function pg_temp.characters() returns text language sql as $$
+  select format('%s | %s',
+    (select string_agg(id - 9880 || '', ' ' order by id) from public.characters where id between 9881 and 9889),
+    (select string_agg(character_id - 9880 || ' ' || title, ', ' order by character_id, position)
+     from public.character_sections where character_id between 9881 and 9889))
+$$;
+
+select pg_temp.as_anon();
+select is(pg_temp.characters(), '1 5 | 1 First, 1 Second', 'visitors see public characters');
+select pg_temp.as_user('00000000-0000-0000-0000-00000000e003', 'moderator');
+select is(pg_temp.characters(), '1 3 5 | 1 First, 1 Second, 3 Story',
+  'moderators also see those of hidden worlds, but no private character or section');
+select throws_ok($$ select public.moderate('character', 9882, 'hide', 'Private') $$,
+  'P0002', 'target_not_found', 'moderators cannot act on a private character nobody reported');
+
+select pg_temp.as_user('00000000-0000-0000-0000-00000000e004');
+select lives_ok($$ insert into public.content_reports (target, target_id, reason) values ('character', 9881, 'spam'), ('character', 9885, 'spam') $$,
+  'users can report a character');
+select results_eq(
+  $$ select world_id, calendar_id, event_id, character_id, snapshot from public.content_reports where target = 'character' and target_id = 9881 $$,
+  $$ values (9871::bigint, null::bigint, null::bigint, 9881::bigint,
+    '{"name": "Reported", "description": "Summary", "wiki": "https://example.com", "sections":
+      [{"title": "First", "content": "<p>Buy now</p>"}, {"title": "Second", "content": ""}]}'::jsonb) $$,
+  'the report keeps what the reporter saw, its sections in order');
+select throws_ok($$ insert into public.content_reports (target, target_id, reason) values ('character', 9882, 'spam') $$,
+  'P0002', 'report_target_not_found', 'users cannot report a private character');
+select pg_temp.as_user('00000000-0000-0000-0000-00000000e001');
+select throws_ok($$ insert into public.content_reports (target, target_id, reason) values ('character', 9881, 'spam') $$,
+  '42501', 'report_own_content', 'nor owners their own');
+update public.characters set hidden = true where id = 9881;
+select pg_temp.as_admin();
+insert into public.content_reports (target, target_id, reason) values ('character', 9881, 'violent');
+select is((select jsonb_array_length(snapshot -> 'sections') from public.content_reports where target = 'character' and reason = 'violent' and target_id = 9881), 2,
+  'a private section never enters a report, whoever writes it');
+
+select pg_temp.as_user('00000000-0000-0000-0000-00000000e003', 'moderator');
+select is(pg_temp.characters(), '1 3 5 | 1 First, 1 Second, 3 Story',
+  'moderators read a reported character made private, not its private sections');
+select is_empty('select * from public.character_hidden_dates', 'nor its hidden dates');
+select throws_ok($$ update public.characters set name = 'Moderated' where id = 9881 $$,
+  '42501', 'moderators_cannot_edit', 'moderators cannot edit a character');
+select throws_ok($$ select public.save_character('{"name":"Moderated","hidden":false}', 9881) $$,
+  '42501', 'moderators_cannot_edit', 'nor save it');
+select is_empty($$ update public.character_sections set title = 'Moderated' where character_id = 9881 returning id $$, 'nor edit a section');
+select throws_ok($$ insert into public.character_sections (character_id, title) values (9881, 'Moderated') $$, '42501', null, 'nor add one');
+select is_empty($$ delete from public.character_sections where character_id = 9881 returning id $$, 'nor delete one');
+select is_empty($$ delete from public.characters where id = 9881 returning id $$, 'nor delete the character');
+select throws_ok($$ select public.moderate('character', 9881, 'approve') $$, '22023', 'action_not_allowed', 'a character is not approved');
+select is((public.moderate('character', 9881, 'hide', '<p>Spam</p>')).character_id, 9881::bigint, 'moderators can hide a character');
+select results_eq($$ select distinct status::text from public.content_reports where target = 'character' and target_id = 9881 $$,
+  array['resolved'], 'its reports are resolved');
+
+select pg_temp.as_user('00000000-0000-0000-0000-00000000e001');
+select lives_ok($$ select public.save_character('{"name":"Fixed","hidden":false}', 9881) $$, 'the owner still edits a hidden character');
+select is(pg_temp.characters(), '1 2 3 4 5 | 1 First, 1 Second, 1 Secret, 2 Story, 3 Story', 'and sees everything');
+select throws_ok($$ update public.characters set moderation_hidden_at = null where id = 9881 $$,
+  '42501', 'moderation_only', 'but cannot restore it');
+select throws_ok($$ update public.characters set review_requested_at = now() where id = 9882 $$,
+  '42501', 'moderation_only', 'nor ask for a review of a character that is not hidden');
+select throws_ok($$ insert into public.characters (name, world_id, moderation_hidden_at) values ('Sneaky', 9871, now()) $$,
+  '42501', null, 'a new character cannot choose its moderation state');
+select is(public.moderation(x) - 'hiddenAt', '{"note": "<p>Spam</p>", "reviewRequestedAt": null}'::jsonb, 'the owner reads the note')
+from public.characters x where id = 9881;
+select is(public.moderation(x), null, 'a character without moderation has none') from public.characters x where id = 9882;
+
+select pg_temp.as_anon();
+select is(pg_temp.characters(), '5 | ', 'visitors no longer see it, nor its sections');
+select pg_temp.as_user('00000000-0000-0000-0000-00000000e002');
+select is(pg_temp.characters(), '5 | ', 'nor do other users');
+select throws_ok($$ select public.request_review('character', 9881) $$, 'P0002', 'target_not_found', 'who cannot ask for a review');
+select pg_temp.as_user('00000000-0000-0000-0000-00000000e001');
+select is((public.request_review('character', 9881)).character_id, 9881::bigint, 'the owner can');
+select throws_ok($$ select public.request_review('character', 9881) $$, '22023', 'review_already_requested', 'once');
+select throws_ok($$ select public.request_review('character', 9882) $$, '22023', 'review_not_needed', 'for a hidden character only');
+
+select pg_temp.as_admin();
+delete from public.characters where id = 9885;
+select pg_temp.as_user('00000000-0000-0000-0000-00000000e003', 'moderator');
+select lives_ok($$ select public.moderate('character', 9881, 'restore') $$, 'moderators can restore a character');
+select results_eq($$ select moderation_hidden_at, review_requested_at from public.characters where id = 9881 $$,
+  $$ values (null::timestamptz, null::timestamptz) $$, 'which answers the request');
+select lives_ok($$ select public.moderate('character', 9885, 'dismiss') $$, 'the reports on a deleted character can be dismissed');
+select pg_temp.as_anon();
+select is(pg_temp.characters(), '1 | 1 First, 1 Second', 'visitors see the restored character again');
+
 -- Live updates -----------------------------------------------------------------------------
 select set_eq(
   $$ select tablename::text from pg_publication_tables

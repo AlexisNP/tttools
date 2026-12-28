@@ -39,6 +39,10 @@ export default defineI18nConfig(() => ({
           close: "Close",
           clearDate: "Clear the date"
         },
+        announcement: {
+          label: "Announcement",
+          close: "Close the announcement"
+        },
         breadcrumb: {
           label: "Breadcrumb",
           more: "More"
@@ -79,9 +83,11 @@ export default defineI18nConfig(() => ({
           archived: "Archived",
           help: {
             world: {
-              published: "Anyone can see this world and the calendars you make public in it.",
-              draft: "Only you can see this world and its calendars, public ones included.",
-              archived: "Only you can see this archived world and its calendars."
+              published:
+                "Anyone can see this world, with the calendars and characters you make public in it.",
+              draft:
+                "Only you can see this world, its calendars and its characters, public ones included.",
+              archived: "Only you can see this archived world, its calendars and its characters."
             },
             calendar: {
               published:
@@ -137,6 +143,11 @@ export default defineI18nConfig(() => ({
         bold: "Bold",
         italic: "Italic",
         strike: "Strikethrough",
+        link: "Link",
+        linkAddress: "Link address",
+        linkSave: "Save the link",
+        linkRemove: "Remove the link",
+        linkInvalid: "write an address that starts with https:// or /.",
         ulist: "Bullet list",
         olist: "Numbered list",
         quote: "Quote",
@@ -281,6 +292,14 @@ export default defineI18nConfig(() => ({
           periodNav: "Calendar navigation",
           actions: "Actions on {name}",
           delete: "Delete the calendar",
+          main: {
+            badge: "Main calendar",
+            hint: "The main calendar is the one this world's inhabitants use every day.",
+            make: "Make it the main calendar",
+            done: '"{calendar}" is now the main calendar.',
+            error: "The main calendar could not be changed. Try again.",
+            onDelete: 'This is the world\'s main calendar. "{calendar}" will replace it.'
+          },
           export: {
             as: "Export ({format})",
             error: "The file could not be made. Try again.",
@@ -296,16 +315,71 @@ export default defineI18nConfig(() => ({
             withoutPrivate: "Without private content",
             withoutPrivateHint:
               "Leaves out hidden events, hidden categories with their events, and hidden moons, so that you can share the copy with your players.",
+            characterDates: {
+              title: "Characters' dates",
+              hint: "The yearly view never marks birthdays. This browser remembers your choice for this calendar.",
+              all: "All",
+              lifespan: "Births and deaths",
+              none: "None"
+            },
+            eventAges: "Show ages in events",
+            eventAgesHint:
+              "Each event shows how old your pinned characters were. This browser remembers your choice for this calendar.",
             hideMoons: "Hide the moons",
             hideMoonsHint:
               "Removes the moon phases from the days. This browser remembers your choice for this calendar.",
             guestPreview: "Preview as a guest",
             guestPreviewHint:
-              "See the calendar as visitors do, without hidden events, categories and moons. The preview stops when you leave the calendar."
+              "See the calendar as visitors do, without hidden events, categories, characters and moons. The preview stops when you leave the calendar."
           },
           guestPreview: {
-            notice: "Guest preview. Hidden events, categories and moons are left out.",
+            notice: "Guest preview. Hidden events, categories, characters and moons are left out.",
             stop: "Stop the preview"
+          },
+          events: {
+            title: "Events",
+            open: "Manage events",
+            openToFix: "Manage events, {count} event to fix | Manage events, {count} events to fix",
+            toFix:
+              "{count} event has dates that need fixing. They no longer exist, or no longer fit together. | {count} events have dates that need fixing. They no longer exist, or no longer fit together.",
+            seeToFix: "See this event | See these events",
+            search: "Search events",
+            allCategories: "All categories",
+            noCategory: "No category",
+            hiddenCategory: "Hidden category",
+            visibility: "Visibility",
+            anyVisibility: "Public and hidden",
+            count: "{count} event | {count} events",
+            countOf: "{count} of {total} events",
+            order: "Order of the events",
+            byCategory: "By category",
+            byDate: "By date",
+            expandAll: "Expand all",
+            collapseAll: "Collapse all",
+            noMatch: "No event matches these filters.",
+            empty: "This calendar has no events yet.",
+            selectAll: "Select all",
+            selectOne: "Select {event}",
+            selected: "{count} event selected | {count} events selected",
+            clear: "Clear the selection",
+            bulk: {
+              region: "Edit several events",
+              title: "Edit {count} event | Edit {count} events",
+              hint: "Only the fields you change are saved. The rest of each event stays the same.",
+              keep: "Leave as is",
+              change: "Change",
+              remove: "Remove",
+              place: "Place",
+              newPlace: "New place",
+              replacesPlaces:
+                "{count} of these events already has a place. It will be replaced. | {count} of these events already have a place. It will be replaced.",
+              removesPlaces:
+                "{count} event will lose its place. | {count} events will lose their place.",
+              staysHidden:
+                "{count} event will stay hidden, because its category is hidden. | {count} events will stay hidden, because their category is hidden.",
+              done: "{count} event was updated. | {count} events were updated.",
+              error: "No event was changed. Reload the page and try again."
+            }
           },
           orphans: {
             title: "Orphaned events",
@@ -321,7 +395,6 @@ export default defineI18nConfig(() => ({
             emptyOrphans: "No orphaned events.",
             emptyBroken: "No events to fix.",
             back: "Back to the calendar",
-            open: "{count} event to fix | {count} events to fix",
             wasOn: "Was on {date}",
             wasFromTo: "Was from {startDate} to {endDate}",
             isOn: "On {date}",
@@ -368,7 +441,8 @@ export default defineI18nConfig(() => ({
             useAsDate: "Use as date",
             tabs: {
               date: "Date",
-              math: "Relative math"
+              math: "Relative math",
+              ages: "Ages"
             }
           },
           date: {
@@ -617,7 +691,7 @@ export default defineI18nConfig(() => ({
               "{count} event's dates would no longer fit together. It will stay on the calendar, but you will need to fix it: | {count} events' dates would no longer fit together. They will stay on the calendar, but you will need to fix them:",
             monthHasEvents:
               "{month} holds events. They will be kept as orphaned events, which you can move or delete.",
-            orphansHint: "You will find them on the calendar's Orphaned events page.",
+            orphansHint: "You will find them under Manage events, on the Orphaned events page.",
             monthHasToday: "Today is in {month}. Change today before removing this month.",
             categoryEvents:
               "Deleted categories are taken off their events, which will have no category:",
@@ -845,7 +919,175 @@ export default defineI18nConfig(() => ({
           birthDate: "Date of birth",
           deathDate: "Date of death",
           nameSingular: "Character",
-          namePlural: "Characters"
+          namePlural: "Characters",
+          private: "Private",
+          public: "Public",
+          publicLater: "Public once {world} is public",
+          publicHelp: "Anyone with the link can see this character, as long as {world} is public.",
+          privateHelp: "Only you can see this character.",
+          name: "Name",
+          summary: "Summary",
+          summaryHelp: "One line, shown under the name and on the cards.",
+          new: "New character",
+          create: "Create the character",
+          created: "{name} was created.",
+          sectionsLater: "You can write their sections once the character is created.",
+          edit: "Edit the character",
+          editTitle: "Edit {name}",
+          editHelp: "Name, portrait, visibility, dates and wiki link.",
+          saved: "{name} was saved.",
+          saveError: "The character could not be saved. Try again.",
+          delete: "Delete the character",
+          deleteText:
+            "{name}, their portrait and their sections will be deleted. You cannot undo this.",
+          deleted: "{name} was deleted.",
+          deleteError: "The deletion did not work. Try again.",
+          copyLink: "Copy link",
+          linkCopied: "Link copied",
+          copyError: "The link could not be copied.",
+          byAuthor: "By {author}, in {world}",
+          own: "This is your character's page, as everyone sees it.",
+          showAll: "Show all {count} characters",
+          showAllError: "The characters could not be loaded. Try again.",
+          notFound: "Character not found",
+          notFoundText: "It does not exist, or its author has not made it public.",
+          born: "Born",
+          died: "Died",
+          age: "Age",
+          ageYears: "{count} year | {count} years",
+          ageAtDeath: "{count} at death",
+          bornIn: "Born in {year}",
+          diedIn: "Died in {year}",
+          lived: "{birth} to {death}",
+          wiki: "Wiki link",
+          wikiPage: "Wiki page",
+          wikiError: "The link must start with http:// or https://.",
+          portrait: {
+            alt: "Portrait of {name}",
+            add: "Add a portrait",
+            change: "Change the portrait",
+            changeShort: "Change",
+            remove: "Remove the portrait",
+            preparing: "Preparing the image…",
+            saveError: "The character was saved, but not its portrait. Try again.",
+            errors: {
+              unreadable: "This file is not an image the browser can read.",
+              missing: "Choose an image.",
+              wrong_type: "The portrait must be a WebP, JPEG or PNG image.",
+              too_large: "The portrait must be 1 MB at most."
+            }
+          },
+          dates: {
+            calendar: "Calendar of the dates",
+            changedCalendar:
+              "Only the years were kept: the months are not the same in this calendar.",
+            choose: "Choose a date",
+            year: "Year",
+            yearOnly: "Year only",
+            hide: "Hide it from visitors",
+            onCalendar: {
+              both: "Both dates show on the calendar, with a birthday every year.",
+              birth: "The birth shows on the calendar, with a birthday every year.",
+              death: "The death shows on the calendar."
+            },
+            hideHelp: "Visitors are not told that a date is hidden.",
+            hidden: "Hidden from visitors",
+            deathFirst: "The death is before the birth.",
+            in: "Dates in the {calendar}"
+          },
+          onCalendar: {
+            birth: "{name}, birth",
+            birthday: "{name}, {age}",
+            birthdayOf: "Birthday",
+            death: "{name}, death",
+            kind: {
+              birth: "Birth",
+              birthday: "Birthday",
+              birthdayAge: "Birthday, {count} year | Birthday, {count} years",
+              death: "Death",
+              deathAge: "Death, aged {count}"
+            },
+            private: "Private character",
+            see: "See the character",
+            goToBirth: "Go to the birth"
+          },
+          ages: {
+            on: "Ages on",
+            search: "Find a character",
+            none: "No character has this name.",
+            showMore: "Show more",
+            pin: "Pin {name}",
+            either: "{first} or {second}",
+            underOne: "Under 1",
+            birthYearOnly: "Birth year only",
+            unborn: "Not born yet",
+            bornThisYear: "Born this year",
+            died: {
+              on: "Died at {age}, on {date}",
+              in: "Died at {age}, in {date}",
+              thisYear: "Died this year, at {age}"
+            },
+            diedUnderOne: {
+              on: "Died before turning 1, on {date}",
+              in: "Died before turning 1, in {date}",
+              thisYear: "Died this year, before turning 1"
+            },
+            hiddenBirth: "Birth hidden from visitors",
+            hiddenDeath: "Death hidden from visitors",
+            duringEvent: "Ages at the time",
+            seeAll: "See all ages",
+            change: "{first} → {last}",
+            spokenChange: "{first}, then {last}",
+            bornDuringEvent: "Born during the event"
+          },
+          section: {
+            add: "Add a section",
+            title: "Section title",
+            text: "Section text",
+            actions: "Actions for {title}",
+            private: "Only I can see this section",
+            isPrivate: "Private, only you see it",
+            makePrivate: "Make private",
+            makePublic: "Make public",
+            up: "Move up",
+            down: "Move down",
+            delete: "Delete the section",
+            deleteText: '"{title}" and its text will be deleted. You cannot undo this.',
+            empty:
+              "Nothing written yet. Add a first section: how they look, what they want, what nobody knows.",
+            ideas: "Or start with one of these",
+            idea: {
+              appearance: "Appearance",
+              personality: "Personality",
+              story: "Story",
+              relations: "Relations",
+              secrets: "Secrets"
+            },
+            unsaved: "You are writing in another section. Save it or cancel first.",
+            tooLong: "The text is longer than {max} characters, formatting included.",
+            full: "A character has {max} sections at most.",
+            saveError: "The section could not be saved. Try again.",
+            moveError: "The section could not be moved. Reload the page.",
+            leave: {
+              title: "Leave without saving?",
+              text: "The section you are writing is not saved. Its changes will be lost.",
+              stay: "Keep writing",
+              leave: "Leave the page"
+            }
+          },
+          list: {
+            seeAll: "See all {count} characters",
+            search: "Search characters",
+            anyVisibility: "Public and private",
+            order: "Order of the characters",
+            byName: "By name",
+            byEdit: "Last edited first",
+            count: "{count} character | {count} characters",
+            countOf: "{count} of {total} characters",
+            noMatch: "No character matches these filters.",
+            empty: "This world has no characters yet.",
+            error: "Your characters could not be loaded."
+          }
         }
       },
       account: {
@@ -853,7 +1095,7 @@ export default defineI18nConfig(() => ({
         signedInAs: "Signed in as {email}",
         publicName: {
           title: "Your public profile",
-          text: "This name is shown on your public calendars and on your profile, which lists them all. Your e-mail address and your Google name are never shown.",
+          text: "This name is shown on your public calendars and characters, and on your profile, which lists them all. Your e-mail address and your Google name are never shown.",
           label: "Public name",
           hint: '2 to 40 characters. Leave it empty to stay "an unnamed author".',
           save: "Save",
@@ -873,7 +1115,8 @@ export default defineI18nConfig(() => ({
             "Your account closes as soon as you confirm, and is erased {days} days later. You can restore it until then.",
           now: {
             title: "As soon as you confirm",
-            hidden: "Nobody else can see your worlds and calendars. Links you shared stop working.",
+            hidden:
+              "Nobody else can see your worlds, calendars and characters. Links you shared stop working.",
             signIn:
               "You can still sign in, but only to restore your account or download your data. Signing in does not cancel the deletion."
           },
@@ -905,7 +1148,7 @@ export default defineI18nConfig(() => ({
         },
         restore: {
           action: "Restore my account",
-          done: "Account restored. Your public worlds and calendars are visible again.",
+          done: "Account restored. Your public worlds, calendars and characters are visible again.",
           doneBanned: "Account restored."
         },
         failed: "This could not be done. Try again in a few minutes.",
@@ -916,9 +1159,9 @@ export default defineI18nConfig(() => ({
           },
           text: {
             until:
-              "Until then, only you can see your worlds and calendars, and you cannot create or edit anything.",
+              "Until then, only you can see your worlds, calendars and characters, and you cannot create or edit anything.",
             definitive:
-              "Only you can see your worlds and calendars, and you cannot create or edit anything. This ban has no end date."
+              "Only you can see your worlds, calendars and characters, and you cannot create or edit anything. This ban has no end date."
           },
           why: "Why",
           rules: "This goes against the {rules}.",
@@ -935,11 +1178,12 @@ export default defineI18nConfig(() => ({
           calendars: "1 calendar | {n} calendars",
           events: "1 event | {n} events",
           characters: "1 character | {n} characters",
-          banners: "1 banner image | {n} banner images"
+          banners: "1 banner image | {n} banner images",
+          portraits: "1 portrait | {n} portraits"
         },
         export: {
           title: "Your data",
-          text: "Download everything TTTools stores about you in one ZIP file: account details, sign-in history, worlds, characters, calendars, events and banners, private content included. Each calendar is also saved as a file you can import again.",
+          text: "Download everything TTTools stores about you in one ZIP file: account details, sign-in history, worlds, characters, calendars, events, banners and portraits, private content included. Each calendar is also saved as a file you can import again.",
           action: "Download my data",
           done: "Data downloaded",
           skipped: "These files could not be read and are missing: {files}",
@@ -949,6 +1193,7 @@ export default defineI18nConfig(() => ({
             data: "data.json: your account, sign-in history, worlds, characters, calendars and events, the reports you sent, and the moderators' decisions about your content and account.",
             calendars: "calendars: each calendar as a file you can import into a TTTools world.",
             banners: "banners: the images of your worlds.",
+            portraits: "portraits: the images of your characters.",
             reports:
               "If someone reported your content or your account, their report is not in this file, to protect them."
           }
@@ -963,7 +1208,8 @@ export default defineI18nConfig(() => ({
           validation: "Validation",
           hidden: "Taken down",
           accounts: "Accounts",
-          history: "History"
+          history: "History",
+          announcement: "Announcement"
         },
         sectionsNav: "Moderation sections",
         time: {
@@ -980,18 +1226,21 @@ export default defineI18nConfig(() => ({
           world: "World",
           calendar: "Calendar",
           event: "Event",
+          character: "Character",
           account: "Account"
         },
         items: {
           world: 'the world "{name}"',
           calendar: 'the calendar "{name}"',
           event: 'the event "{name}"',
+          character: 'the character "{name}"',
           account: 'the account "{name}"'
         },
         deletedItems: {
           world: "a deleted world",
           calendar: "a deleted calendar",
           event: "a deleted event",
+          character: "a deleted character",
           account: "a deleted account"
         },
         history: {
@@ -1012,6 +1261,7 @@ export default defineI18nConfig(() => ({
         context: {
           event: "In {calendar}, world {world}",
           calendar: "Calendar of the world {world}",
+          character: "Character of the world {world}",
           deleted: "Deleted by its owner"
         },
         overview: {
@@ -1020,6 +1270,7 @@ export default defineI18nConfig(() => ({
           noReports: "No report is open.",
           eventIn: "Event in {calendar}",
           calendarIn: "Calendar of the world {world}",
+          characterIn: "Character of the world {world}",
           reportedMeta: "Reported {times}, last {when}.",
           latest: "Latest actions",
           fullHistory: "Full history",
@@ -1058,6 +1309,7 @@ export default defineI18nConfig(() => ({
             world: "Worlds",
             calendar: "Calendars",
             event: "Events",
+            character: "Characters",
             account: "Accounts"
           },
           empty: "No report here."
@@ -1106,7 +1358,8 @@ export default defineI18nConfig(() => ({
           },
           context: {
             calendar: "Calendar of the world {world}",
-            event: "Event in {calendar}"
+            event: "Event in {calendar}",
+            character: "Character of the world {world}"
           }
         },
         calendar: {
@@ -1156,7 +1409,8 @@ export default defineI18nConfig(() => ({
             world:
               "World of {owner}, without calendar | World of {owner}, with its calendar | World of {owner}, with its {count} calendars",
             calendar: "Calendar of the world {world}",
-            event: "Event in {calendar}"
+            event: "Event in {calendar}",
+            character: "Character of the world {world}"
           },
           by: "{date}, by {name}",
           requested: "Review requested {when}",
@@ -1198,8 +1452,10 @@ export default defineI18nConfig(() => ({
           seeProfile: "See the profile",
           reports: "Reports on this account, {count}",
           contentReports: "Reports on their content, {count}",
-          content: "Worlds and calendars",
-          private: "Private worlds and calendars are not listed here.",
+          content: "Worlds, calendars and characters",
+          private:
+            "Private worlds, calendars and characters are not listed here, unless they were reported.",
+          someCharacters: "Characters, {shown} of {count}",
           hidden: "Hidden",
           dismiss: "Dismiss the reports",
           dismissHint: "Closes them and leaves the account as it is.",
@@ -1274,16 +1530,49 @@ export default defineI18nConfig(() => ({
             admins_only: "Only an admin can ban for good, or change or lift a definitive ban."
           }
         },
+        announcement: {
+          intro:
+            "A short message at the top of every page, for visitors and for people with an account. Anyone can close it.",
+          current: "Shown now",
+          none: "No announcement is shown.",
+          french: "French",
+          english: "English",
+          shownUntil: "Published on {from}. Shown until {to}.",
+          shownForever: "Published on {from}. Shown until an admin removes it.",
+          remove: "Remove the announcement",
+          new: "New announcement",
+          hint: 'Give the time of day, not a delay. "In two hours" is wrong once the announcement has been up for a while.',
+          textFr: "Text in French",
+          textEn: "Text in English",
+          count: "{count} of {max} characters.",
+          duration: "How long it stays",
+          hours: "{count} hour | {count} hours",
+          days: "{count} day | {count} days",
+          untilRemoved: "Until an admin removes it",
+          replaces: "It will replace the announcement shown now.",
+          publish: "Publish the announcement",
+          done: {
+            publish: "Announcement published",
+            remove: "Announcement removed"
+          },
+          errors: {
+            title: "The announcement was not changed",
+            text_required: "write the announcement in this language.",
+            too_long: "the text is longer than {max} characters."
+          }
+        },
         detail: {
           intro: {
             event: "An event of the calendar {calendar}, in the world {world}, owned by {owner}.",
             calendar: "A calendar of the world {world}, owned by {owner}.",
+            character: "A character of the world {world}, owned by {owner}.",
             world: "A world owned by {owner}."
           },
           unknownOwner: "a deleted account",
           reportedSince: "Reported {times}, first {when}.",
           goToReview: "Go to the decision",
           whatReported: "What was reported",
+          content: "The content",
           version: "Version",
           first: "When first reported",
           now: "Now",
@@ -1291,19 +1580,25 @@ export default defineI18nConfig(() => ({
           unchanged: {
             event: "The event has not changed since.",
             calendar: "The calendar has not changed since.",
+            character: "The character has not changed since.",
             world: "The world has not changed since."
           },
           changed: {
             event: "The event changed since.",
             calendar: "The calendar changed since.",
+            character: "The character changed since.",
             world: "The world changed since."
           },
           deleted: {
             event: "The event no longer exists. Its owner deleted it.",
             calendar: "The calendar no longer exists. Its owner deleted it.",
+            character: "The character no longer exists. Its owner deleted it.",
             world: "The world no longer exists. Its owner deleted it."
           },
           inWorld: "In the world {world}",
+          born: "Born: {date}",
+          died: "Died: {date}",
+          portraitNow: 'Reports do not keep the portrait. The one shown today is under "Now".',
           wiki: "Wiki link: {url}",
           reports: "Reports, {count}",
           by: "by {name}, {date}",
@@ -1311,22 +1606,24 @@ export default defineI18nConfig(() => ({
           noHistory: {
             event: "Nothing was decided on this event yet.",
             calendar: "Nothing was decided on this calendar yet.",
+            character: "Nothing was decided on this character yet.",
             world: "Nothing was decided on this world yet.",
             account: "Nothing was decided on this account or its content yet."
           },
           review: "Review",
           otherDecision: "The page is up to date.",
           note: "Note to the owner",
-          noteHint:
-            "Needed to hide. The owner reads it on their calendar. {count} of {max} characters.",
+          noteHint: "Needed to hide. The owner reads it. {count} of {max} characters.",
           hide: {
             event: "Hide the event",
             calendar: "Hide the calendar",
+            character: "Hide the character",
             world: "Hide the world"
           },
           restore: {
             event: "Restore the event",
             calendar: "Restore the calendar",
+            character: "Restore the character",
             world: "Restore the world"
           },
           dismiss: "Dismiss the reports",
@@ -1335,6 +1632,8 @@ export default defineI18nConfig(() => ({
               "Hiding closes the open reports as resolved. Dismissing closes them and leaves the event as it is.",
             calendar:
               "Hiding closes the open reports as resolved. Dismissing closes them and leaves the calendar as it is.",
+            character:
+              "Hiding closes the open reports as resolved. Dismissing closes them and leaves the character as it is.",
             world:
               "Hiding closes the open reports as resolved. Dismissing closes them and leaves the world as it is."
           },
@@ -1352,7 +1651,7 @@ export default defineI18nConfig(() => ({
           },
           errors: {
             title: "The decision was not saved",
-            note_required: "Write a note for the owner. They read it on their calendar.",
+            note_required: "Write a note. The owner reads it.",
             too_long: "Keep the note under 500 characters.",
             target_not_found: "This content no longer exists.",
             unknown: "Something went wrong. Try again in a moment."
@@ -1363,13 +1662,13 @@ export default defineI18nConfig(() => ({
         hidden: {
           world: "This world is hidden by moderation",
           calendar: "This calendar is hidden by moderation",
+          character: "This character is hidden by moderation",
           event: "Hidden by moderation"
         },
         onlyYou: {
-          world: "Only you can see it and its calendars.",
-          worldCount:
-            "Only you can see it. | Only you can see it and its calendar. | Only you can see it and its {count} calendars.",
-          calendar: "Only you can see it."
+          world: "Only you can see it and everything in it.",
+          calendar: "Only you can see it.",
+          character: "Only you can see it."
         },
         notListed: {
           title: "Not listed on Explore",
@@ -1402,8 +1701,8 @@ export default defineI18nConfig(() => ({
         unnamed: "an unnamed author",
         unnamedTitle: "Unnamed author",
         by: "By {author}",
-        counts: "{worlds} and {calendars}.",
-        empty: "No public calendar yet.",
+        counts: "{list} and {last}.",
+        empty: "Nothing public yet.",
         report: "Report this account",
         own: "This is your profile, as everyone sees it.",
         change: "Change my public name",
@@ -1417,6 +1716,7 @@ export default defineI18nConfig(() => ({
         title: {
           event: "Report this event",
           calendar: "Report this calendar",
+          character: "Report this character",
           world: "Report this world",
           account: "Report this account"
         },
@@ -1500,6 +1800,7 @@ export default defineI18nConfig(() => ({
           title: {
             event: "You already reported this event",
             calendar: "You already reported this calendar",
+            character: "You already reported this character",
             world: "You already reported this world",
             account: "You already reported this account"
           },
@@ -1521,6 +1822,8 @@ export default defineI18nConfig(() => ({
           calendar: "Report the calendar",
           world: "Report its world",
           event: "Report the event",
+          character: "Report the character",
+          short: "Report",
           author: "Report its author",
           authorTitle: "Author",
           authorText: "{calendar} is a calendar by {author}."
@@ -1577,7 +1880,9 @@ export default defineI18nConfig(() => ({
         profile: "Projects",
         world: "World",
         calendar: "Calendar",
-        orphans: "Orphaned events"
+        events: "Events",
+        orphans: "Orphans",
+        characters: "Characters"
       }
     },
     fr: {
@@ -1615,6 +1920,10 @@ export default defineI18nConfig(() => ({
           edit: "Modifier",
           close: "Fermer",
           clearDate: "Effacer la date"
+        },
+        announcement: {
+          label: "Annonce",
+          close: "Fermer l'annonce"
         },
         breadcrumb: {
           label: "Fil d'Ariane",
@@ -1656,9 +1965,11 @@ export default defineI18nConfig(() => ({
           help: {
             world: {
               published:
-                "Tout le monde peut voir ce monde et les calendriers que vous y rendez publics.",
-              draft: "Vous seul pouvez voir ce monde et ses calendriers, même publics.",
-              archived: "Vous seul pouvez voir ce monde archivé et ses calendriers."
+                "Tout le monde peut voir ce monde, avec les calendriers et les personnages que vous y rendez publics.",
+              draft:
+                "Vous seul pouvez voir ce monde, ses calendriers et ses personnages, même publics.",
+              archived:
+                "Vous seul pouvez voir ce monde archivé, ses calendriers et ses personnages."
             },
             calendar: {
               published:
@@ -1714,6 +2025,11 @@ export default defineI18nConfig(() => ({
         bold: "Gras",
         italic: "Italique",
         strike: "Barré",
+        link: "Lien",
+        linkAddress: "Adresse du lien",
+        linkSave: "Enregistrer le lien",
+        linkRemove: "Retirer le lien",
+        linkInvalid: "écrivez une adresse qui commence par https:// ou /.",
         ulist: "Liste à puces",
         olist: "Liste numérotée",
         quote: "Citation",
@@ -1857,6 +2173,14 @@ export default defineI18nConfig(() => ({
           periodNav: "Navigation du calendrier",
           actions: "Actions sur {name}",
           delete: "Supprimer le calendrier",
+          main: {
+            badge: "Calendrier principal",
+            hint: "Le calendrier principal est celui que les habitants de ce monde utilisent au quotidien.",
+            make: "En faire le calendrier principal",
+            done: '"{calendar}" est maintenant le calendrier principal.',
+            error: "Le calendrier principal n'a pas pu être changé. Réessayez.",
+            onDelete: 'C\'est le calendrier principal du monde. "{calendar}" le remplacera.'
+          },
           export: {
             as: "Exporter ({format})",
             error: "Le fichier n'a pas pu être créé. Réessayez.",
@@ -1872,16 +2196,73 @@ export default defineI18nConfig(() => ({
             withoutPrivate: "Sans le contenu privé",
             withoutPrivateHint:
               "Laisse de côté les évènements privés, les catégories privées avec leurs évènements, et les lunes privées, pour que vous puissiez partager la copie avec vos joueurs.",
+            characterDates: {
+              title: "Dates des personnages",
+              hint: "La vue annuelle ne signale jamais les anniversaires. Ce navigateur retient votre choix pour ce calendrier.",
+              all: "Toutes",
+              lifespan: "Naissances et décès",
+              none: "Aucune"
+            },
+            eventAges: "Afficher les âges dans les évènements",
+            eventAgesHint:
+              "Chaque évènement indique l'âge de vos personnages épinglés. Ce navigateur retient votre choix pour ce calendrier.",
             hideMoons: "Masquer les lunes",
             hideMoonsHint:
               "Retire les phases des lunes de l'affichage des jours. Ce navigateur retient votre choix pour ce calendrier.",
             guestPreview: "Aperçu invité",
             guestPreviewHint:
-              "Voyez le calendrier comme vos visiteurs, sans les évènements, catégories et lunes privés. L'aperçu s'arrête quand vous quittez le calendrier."
+              "Voyez le calendrier comme vos visiteurs, sans les évènements, catégories, personnages et lunes privés. L'aperçu s'arrête quand vous quittez le calendrier."
           },
           guestPreview: {
-            notice: "Aperçu invité. Les évènements, catégories et lunes privés sont masqués.",
+            notice:
+              "Aperçu invité. Les évènements, catégories, personnages et lunes privés sont masqués.",
             stop: "Arrêter l'aperçu"
+          },
+          events: {
+            title: "Évènements",
+            open: "Gérer les évènements",
+            openToFix:
+              "Gérer les évènements, {count} évènement à corriger | Gérer les évènements, {count} évènements à corriger",
+            toFix:
+              "{count} évènement a des dates à corriger. Elles n'existent plus, ou ne vont plus ensemble. | {count} évènements ont des dates à corriger. Elles n'existent plus, ou ne vont plus ensemble.",
+            seeToFix: "Voir cet évènement | Voir ces évènements",
+            search: "Rechercher un évènement",
+            allCategories: "Toutes les catégories",
+            noCategory: "Sans catégorie",
+            hiddenCategory: "Catégorie privée",
+            visibility: "Visibilité",
+            anyVisibility: "Publics et privés",
+            count: "{count} évènement | {count} évènements",
+            countOf: "{count} évènement sur {total} | {count} évènements sur {total}",
+            order: "Ordre des évènements",
+            byCategory: "Par catégorie",
+            byDate: "Par date",
+            expandAll: "Tout déplier",
+            collapseAll: "Tout replier",
+            noMatch: "Aucun évènement ne correspond à ces filtres.",
+            empty: "Ce calendrier n'a pas encore d'évènement.",
+            selectAll: "Tout sélectionner",
+            selectOne: "Sélectionner {event}",
+            selected: "{count} évènement sélectionné | {count} évènements sélectionnés",
+            clear: "Vider la sélection",
+            bulk: {
+              region: "Modifier plusieurs évènements",
+              title: "Modifier {count} évènement | Modifier {count} évènements",
+              hint: "Seuls les champs que vous changez sont enregistrés. Le reste de chaque évènement ne change pas.",
+              keep: "Ne pas changer",
+              change: "Changer",
+              remove: "Retirer",
+              place: "Lieu",
+              newPlace: "Nouveau lieu",
+              replacesPlaces:
+                "{count} de ces évènements a déjà un lieu. Il sera remplacé. | {count} de ces évènements ont déjà un lieu. Il sera remplacé.",
+              removesPlaces:
+                "{count} évènement perdra son lieu. | {count} évènements perdront leur lieu.",
+              staysHidden:
+                "{count} évènement restera privé, car sa catégorie est privée. | {count} évènements resteront privés, car leur catégorie est privée.",
+              done: "{count} évènement a été modifié. | {count} évènements ont été modifiés.",
+              error: "Aucun évènement n'a été modifié. Rechargez la page et réessayez."
+            }
           },
           orphans: {
             title: "Évènements orphelins",
@@ -1898,7 +2279,6 @@ export default defineI18nConfig(() => ({
             emptyOrphans: "Aucun évènement orphelin.",
             emptyBroken: "Aucun évènement à corriger.",
             back: "Retour au calendrier",
-            open: "{count} évènement à corriger | {count} évènements à corriger",
             wasOn: "Était le {date}",
             wasFromTo: "Était du {startDate} au {endDate}",
             isOn: "Le {date}",
@@ -1946,7 +2326,8 @@ export default defineI18nConfig(() => ({
             useAsDate: "Utiliser comme date",
             tabs: {
               date: "Date",
-              math: "Calculs"
+              math: "Calculs",
+              ages: "Âges"
             }
           },
           date: {
@@ -2203,7 +2584,8 @@ export default defineI18nConfig(() => ({
               "Les dates de {count} évènement n'iraient plus ensemble. Il restera sur le calendrier, mais il faudra le corriger : | Les dates de {count} évènements n'iraient plus ensemble. Ils resteront sur le calendrier, mais il faudra les corriger :",
             monthHasEvents:
               "{month} contient des évènements. Ils seront conservés comme évènements orphelins, que vous pourrez déplacer ou supprimer.",
-            orphansHint: "Vous les retrouverez sur la page Évènements orphelins du calendrier.",
+            orphansHint:
+              "Vous les retrouverez dans Gérer les évènements, sur la page Évènements orphelins.",
             monthHasToday: "La date du jour est en {month}. Changez-la avant de retirer ce mois.",
             categoryEvents:
               "Les catégories supprimées sont retirées de leurs évènements, qui n'auront plus de catégorie :",
@@ -2435,7 +2817,176 @@ export default defineI18nConfig(() => ({
           birthDate: "Date de naissance",
           deathDate: "Date de décès",
           nameSingular: "Personnage",
-          namePlural: "Personnages"
+          namePlural: "Personnages",
+          private: "Privé",
+          public: "Public",
+          publicLater: "Public dès que {world} le sera",
+          publicHelp:
+            "Toute personne qui a le lien voit ce personnage, tant que {world} est public.",
+          privateHelp: "Vous seul voyez ce personnage.",
+          name: "Nom",
+          summary: "Résumé",
+          summaryHelp: "Une ligne, affichée sous le nom et sur les cartes.",
+          new: "Nouveau personnage",
+          create: "Créer le personnage",
+          created: "{name} a été créé.",
+          sectionsLater: "Vous écrirez ses sections une fois le personnage créé.",
+          edit: "Modifier le personnage",
+          editTitle: "Modifier {name}",
+          editHelp: "Nom, portrait, visibilité, dates et lien du wiki.",
+          saved: "{name} a été enregistré.",
+          saveError: "Le personnage n'a pas pu être enregistré. Réessayez.",
+          delete: "Supprimer le personnage",
+          deleteText:
+            "{name}, son portrait et ses sections seront supprimés. Cette action est définitive.",
+          deleted: "{name} a été supprimé.",
+          deleteError: "La suppression n'a pas fonctionné. Réessayez.",
+          copyLink: "Copier le lien",
+          linkCopied: "Lien copié",
+          copyError: "Le lien n'a pas pu être copié.",
+          byAuthor: "Par {author}, dans {world}",
+          own: "Voici la page de votre personnage, telle que tout le monde la voit.",
+          showAll: "Afficher les {count} personnages",
+          showAllError: "Les personnages n'ont pas pu être chargés. Réessayez.",
+          notFound: "Personnage introuvable",
+          notFoundText: "Il n'existe pas, ou son auteur ne l'a pas rendu public.",
+          born: "Naissance",
+          died: "Décès",
+          age: "Âge",
+          ageYears: "{count} an | {count} ans",
+          ageAtDeath: "{count} an au décès | {count} ans au décès",
+          bornIn: "Naissance en {year}",
+          diedIn: "Décès en {year}",
+          lived: "De {birth} à {death}",
+          wiki: "Lien du wiki",
+          wikiPage: "Page du wiki",
+          wikiError: "Le lien doit commencer par http:// ou https://.",
+          portrait: {
+            alt: "Portrait de {name}",
+            add: "Ajouter un portrait",
+            change: "Changer le portrait",
+            changeShort: "Changer",
+            remove: "Retirer le portrait",
+            preparing: "Préparation de l'image…",
+            saveError: "Le personnage a été enregistré, mais pas son portrait. Réessayez.",
+            errors: {
+              unreadable: "Ce fichier n'est pas une image lisible par le navigateur.",
+              missing: "Choisissez une image.",
+              wrong_type: "Le portrait doit être une image WebP, JPEG ou PNG.",
+              too_large: "Le portrait doit faire 1 Mo au plus."
+            }
+          },
+          dates: {
+            calendar: "Calendrier des dates",
+            changedCalendar:
+              "Seules les années ont été gardées : les mois ne sont pas les mêmes dans ce calendrier.",
+            choose: "Choisir une date",
+            year: "Année",
+            yearOnly: "Année seule",
+            hide: "La cacher aux visiteurs",
+            onCalendar: {
+              both: "Les deux dates apparaissent dans le calendrier, avec un anniversaire chaque année.",
+              birth: "La naissance apparaît dans le calendrier, avec un anniversaire chaque année.",
+              death: "Le décès apparaît dans le calendrier."
+            },
+            hideHelp: "Rien n'indique aux visiteurs qu'une date est cachée.",
+            hidden: "Cachée aux visiteurs",
+            deathFirst: "Le décès est avant la naissance.",
+            in: "Dates du calendrier {calendar}"
+          },
+          onCalendar: {
+            birth: "{name}, naissance",
+            birthday: "{name}, {age}",
+            birthdayOf: "Anniversaire",
+            death: "{name}, décès",
+            kind: {
+              birth: "Naissance",
+              birthday: "Anniversaire",
+              birthdayAge: "Anniversaire, {count} an | Anniversaire, {count} ans",
+              death: "Décès",
+              deathAge: "Décès, à {count} an | Décès, à {count} ans"
+            },
+            private: "Personnage privé",
+            see: "Voir le personnage",
+            goToBirth: "Aller à la naissance"
+          },
+          ages: {
+            on: "Âges à cette date",
+            search: "Rechercher un personnage",
+            none: "Aucun personnage ne porte ce nom.",
+            showMore: "Voir plus",
+            pin: "Épingler {name}",
+            either: "{first} ou {second}",
+            underOne: "Moins d'un an",
+            birthYearOnly: "Année de naissance seule",
+            unborn: "Naissance à venir",
+            bornThisYear: "Naissance cette année",
+            died: {
+              on: "Décès à {age} an, le {date} | Décès à {age} ans, le {date}",
+              in: "Décès à {age} an, en {date} | Décès à {age} ans, en {date}",
+              thisYear: "Décès cette année, à {age} an | Décès cette année, à {age} ans"
+            },
+            diedUnderOne: {
+              on: "Décès avant 1 an, le {date}",
+              in: "Décès avant 1 an, en {date}",
+              thisYear: "Décès cette année, avant 1 an"
+            },
+            hiddenBirth: "Naissance cachée aux visiteurs",
+            hiddenDeath: "Décès caché aux visiteurs",
+            duringEvent: "Âges à ce moment",
+            seeAll: "Voir tous les âges",
+            change: "{first} → {last}",
+            spokenChange: "{first}, puis {last}",
+            bornDuringEvent: "Naissance pendant l'évènement"
+          },
+          section: {
+            add: "Ajouter une section",
+            title: "Titre de la section",
+            text: "Texte de la section",
+            actions: "Actions pour {title}",
+            private: "Visible par moi seul",
+            isPrivate: "Privée, vous seul la voyez",
+            makePrivate: "Rendre privée",
+            makePublic: "Rendre publique",
+            up: "Monter",
+            down: "Descendre",
+            delete: "Supprimer la section",
+            deleteText: "« {title} » et son texte seront supprimés. Cette action est définitive.",
+            empty:
+              "Rien d'écrit pour l'instant. Ajoutez une première section : son allure, ses envies, ses secrets.",
+            ideas: "Ou commencez par l'une de celles-ci",
+            idea: {
+              appearance: "Apparence",
+              personality: "Caractère",
+              story: "Histoire",
+              relations: "Relations",
+              secrets: "Secrets"
+            },
+            unsaved: "Vous écrivez dans une autre section. Enregistrez-la ou annulez d'abord.",
+            tooLong: "Le texte dépasse {max} caractères, mise en forme comprise.",
+            full: "Un personnage a {max} sections au plus.",
+            saveError: "La section n'a pas pu être enregistrée. Réessayez.",
+            moveError: "La section n'a pas pu être déplacée. Rechargez la page.",
+            leave: {
+              title: "Quitter sans enregistrer ?",
+              text: "La section que vous écrivez n'est pas enregistrée. Ses modifications seront perdues.",
+              stay: "Continuer à écrire",
+              leave: "Quitter la page"
+            }
+          },
+          list: {
+            seeAll: "Voir les {count} personnages",
+            search: "Rechercher un personnage",
+            anyVisibility: "Publics et privés",
+            order: "Ordre des personnages",
+            byName: "Par nom",
+            byEdit: "Derniers modifiés d'abord",
+            count: "{count} personnage | {count} personnages",
+            countOf: "{count} personnage sur {total} | {count} personnages sur {total}",
+            noMatch: "Aucun personnage ne correspond à ces filtres.",
+            empty: "Ce monde n'a pas encore de personnage.",
+            error: "Vos personnages n'ont pas pu être chargés."
+          }
         }
       },
       account: {
@@ -2443,7 +2994,7 @@ export default defineI18nConfig(() => ({
         signedInAs: "Connecté avec {email}",
         publicName: {
           title: "Votre profil public",
-          text: "Ce nom apparaît sur vos calendriers publics et sur votre profil, qui les liste tous. Votre adresse e-mail et votre nom Google n'y sont jamais.",
+          text: "Ce nom apparaît sur vos calendriers et personnages publics, et sur votre profil, qui les liste tous. Votre adresse e-mail et votre nom Google n'y sont jamais.",
           label: "Nom public",
           hint: "De 2 à 40 caractères. Laissez vide pour rester «\u00a0un auteur anonyme\u00a0».",
           save: "Enregistrer",
@@ -2464,7 +3015,7 @@ export default defineI18nConfig(() => ({
           now: {
             title: "Dès que vous confirmez",
             hidden:
-              "Plus personne d'autre ne voit vos mondes et vos calendriers. Les liens que vous avez partagés ne fonctionnent plus.",
+              "Plus personne d'autre ne voit vos mondes, vos calendriers et vos personnages. Les liens que vous avez partagés ne fonctionnent plus.",
             signIn:
               "Vous pouvez encore vous connecter, mais uniquement pour restaurer votre compte ou télécharger vos données. Vous connecter n'annule pas la suppression."
           },
@@ -2500,7 +3051,7 @@ export default defineI18nConfig(() => ({
         },
         restore: {
           action: "Restaurer mon compte",
-          done: "Compte restauré. Vos mondes et calendriers publics sont de nouveau visibles.",
+          done: "Compte restauré. Vos mondes, calendriers et personnages publics sont de nouveau visibles.",
           doneBanned: "Compte restauré."
         },
         failed: "L'opération a échoué. Réessayez dans quelques minutes.",
@@ -2511,9 +3062,9 @@ export default defineI18nConfig(() => ({
           },
           text: {
             until:
-              "D'ici là, vous seul·e voyez vos mondes et vos calendriers, et vous ne pouvez rien créer ni modifier.",
+              "D'ici là, vous seul·e voyez vos mondes, vos calendriers et vos personnages, et vous ne pouvez rien créer ni modifier.",
             definitive:
-              "Vous seul·e voyez vos mondes et vos calendriers, et vous ne pouvez rien créer ni modifier. Ce bannissement n'a pas de date de fin."
+              "Vous seul·e voyez vos mondes, vos calendriers et vos personnages, et vous ne pouvez rien créer ni modifier. Ce bannissement n'a pas de date de fin."
           },
           why: "Pourquoi",
           rules: "C'est contraire aux {rules}.",
@@ -2531,11 +3082,12 @@ export default defineI18nConfig(() => ({
           calendars: "1 calendrier | {n} calendriers",
           events: "1 évènement | {n} évènements",
           characters: "1 personnage | {n} personnages",
-          banners: "1 image de bannière | {n} images de bannière"
+          banners: "1 image de bannière | {n} images de bannière",
+          portraits: "1 portrait | {n} portraits"
         },
         export: {
           title: "Vos données",
-          text: "Téléchargez tout ce que TTTools conserve sur vous dans un fichier ZIP : informations du compte, historique de connexion, mondes, personnages, calendriers, évènements et bannières, contenu privé compris. Chaque calendrier est aussi enregistré dans un fichier que vous pourrez réimporter.",
+          text: "Téléchargez tout ce que TTTools conserve sur vous dans un fichier ZIP : informations du compte, historique de connexion, mondes, personnages, calendriers, évènements, bannières et portraits, contenu privé compris. Chaque calendrier est aussi enregistré dans un fichier que vous pourrez réimporter.",
           action: "Télécharger mes données",
           done: "Données téléchargées",
           skipped: "Ces fichiers n'ont pas pu être lus et manquent : {files}",
@@ -2546,6 +3098,7 @@ export default defineI18nConfig(() => ({
             calendars:
               "calendars : chaque calendrier dans un fichier que vous pouvez importer dans un monde TTTools.",
             banners: "banners : les images de vos mondes.",
+            portraits: "portraits : les images de vos personnages.",
             reports:
               "Si quelqu'un a signalé votre contenu ou votre compte, son signalement n'est pas dans ce fichier, pour le protéger."
           }
@@ -2560,7 +3113,8 @@ export default defineI18nConfig(() => ({
           validation: "Validation",
           hidden: "Retirés",
           accounts: "Comptes",
-          history: "Historique"
+          history: "Historique",
+          announcement: "Annonce"
         },
         sectionsNav: "Sections de la modération",
         time: {
@@ -2577,18 +3131,21 @@ export default defineI18nConfig(() => ({
           world: "Monde",
           calendar: "Calendrier",
           event: "Évènement",
+          character: "Personnage",
           account: "Compte"
         },
         items: {
           world: "le monde « {name} »",
           calendar: "le calendrier « {name} »",
           event: "l'évènement « {name} »",
+          character: "le personnage « {name} »",
           account: "le compte « {name} »"
         },
         deletedItems: {
           world: "un monde supprimé",
           calendar: "un calendrier supprimé",
           event: "un évènement supprimé",
+          character: "un personnage supprimé",
           account: "un compte supprimé"
         },
         history: {
@@ -2609,6 +3166,7 @@ export default defineI18nConfig(() => ({
         context: {
           event: "Dans {calendar}, monde {world}",
           calendar: "Calendrier du monde {world}",
+          character: "Personnage du monde {world}",
           deleted: "Supprimé par son propriétaire"
         },
         overview: {
@@ -2617,6 +3175,7 @@ export default defineI18nConfig(() => ({
           noReports: "Aucun signalement ouvert.",
           eventIn: "Évènement dans {calendar}",
           calendarIn: "Calendrier du monde {world}",
+          characterIn: "Personnage du monde {world}",
           reportedMeta: "Signalé {times}, dernièrement {when}.",
           latest: "Dernières décisions",
           fullHistory: "Tout l'historique",
@@ -2656,6 +3215,7 @@ export default defineI18nConfig(() => ({
             world: "Mondes",
             calendar: "Calendriers",
             event: "Évènements",
+            character: "Personnages",
             account: "Comptes"
           },
           empty: "Aucun signalement ici."
@@ -2705,7 +3265,8 @@ export default defineI18nConfig(() => ({
           },
           context: {
             calendar: "Calendrier du monde {world}",
-            event: "Évènement de {calendar}"
+            event: "Évènement de {calendar}",
+            character: "Personnage du monde {world}"
           }
         },
         calendar: {
@@ -2755,7 +3316,8 @@ export default defineI18nConfig(() => ({
             world:
               "Monde de {owner}, sans calendrier | Monde de {owner}, avec son calendrier | Monde de {owner}, avec ses {count} calendriers",
             calendar: "Calendrier du monde {world}",
-            event: "Évènement de {calendar}"
+            event: "Évènement de {calendar}",
+            character: "Personnage du monde {world}"
           },
           by: "{date}, par {name}",
           requested: "Vérification demandée {when}",
@@ -2797,8 +3359,10 @@ export default defineI18nConfig(() => ({
           seeProfile: "Voir le profil",
           reports: "Signalements sur ce compte, {count}",
           contentReports: "Signalements sur son contenu, {count}",
-          content: "Mondes et calendriers",
-          private: "Les mondes et calendriers privés n'apparaissent pas ici.",
+          content: "Mondes, calendriers et personnages",
+          private:
+            "Les mondes, calendriers et personnages privés n'apparaissent pas ici, sauf s'ils ont été signalés.",
+          someCharacters: "Personnages, {shown} sur {count}",
           hidden: "Masqué",
           dismiss: "Classer les signalements",
           dismissHint: "Les clôt et laisse le compte tel quel.",
@@ -2877,17 +3441,50 @@ export default defineI18nConfig(() => ({
               "Seul un administrateur peut bannir définitivement, ou modifier ou lever un bannissement définitif."
           }
         },
+        announcement: {
+          intro:
+            "Un court message en haut de toutes les pages, pour les visiteurs comme pour les comptes. Chacun peut le fermer.",
+          current: "Affichée en ce moment",
+          none: "Aucune annonce n'est affichée.",
+          french: "Français",
+          english: "Anglais",
+          shownUntil: "Publiée le {from}. Affichée jusqu'au {to}.",
+          shownForever: "Publiée le {from}. Affichée jusqu'à son retrait.",
+          remove: "Retirer l'annonce",
+          new: "Nouvelle annonce",
+          hint: "Donnez l'heure plutôt qu'un délai. « Dans deux heures » devient faux dès que l'annonce est affichée depuis un moment.",
+          textFr: "Texte en français",
+          textEn: "Texte en anglais",
+          count: "{count} caractères sur {max}.",
+          duration: "Durée d'affichage",
+          hours: "{count} heure | {count} heures",
+          days: "{count} jour | {count} jours",
+          untilRemoved: "Jusqu'à son retrait",
+          replaces: "Elle remplacera l'annonce affichée en ce moment.",
+          publish: "Publier l'annonce",
+          done: {
+            publish: "Annonce publiée",
+            remove: "Annonce retirée"
+          },
+          errors: {
+            title: "L'annonce n'a pas été modifiée",
+            text_required: "écrivez l'annonce dans cette langue.",
+            too_long: "le texte dépasse {max} caractères."
+          }
+        },
         detail: {
           intro: {
             event:
               "Un évènement du calendrier {calendar}, dans le monde {world}, appartenant à {owner}.",
             calendar: "Un calendrier du monde {world}, appartenant à {owner}.",
+            character: "Un personnage du monde {world}, appartenant à {owner}.",
             world: "Un monde appartenant à {owner}."
           },
           unknownOwner: "un compte supprimé",
           reportedSince: "Signalé {times}, la première fois {when}.",
           goToReview: "Aller à la décision",
           whatReported: "Ce qui a été signalé",
+          content: "Le contenu",
           version: "Version",
           first: "Au premier signalement",
           now: "Maintenant",
@@ -2895,19 +3492,26 @@ export default defineI18nConfig(() => ({
           unchanged: {
             event: "L'évènement n'a pas changé depuis.",
             calendar: "Le calendrier n'a pas changé depuis.",
+            character: "Le personnage n'a pas changé depuis.",
             world: "Le monde n'a pas changé depuis."
           },
           changed: {
             event: "L'évènement a changé depuis.",
             calendar: "Le calendrier a changé depuis.",
+            character: "Le personnage a changé depuis.",
             world: "Le monde a changé depuis."
           },
           deleted: {
             event: "L'évènement n'existe plus. Son propriétaire l'a supprimé.",
             calendar: "Le calendrier n'existe plus. Son propriétaire l'a supprimé.",
+            character: "Le personnage n'existe plus. Son propriétaire l'a supprimé.",
             world: "Le monde n'existe plus. Son propriétaire l'a supprimé."
           },
           inWorld: "Dans le monde {world}",
+          born: "Naissance\u00a0: {date}",
+          died: "Décès\u00a0: {date}",
+          portraitNow:
+            "Les signalements ne gardent pas le portrait. Celui d'aujourd'hui est dans «\u00a0Maintenant\u00a0».",
           wiki: "Lien wiki : {url}",
           reports: "Signalements, {count}",
           by: "par {name}, {date}",
@@ -2915,6 +3519,7 @@ export default defineI18nConfig(() => ({
           noHistory: {
             event: "Rien n'a encore été décidé sur cet évènement.",
             calendar: "Rien n'a encore été décidé sur ce calendrier.",
+            character: "Rien n'a encore été décidé sur ce personnage.",
             world: "Rien n'a encore été décidé sur ce monde.",
             account: "Rien n'a encore été décidé sur ce compte ni sur son contenu."
           },
@@ -2922,15 +3527,17 @@ export default defineI18nConfig(() => ({
           otherDecision: "La page est à jour.",
           note: "Note au propriétaire",
           noteHint:
-            "Obligatoire pour masquer. Le propriétaire la lit sur son calendrier. {count} sur {max} caractères.",
+            "Obligatoire pour masquer. Le propriétaire la lit. {count} sur {max} caractères.",
           hide: {
             event: "Masquer l'évènement",
             calendar: "Masquer le calendrier",
+            character: "Masquer le personnage",
             world: "Masquer le monde"
           },
           restore: {
             event: "Rétablir l'évènement",
             calendar: "Rétablir le calendrier",
+            character: "Rétablir le personnage",
             world: "Rétablir le monde"
           },
           dismiss: "Classer les signalements",
@@ -2939,6 +3546,8 @@ export default defineI18nConfig(() => ({
               "Masquer clôt les signalements ouverts comme résolus. Classer les clôt et laisse l'évènement tel quel.",
             calendar:
               "Masquer clôt les signalements ouverts comme résolus. Classer les clôt et laisse le calendrier tel quel.",
+            character:
+              "Masquer clôt les signalements ouverts comme résolus. Classer les clôt et laisse le personnage tel quel.",
             world:
               "Masquer clôt les signalements ouverts comme résolus. Classer les clôt et laisse le monde tel quel."
           },
@@ -2956,7 +3565,7 @@ export default defineI18nConfig(() => ({
           },
           errors: {
             title: "La décision n'a pas été enregistrée",
-            note_required: "Écrivez une note au propriétaire. Il la lit sur son calendrier.",
+            note_required: "Écrivez une note. Le propriétaire la lit.",
             too_long: "La note doit faire 500 caractères au plus.",
             target_not_found: "Ce contenu n'existe plus.",
             unknown: "Une erreur est survenue. Réessayez dans un moment."
@@ -2967,13 +3576,13 @@ export default defineI18nConfig(() => ({
         hidden: {
           world: "Ce monde est masqué par la modération",
           calendar: "Ce calendrier est masqué par la modération",
+          character: "Ce personnage est masqué par la modération",
           event: "Masqué par la modération"
         },
         onlyYou: {
-          world: "Vous seul pouvez le voir, ainsi que ses calendriers.",
-          worldCount:
-            "Vous seul pouvez le voir. | Vous seul pouvez le voir, ainsi que son calendrier. | Vous seul pouvez le voir, ainsi que ses {count} calendriers.",
-          calendar: "Vous seul pouvez le voir."
+          world: "Vous seul pouvez le voir, ainsi que tout son contenu.",
+          calendar: "Vous seul pouvez le voir.",
+          character: "Vous seul pouvez le voir."
         },
         notListed: {
           title: "Non listé dans Explorer",
@@ -3007,8 +3616,8 @@ export default defineI18nConfig(() => ({
         unnamed: "un auteur anonyme",
         unnamedTitle: "Auteur anonyme",
         by: "Par {author}",
-        counts: "{worlds} et {calendars}.",
-        empty: "Aucun calendrier public pour l'instant.",
+        counts: "{list} et {last}.",
+        empty: "Rien de public pour l'instant.",
         report: "Signaler ce compte",
         own: "Voici votre profil, tel que tout le monde le voit.",
         change: "Changer mon nom public",
@@ -3022,6 +3631,7 @@ export default defineI18nConfig(() => ({
         title: {
           event: "Signaler cet évènement",
           calendar: "Signaler ce calendrier",
+          character: "Signaler ce personnage",
           world: "Signaler ce monde",
           account: "Signaler ce compte"
         },
@@ -3105,6 +3715,7 @@ export default defineI18nConfig(() => ({
           title: {
             event: "Vous avez déjà signalé cet évènement",
             calendar: "Vous avez déjà signalé ce calendrier",
+            character: "Vous avez déjà signalé ce personnage",
             world: "Vous avez déjà signalé ce monde",
             account: "Vous avez déjà signalé ce compte"
           },
@@ -3126,6 +3737,8 @@ export default defineI18nConfig(() => ({
           calendar: "Signaler le calendrier",
           world: "Signaler son monde",
           event: "Signaler l'évènement",
+          character: "Signaler le personnage",
+          short: "Signaler",
           author: "Signaler son auteur",
           authorTitle: "Auteur",
           authorText: "{calendar} est un calendrier créé par {author}."
@@ -3182,7 +3795,9 @@ export default defineI18nConfig(() => ({
         profile: "Projets",
         world: "Monde",
         calendar: "Calendrier",
-        orphans: "Évènements orphelins"
+        events: "Évènements",
+        orphans: "Orphelins",
+        characters: "Personnages"
       }
     }
   }

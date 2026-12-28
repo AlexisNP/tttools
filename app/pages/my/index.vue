@@ -24,7 +24,7 @@ const sortedWorlds = computed(() =>
   worlds.value?.data ? worlds.value.data.toSorted((a, b) => (a.id ?? 0) - (b.id ?? 0)) : []
 )
 
-const isLoading = computed(() => worldStatus.value === "pending")
+const isLoading = computed(() => worldStatus.value === "pending" && !worlds.value?.data)
 
 // Redirect user back home when they log out on the page
 watch(user, (n) => {
