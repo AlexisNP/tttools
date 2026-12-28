@@ -3,13 +3,14 @@ import type { CollisionPadding } from "@@/models/Popover"
 
 const { side = "left" } = defineProps<{ side?: PopoverSide }>()
 
+const agesTabWidth = useAgesTabWidth()
 const { isLg } = useScreen()
-const collisionPadLg: CollisionPadding = {
+const collisionPadLg = computed<CollisionPadding>(() => ({
   top: 50,
   bottom: 50,
-  left: 50,
+  left: Math.max(50, agesTabWidth.value),
   right: 50
-}
+}))
 /** On small screens; its sides are also in the popover's max width */
 const collisionPad: CollisionPadding = {
   top: 80,
@@ -31,6 +32,11 @@ const collisionPad: CollisionPadding = {
     :collision-padding="isLg ? collisionPadLg : collisionPad"
     @focus-outside.prevent
   >
-    <slot />
+    <div
+      class="relative -m-4 max-h-(--reka-popover-content-available-height) overflow-y-auto overscroll-contain rounded-[inherit] p-4"
+    >
+      <slot />
+    </div>
+    <slot name="corner" />
   </UiPopoverContent>
 </template>

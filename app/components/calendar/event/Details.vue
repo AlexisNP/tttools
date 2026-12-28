@@ -27,7 +27,14 @@ const {
   revealDeleteEventModal,
   setReviewRequested
 } = useCalendar()
-const { lastActiveEvent, isReadOnly, defaultDate, activeCalendar } = storeToRefs(useCalendar())
+const {
+  lastActiveEvent,
+  isReadOnly,
+  defaultDate,
+  activeCalendar,
+  hasCharacterAges,
+  showEventAges
+} = storeToRefs(useCalendar())
 
 const props = defineProps<{
   /** The occurrence clicked (or an event, as its own first occurrence) */
@@ -194,7 +201,7 @@ function deployDeleteModal() {
       <template v-if="event.description">
         <hr class="border-border mt-2" />
 
-        <div class="max-h-48 overflow-y-auto mt-2 pb-1 text-sm">
+        <div class="lg:max-h-48 lg:overflow-y-auto mt-2 pb-1 text-sm">
           <RichText class="content" :html="event.description" />
         </div>
       </template>
@@ -254,6 +261,12 @@ function deployDeleteModal() {
       </UiTooltipProvider>
     </menu>
 
+    <CalendarEventAges
+      v-if="hasCharacterAges && showEventAges"
+      :event
+      @query:close-popover="emit('query:close-popover')"
+    />
+
     <nav v-if="event.endDate || occurrenceNumber > 1" class="mt-2 flex gap-2">
       <UiBadge v-if="occurrenceNumber > 1" as-child>
         <button
@@ -287,25 +300,27 @@ function deployDeleteModal() {
       </template>
     </nav>
 
-    <UiTooltipProvider v-if="isPrivate" :delay-duration="250">
-      <UiTooltip>
-        <UiTooltipTrigger as-child>
-          <UiBadge class="absolute -top-2 right-2 flex gap-1">
-            <PhEye size="16" weight="fill" /> {{ $t("entity.calendar.event.isHidden") }}
-          </UiBadge>
-        </UiTooltipTrigger>
-        <UiTooltipContent>
-          <p data-testid="private-reason">
-            {{
-              event.hidden
-                ? $t("entity.calendar.event.hiddenTooltip")
-                : $t("entity.calendar.event.hiddenByCategoryTooltip", {
-                    category: event.category?.name
-                  })
-            }}
-          </p>
-        </UiTooltipContent>
-      </UiTooltip>
-    </UiTooltipProvider>
+    <template v-if="isPrivate" #corner>
+      <UiTooltipProvider :delay-duration="250">
+        <UiTooltip>
+          <UiTooltipTrigger as-child>
+            <UiBadge class="absolute -top-2 right-2 flex gap-1">
+              <PhEye size="16" weight="fill" /> {{ $t("entity.calendar.event.isHidden") }}
+            </UiBadge>
+          </UiTooltipTrigger>
+          <UiTooltipContent>
+            <p data-testid="private-reason">
+              {{
+                event.hidden
+                  ? $t("entity.calendar.event.hiddenTooltip")
+                  : $t("entity.calendar.event.hiddenByCategoryTooltip", {
+                      category: event.category?.name
+                    })
+              }}
+            </p>
+          </UiTooltipContent>
+        </UiTooltip>
+      </UiTooltipProvider>
+    </template>
   </CalendarEventDetailsContent>
 </template>

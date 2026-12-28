@@ -322,6 +322,9 @@ export default defineI18nConfig(() => ({
               lifespan: "Births and deaths",
               none: "None"
             },
+            eventAges: "Show ages in events",
+            eventAgesHint:
+              "Each event shows how old your pinned characters were. This browser remembers your choice for this calendar.",
             hideMoons: "Hide the moons",
             hideMoonsHint:
               "Removes the moon phases from the days. This browser remembers your choice for this calendar.",
@@ -1030,7 +1033,12 @@ export default defineI18nConfig(() => ({
               thisYear: "Died this year, before turning 1"
             },
             hiddenBirth: "Birth hidden from visitors",
-            hiddenDeath: "Death hidden from visitors"
+            hiddenDeath: "Death hidden from visitors",
+            duringEvent: "Ages at the time",
+            seeAll: "See all ages",
+            change: "{first} → {last}",
+            spokenChange: "{first}, then {last}",
+            bornDuringEvent: "Born during the event"
           },
           section: {
             add: "Add a section",
@@ -2195,6 +2203,9 @@ export default defineI18nConfig(() => ({
               lifespan: "Naissances et décès",
               none: "Aucune"
             },
+            eventAges: "Afficher les âges dans les évènements",
+            eventAgesHint:
+              "Chaque évènement indique l'âge de vos personnages épinglés. Ce navigateur retient votre choix pour ce calendrier.",
             hideMoons: "Masquer les lunes",
             hideMoonsHint:
               "Retire les phases des lunes de l'affichage des jours. Ce navigateur retient votre choix pour ce calendrier.",
@@ -2921,7 +2932,12 @@ export default defineI18nConfig(() => ({
               thisYear: "Décès cette année, avant 1 an"
             },
             hiddenBirth: "Naissance cachée aux visiteurs",
-            hiddenDeath: "Décès caché aux visiteurs"
+            hiddenDeath: "Décès caché aux visiteurs",
+            duringEvent: "Âges à ce moment",
+            seeAll: "Voir tous les âges",
+            change: "{first} → {last}",
+            spokenChange: "{first}, puis {last}",
+            bornDuringEvent: "Naissance pendant l'évènement"
           },
           section: {
             add: "Ajouter une section",

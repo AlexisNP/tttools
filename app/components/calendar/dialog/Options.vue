@@ -41,6 +41,7 @@ const {
   toggleEditCalendar,
   setHideMoons,
   setCharacterDatesChoice,
+  setShowEventAges,
   setGuestPreview
 } = calendarStore
 const {
@@ -51,6 +52,8 @@ const {
   hideMoons,
   hasCharacterDates,
   characterDatesChoice,
+  hasCharacterAges,
+  showEventAges,
   isGuestPreview,
   brokenEvents
 } = storeToRefs(calendarStore)
@@ -75,6 +78,10 @@ const characterDates = computed({
   set: (value: CharacterDatesChoice | undefined) => value && setCharacterDatesChoice(value)
 })
 
+const eventAges = computed({
+  get: () => showEventAges.value,
+  set: (show: boolean) => setShowEventAges(show)
+})
 const guestPreview = computed({
   get: () => isGuestPreview.value,
   set: (on: boolean) => setGuestPreview(on)
@@ -202,6 +209,20 @@ async function exportAs(format: CalendarExportFormat) {
                 {{ $t(`entity.calendar.optionsDialog.characterDates.${choice}`) }}
               </UiToggleGroupItem>
             </UiToggleGroup>
+          </div>
+
+          <div v-if="hasCharacterAges" class="flex items-center gap-3">
+            <UiSwitch
+              id="options-event-ages"
+              v-model="eventAges"
+              data-testid="options-event-ages"
+            />
+            <UiLabel for="options-event-ages" class="font-normal">
+              {{ $t("entity.calendar.optionsDialog.eventAges") }}
+              <span class="block text-xs text-muted-foreground">
+                {{ $t("entity.calendar.optionsDialog.eventAgesHint") }}
+              </span>
+            </UiLabel>
           </div>
 
           <div v-if="moons.length" class="flex items-center gap-3">

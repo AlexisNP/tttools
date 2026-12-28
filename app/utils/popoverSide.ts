@@ -16,11 +16,11 @@ interface Box {
  */
 export function popoverSide(
   trigger: Box,
-  viewport: { width: number; height: number },
+  viewport: { width: number; height: number; left?: number },
   needed: number,
   preferred: "left" | "right" = "left"
 ): PopoverSide {
-  const room = { left: trigger.left, right: viewport.width - trigger.right }
+  const room = { left: trigger.left - (viewport.left ?? 0), right: viewport.width - trigger.right }
   const sides = preferred === "left" ? (["left", "right"] as const) : (["right", "left"] as const)
 
   const fitting = sides.find((side) => room[side] >= needed)
@@ -33,12 +33,13 @@ export function popoverSide(
 export function popoverSideOf(
   trigger: Element | null | undefined,
   needed: number,
-  preferred: "left" | "right" = "left"
+  preferred: "left" | "right" = "left",
+  left = 0
 ): PopoverSide {
   if (!trigger) return preferred
   return popoverSide(
     trigger.getBoundingClientRect(),
-    { width: window.innerWidth, height: window.innerHeight },
+    { width: window.innerWidth, height: window.innerHeight, left },
     needed,
     preferred
   )

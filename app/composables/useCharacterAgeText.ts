@@ -5,6 +5,7 @@ import { isCalendarDate } from "#shared/utils/calendar"
 export interface CharacterAgeText {
   age: string | null
   note: string | null
+  spokenAge?: string
 }
 
 export function useCharacterAgeText() {
@@ -45,5 +46,23 @@ export function useCharacterAgeText() {
     }
   }
 
-  return { describeAge }
+  function describeAges(character: CalendarCharacter, ages: CharacterAge[]): CharacterAgeText {
+    const [first, last = first] = ages
+    if (!first || !last) return { age: null, note: null }
+    if (first === last || first.state === "birthYear") return describeAge(character, first)
+    if (first.state === "unborn" && last.state === "alive") {
+      return { age: null, note: t("entity.character.ages.bornDuringEvent") }
+    }
+
+    const [before, after] = [describeAge(character, first), describeAge(character, last)]
+    if (!before.age || !after.age) return after
+    const range = { first: before.age, last: after.age }
+    return {
+      age: t("entity.character.ages.change", range),
+      note: after.note,
+      spokenAge: t("entity.character.ages.spokenChange", range)
+    }
+  }
+
+  return { describeAges }
 }

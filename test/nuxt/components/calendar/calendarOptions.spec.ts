@@ -306,6 +306,28 @@ describe("calendar options", () => {
     store.setCharacterDatesChoice("all")
   })
 
+  it.each([GM_ID, OTHER_USER_ID])("turn off the ages in events (%s)", async (viewer) => {
+    const born = character(1, "Ilse", { birth: { day: 1, month: -1, year: 2 } })
+    await mountGear(viewer, [], { characters: [born] })
+    await openOptions()
+    const checked = () => byTestId("options-event-ages")!.getAttribute("aria-checked")
+
+    expect(checked()).toBe("true")
+    await toggle("options-event-ages")
+    expect(checked()).toBe("false")
+    expect(useCalendar().showEventAges).toBe(false)
+    await toggle("options-event-ages")
+    expect(useCalendar().showEventAges).toBe(true)
+  })
+
+  it("offer the ages in events only when a birth is known", async () => {
+    const died = character(1, "Ilse", { death: { day: 12, month: 1, year: 2 } })
+    await mountGear(GM_ID, [], { characters: [died] })
+    await openOptions()
+
+    expect(byTestId("options-event-ages")).toBeNull()
+  })
+
   it("offer the characters' dates only to a calendar that has some", async () => {
     await mountGear(GM_ID, [], { characters: [character(1, "Undated")] })
     await openOptions()

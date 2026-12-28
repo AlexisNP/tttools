@@ -88,17 +88,15 @@ function goToBirth() {
       </div>
     </div>
 
-    <UiBadge
-      v-if="isPrivateCharacterDate(character, date.kind)"
-      class="absolute -top-2 right-2 flex gap-1"
-      data-testid="character-date-private"
-    >
-      <PhEyeClosed size="16" weight="bold" />
-      {{
-        character.hidden
-          ? $t("entity.character.onCalendar.private")
-          : $t("entity.character.dates.hidden")
-      }}
-    </UiBadge>
+    <template v-if="isPrivateCharacterDate(character, date.kind)" #corner>
+      <UiBadge class="absolute -top-2 right-2 flex gap-1" data-testid="character-date-private">
+        <PhEyeClosed size="16" weight="bold" />
+        {{
+          character.hidden
+            ? $t("entity.character.onCalendar.private")
+            : $t("entity.character.dates.hidden")
+        }}
+      </UiBadge>
+    </template>
   </CalendarEventDetailsContent>
 </template>

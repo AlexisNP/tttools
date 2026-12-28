@@ -80,6 +80,29 @@ describe("ages tab", () => {
     expect(rows()[2]).toBe("Mira Vale 3")
   })
 
+  it("goes to the first day of an event opened, only while it is open itself", async () => {
+    await mountAges()
+    const store = useCalendar()
+    const event = (startDate: RPGDate) => ({ ...store.baseEvents[0]!, startDate })
+    const anchor = document.body.appendChild(document.createElement("button"))
+
+    store.openEventDetails(event(day(14, 1, 5)), anchor)
+    await flushPromises()
+    expect(text(byTestId("calendar-ages-date"))).toBe("14 Secundo 5")
+    expect(store.selectedDate).toEqual(day(14, 1, 5))
+    store.openEventDetails(event(day(2, 1, 5)), anchor)
+    await flushPromises()
+    expect(text(byTestId("calendar-ages-date"))).toBe("2 Secundo 5")
+    store.closeEventDetails()
+
+    byTestId("calendar-sidebar-tab-date")!.dispatchEvent(new MouseEvent("mousedown", { button: 0 }))
+    await flushPromises()
+    store.openEventDetails(event(day(14, 1, 5)), anchor)
+    await flushPromises()
+    expect(store.sidebarDate).toEqual(day(2, 1, 5))
+    store.closeEventDetails()
+  })
+
   it("says what is known of a year-only birth or death", async () => {
     await mountAges([
       character(1, "A", { birth: day(1, -1, 5) }),
