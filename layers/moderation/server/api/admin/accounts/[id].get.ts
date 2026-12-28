@@ -17,16 +17,11 @@ type StoredWorld = Omit<AccountWorld, "characterNb"> & { characterNb: { count: n
 
 export default defineEventHandler(async (event): Promise<AccountDetail> => {
   await requireModerator(event)
-  const { data: params, error: paramsError } = await getValidatedRouterParams(
+  const params = validParams(
     event,
-    paramsSchema.safeParse
+    paramsSchema,
+    "L'identifiant du compte est manquant ou mal renseigné."
   )
-  if (paramsError) {
-    throw validationError(
-      schemaIssues(paramsError),
-      "L'identifiant du compte est manquant ou mal renseigné."
-    )
-  }
 
   const client = await serverSupabaseClient(event)
   const [account, worlds, reports, contentReports, history] = await Promise.all([

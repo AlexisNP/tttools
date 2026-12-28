@@ -6,16 +6,11 @@ type StoredWorld = Omit<ProfileWorld, "characterNb"> & { characterNb: { count: n
 const paramsSchema = z.object({ id: z.uuid() })
 
 export default defineEventHandler(async (event): Promise<PublicProfile> => {
-  const { data: params, error: paramsError } = await getValidatedRouterParams(
+  const params = validParams(
     event,
-    paramsSchema.safeParse
+    paramsSchema,
+    "L'identifiant du profil est manquant ou mal renseigné."
   )
-  if (paramsError) {
-    throw validationError(
-      schemaIssues(paramsError),
-      "L'identifiant du profil est manquant ou mal renseigné."
-    )
-  }
 
   const client = visitorSupabaseClient(event)
   const [profile, worlds] = await Promise.all([

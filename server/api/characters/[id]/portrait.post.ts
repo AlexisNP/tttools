@@ -1,5 +1,4 @@
 import { randomUUID } from "node:crypto"
-import { z } from "zod"
 import { serverSupabaseClient } from "#supabase/server"
 import {
   CHARACTER_PORTRAIT_BUCKET,
@@ -8,27 +7,17 @@ import {
   isCharacterPortraitType
 } from "@@/models/Characters"
 
-const paramsSchema = z.object({
-  id: z.coerce.number().positive().int()
-})
-
 export default defineEventHandler(async (event) => {
   await assertSignedIn(event)
 
   const client = await serverSupabaseClient(event)
   await assertCanPost(client)
 
-  const { data: params, error: paramsError } = await getValidatedRouterParams(
+  const params = validParams(
     event,
-    paramsSchema.safeParse
+    idParamsSchema,
+    "L'identifiant du personnage est manquant ou mal renseigné."
   )
-
-  if (paramsError) {
-    throw validationError(
-      schemaIssues(paramsError),
-      "L'identifiant du personnage est manquant ou mal renseigné."
-    )
-  }
 
   const parts = await readMultipartFormData(event)
   const file = parts?.find((part) => part.name === "portrait")

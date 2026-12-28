@@ -93,6 +93,29 @@ describe("characters in the API", async () => {
     await Promise.all([gm, other].map(deleteUser))
   })
 
+  it("refuses an id that is not a positive number, on every route that takes one", async () => {
+    const ofCharacter = "L'identifiant du personnage est manquant ou mal renseigné."
+    const ofSection = "L'identifiant de la section est manquant ou mal renseigné."
+    const responses = [
+      [ofCharacter, await call(gm, "PATCH", "/api/characters/0", details())],
+      [ofCharacter, await call(gm, "DELETE", "/api/characters/0")],
+      [ofCharacter, await upload(gm, 0)],
+      [ofCharacter, await call(gm, "DELETE", "/api/characters/0/portrait")],
+      [ofCharacter, await call(gm, "POST", "/api/characters/0/sections", section())],
+      [ofCharacter, await call(gm, "PATCH", "/api/characters/0/sections/order", { ids: [1] })],
+      [ofSection, await call(gm, "PATCH", "/api/characters/sections/0", section())],
+      [ofSection, await call(gm, "DELETE", "/api/characters/sections/0")]
+    ] as const
+    for (const [message, res] of responses) {
+      expect(res.status).toBe(401)
+      expect(res.body.message).toBe(message)
+      expect(res.body.data.errors).toEqual([
+        { path: ["id"], code: "too_small", message: expect.any(String) }
+      ])
+    }
+    expect((await call(gm, "PATCH", "/api/characters/abc", details())).status).toBe(401)
+  })
+
   describe("reading", () => {
     it("gives one character with its sections, world and author", async () => {
       const { id, short_id } = await character(world.id, {
@@ -308,7 +331,6 @@ describe("characters in the API", async () => {
           expect((await send(extra)).status, JSON.stringify(extra)).toBe(401)
         }
       }
-      expect((await call(gm, "PATCH", "/api/characters/abc", details())).status).toBe(401)
     })
 
     it("refuses the calendar of another world", async () => {

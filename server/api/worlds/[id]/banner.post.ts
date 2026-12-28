@@ -1,5 +1,4 @@
 import { randomUUID } from "node:crypto"
-import { z } from "zod"
 import { serverSupabaseClient } from "#supabase/server"
 import {
   WORLD_BANNER_BUCKET,
@@ -8,10 +7,6 @@ import {
   worldBannerIssues,
   type World
 } from "@@/models/World"
-
-const paramsSchema = z.object({
-  id: z.coerce.number().positive().int()
-})
 
 /**
  * Sets a world's banner from the image sent as the `banner` field of a multipart body (the form
@@ -25,17 +20,11 @@ export default defineEventHandler(async (event) => {
   const client = await serverSupabaseClient(event)
   await assertCanPost(client)
 
-  const { data: params, error: paramsError } = await getValidatedRouterParams(
+  const params = validParams(
     event,
-    paramsSchema.safeParse
+    idParamsSchema,
+    "L'identifiant du monde est manquant ou mal renseigné."
   )
-
-  if (paramsError) {
-    throw validationError(
-      schemaIssues(paramsError),
-      "L'identifiant du monde est manquant ou mal renseigné."
-    )
-  }
 
   const parts = await readMultipartFormData(event)
   const file = parts?.find((part) => part.name === "banner")

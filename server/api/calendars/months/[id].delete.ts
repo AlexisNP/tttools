@@ -1,10 +1,5 @@
-import { z } from "zod"
 import { serverSupabaseClient } from "#supabase/server"
 import type { CalendarMonth } from "@@/models/CalendarMonth"
-
-const paramsSchema = z.object({
-  id: z.coerce.number().positive().int()
-})
 
 /**
  * Deletes a month no event, era date or today is in (a validation error otherwise). Later months
@@ -18,17 +13,11 @@ export default defineEventHandler(async (event) => {
   const client = await serverSupabaseClient(event)
   await assertCanPost(client)
 
-  const { data: params, error: paramsError } = await getValidatedRouterParams(
+  const params = validParams(
     event,
-    paramsSchema.safeParse
+    idParamsSchema,
+    "L'identifiant du mois est manquant ou mal renseigné."
   )
-
-  if (paramsError) {
-    throw validationError(
-      schemaIssues(paramsError),
-      "L'identifiant du mois est manquant ou mal renseigné."
-    )
-  }
 
   const { data: month } = await client
     .from("calendar_months")
