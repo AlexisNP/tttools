@@ -4,7 +4,9 @@ import { openCalendarUpdateForm } from "../helpers/calendarForm"
 import {
   clearModeration,
   createCalendar,
+  createCharacter,
   createEvent,
+  createSection,
   createUser,
   createWorld,
   deleteUser,
@@ -15,6 +17,7 @@ type Page = Awaited<ReturnType<typeof createPage>>
 
 const PHONE = { width: 375, height: 812 }
 const EVENT = "Win a free campaign"
+const CHARACTER = "Ysolde Marrow"
 
 describe("moderation", async () => {
   await setup({ host: inject("e2eHost"), browser: true })
@@ -26,6 +29,7 @@ describe("moderation", async () => {
   let worldId: number
   let calendar: { id: number; short_id: string; name: string }
   let eventId: number
+  let character: { id: number; short_id: string }
   const pages: Page[] = []
 
   async function open(path: string, user?: TestUser, viewport = { width: 1440, height: 900 }) {
@@ -56,6 +60,8 @@ describe("moderation", async () => {
     calendar = await createCalendar(worldId, "published", { list_on_explore: true })
     eventId = (await createEvent(calendar.id, EVENT, { day: 3, month: 1, year: 5 })).id
     await createEvent(calendar.id, "Market day", { day: 8, month: 1, year: 5 })
+    character = await createCharacter(worldId, CHARACTER, { calendar_id: calendar.id })
+    await createSection(character.id, "Story", { content: "<p>Buy cheap keys.</p>" })
   })
 
   afterAll(async () => {
@@ -123,6 +129,48 @@ describe("moderation", async () => {
 
     const visitor = await open(`/calendars/${calendar.short_id}`)
     await tile(visitor, EVENT).waitFor()
+  })
+
+  it("lets a user report a character", async () => {
+    const page = await open(`/characters/${character.short_id}`, reporter)
+    await page.getByRole("button", { name: "Report the character" }).click()
+    await page.getByTestId("report-group-spam").click()
+    await page.getByTestId("report-send").click()
+    await page.getByText("A moderator will look at it.").first().waitFor()
+  })
+
+  it("lets a moderator read its sections and hide it", async () => {
+    const page = await open("/admin/reports", moderator)
+    await page.getByTestId("reports-row").filter({ hasText: CHARACTER }).getByRole("link").click()
+    await page.waitForURL(url(`/admin/reports/character/${character.id}`))
+    await page.getByTestId("reported-section").getByText("Buy cheap keys.").waitFor()
+
+    await page.getByTestId("review-panel").locator(".tiptap").fill("No advertising here.")
+    await page.getByTestId("review-hide").click()
+    await page.getByTestId("review-restore").waitFor()
+
+    const visitor = await open(`/characters/${character.short_id}`)
+    await visitor.getByRole("heading", { name: "Character not found" }).waitFor()
+  })
+
+  it("tells the GM why the character is hidden, until a moderator restores it", async () => {
+    const page = await open(`/my/characters/${character.id}`, gm)
+    const notice = page.getByTestId("moderation-notice-character")
+    await notice.getByText("No advertising here.").waitFor()
+    await notice.getByTestId("moderation-notice-request").click()
+    await notice.getByText("A moderator will answer here.").waitFor()
+
+    const validation = await open("/admin/validation", moderator)
+    await validation
+      .getByTestId("validation-request")
+      .filter({ hasText: CHARACTER })
+      .getByRole("link")
+      .click()
+    await validation.getByTestId("review-restore").click()
+    await validation.getByTestId("review-hide").waitFor()
+
+    const visitor = await open(`/characters/${character.short_id}`)
+    await visitor.getByRole("heading", { name: CHARACTER }).waitFor()
   })
 
   it("lists a new calendar on Explore only once approved", async () => {
@@ -232,6 +280,8 @@ describe("moderation", async () => {
       "/admin",
       "/admin/reports",
       `/admin/reports/event/${eventId}`,
+      `/admin/reports/character/${character.id}`,
+      `/admin/accounts/${gm.id}`,
       "/admin/validation",
       `/admin/calendars/${calendar.id}`,
       "/admin/hidden",

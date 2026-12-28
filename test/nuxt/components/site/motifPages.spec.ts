@@ -4,7 +4,7 @@ import { flushPromises } from "@vue/test-utils"
 import type { World } from "@@/models/World"
 import ErrorPage from "~/error.vue"
 import ExplorePage from "~/pages/explore.vue"
-import WorldPage from "~/pages/my/worlds/[id].vue"
+import WorldPage from "~/pages/my/worlds/[id]/index.vue"
 import { calendar, claims, GM_ID } from "../../fixtures"
 import { byTestId, text } from "../../helpers"
 

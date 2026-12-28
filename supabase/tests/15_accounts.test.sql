@@ -50,8 +50,11 @@ insert into public.calendar_events (id, title, start_date, calendar_id, category
   (9931, 'Public event', '{"day":1,"month":0,"year":1}', 9911, 9921, false),
   (9932, 'Private event', '{"day":2,"month":0,"year":1}', 9911, null, true),
   (9933, 'Event of someone else', '{"day":2,"month":0,"year":1}', 9914, null, false);
-insert into public.characters (id, name, birth, world_id) values
-  (9941, 'Asménys', '{"day":1,"month":0,"year":1}', 9901);
+insert into public.characters (id, name, birth, world_id, hidden, portrait_path) values
+  (9941, 'Asménys', '{"day":1,"month":0,"year":1}', 9901, false, '9941/00000000-0000-4000-8000-00000000000a.webp');
+insert into public.character_hidden_dates (character_id, death) values (9941, '{"day":2,"month":0,"year":3}');
+insert into public.character_sections (character_id, title, position, hidden) values
+  (9941, 'Secrets', 1, true), (9941, 'Story', 0, false);
 
 -- The table ----------------------------------------------------------------------------------
 select policies_are('public', 'account_deletions', array[
@@ -96,7 +99,7 @@ select throws_ok(
 
 -- Before closing -----------------------------------------------------------------------------
 select is(public.account_overview(), jsonb_build_object(
-  'worlds', 2, 'calendars', 3, 'events', 2, 'characters', 1, 'banners', 1,
+  'worlds', 2, 'calendars', 3, 'events', 2, 'characters', 1, 'banners', 1, 'portraits', 1,
   'deletionDays', public.account_deletion_days(), 'deletion', null, 'ban', null,
   'profile', jsonb_build_object('name', null, 'nameRemoved', false, 'isPublic', true)
 ), 'the overview counts the person''s content, drafts and private events included');
@@ -178,6 +181,10 @@ select is(jsonb_path_query_array(data, '$.worlds[*].calendars[*].moons[*].name')
     || jsonb_path_query_array(data, '$.worlds[*].calendars[*].categories[*].name')
     || jsonb_path_query_array(data, '$.worlds[*].characters[*].name'),
   '["Selene", "Primo", "Battles", "Asménys"]', 'the export holds moons, months, categories and characters') from exported;
+select is(data #> '{worlds,0,characters,0,hiddenDates}', '{"birth": null, "death": {"day": 2, "month": 0, "year": 3}}',
+  'the export holds hidden dates') from exported;
+select is(jsonb_path_query_array(data, '$.worlds[*].characters[*].sections[*].title'), '["Story", "Secrets"]',
+  'and private sections, in order') from exported;
 select is(jsonb_path_query_array(data, '$.signInHistory[*].ip'), '["192.0.2.1"]',
   'the export holds the person''s own sign-ins') from exported;
 select is(jsonb_array_length(data -> 'reportsSent'), 2, 'the export holds the reports the person sent') from exported;
@@ -195,6 +202,7 @@ select throws_ok('select public.account_overview()', '42501', null, 'visitors ha
 select pg_temp.as_user('00000000-0000-0000-0000-00000000f001', 'admin');
 select throws_ok('select public.purge_closed_accounts()', '42501', null, 'nobody signed in runs the erasure');
 select throws_ok('select public.purge_orphaned_banners()', '42501', null, 'nobody signed in deletes banner files');
+select throws_ok('select public.purge_orphaned_portraits()', '42501', null, 'nor portrait files');
 
 -- The erasure --------------------------------------------------------------------------------
 select pg_temp.as_admin();
@@ -255,8 +263,9 @@ select results_eq(
 
 select results_eq(
   $$ select jobname::text, schedule::text, active from cron.job where jobname like 'purge-%' order by jobname $$,
-  $$ values ('purge-closed-accounts', '0 * * * *', true), ('purge-orphaned-banners', '10 * * * *', true) $$,
-  'both jobs run every hour');
+  $$ values ('purge-closed-accounts', '0 * * * *', true), ('purge-orphaned-banners', '10 * * * *', true),
+    ('purge-orphaned-portraits', '20 * * * *', true) $$,
+  'the jobs run every hour');
 
 select * from finish();
 rollback;

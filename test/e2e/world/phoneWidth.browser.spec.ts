@@ -4,6 +4,7 @@ import type { Locator, Page } from "playwright-core"
 import {
   admin,
   createCalendar,
+  createCharacter,
   createEvent,
   createUser,
   createWorld,
@@ -20,6 +21,7 @@ describe("long names on a phone", async () => {
   let gm: TestUser
   let worldId: number
   let calendarId: number
+  let characterId: number
 
   beforeAll(async () => {
     gm = await createUser("Phone GM")
@@ -28,6 +30,7 @@ describe("long names on a phone", async () => {
     if (error) throw error
     calendarId = (await createCalendar(worldId, "published", { name: LONG_NAME })).id
     await createEvent(calendarId, "Alpha")
+    characterId = (await createCharacter(worldId, LONG_NAME, { description: LONG_NAME })).id
   })
   afterAll(() => deleteUser(gm))
 
@@ -118,6 +121,8 @@ describe("long names on a phone", async () => {
   it("wraps the breadcrumb instead of widening the page", async () => {
     for (const path of [
       `/my/worlds/${worldId}`,
+      `/my/worlds/${worldId}/characters`,
+      `/my/characters/${characterId}`,
       `/my/calendars/${calendarId}`,
       `/my/calendars/${calendarId}/events`,
       `/my/calendars/${calendarId}/events/orphans`
@@ -160,6 +165,14 @@ describe("long names on a phone", async () => {
     await expect.poll(() => worldPage.getByRole("tab").count()).toBeGreaterThan(0)
     await expectTitleClear(await expectFits(worldPage))
     await worldPage.close()
+
+    const charactersPage = await open(`/my/worlds/${worldId}/characters`)
+    const card = charactersPage.getByTestId("character-card")
+    expect.soft(await overflows(card.getByRole("heading")), "card title").toBeLessThanOrEqual(0)
+    await charactersPage.getByTestId("character-new").click()
+    await charactersPage.getByTestId("character-public").click()
+    await expectTitleClear(await expectFits(charactersPage))
+    await charactersPage.close()
   })
 
   it("keeps the deletion of an event on the screen", async () => {

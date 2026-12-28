@@ -73,7 +73,7 @@ describe("report reasons", () => {
 
 describe("reportSchema", () => {
   it("accepts every target and reason, and trims the details", () => {
-    for (const target of ["world", "calendar", "event"] as const) {
+    for (const target of ["world", "calendar", "event", "character"] as const) {
       expect(reportSchema.parse({ target, targetId: 4, reason: "spam" })).toEqual({
         target,
         targetId: 4,
@@ -92,7 +92,7 @@ describe("reportSchema", () => {
   it("refuses unknown targets and reasons, and bad ids", () => {
     const fails = (report: unknown) => !reportSchema.safeParse(report).success
 
-    expect(fails({ target: "character", targetId: 1, reason: "spam" })).toBe(true)
+    expect(fails({ target: "planet", targetId: 1, reason: "spam" })).toBe(true)
     expect(fails({ target: "event", targetId: 1, reason: "rude" })).toBe(true)
     expect(fails({ target: "event", targetId: 0, reason: "spam" })).toBe(true)
     expect(fails({ target: "event", targetId: 1.5, reason: "spam" })).toBe(true)

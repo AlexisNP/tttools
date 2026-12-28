@@ -34,9 +34,36 @@ const ITEM_FIELDS = {
       months:calendar_months (name, position),
       world:worlds (id, name, gmId:gm_id, ${OWNER})
     )
+  `,
+  character: `
+    id,
+    shortId:short_id,
+    name,
+    description,
+    wiki,
+    hidden,
+    portraitPath:portrait_path,
+    birth,
+    death,
+    createdAt:created_at,
+    updatedAt:updated_at,
+    moderation,
+    sections:character_sections (id, title, content),
+    calendar:calendars (
+      id,
+      shortId:short_id,
+      name,
+      months:calendar_months (name, position)
+    ),
+    world:worlds (id, name, gmId:gm_id, ${OWNER})
   `
 }
-const ITEM_TABLES = { world: "worlds", calendar: "calendars", event: "calendar_events" } as const
+const ITEM_TABLES = {
+  world: "worlds",
+  calendar: "calendars",
+  event: "calendar_events",
+  character: "characters"
+} as const
 
 export default defineEventHandler(async (event) => {
   await requireModerator(event)
@@ -49,12 +76,19 @@ export default defineEventHandler(async (event) => {
   }
 
   const client = await serverSupabaseClient(event)
+  const itemQuery = client
+    .from(ITEM_TABLES[params.target])
+    .select(ITEM_FIELDS[params.target])
+    .eq("id", params.id)
+  if (params.target === "character") {
+    itemQuery
+      .eq("sections.hidden", false)
+      .order("position", { referencedTable: "sections" })
+      .order("id", { referencedTable: "sections" })
+  }
+
   const [item, reports, history] = await Promise.all([
-    client
-      .from(ITEM_TABLES[params.target])
-      .select(ITEM_FIELDS[params.target])
-      .eq("id", params.id)
-      .maybeSingle<Record<string, unknown>>(),
+    itemQuery.maybeSingle<Record<string, unknown>>(),
     client
       .from("content_reports")
       .select(ITEM_REPORT_FIELDS)

@@ -1,6 +1,7 @@
 import type { Calendar } from "@@/models/CalendarConfig"
 import type { CalendarEvent } from "@@/models/CalendarEvent"
 import type { Category } from "@@/models/Category"
+import type { CalendarCharacter } from "@@/models/Characters"
 
 export const GM_ID = "11111111-1111-1111-1111-111111111111"
 export const OTHER_USER_ID = "22222222-2222-2222-2222-222222222222"
@@ -54,3 +55,9 @@ export const calendar = (overrides: Partial<Calendar> = {}): Calendar => ({
   world: { id: 7, name: "Test world", gmId: GM_ID, state: "published" },
   ...overrides
 })
+
+export const character = (
+  id: number,
+  name: string,
+  extra: Partial<CalendarCharacter> = {}
+): CalendarCharacter => ({ id, shortId: `character-${id}`, name, hidden: false, ...extra })

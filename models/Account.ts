@@ -14,6 +14,7 @@ export interface AccountCounts {
   events: number
   characters: number
   banners: number
+  portraits: number
 }
 
 export interface AccountOverview extends AccountCounts {
@@ -28,6 +29,7 @@ export interface AccountExportWorld {
   name: string
   banner_path: string | null
   calendars: { id: number; name: string }[]
+  characters: { id: number; portrait_path: string | null }[]
 }
 
 export interface AccountExport {

@@ -347,6 +347,7 @@ async function handleSubmit() {
     moons: hasMoonsData ? toMoons(moons.value) : undefined,
     // The API does not take events: no need to send them back
     events: undefined,
+    characters: undefined,
     ...(hasWeeksData && { weekdays, weekStart }),
     worldId: props.world?.id
   }

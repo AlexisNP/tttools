@@ -24,7 +24,7 @@ Pas de publicité, pas de liens douteux, pas de copies en série du même calend
 Chaque contenu et profil peut être signalé. Une personne lit chaque signalement. Celle que vous signalez ne sait pas qui vous êtes.
 
 ## Ce que nous pouvons faire
-- Masquer un évènement, un calendrier ou un monde.
+- Masquer un évènement, un calendrier, un personnage ou un monde.
 - Retirer un calendrier d'Explorer.
 - Retirer un nom public.
 - Bannir un compte, temporairement ou définitivement.

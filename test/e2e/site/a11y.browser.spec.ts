@@ -4,6 +4,8 @@ import {
   admin,
   clearModeration,
   createCalendar,
+  createCharacter,
+  createSection,
   createEvent,
   createShowcaseCalendar,
   createUser,
@@ -27,6 +29,8 @@ describe("accessibility", async () => {
   let gm: TestUser
   let worldId: number
   let calendarId: number
+  let characterId: number
+  let characterShortId: string
   let shortId: string
   let showcaseShortId: string
   let moderator: TestUser
@@ -41,6 +45,25 @@ describe("accessibility", async () => {
     const calendar = await createCalendar(worldId)
     calendarId = calendar.id
     shortId = calendar.short_id
+    const character = await createCharacter(worldId, "Ysolde Marrow", {
+      description: "Harbour captain",
+      birth: { day: 1, month: -1, year: 1418 }
+    })
+    characterId = character.id
+    characterShortId = character.short_id
+    await createSection(characterId, "Story", { content: "<p>Born on a barge.</p>" })
+    await createCharacter(worldId, "Tobin", { hidden: true })
+    const born = { day: 12, month: 1, year: 5 }
+    await Promise.all([
+      createCharacter(worldId, "Newborn", { calendar_id: calendar.id, birth: born }),
+      createCharacter(worldId, "Hask", {
+        calendar_id: calendar.id,
+        birth: { ...born, year: 1 },
+        death: { ...born, day: 20 }
+      }),
+      createCharacter(worldId, "Veil", { calendar_id: calendar.id, birth: born, hidden: true })
+    ])
+    await createSection(characterId, "Secrets", { content: "<p>Hers.</p>", hidden: true })
     showcaseShortId = (await createShowcaseCalendar(gm)).short_id
     const reported = await createEvent(calendar.id, "Market day", { day: 3, month: 1, year: 5 })
     reportedId = reported.id
@@ -99,6 +122,9 @@ describe("accessibility", async () => {
         "/rules",
         `/users/${gm.id}`,
         `/calendars/${showcaseShortId}`,
+        `/calendars/${shortId}`,
+        `/characters/${characterShortId}`,
+        "/characters/no-such-character",
         "/no-such-page"
       ]) {
         await page.goto(url(path), { waitUntil: "hydration" })
@@ -110,7 +136,12 @@ describe("accessibility", async () => {
     it("passes on the GM's pages", async () => {
       const page = await open(viewport, gm)
 
-      for (const path of ["/my/", `/my/worlds/${worldId}`]) {
+      for (const path of [
+        "/my/",
+        `/my/worlds/${worldId}`,
+        `/my/worlds/${worldId}/characters`,
+        `/my/characters/${characterId}`
+      ]) {
         await page.goto(url(path), { waitUntil: "hydration" })
         expect({ path, violations: await violations(page) }).toEqual({ path, violations: [] })
       }
@@ -227,9 +258,34 @@ describe("accessibility", async () => {
       expect(await violations(page, ".event-popover")).toEqual([])
       await page.keyboard.press("Escape")
 
+      expect(await page.getByTestId("character-date").count()).toBe(4)
+      await page.getByRole("button", { name: "Veil, birth" }).click()
+      await page.getByTestId("character-date-private").waitFor()
+      expect(await violations(page, '[data-testid="character-date-details"]')).toEqual([])
+      await page.keyboard.press("Escape")
+
       await page.getByRole("button", { name: "New event" }).click()
       await page.getByRole("dialog").locator(".tiptap").waitFor()
       expect(await violations(page, '[role="dialog"]')).toEqual([])
+      await page.close()
+    })
+
+    it("passes on the characters' ages, in their tab and in an event", async () => {
+      const page = await open(viewport, gm)
+      await page.goto(url(`/calendars/${shortId}`), { waitUntil: "hydration" })
+      const openTools = page.getByTestId("calendar-sidebar-open")
+      if (await openTools.isVisible()) await openTools.click()
+      await page.getByTestId("calendar-sidebar-tab-ages").click()
+      const pins = page.getByRole("button", { name: /^Pin / })
+      for (const name of await pins.evaluateAll((all) => all.map((pin) => pin.ariaLabel!))) {
+        await page.getByRole("button", { name, exact: true }).click()
+      }
+      expect(await violations(page, '[data-testid="calendar-sidebar"]')).toEqual([])
+      await page.keyboard.press("Escape")
+
+      await page.locator("button.event-button", { hasText: "Market day" }).first().click()
+      await page.getByTestId("event-ages-row").first().waitFor()
+      expect(await violations(page, ".event-popover")).toEqual([])
       await page.close()
     })
   })

@@ -89,6 +89,16 @@ async function decided() {
               <ModerationOwnerLink :id="world?.gmId" :person="world?.owner" />
             </template>
           </i18n-t>
+          <i18n-t
+            v-else-if="detail.item && detail.target === 'character'"
+            keypath="admin.detail.intro.character"
+            scope="global"
+          >
+            <template #world>{{ world?.name }}</template>
+            <template #owner>
+              <ModerationOwnerLink :id="world?.gmId" :person="world?.owner" />
+            </template>
+          </i18n-t>
           <i18n-t v-else-if="detail.item" keypath="admin.detail.intro.world" scope="global">
             <template #owner>
               <ModerationOwnerLink :id="world?.gmId" :person="world?.owner" />
@@ -109,7 +119,10 @@ async function decided() {
             <Heading id="report-list" level="h2">
               {{ t("admin.detail.reports", { count: detail.reports.length }) }}
             </Heading>
-            <ModerationReportEntries :reports="detail.reports" />
+            <p v-if="!detail.reports.length" class="text-muted-foreground">
+              {{ t("admin.reports.empty") }}
+            </p>
+            <ModerationReportEntries v-else :reports="detail.reports" />
           </section>
 
           <section aria-labelledby="item-history" class="grid gap-2">

@@ -33,6 +33,11 @@ const HIDDEN_QUERIES = {
     table: "calendar_events",
     fields: `id, title, moderation,
       calendar:calendars (id, shortId:short_id, name, world:worlds (id, name))`
+  },
+  character: {
+    table: "characters",
+    fields:
+      "id, shortId:short_id, name, moderation, world:worlds (id, name, owner:users!worlds_gm_id_fkey (username))"
   }
 } as const
 

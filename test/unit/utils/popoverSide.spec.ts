@@ -20,6 +20,11 @@ describe("popoverSide", () => {
     expect(popoverSide(at(200, 340), viewport, 440)).toBe("right")
   })
 
+  it("keeps clear of what is on the left of the screen", () => {
+    expect(popoverSide(at(500, 600), { ...viewport, left: 280 }, 440)).toBe("right")
+    expect(popoverSide(at(730, 830), { ...viewport, left: 280 }, 440)).toBe("left")
+  })
+
   it("opens above or below when neither side has room", () => {
     // A bar spanning the whole row
     expect(popoverSide(at(190, 1400, 300), viewport, 440)).toBe("bottom")

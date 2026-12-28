@@ -9,11 +9,19 @@ import { seriesOf } from "@@/models/CalendarEvent"
  * an event moves this one onto it (see `toggleEventDetails` in the calendar store).
  */
 const { closeEventDetails, revealDeleteEventModal } = useCalendar()
-const { isEventDetailsOpen, detailsEvent, detailsAnchor, lastActiveEvent, isReadOnly } =
-  storeToRefs(useCalendar())
+const {
+  isEventDetailsOpen,
+  detailsEvent,
+  detailsCharacter,
+  detailsAnchor,
+  lastActiveEvent,
+  isReadOnly
+} = storeToRefs(useCalendar())
+const { isSidebarOpened } = storeToRefs(useUiStore())
 
 // Beside the event when there is room (w-96 + offset + collision padding), else above/below
 const DETAILS_ROOM = 384 + 8 + 50
+const agesTabWidth = useAgesTabWidth()
 const side = ref<PopoverSide>("left")
 
 /**
@@ -43,10 +51,10 @@ const reference = computed(() => {
 let interactedOutside = false
 
 watch(
-  [isEventDetailsOpen, detailsAnchor],
+  [isEventDetailsOpen, detailsAnchor, agesTabWidth],
   ([open, anchor]) => {
     if (!open) return
-    side.value = popoverSideOf(anchor, DETAILS_ROOM)
+    side.value = popoverSideOf(anchor, DETAILS_ROOM, "left", Math.max(0, agesTabWidth.value - 50))
     interactedOutside = false
   },
   { flush: "sync" }
@@ -59,7 +67,8 @@ function handleOpenChange(open: boolean) {
 function handleInteractOutside(event: Event) {
   // On the event button itself: let its click toggle the popover instead of closing then
   // reopening it right away
-  if (detailsAnchor.value?.contains(event.target as Node)) {
+  const target = event.target as Element
+  if (detailsAnchor.value?.contains(target) || target.closest("[data-keeps-event-details]")) {
     event.preventDefault()
     return
   }
@@ -68,11 +77,13 @@ function handleInteractOutside(event: Event) {
 
 function handleCloseAutoFocus(event: Event) {
   event.preventDefault()
+  if (isSidebarOpened.value) return
   if (!interactedOutside && detailsAnchor.value?.isConnected) detailsAnchor.value.focus()
 }
 
 // "Delete" deletes the event whose details are open
-onKeyStroke("Delete", () => {
+onKeyStroke("Delete", ({ target }) => {
+  if (target instanceof HTMLInputElement) return
   if (!isEventDetailsOpen.value || !detailsEvent.value || isReadOnly.value) return
   lastActiveEvent.value = structuredClone(toRaw(seriesOf(detailsEvent.value)))
   closeEventDetails()
@@ -84,8 +95,17 @@ onKeyStroke("Delete", () => {
   <UiPopover :open="isEventDetailsOpen" @update:open="handleOpenChange">
     <PopoverAnchor :reference class="hidden" />
 
+    <LazyCalendarEventCharacterDetails
+      v-if="detailsCharacter"
+      :character="detailsCharacter.character"
+      :date="detailsCharacter.date"
+      :side
+      @query:close-popover="closeEventDetails"
+      @interact-outside="handleInteractOutside"
+      @close-auto-focus="handleCloseAutoFocus"
+    />
     <LazyCalendarEventDetails
-      v-if="detailsEvent"
+      v-else-if="detailsEvent"
       :event="detailsEvent"
       :side
       @query:close-popover="closeEventDetails"

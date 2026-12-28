@@ -11,7 +11,6 @@ const props = defineProps<{
   target: ContentTarget
   targetId: number
   moderation: Moderation
-  calendarNb?: number
 }>()
 
 const emit = defineEmits<{ requested: [at: string] }>()
@@ -36,10 +35,7 @@ const title = computed(() =>
 const consequence = computed(() => {
   if (!isHidden.value) return t("moderationNotice.notListed.text")
   if (props.target === "event") return ""
-  if (props.target === "calendar") return t("moderationNotice.onlyYou.calendar")
-  return props.calendarNb === undefined
-    ? t("moderationNotice.onlyYou.world")
-    : t("moderationNotice.onlyYou.worldCount", props.calendarNb)
+  return t(`moderationNotice.onlyYou.${props.target}`)
 })
 
 async function request() {

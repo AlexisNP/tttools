@@ -7,11 +7,14 @@ import {
   admin,
   bannerFiles,
   createCalendar,
+  createCharacter,
   createEvent,
   createUser,
   createWorld,
   deleteUser,
+  portraitFiles,
   removeBannerFiles,
+  removePortraitFiles,
   type TestUser
 } from "../helpers/supabase"
 
@@ -27,6 +30,7 @@ describe("account API", async () => {
   let draftWorldId: number
   let otherWorldId: number
   let leaverWorldId: number | undefined
+  let leaverCharacterId: number | undefined
   let calendar: Awaited<ReturnType<typeof createCalendar>>
   let otherCalendarId: number
 
@@ -50,6 +54,7 @@ describe("account API", async () => {
 
   afterAll(async () => {
     if (leaverWorldId) await removeBannerFiles(leaverWorldId)
+    if (leaverCharacterId) await removePortraitFiles(leaverCharacterId)
     await Promise.all([deleteUser(owner), deleteUser(other), deleteUser(leaver)])
   })
 
@@ -74,6 +79,7 @@ describe("account API", async () => {
       events: 2,
       characters: 0,
       banners: 0,
+      portraits: 0,
       deletionDays: 14,
       deletion: null,
       ban: null,
@@ -128,7 +134,7 @@ describe("account API", async () => {
     expect((await call(owner, "DELETE", "/api/account/deletion")).body).toEqual({ deletion: null })
   })
 
-  it("erases a due account, its content and its banner files", async () => {
+  it("erases a due account, its content, its banner and portrait files", async () => {
     leaverWorldId = (await createWorld(leaver)).id
     const file = `${randomUUID()}.webp`
     const { error: uploadError } = await admin.storage
@@ -136,6 +142,13 @@ describe("account API", async () => {
       .upload(`${leaverWorldId}/${file}`, new Blob(["image"], { type: "image/webp" }))
     expect(uploadError).toBeNull()
     expect(await bannerFiles(leaverWorldId)).toEqual([file])
+
+    leaverCharacterId = (await createCharacter(leaverWorldId, "Leaving character")).id
+    const { error: portraitUploadError } = await admin.storage
+      .from("character-portraits")
+      .upload(`${leaverCharacterId}/${file}`, new Blob(["image"], { type: "image/webp" }))
+    expect(portraitUploadError).toBeNull()
+    expect(await portraitFiles(leaverCharacterId)).toEqual([file])
 
     expect((await call(leaver, "POST", "/api/account/deletion")).status).toBe(200)
     const { error: dateError } = await admin
@@ -151,11 +164,19 @@ describe("account API", async () => {
     expect((await admin.from("worlds").select("id").eq("id", leaverWorldId)).data).toEqual([])
     expect((await admin.from("worlds").select("id").eq("id", worldId)).data).toHaveLength(1)
 
-    const { error: bannerError } = await admin.rpc("purge_orphaned_banners")
+    expect((await admin.from("characters").select("id").eq("id", leaverCharacterId)).data).toEqual(
+      []
+    )
+
+    const purges = await Promise.all([
+      admin.rpc("purge_orphaned_banners"),
+      admin.rpc("purge_orphaned_portraits")
+    ])
     expect(
-      bannerError,
-      "the banner job needs the Vault secrets project_url and secret_key: see the README"
-    ).toBeNull()
+      purges.map(({ error }) => error),
+      "the image jobs need the Vault secrets project_url and secret_key: see the README"
+    ).toEqual([null, null])
     await expect.poll(() => bannerFiles(leaverWorldId!), { timeout: 10_000 }).toEqual([])
+    await expect.poll(() => portraitFiles(leaverCharacterId!), { timeout: 10_000 }).toEqual([])
   })
 })

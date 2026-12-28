@@ -286,14 +286,14 @@ The `/rules` page is `content/sections/{en,fr}/rules.md`: edit both languages. T
 
 ## Erasing accounts
 
-People close their account at `/my/account`. Their content is hidden at once, and everything is erased 14 days later, unless they restore the account. Two `pg_cron` jobs in the database do the erasing, every hour:
+People close their account at `/my/account`. Their content is hidden at once, and everything is erased 14 days later, unless they restore the account. Three `pg_cron` jobs in the database do the erasing, every hour:
 
 - `purge-closed-accounts` deletes the accounts that are due, with all their content.
-- `purge-orphaned-banners` deletes the banner files of worlds that no longer exist, through the Storage API. It reads the API's address and its secret key from Supabase Vault.
+- `purge-orphaned-banners` deletes the banner files of worlds that no longer exist, and `purge-orphaned-portraits` the portrait files of characters that no longer exist. Both use the Storage API, and read its address and secret key from Supabase Vault.
 
 ### Setting up the Vault secrets
 
-The second job, and `test/e2e/api/apiAccount.spec.ts`, fail without them. Locally, run this once, and again after a `db reset`:
+The last two jobs, and `test/e2e/api/apiAccount.spec.ts`, fail without them. Locally, run this once, and again after a `db reset`:
 
 ```bash
 KEY=$(pnpm exec supabase status -o env 2>/dev/null | sed -n 's/^SECRET_KEY="\(.*\)"/\1/p')
@@ -309,7 +309,7 @@ On a server, create the same two secrets with that server's own key. `project_ur
 ### What a server needs
 
 - `pg_cron` and `pg_net` in `shared_preload_libraries`, as in Supabase's own Postgres image.
-- Both jobs in the list, and no failed run:
+- The three jobs in the list, and no failed run:
 
   ```sql
   select jobname, schedule, active from cron.job;
@@ -322,7 +322,7 @@ On a server, create the same two secrets with that server's own key. `project_ur
   select user_id, due_at from public.account_deletions where due_at < now() - interval '1 day';
   ```
 
-- Only status 200 here, once a banner has been erased. The answers are kept for a few hours:
+- Only status 200 here, once a banner or a portrait has been erased. The answers are kept for a few hours:
 
   ```sql
   select status_code, error_msg, created from net._http_response order by created desc limit 10;
@@ -342,7 +342,7 @@ The sign-in history in `auth.audit_log_entries` is not one of these logs: it is 
 
 - Accounts that were already erased come back, and the hourly job erases them again. This works because an account closes 14 days before it is erased, so a backup of 14 days or less already holds its closing date. **Do not keep backups longer than an account stays closed.**
 - Accounts closed after the backup was made come back open. If the old database can still be read, copy its `public.account_deletions` rows before switching over.
-- Check that both jobs and both Vault secrets are still there.
+- Check that the three jobs and both Vault secrets are still there.
 
 ### Changing the 14 days
 

@@ -3,11 +3,15 @@ import { afterAll, beforeAll, describe, expect, inject, it } from "vitest"
 import { createPage, setup, url } from "@nuxt/test-utils/e2e"
 import { strFromU8, unzipSync } from "fflate"
 import {
+  admin,
   createCalendar,
+  createCharacter,
   createEvent,
+  createSection,
   createUser,
   createWorld,
   deleteUser,
+  removePortraitFiles,
   type TestUser
 } from "../helpers/supabase"
 
@@ -23,6 +27,7 @@ describe("account settings", async () => {
     let user: TestUser
     let worldId: number
     let calendar: Awaited<ReturnType<typeof createCalendar>>
+    let characterId: number
 
     beforeAll(async () => {
       user = await createUser("Leaving GM")
@@ -30,8 +35,23 @@ describe("account settings", async () => {
       calendar = await createCalendar(worldId)
       await createEvent(calendar.id, "Market day")
       await createEvent(calendar.id, "Secret meeting", undefined, { hidden: true })
+      characterId = (await createCharacter(worldId, "Ysolde Marrow", { hidden: true })).id
+      await createSection(characterId, "Secrets", { content: "<p>She sank it.</p>", hidden: true })
+      const portrait = `${characterId}/portrait.webp`
+      const { error: uploadError } = await admin.storage
+        .from("character-portraits")
+        .upload(portrait, new Blob(["image"], { type: "image/webp" }))
+      if (uploadError) throw uploadError
+      const { error } = await admin
+        .from("characters")
+        .update({ portrait_path: portrait })
+        .eq("id", characterId)
+      if (error) throw error
     })
-    afterAll(() => deleteUser(user))
+    afterAll(async () => {
+      await removePortraitFiles(characterId)
+      await deleteUser(user)
+    })
 
     async function open(path: string, as?: TestUser) {
       const page = await createPage(undefined, { viewport })
@@ -73,11 +93,19 @@ describe("account settings", async () => {
       const calendarPath = Object.keys(files).find((path) =>
         path.startsWith(`calendars/${calendar.id}-`)
       )!
-      expect(Object.keys(files).sort()).toEqual(["README.txt", calendarPath, "data.json"].sort())
+      const portraitPath = `portraits/${characterId}.webp`
+      expect(Object.keys(files).sort()).toEqual(
+        ["README.txt", calendarPath, "data.json", portraitPath].sort()
+      )
+      expect(strFromU8(files[portraitPath]!)).toBe("image")
 
       const data = JSON.parse(strFromU8(files["data.json"]!))
       expect(data.account.email).toBe(user.email)
       expect(data.worlds.map(({ id }: { id: number }) => id)).toEqual([worldId])
+      expect(data.worlds[0].characters[0]).toMatchObject({
+        name: "Ysolde Marrow",
+        sections: [{ title: "Secrets", content: "<p>She sank it.</p>" }]
+      })
       const exported = JSON.parse(strFromU8(files[calendarPath]!))
       expect(exported.calendar.events.map(({ title }: { title: string }) => title).sort()).toEqual([
         "Market day",

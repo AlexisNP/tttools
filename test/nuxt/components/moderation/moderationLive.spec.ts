@@ -79,7 +79,8 @@ const action = (id: number): ModerationHistoryEntry => ({
   owner: null,
   world: null,
   calendar: null,
-  event: { id, title: `Event ${id}` }
+  event: { id, title: `Event ${id}` },
+  character: null
 })
 
 beforeEach(() => {

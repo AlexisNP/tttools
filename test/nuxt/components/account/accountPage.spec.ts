@@ -68,6 +68,7 @@ beforeEach(() => {
     events: 148,
     characters: 0,
     banners: 0,
+    portraits: 0,
     deletionDays: 14,
     deletion: null,
     ban: null,
@@ -98,6 +99,12 @@ afterEach(() => {
 })
 
 describe("account page", () => {
+  it("counts the characters and their portraits", async () => {
+    Object.assign(overview, { characters: 3, portraits: 1 })
+    await openPage()
+    expect(items("account-erased").slice(3, 5)).toEqual(["3 characters", "1 portrait"])
+  })
+
   it("lists what is erased, without what the account has none of", async () => {
     await openPage()
 
@@ -158,7 +165,7 @@ describe("account page", () => {
     await vi.waitFor(() => expect(byTestId("account-closed")).toBeNull())
     expect(byTestId("account-delete")).not.toBeNull()
     expect(toasts()).toContain(
-      "Account restored. Your public worlds and calendars are visible again."
+      "Account restored. Your public worlds, calendars and characters are visible again."
     )
     expect(text(document.activeElement)).toBe("Account settings")
   })
@@ -237,7 +244,9 @@ describe("ban notice", () => {
     expect(document.getElementById(notice.getAttribute("aria-labelledby")!)).toBe(
       notice.querySelector("h2")
     )
-    expect(text(notice)).toContain("Until then, only you can see your worlds and calendars")
+    expect(text(notice)).toContain(
+      "Until then, only you can see your worlds, calendars and characters"
+    )
     expect(items("account-banned-reasons")).toEqual(["Personal data", "Harassment"])
     expect(byTestId("account-banned-note")!.innerHTML).toBe(ban.note)
     expect(text(notice)).toContain("This goes against the rules of the site.")

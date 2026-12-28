@@ -50,9 +50,9 @@ function canvasBlob(canvas: HTMLCanvasElement, type: string): Promise<Blob | nul
  * cards of `/my` light, since storage image transforms are a paid feature in production. Throws
  * on a file the browser cannot read as an image.
  */
-export async function prepareWorldBanner(file: File): Promise<Blob> {
+export async function prepareWorldBanner(file: File, max = WORLD_BANNER_MAX_SIDE): Promise<Blob> {
   const bitmap = await createImageBitmap(file)
-  const { width, height } = fitBannerSize(bitmap.width, bitmap.height)
+  const { width, height } = fitBannerSize(bitmap.width, bitmap.height, max)
 
   const canvas = document.createElement("canvas")
   canvas.width = width

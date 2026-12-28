@@ -2,7 +2,12 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { mockNuxtImport, mountSuspended, registerEndpoint } from "@nuxt/test-utils/runtime"
 import { flushPromises } from "@vue/test-utils"
 import { getQuery, readBody } from "h3"
-import type { ModerationHistoryEntry, ReportDetail, ReportedItem } from "@@/models/Moderation"
+import type {
+  ModerationHistoryEntry,
+  ReportDetail,
+  ReportDetailCharacter,
+  ReportedItem
+} from "@@/models/Moderation"
 import OverviewPage from "#layers/moderation/app/pages/admin/index.vue"
 import ReportsPage from "#layers/moderation/app/pages/admin/reports/index.vue"
 import ReportPage from "#layers/moderation/app/pages/admin/reports/[target]/[id].vue"
@@ -200,9 +205,16 @@ describe("reports page", () => {
             reportCount: 1,
             reasons: [{ reason: "hateful", count: 1 }],
             status: "resolved"
+          }),
+          reportedItem({
+            target: "character",
+            targetId: 31,
+            title: "Ysolde Marrow",
+            calendar: null,
+            world: { id: 8, name: "Mirefolk" }
           })
         ],
-        total: 2,
+        total: 3,
         page: 1,
         pageSize: 20,
         reportCount: 4
@@ -212,13 +224,13 @@ describe("reports page", () => {
       route: "/admin/reports?status=resolved&target=event,nope&reason=spam",
       attachTo: document.body
     })
-    await vi.waitFor(() => expect(allByTestId("reports-row")).toHaveLength(2))
+    await vi.waitFor(() => expect(allByTestId("reports-row")).toHaveLength(3))
 
     expect(queries.at(-1)).toMatchObject({ status: "resolved", target: "event", reason: "spam" })
     expect(byTestId("reports-status-resolved")!.getAttribute("aria-selected")).toBe("true")
-    expect(text(byTestId("reports-summary"))).toBe("4 reports on 2 items")
+    expect(text(byTestId("reports-summary"))).toBe("4 reports on 3 items")
 
-    const [event, calendar] = allByTestId("reports-row")
+    const [event, calendar, character] = allByTestId("reports-row")
     const link = event!.querySelector("a")!
     expect(link.getAttribute("href")).toBe("/admin/reports/event/9")
     expect(text(event)).toContain("In Annales de Vel, world Vel")
@@ -227,6 +239,8 @@ describe("reports page", () => {
     expect(text(event)).toContain("Open")
     expect(text(calendar)).toContain("Calendar of the world Mirefolk")
     expect(text(calendar)).toContain("Resolved")
+    expect(character!.querySelector("a")!.getAttribute("href")).toBe("/admin/reports/character/31")
+    expect(text(character)).toContain("Character of the world Mirefolk")
 
     const filters = allByTestId("reports-filter-type")
     expect(filters[0]!.hasAttribute("data-filtered")).toBe(true)
@@ -429,9 +443,7 @@ describe("report page", () => {
 
     byTestId("review-hide")!.click()
     await flushPromises()
-    expect(text(byTestId("review-note-error"))).toBe(
-      "Write a note for the owner. They read it on their calendar."
-    )
+    expect(text(byTestId("review-note-error"))).toBe("Write a note. The owner reads it.")
     expect(bodies).toEqual([])
 
     byTestId("review-dismiss")!.click()
@@ -454,5 +466,111 @@ describe("report page", () => {
     expect(byTestId("review-hide")).toBeNull()
     expect(byTestId("review-dismiss")).not.toBeNull()
     expect(text(byTestId("reported-copied"))).toMatch(/Its owner deleted it\.$/)
+  })
+})
+
+describe("report page of a character", () => {
+  const character: ReportDetailCharacter = {
+    id: 31,
+    shortId: "ysolde",
+    name: "Ysolde Marrow",
+    description: "Harbour master <b>since</b> the flood",
+    wiki: null,
+    hidden: false,
+    portraitPath: "31/portrait.webp",
+    birth: { day: 4, month: 1, year: 1418 },
+    death: { day: 1, month: -1, year: 1452 },
+    sections: [{ id: 1, title: "Story", content: "<p>Born on a <strong>barge</strong>.</p>" }],
+    moderation: null,
+    updatedAt: new Date().toISOString(),
+    calendar: {
+      id: 3,
+      shortId: "vel",
+      name: "Annales de Vel",
+      months: [
+        { name: "Primo", position: 0 },
+        { name: "Verlys", position: 1 }
+      ]
+    },
+    world: { id: 7, name: "Vel", gmId: ACCOUNT_ID, owner: { username: "velmaster" } }
+  }
+  const characterDetail = (overrides: Partial<ReportDetail> = {}): ReportDetail => ({
+    target: "character",
+    targetId: 31,
+    item: character,
+    reports: [
+      {
+        ...eventDetail().reports[1]!,
+        target: "character",
+        targetId: 31,
+        snapshot: {
+          name: "Ysolde",
+          description: "Smuggler",
+          wiki: null,
+          sections: [
+            { title: "Story", content: "<p>Buy keys</p>" },
+            { title: "Empty", content: "" }
+          ]
+        }
+      }
+    ],
+    history: [],
+    ...overrides
+  })
+  async function openCharacter(detail: ReportDetail) {
+    clearNuxtData("moderation-report-character-31")
+    registerEndpoint("/api/admin/reports/character/31", () => detail)
+    mounted = await mountSuspended(ReportPage, {
+      route: "/admin/reports/character/31",
+      attachTo: document.body
+    })
+    await vi.waitFor(() => expect(byTestId("report-intro")).not.toBeNull())
+  }
+  const showNow = async () => {
+    byTestId("reported-now")!.dispatchEvent(new MouseEvent("mousedown", { bubbles: true }))
+    await vi.waitFor(() => expect(text(byTestId("reported-title"))).toBe("Ysolde Marrow"))
+  }
+
+  it("shows the text that was reported, then the character as it is now", async () => {
+    await openCharacter(characterDetail())
+    expect(text(byTestId("report-intro"))).toBe(
+      "A character of the world Vel, owned by velmaster. Reported once, first 2 days ago."
+    )
+    expect(text(byTestId("reported-title"))).toBe("Ysolde")
+    expect(text(byTestId("reported-summary"))).toBe("Smuggler")
+    expect(allByTestId("reported-section").map((section) => text(section))).toEqual([
+      "StoryBuy keys",
+      "Empty"
+    ])
+    expect(byTestId("character-portrait")).toBeNull()
+    expect(text(byTestId("reported-portrait-note"))).toBe(
+      'Reports do not keep the portrait. The one shown today is under "Now".'
+    )
+    expect(text(byTestId("reported-copied"))).toMatch(/The character changed since\.$/)
+    expect(text(byTestId("review-hide"))).toBe("Hide the character")
+    expect(byTestId("review-calendar")).toBeNull()
+
+    await showNow()
+    expect(text(byTestId("reported-summary"))).toBe("Harbour master <b>since</b> the flood")
+    expect(text(byTestId("reported-dates"))).toBe("Born: 4 Verlys 1418Died: 1452")
+    expect(byTestId("character-portrait")).not.toBeNull()
+    expect(byTestId("reported-portrait-note")).toBeNull()
+    expect(byTestId("reported-section")!.querySelector("strong")!.textContent).toBe("barge")
+  })
+
+  it("shows only the years when the calendar is private", async () => {
+    await openCharacter(characterDetail({ item: { ...character, calendar: null } }))
+    await showNow()
+    expect(text(byTestId("reported-dates"))).toBe("Born: 1418Died: 1452")
+  })
+
+  it("shows a character nobody reported, which can still be hidden", async () => {
+    await openCharacter(characterDetail({ reports: [] }))
+    expect(text(byTestId("reported-title"))).toBe("Ysolde Marrow")
+    expect(text(document.querySelector("#reported-content"))).toBe("The content")
+    expect(byTestId("reported-first")).toBeNull()
+    expect(text(document.body)).toContain("No report here.")
+    expect(byTestId("review-hide")).not.toBeNull()
+    expect(byTestId("review-dismiss")).toBeNull()
   })
 })

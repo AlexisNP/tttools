@@ -17,7 +17,7 @@ OVH SAS
 
 ## Terms of use
 
-**Effective date: December 22, 2026**
+**Effective date: December 27, 2026**
 
 ### 1. Acceptance of the terms
 
@@ -74,7 +74,7 @@ The [Rules](/rules) also say how to behave towards other people.
 #### 5.3 Moderation
 
 When content or an account breaks these terms, the [Rules](/rules) or the law, we can:
-- Hide an event, a calendar or a world from other people
+- Hide an event, a calendar, a character or a world from other people
 - Remove a calendar from Explore
 - Remove a public name
 - Ban an account, for up to 90 days or permanently

@@ -6,7 +6,7 @@ import { useToast } from "~/components/ui/toast"
 import type { Calendar } from "@@/models/CalendarConfig"
 import type { CalendarEvent } from "@@/models/CalendarEvent"
 import type { Moon } from "@@/models/Moon"
-import { calendar, claims, events, GM_ID, OTHER_USER_ID } from "../../fixtures"
+import { calendar, character, claims, events, GM_ID, OTHER_USER_ID } from "../../fixtures"
 import { setWindowWidth, spyDownloads, type Download, byTestId } from "../../helpers"
 
 const { user } = await vi.hoisted(async () => {
@@ -52,6 +52,7 @@ async function mountGear(
   const store = useCalendar()
   store.setActiveCalendar(calendar({ moons, ...overrides }))
   store.setHideMoons(false)
+  store.setCharacterDatesChoice("all")
   store.setGuestPreview(false)
   store.setViewType("month")
   store.toggleEditCalendar(false)
@@ -281,6 +282,57 @@ describe("calendar options", () => {
     await openOptions()
 
     expect(byTestId("options-hide-moons")).toBeNull()
+  })
+
+  it.each([GM_ID, OTHER_USER_ID])("choose which characters' dates to show (%s)", async (viewer) => {
+    const born = character(1, "Ilse", { birth: { day: 12, month: 1, year: 2 } })
+    await mountGear(viewer, [], { characters: [born] })
+    await openOptions()
+    const store = useCalendar()
+    const state = (choice: string) =>
+      byTestId(`options-character-dates-${choice}`)!.getAttribute("data-state")
+
+    expect(state("all")).toBe("on")
+    expect(store.currentCharacterDates).toHaveLength(1)
+
+    await toggle("options-character-dates-lifespan")
+    expect([state("all"), state("lifespan")]).toEqual(["off", "on"])
+    expect(store.currentCharacterDates).toHaveLength(0)
+
+    await toggle("options-character-dates-none")
+    await toggle("options-character-dates-none")
+    expect(state("none")).toBe("on")
+    expect(store.characterDatesChoice).toBe("none")
+    store.setCharacterDatesChoice("all")
+  })
+
+  it.each([GM_ID, OTHER_USER_ID])("turn off the ages in events (%s)", async (viewer) => {
+    const born = character(1, "Ilse", { birth: { day: 1, month: -1, year: 2 } })
+    await mountGear(viewer, [], { characters: [born] })
+    await openOptions()
+    const checked = () => byTestId("options-event-ages")!.getAttribute("aria-checked")
+
+    expect(checked()).toBe("true")
+    await toggle("options-event-ages")
+    expect(checked()).toBe("false")
+    expect(useCalendar().showEventAges).toBe(false)
+    await toggle("options-event-ages")
+    expect(useCalendar().showEventAges).toBe(true)
+  })
+
+  it("offer the ages in events only when a birth is known", async () => {
+    const died = character(1, "Ilse", { death: { day: 12, month: 1, year: 2 } })
+    await mountGear(GM_ID, [], { characters: [died] })
+    await openOptions()
+
+    expect(byTestId("options-event-ages")).toBeNull()
+  })
+
+  it("offer the characters' dates only to a calendar that has some", async () => {
+    await mountGear(GM_ID, [], { characters: [character(1, "Undated")] })
+    await openOptions()
+
+    expect(byTestId("options-character-dates-all")).toBeNull()
   })
 
   it("let the GM preview the calendar as a guest", async () => {

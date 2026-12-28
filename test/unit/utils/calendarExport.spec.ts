@@ -101,6 +101,7 @@ const calendar: Calendar = {
       orphaned: true
     }
   ] as CalendarEvent[],
+  characters: [{ id: 31, shortId: "ilse", name: "Ilse", hidden: false, birth: date(12, 0, 1460) }],
   eventNb: [{ count: 4 }],
   world: { id: 9, name: "Léïm" } as Calendar["world"],
   createdAt: "2026-01-01T00:00:00Z"

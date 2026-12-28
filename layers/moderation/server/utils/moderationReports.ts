@@ -19,10 +19,12 @@ export interface ReportRow extends ReportedTarget {
   reason: ReportReason
   status: ReportStatus
   createdAt: string
-  snapshot: { name?: string | null; title?: string }
+  snapshotName: string | null
+  snapshotTitle: string | null
   world: { id: number; name: string } | null
   calendar: { id: number; shortId: string; name: string } | null
   event: { id: number; title: string } | null
+  character: { id: number; name: string } | null
   owner: (Person & { id: string }) | null
 }
 
@@ -33,10 +35,12 @@ export const REPORT_ROW_FIELDS = `
   reason,
   status,
   createdAt:created_at,
-  snapshot,
+  snapshotName:snapshot->>name,
+  snapshotTitle:snapshot->>title,
   world:worlds (id, name),
   calendar:calendars (id, shortId:short_id, name),
   event:calendar_events (id, title),
+  character:characters (id, name),
   owner:users!content_reports_owner_id_fkey (${PERSON_FIELDS})
 `
 
@@ -48,6 +52,7 @@ function currentTitle(report: ReportRow): string | undefined {
   if (report.target === "world") return report.world?.name
   if (report.target === "calendar") return report.calendar?.name
   if (report.target === "event") return report.event?.title
+  if (report.target === "character") return report.character?.name
   return personName(report.owner) ?? undefined
 }
 
@@ -67,7 +72,7 @@ export function groupReports(oldestFirst: ReportRow[]): ReportedItem[] {
       return {
         target: first.target,
         targetId: first.targetId,
-        title: current ?? first.snapshot.title ?? first.snapshot.name ?? "",
+        title: current ?? first.snapshotTitle ?? first.snapshotName ?? "",
         deleted: current === undefined,
         calendar: first.target === "event" ? first.calendar : null,
         world: first.target === "world" ? null : first.world,
