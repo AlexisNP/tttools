@@ -1,49 +1,24 @@
 <script lang="ts" setup>
 import { PhCircleNotch, PhImage, PhTrash } from "@phosphor-icons/vue"
-import { characterPortraitIssues, type CharacterPortraitIssue } from "@@/models/Characters"
-import { preparePortrait } from "~/utils/characterForm"
-import type { FormBanner } from "~/utils/worldBannerForm"
+import { CHARACTER_PORTRAIT_MAX_SIDE, characterPortraitIssues } from "@@/models/Characters"
+import type { FormImage } from "~/utils/imageForm"
 
-const portrait = defineModel<FormBanner>({ required: true })
+const portrait = defineModel<FormImage>({ required: true })
 
 const fileInput = useTemplateRef<HTMLInputElement>("fileInput")
-const newBlob = computed(() => (portrait.value.kind === "new" ? portrait.value.blob : undefined))
-const previewUrl = useObjectUrl(newBlob)
+const { previewUrl, isPreparing, error, handleFile, remove } = useImageInput(portrait, {
+  maxSide: CHARACTER_PORTRAIT_MAX_SIDE,
+  issues: characterPortraitIssues
+})
 const shown = computed(() =>
   portrait.value.kind === "stored" ? portrait.value.path : previewUrl.value
 )
 
 const { t } = useI18n()
-const isPreparing = ref(false)
 const label = computed(() => {
   if (isPreparing.value) return t("entity.character.portrait.preparing")
   return t(`entity.character.portrait.${portrait.value.kind === "none" ? "add" : "change"}`)
 })
-const error = ref<"unreadable" | CharacterPortraitIssue["code"] | null>(null)
-
-async function handleFile(event: Event) {
-  const input = event.target as HTMLInputElement
-  const file = input.files?.[0]
-  input.value = ""
-  if (!file) return
-
-  error.value = null
-  isPreparing.value = true
-  const { data: blob, error: unreadable } = await tryCatch(preparePortrait(file))
-  isPreparing.value = false
-  if (unreadable) {
-    error.value = "unreadable"
-    return
-  }
-  const issue = characterPortraitIssues(blob)[0]
-  if (issue) error.value = issue.code
-  else portrait.value = { kind: "new", blob }
-}
-
-function remove() {
-  error.value = null
-  portrait.value = { kind: "none" }
-}
 </script>
 
 <template>

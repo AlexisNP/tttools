@@ -1,5 +1,5 @@
 import { serverSupabaseClient } from "#supabase/server"
-import type { World } from "@@/models/World"
+import { WORLD_BANNER_BUCKET, type World } from "@@/models/World"
 
 export default defineEventHandler(async (event) => {
   const client = await serverSupabaseClient(event)
@@ -13,7 +13,7 @@ export default defineEventHandler(async (event) => {
   try {
     // Before the row: the storage policies look the world up, so they refuse once it is gone
     await Promise.all([
-      removeWorldBanners(client, params.id),
+      removeImages(client, WORLD_BANNER_BUCKET, params.id),
       removeWorldPortraits(client, params.id)
     ])
 

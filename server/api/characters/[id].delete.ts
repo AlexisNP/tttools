@@ -1,4 +1,5 @@
 import { serverSupabaseClient } from "#supabase/server"
+import { CHARACTER_PORTRAIT_BUCKET } from "@@/models/Characters"
 
 export default defineEventHandler(async (event) => {
   const client = await serverSupabaseClient(event)
@@ -9,7 +10,7 @@ export default defineEventHandler(async (event) => {
     "L'identifiant du personnage est manquant ou mal renseigné."
   )
 
-  await removeCharacterPortraits(client, params.id)
+  await removeImages(client, CHARACTER_PORTRAIT_BUCKET, params.id)
 
   const { error } = await client.from("characters").delete().eq("id", params.id)
   if (error) throw unknownError()

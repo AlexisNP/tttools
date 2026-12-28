@@ -4,10 +4,10 @@ import {
   CHARACTER_SECTIONS_MAX,
   type CalendarCharacter,
   type Character,
-  type CharacterIssue,
-  type CharacterPortraitIssue
+  type CharacterIssue
 } from "@@/models/Characters"
 import type { RPGDate } from "@@/models/Date"
+import type { ImageIssue } from "@@/models/Image"
 
 export const SECTION_FIELDS = `
   id,
@@ -121,42 +121,18 @@ export function sectionWriteError(error: { message: string }) {
   return validationError([{ path: [], code: "too_many_rows", message }], message)
 }
 
-const PORTRAIT_ISSUE_MESSAGES: Record<CharacterPortraitIssue["code"], string> = {
+const PORTRAIT_ISSUE_MESSAGES: Record<ImageIssue["code"], string> = {
   missing: "Aucune image de portrait n'a été envoyée.",
   wrong_type: "Le portrait doit être une image WebP, JPEG ou PNG.",
   too_large: "Le portrait doit faire 1 Mo au plus."
 }
 
-export function portraitIssuesError(issues: CharacterPortraitIssue[]) {
+export function portraitIssuesError(issues: ImageIssue[]) {
   return fieldIssuesError(
     issues,
     PORTRAIT_ISSUE_MESSAGES,
     "Le portrait du personnage n'est pas valide."
   )
-}
-
-export async function removeCharacterPortraits(
-  client: SupabaseClient,
-  characterId: number,
-  keep?: string
-) {
-  const bucket = client.storage.from(CHARACTER_PORTRAIT_BUCKET)
-  const { data: files, error } = await bucket.list(String(characterId))
-  if (error) {
-    console.error(`Character ${characterId}: could not list the portrait files`, error.message)
-    return
-  }
-
-  const paths = files.map((file) => `${characterId}/${file.name}`).filter((path) => path !== keep)
-  if (!paths.length) return
-
-  const { error: removeError } = await bucket.remove(paths)
-  if (removeError) {
-    console.error(
-      `Character ${characterId}: could not delete the portrait files`,
-      removeError.message
-    )
-  }
 }
 
 const PORTRAITS_PER_DELETION = 500

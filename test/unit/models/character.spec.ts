@@ -12,7 +12,6 @@ import {
   characterSectionOrderSchema,
   characterSectionPatchSchema,
   characterSectionSchema,
-  isCharacterPortraitType,
   isYearOnly
 } from "@@/models/Characters"
 import type { RPGDate } from "@@/models/Date"
@@ -163,10 +162,5 @@ describe("characterPortraitIssues", () => {
 
   it.each(["image/webp", "image/jpeg", "image/png"])("accepts %s up to the limit", (type) => {
     expect(characterPortraitIssues({ type, size: CHARACTER_PORTRAIT_MAX_BYTES })).toEqual([])
-  })
-
-  it("knows the stored types only, not inherited keys", () => {
-    expect(isCharacterPortraitType("image/webp")).toBe(true)
-    expect(isCharacterPortraitType("toString")).toBe(false)
   })
 })

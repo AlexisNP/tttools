@@ -1,4 +1,5 @@
 import { serverSupabaseClient } from "#supabase/server"
+import { CHARACTER_PORTRAIT_BUCKET } from "@@/models/Characters"
 
 export default defineEventHandler(async (event) => {
   await assertSignedIn(event)
@@ -21,7 +22,7 @@ export default defineEventHandler(async (event) => {
 
   if (error) throw unknownError()
 
-  await removeCharacterPortraits(client, params.id)
+  await removeImages(client, CHARACTER_PORTRAIT_BUCKET, params.id)
 
   return { portraitPath: null }
 })

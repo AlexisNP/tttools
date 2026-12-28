@@ -4,16 +4,16 @@ import { flushPromises } from "@vue/test-utils"
 import { createError, getMethod, readBody, readMultipartFormData, type H3Event } from "h3"
 import { WorldFormCreate, WorldFormUpdate, WorldInputBanner } from "#components"
 import { WORLD_DESCRIPTION_MAX, WORLD_SCENES, type World } from "@@/models/World"
-import type { FormBanner } from "~/utils/worldBannerForm"
+import type { FormImage } from "~/utils/imageForm"
 import { Select } from "~/components/ui/select"
 import { useToast } from "~/components/ui/toast"
 import { calendar, claims, GM_ID } from "../../fixtures"
 
 // happy-dom cannot decode images (no createImageBitmap): the shrinking is replaced, the rest is real
-const { prepareWorldBanner } = vi.hoisted(() => ({ prepareWorldBanner: vi.fn() }))
-vi.mock("~/utils/worldBannerForm", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("~/utils/worldBannerForm")>()),
-  prepareWorldBanner
+const { prepareImage } = vi.hoisted(() => ({ prepareImage: vi.fn() }))
+vi.mock("~/utils/imageForm", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("~/utils/imageForm")>()),
+  prepareImage
 }))
 
 const { user } = await vi.hoisted(async () => {
@@ -31,17 +31,17 @@ beforeEach(() => {
 })
 afterEach(() => {
   vi.restoreAllMocks()
-  prepareWorldBanner.mockReset()
+  prepareImage.mockReset()
   document.body.innerHTML = ""
 })
 
 describe("banner input", () => {
-  async function mountInput(modelValue: FormBanner = { kind: "none" }) {
-    const updates: FormBanner[] = []
+  async function mountInput(modelValue: FormImage = { kind: "none" }) {
+    const updates: FormImage[] = []
     const wrapper = await mountSuspended(WorldInputBanner, {
       props: {
         modelValue,
-        "onUpdate:modelValue": (value: FormBanner) => {
+        "onUpdate:modelValue": (value: FormImage) => {
           updates.push(value)
           void wrapper.setProps({ modelValue: value })
         }
@@ -62,12 +62,12 @@ describe("banner input", () => {
 
   it("keeps a picked image, shrunk, and previews it", async () => {
     const shrunk = image()
-    prepareWorldBanner.mockResolvedValue(shrunk)
+    prepareImage.mockResolvedValue(shrunk)
     const { wrapper, updates } = await mountInput()
 
     const file = await pick(wrapper)
 
-    expect(prepareWorldBanner).toHaveBeenCalledWith(file)
+    expect(prepareImage).toHaveBeenCalledWith(file, 1920)
     expect(updates).toEqual([{ kind: "new", blob: shrunk }])
     expect(wrapper.get('[data-testid="world-banner-preview"] img').attributes("src")).toBe(
       "blob:test/preview"
@@ -76,7 +76,7 @@ describe("banner input", () => {
   })
 
   it("refuses an image still too large once shrunk", async () => {
-    prepareWorldBanner.mockResolvedValue(image(4 * MIB))
+    prepareImage.mockResolvedValue(image(4 * MIB))
     const { wrapper, updates } = await mountInput()
 
     await pick(wrapper)
@@ -88,7 +88,7 @@ describe("banner input", () => {
   })
 
   it("says when the file is not an image the browser can read", async () => {
-    prepareWorldBanner.mockRejectedValue(new Error("InvalidStateError"))
+    prepareImage.mockRejectedValue(new Error("InvalidStateError"))
     const { wrapper, updates } = await mountInput()
 
     await pick(wrapper)
@@ -339,7 +339,7 @@ describe("world edit form", () => {
   })
 
   it("sends a new banner after the world", async () => {
-    prepareWorldBanner.mockResolvedValue(image(2048))
+    prepareImage.mockResolvedValue(image(2048))
     const wrapper = await mountForm()
     await openTab(wrapper, "appearance")
     const input = wrapper.get<HTMLInputElement>('[data-testid="world-banner-file"]')

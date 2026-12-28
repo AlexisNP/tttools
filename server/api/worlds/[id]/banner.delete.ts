@@ -1,5 +1,5 @@
 import { serverSupabaseClient } from "#supabase/server"
-import type { World } from "@@/models/World"
+import { WORLD_BANNER_BUCKET, type World } from "@@/models/World"
 
 /**
  * Removes a world's banner: the world stops pointing to it, then its files are deleted. Only
@@ -27,7 +27,7 @@ export default defineEventHandler(async (event) => {
 
     if (error) throw error
 
-    await removeWorldBanners(client, params.id)
+    await removeImages(client, WORLD_BANNER_BUCKET, params.id)
 
     return data
   } catch {

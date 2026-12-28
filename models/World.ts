@@ -2,6 +2,7 @@ import { z } from "zod"
 import type { Calendar } from "./CalendarConfig"
 import { rpgColorSchema, type RPGColor } from "./Color"
 import type { ContentState } from "./Entity"
+import { imageIssues, type ImageFile } from "./Image"
 import type { Moderation } from "./Moderation"
 
 export const WORLD_SCENES = ["pines", "moon", "stones", "tide", "dunes", "camp", "town"] as const
@@ -41,39 +42,8 @@ export const WORLD_BANNER_MAX_BYTES = 3 * 1024 * 1024
 /** The longest side of a banner, in pixels: wide enough for a full-width page header */
 export const WORLD_BANNER_MAX_SIDE = 1920
 
-/** Types a stored banner may have, and the file extension each gets */
-export const WORLD_BANNER_TYPES = {
-  "image/webp": "webp",
-  "image/jpeg": "jpg",
-  "image/png": "png"
-} as const
-
-export type WorldBannerType = keyof typeof WORLD_BANNER_TYPES
-
-export interface WorldBannerIssue {
-  code: "missing" | "wrong_type" | "too_large"
-  field: "banner"
-}
-
-/** Whether a MIME type is one a stored banner may have */
-export function isWorldBannerType(type: string): type is WorldBannerType {
-  return Object.hasOwn(WORLD_BANNER_TYPES, type)
-}
-
-/**
- * What keeps a file from being stored as a banner: none sent (or an empty one), a type other
- * than WebP, JPEG or PNG, or a size over `WORLD_BANNER_MAX_BYTES`. The API checks the file it
- * receives, and the form the image it has shrunk, so both refuse the same files.
- */
-export function worldBannerIssues(
-  file: { type: string; size: number } | null | undefined
-): WorldBannerIssue[] {
-  if (!file || file.size === 0) return [{ code: "missing", field: "banner" }]
-
-  const issues: WorldBannerIssue[] = []
-  if (!isWorldBannerType(file.type)) issues.push({ code: "wrong_type", field: "banner" })
-  if (file.size > WORLD_BANNER_MAX_BYTES) issues.push({ code: "too_large", field: "banner" })
-  return issues
+export function worldBannerIssues(file: ImageFile) {
+  return imageIssues(file, "banner", WORLD_BANNER_MAX_BYTES)
 }
 
 /**

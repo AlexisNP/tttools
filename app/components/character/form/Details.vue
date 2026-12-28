@@ -16,7 +16,7 @@ import {
   toFormCharacter
 } from "~/utils/characterForm"
 import { mainFirst } from "~/utils/mainCalendar"
-import { bannerChange } from "~/utils/worldBannerForm"
+import { saveImage } from "~/utils/imageForm"
 
 const { character, world, calendars } = defineProps<{
   character?: Character
@@ -80,18 +80,6 @@ const isLoading = ref(false)
 const hasError = ref(false)
 const canSave = computed(() => isValidFormCharacter(form.value) && !isLoading.value)
 
-async function savePortrait(characterId: number) {
-  const url = `/api/characters/${characterId}/portrait`
-  const { portrait } = form.value
-  const change = bannerChange(character?.portraitPath, portrait)
-  if (change === "remove") await $fetch(url, { method: "DELETE" })
-  if (change === "upload" && portrait.kind === "new") {
-    const body = new FormData()
-    body.append("portrait", portrait.blob, "portrait")
-    await $fetch(url, { method: "POST", body })
-  }
-}
-
 async function submit() {
   if (!canSave.value) return
   isLoading.value = true
@@ -115,7 +103,14 @@ async function submit() {
     return
   }
 
-  const { error: portraitError } = await tryCatch(savePortrait(saved.id))
+  const { error: portraitError } = await tryCatch(
+    saveImage(
+      `/api/characters/${saved.id}/portrait`,
+      "portrait",
+      character?.portraitPath,
+      form.value.portrait
+    )
+  )
   isLoading.value = false
   if (!portraitError || !tellIfBanned(portraitError)) {
     toast({

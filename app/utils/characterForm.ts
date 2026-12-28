@@ -1,7 +1,6 @@
 import type { Calendar } from "@@/models/CalendarConfig"
 import { isWebLink } from "@@/models/CalendarEvent"
 import {
-  CHARACTER_PORTRAIT_MAX_SIDE,
   NO_MONTH,
   SECTION_CONTENT_MAX,
   characterIssues,
@@ -14,7 +13,7 @@ import {
 import type { RPGDate } from "@@/models/Date"
 import { mainFirst } from "~/utils/mainCalendar"
 import { descriptionText } from "~/utils/richText"
-import { prepareWorldBanner, toFormBanner, type FormBanner } from "~/utils/worldBannerForm"
+import { toFormImage, type FormImage } from "~/utils/imageForm"
 
 export interface FormCharacterDate {
   date: RPGDate | null
@@ -30,7 +29,7 @@ export interface FormCharacter {
   birth: FormCharacterDate
   death: FormCharacterDate
   wiki: string
-  portrait: FormBanner
+  portrait: FormImage
 }
 
 export function keepYears(date: RPGDate): RPGDate {
@@ -57,7 +56,7 @@ export function toFormCharacter(
     birth: toDate(character?.birth, character?.hiddenBirth),
     death: toDate(character?.death, character?.hiddenDeath),
     wiki: character?.wiki ?? "",
-    portrait: toFormBanner(character?.portraitPath)
+    portrait: toFormImage(character?.portraitPath)
   }
 }
 
@@ -93,10 +92,6 @@ export function datesOnCalendar(form: FormCharacter): "both" | "birth" | "death"
 
 export function isValidFormCharacter(form: FormCharacter): boolean {
   return characterSchema.safeParse(toCharacter(form)).success && !isDeathFirst(form)
-}
-
-export function preparePortrait(file: File): Promise<Blob> {
-  return prepareWorldBanner(file, CHARACTER_PORTRAIT_MAX_SIDE)
 }
 
 export function toSection(form: CharacterSectionRequest): CharacterSectionRequest {

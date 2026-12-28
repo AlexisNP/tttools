@@ -1,7 +1,7 @@
 <script lang="ts" setup>
 import { PhCircleNotch, PhImage, PhTrash } from "@phosphor-icons/vue"
-import { worldBannerIssues, type WorldBannerIssue } from "@@/models/World"
-import { prepareWorldBanner, type FormBanner } from "~/utils/worldBannerForm"
+import { WORLD_BANNER_MAX_SIDE, worldBannerIssues } from "@@/models/World"
+import type { FormImage } from "~/utils/imageForm"
 
 /**
  * The world's banner in the edit form: a preview, a button to pick an image and one to remove
@@ -13,49 +13,16 @@ const props = defineProps<{
   id?: string
 }>()
 
-const banner = defineModel<FormBanner>({ required: true })
+const banner = defineModel<FormImage>({ required: true })
 
 const { t } = useI18n()
 
 const fileInput = useTemplateRef<HTMLInputElement>("fileInput")
 
-/** The new image's preview, revoked when it changes or the input unmounts */
-const newBlob = computed(() => (banner.value.kind === "new" ? banner.value.blob : undefined))
-const previewUrl = useObjectUrl(newBlob)
-
-const isPreparing = ref(false)
-const error = ref<"unreadable" | WorldBannerIssue["code"] | null>(null)
-
-function pickFile() {
-  fileInput.value?.click()
-}
-
-async function handleFile(event: Event) {
-  const input = event.target as HTMLInputElement
-  const file = input.files?.[0]
-  // Picking the same file again must fire `change` again
-  input.value = ""
-  if (!file) return
-
-  error.value = null
-  isPreparing.value = true
-  try {
-    const blob = await prepareWorldBanner(file)
-    // The shrunk image is what is sent: check it, not the original
-    const issue = worldBannerIssues(blob)[0]
-    if (issue) error.value = issue.code
-    else banner.value = { kind: "new", blob }
-  } catch {
-    error.value = "unreadable"
-  } finally {
-    isPreparing.value = false
-  }
-}
-
-function removeBanner() {
-  error.value = null
-  banner.value = { kind: "none" }
-}
+const { previewUrl, isPreparing, error, handleFile, remove } = useImageInput(banner, {
+  maxSide: WORLD_BANNER_MAX_SIDE,
+  issues: worldBannerIssues
+})
 </script>
 
 <template>
@@ -90,7 +57,7 @@ function removeBanner() {
         variant="outline"
         :disabled="isPreparing"
         data-testid="world-banner-choose"
-        @click="pickFile"
+        @click="fileInput?.click()"
       >
         <PhCircleNotch v-if="isPreparing" size="18" class="opacity-50 animate-spin" />
         <PhImage v-else size="18" />
@@ -113,7 +80,7 @@ function removeBanner() {
         :title="t('entity.world.banner.remove')"
         :disabled="isPreparing"
         data-testid="world-banner-remove"
-        @click="removeBanner"
+        @click="remove"
       >
         <PhTrash size="18" />
       </UiButton>
