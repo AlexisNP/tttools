@@ -1,6 +1,7 @@
 <script lang="ts" setup>
 import { cn } from "@/lib/utils"
 import {
+  PhCalendarStar,
   PhDotsThreeVertical,
   PhFileJs,
   PhFileZip,
@@ -19,10 +20,12 @@ const props = defineProps<{
   gmId?: string
   author?: { id: string; name?: string | null }
   showActions?: boolean
+  isMain?: boolean
+  canBeMain?: boolean
   scene?: WorldScene
 }>()
 
-const emit = defineEmits(["on-edit", "on-delete"])
+const emit = defineEmits(["on-edit", "on-make-main", "on-delete"])
 
 const { locale, t } = useI18n()
 const { toast } = useToast()
@@ -77,6 +80,14 @@ async function exportAs(format: CalendarExportFormat) {
       <UiCardTitle :class="cn({ 'pr-10': hasActions })">
         {{ calendar.name }}
       </UiCardTitle>
+      <UiBadge
+        v-if="isMain"
+        variant="outline"
+        class="mt-1 mb-0.5 w-fit border-current text-inherit"
+        data-testid="calendar-card-main"
+      >
+        {{ $t("entity.calendar.main.badge") }}
+      </UiBadge>
       <i18n-t
         v-if="author"
         keypath="profile.by"
@@ -118,6 +129,16 @@ async function exportAs(format: CalendarExportFormat) {
           >
             <PhPencilSimple size="18" />
             {{ $t("entity.calendar.editCalendar") }}
+          </UiDropdownMenuItem>
+
+          <UiDropdownMenuItem
+            v-if="canBeMain"
+            class="flex gap-[1ch] items-center"
+            data-testid="calendar-card-make-main"
+            @select="emit('on-make-main')"
+          >
+            <PhCalendarStar size="18" />
+            {{ $t("entity.calendar.main.make") }}
           </UiDropdownMenuItem>
 
           <UiDropdownMenuSeparator />

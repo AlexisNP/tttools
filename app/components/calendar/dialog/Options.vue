@@ -6,18 +6,20 @@ import {
   PhFileJs,
   PhFileZip,
   PhFlag,
-  PhLinkBreak,
   PhPencilSimple
 } from "@phosphor-icons/vue"
-import type { CalendarViewType } from "@/stores/CalendarStore"
+import {
+  characterDatesChoices,
+  type CalendarViewType,
+  type CharacterDatesChoice
+} from "@/stores/CalendarStore"
 import { useToast } from "~/components/ui/toast"
 import { ToastLifetime } from "~/components/ui/toast/use-toast"
 
 /**
  * The calendar page's options, behind the gear, in tabs: how the calendar is shown, and for its
- * GM, saving it to a file. The GM can also edit the calendar and reach its orphaned events from
- * here on phones, where their buttons have no room. Changes apply at once; the dialog stays open
- * until closed.
+ * GM, saving it to a file. The GM can also edit the calendar from here on phones, where its button
+ * has no room. Changes apply at once; the dialog stays open until closed.
  */
 defineProps<{
   modalState?: boolean
@@ -38,6 +40,8 @@ const {
   setViewType,
   toggleEditCalendar,
   setHideMoons,
+  setCharacterDatesChoice,
+  setShowEventAges,
   setGuestPreview
 } = calendarStore
 const {
@@ -46,12 +50,13 @@ const {
   isReadOnly,
   moons,
   hideMoons,
+  hasCharacterDates,
+  characterDatesChoice,
+  hasCharacterAges,
+  showEventAges,
   isGuestPreview,
-  orphanedEvents,
   brokenEvents
 } = storeToRefs(calendarStore)
-
-const orphansCount = computed(() => orphanedEvents.value.length + brokenEvents.value.length)
 
 const { exporting, exportCalendar } = useCalendarExport()
 
@@ -68,6 +73,15 @@ const moonsHidden = computed({
   set: (hide: boolean) => setHideMoons(hide)
 })
 
+const characterDates = computed({
+  get: () => characterDatesChoice.value,
+  set: (value: CharacterDatesChoice | undefined) => value && setCharacterDatesChoice(value)
+})
+
+const eventAges = computed({
+  get: () => showEventAges.value,
+  set: (show: boolean) => setShowEventAges(show)
+})
 const guestPreview = computed({
   get: () => isGuestPreview.value,
   set: (on: boolean) => setGuestPreview(on)
@@ -127,19 +141,6 @@ async function exportAs(format: CalendarExportFormat) {
         {{ $t("entity.calendar.editCalendar") }}
       </UiButton>
 
-      <UiButton
-        v-if="!isReadOnly && !isMd && orphansCount > 0 && activeCalendar"
-        variant="secondary"
-        class="justify-self-start gap-2"
-        as-child
-        data-testid="options-orphans"
-      >
-        <NuxtLink :to="`/my/calendars/${activeCalendar.id}/orphans`">
-          <PhLinkBreak size="18" aria-hidden="true" />
-          {{ $t("entity.calendar.orphans.open", { count: orphansCount }, orphansCount) }}
-        </NuxtLink>
-      </UiButton>
-
       <UiTabs v-model:model-value="activeTab">
         <!-- Visitors only have the display options: no tabs to choose from -->
         <UiTabsList v-if="!isReadOnly" class="grid w-full h-auto grid-cols-2 gap-1 mb-4">
@@ -179,6 +180,49 @@ async function exportAs(format: CalendarExportFormat) {
                 {{ getViewTypeTitle(option) }}
               </UiToggleGroupItem>
             </UiToggleGroup>
+          </div>
+
+          <div v-if="hasCharacterDates" class="grid gap-2">
+            <div class="grid gap-1">
+              <UiLabel id="options-character-dates-label" class="font-normal">
+                {{ $t("entity.calendar.optionsDialog.characterDates.title") }}
+              </UiLabel>
+              <p id="options-character-dates-hint" class="text-xs text-muted-foreground">
+                {{ $t("entity.calendar.optionsDialog.characterDates.hint") }}
+              </p>
+            </div>
+            <UiToggleGroup
+              v-model="characterDates"
+              type="single"
+              variant="outline"
+              class="flex-wrap justify-start"
+              aria-labelledby="options-character-dates-label"
+              aria-describedby="options-character-dates-hint"
+            >
+              <UiToggleGroupItem
+                v-for="choice in characterDatesChoices"
+                :key="choice"
+                :value="choice"
+                class="px-2.5 sm:px-4"
+                :data-testid="`options-character-dates-${choice}`"
+              >
+                {{ $t(`entity.calendar.optionsDialog.characterDates.${choice}`) }}
+              </UiToggleGroupItem>
+            </UiToggleGroup>
+          </div>
+
+          <div v-if="hasCharacterAges" class="flex items-center gap-3">
+            <UiSwitch
+              id="options-event-ages"
+              v-model="eventAges"
+              data-testid="options-event-ages"
+            />
+            <UiLabel for="options-event-ages" class="font-normal">
+              {{ $t("entity.calendar.optionsDialog.eventAges") }}
+              <span class="block text-xs text-muted-foreground">
+                {{ $t("entity.calendar.optionsDialog.eventAgesHint") }}
+              </span>
+            </UiLabel>
           </div>
 
           <div v-if="moons.length" class="flex items-center gap-3">

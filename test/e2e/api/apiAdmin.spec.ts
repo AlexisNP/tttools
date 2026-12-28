@@ -1,12 +1,15 @@
 import { afterAll, beforeAll, describe, expect, inject, it } from "vitest"
 import { setup } from "@nuxt/test-utils/e2e"
+import { ANNOUNCEMENT_ROLES } from "@@/models/Announcement"
 import { DEFINITIVE_BAN_ROLES, MODERATOR_ROLES } from "@@/models/Moderation"
 import { call } from "../helpers/api"
 import {
   admin,
   clearModeration,
   createCalendar,
+  createCharacter,
   createEvent,
+  createSection,
   createUser,
   createWorld,
   deleteUser,
@@ -114,6 +117,7 @@ describe("admin API", async () => {
       data!.filter(({ permission }) => permission === wanted).map(({ role }) => role)
     expect(rolesWith("content.moderate").sort()).toEqual([...MODERATOR_ROLES].sort())
     expect(rolesWith("users.ban").sort()).toEqual([...DEFINITIVE_BAN_ROLES].sort())
+    expect(rolesWith("announcements.publish").sort()).toEqual([...ANNOUNCEMENT_ROLES].sort())
   })
 
   it("counts what waits for moderators", async () => {
@@ -372,5 +376,137 @@ describe("admin API", async () => {
     expect(status).toBe(200)
     expect(body).toEqual({ items: [], total: expect.any(Number), page: 99999, pageSize: 20 })
     expect(body.total).toBeGreaterThan(0)
+  })
+
+  it("moderates a character, without its secrets", async () => {
+    const birth = { day: 3, month: 1, year: 1180 }
+    const { id, short_id } = await createCharacter(worldId, "Ilse Varn", {
+      calendar_id: calendarId,
+      birth
+    })
+    const story = await createSection(id, "Story", { content: "<p>Born at sea.</p>" })
+    await createSection(id, "Plot", { content: "<p>She is the traitor.</p>", hidden: true })
+    const { error } = await admin
+      .from("character_hidden_dates")
+      .insert({ character_id: id, death: { day: 12, month: 2, year: 1241 } })
+    expect(error).toBeNull()
+    const isCharacter = (item: { target: string; targetId: number }) =>
+      item.target === "character" && item.targetId === id
+    const find = (path: string) =>
+      findInPages(
+        moderator,
+        (page) => `${path}${path.includes("?") ? "&" : "?"}page=${page}`,
+        (body) => body,
+        isCharacter
+      )
+    const detail = async () => {
+      const { status, body } = await call(moderator, "GET", `/api/admin/reports/character/${id}`)
+      expect(status).toBe(200)
+      expect(JSON.stringify(body)).not.toMatch(/Plot|traitor|1241|hidden_?(birth|death|dates)/i)
+      return body
+    }
+    const listed = async () => {
+      const { worlds } = (await call(moderator, "GET", `/api/admin/accounts/${gm.id}`)).body
+      return worlds.find((world: { id: number }) => world.id === worldId)
+    }
+    const request = async () =>
+      (await call(moderator, "GET", "/api/admin/validation")).body.requests.find(isCharacter)
+    const summary = async () => (await call(moderator, "GET", "/api/admin/summary")).body
+    const visibleId = async () =>
+      (await call(null, "GET", `/api/characters/query?shortId=${short_id}`)).body.data?.id
+
+    const report = { target: "character", targetId: id, reason: "spam" }
+    expect((await call(reporter, "POST", "/api/reports/create", report)).status).toBe(200)
+    expect(await find("/api/admin/reports?target=character")).toMatchObject({
+      title: "Ilse Varn",
+      deleted: false,
+      calendar: null,
+      world: { id: worldId },
+      status: "open"
+    })
+    expect(await detail()).toMatchObject({
+      item: {
+        shortId: short_id,
+        name: "Ilse Varn",
+        birth,
+        death: null,
+        sections: [{ id: story.id, title: "Story", content: "<p>Born at sea.</p>" }],
+        calendar: { id: calendarId, months: expect.any(Array) },
+        world: { id: worldId, owner: { username: gm.email } },
+        moderation: null
+      },
+      reports: [{ snapshot: { name: "Ilse Varn", sections: [{ title: "Story" }] } }],
+      history: []
+    })
+
+    expect(await visibleId()).toBe(id)
+    const hidden = await moderate({ ...report, action: "hide", note: "<p>Spam</p>" })
+    expect(hidden.body).toMatchObject({ action: "hide", target: "character", targetId: id })
+    expect(await visibleId()).toBeUndefined()
+    expect((await summary()).hidden).toBeGreaterThanOrEqual(1)
+    expect(await find("/api/admin/hidden")).toMatchObject({
+      title: "Ilse Varn",
+      shortId: short_id,
+      owner: gm.email,
+      world: { id: worldId },
+      moderation: { note: "<p>Spam</p>" },
+      hiddenBy: moderator.email
+    })
+    expect(await listed()).toMatchObject({
+      characters: [{ id, name: "Ilse Varn", moderation: { hiddenAt: expect.any(String) } }],
+      characterNb: 1
+    })
+
+    const ask = { target: "character", targetId: id }
+    expect((await call(gm, "POST", "/api/moderation/request-review", ask)).status).toBe(200)
+    expect((await summary()).reviewRequests).toBeGreaterThanOrEqual(1)
+    expect(await request()).toMatchObject({
+      title: "Ilse Varn",
+      world: { id: worldId },
+      decidedBy: moderator.email,
+      editedSinceDecision: false
+    })
+    const section = { title: "Story", content: "<p>Born at sea.</p>", hidden: true }
+    expect((await call(gm, "PATCH", `/api/characters/sections/${story.id}`, section)).status).toBe(
+      200
+    )
+    expect(await request()).toMatchObject({ editedSinceDecision: true })
+
+    expect((await moderate({ ...ask, action: "restore" })).status).toBe(200)
+    expect(await request()).toBeUndefined()
+    expect(await visibleId()).toBe(id)
+    const history = (await call(moderator, "GET", "/api/admin/history")).body.items
+    expect(history.find(isCharacter)).toMatchObject({
+      action: "restore",
+      character: { id, name: "Ilse Varn" }
+    })
+  })
+
+  it("lets no moderator edit someone's character", async () => {
+    const { id } = await createCharacter(worldId, "Ilse Varn")
+    const section = await createSection(id, "Story")
+    const details = {
+      name: "Moderated",
+      description: null,
+      hidden: false,
+      calendarId: null,
+      birth: null,
+      death: null,
+      hiddenBirth: false,
+      hiddenDeath: false,
+      wiki: null
+    }
+    const text = { title: "Moderated", content: "", hidden: false }
+    for (const [method, path, body] of [
+      ["PATCH", `/api/characters/${id}`, details],
+      ["POST", `/api/characters/${id}/sections`, text],
+      ["PATCH", `/api/characters/sections/${section.id}`, text],
+      ["DELETE", `/api/characters/sections/${section.id}`, undefined],
+      ["DELETE", `/api/characters/${id}`, undefined]
+    ] as const) {
+      await call(moderator, method, path, body)
+    }
+    const { data } = await call(null, "GET", `/api/characters/query?id=${id}`).then((r) => r.body)
+    expect(data).toMatchObject({ name: "Ilse Varn", sections: [{ title: "Story" }] })
   })
 })

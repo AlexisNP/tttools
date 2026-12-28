@@ -373,6 +373,27 @@ describe("calendar update form", () => {
     ])
   })
 
+  it("does not send the events and characters back", async () => {
+    const { submit } = await mountForm(
+      leapCalendar({
+        events: storedEvents(),
+        characters: [
+          {
+            id: 1,
+            shortId: "ilse",
+            name: "Ilse",
+            hidden: false,
+            birth: { day: 3, month: 0, year: 1 }
+          }
+        ]
+      })
+    )
+    const body = await submit()
+    expect(body).toHaveProperty("name")
+    expect(body).not.toHaveProperty("events")
+    expect(body).not.toHaveProperty("characters")
+  })
+
   it("warns apart about events whose dates would no longer fit together", async () => {
     const spanning: CalendarEvent = {
       id: 3,

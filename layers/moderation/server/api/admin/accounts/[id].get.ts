@@ -1,16 +1,19 @@
 import { serverSupabaseClient } from "#supabase/server"
 import { z } from "zod"
-import type {
-  AccountDetail,
-  AccountWorld,
-  ModerationHistoryEntry,
-  ReportOnItem
+import {
+  ACCOUNT_CHARACTERS,
+  type AccountDetail,
+  type AccountWorld,
+  type ModerationHistoryEntry,
+  type ReportOnItem
 } from "@@/models/Moderation"
 
 const paramsSchema = z.object({ id: z.uuid() })
 
 const LATEST_REPORTS = 200
 const LATEST_ACTIONS = 50
+
+type StoredWorld = Omit<AccountWorld, "characterNb"> & { characterNb: { count: number }[] }
 
 export default defineEventHandler(async (event): Promise<AccountDetail> => {
   await requireModerator(event)
@@ -40,12 +43,21 @@ export default defineEventHandler(async (event): Promise<AccountDetail> => {
       .from("worlds")
       .select(
         `id, name, state, moderation,
-        calendars (id, shortId:short_id, name, state, moderation)`
+        calendars (id, shortId:short_id, name, state, moderation),
+        characters (id, shortId:short_id, name, hidden, moderation),
+        characterNb:characters (count)`
       )
       .eq("gm_id", params.id)
       .order("id")
       .order("id", { referencedTable: "calendars" })
-      .overrideTypes<AccountWorld[], { merge: false }>(),
+      .order("moderation_hidden_at", {
+        referencedTable: "characters",
+        ascending: false,
+        nullsFirst: false
+      })
+      .order("id", { referencedTable: "characters", ascending: false })
+      .limit(ACCOUNT_CHARACTERS, { referencedTable: "characters" })
+      .overrideTypes<StoredWorld[], { merge: false }>(),
     client
       .from("content_reports")
       .select(ITEM_REPORT_FIELDS)
@@ -84,7 +96,10 @@ export default defineEventHandler(async (event): Promise<AccountDetail> => {
 
   return {
     account: account.data,
-    worlds: worlds.data,
+    worlds: worlds.data.map(({ characterNb, ...world }) => ({
+      ...world,
+      characterNb: characterNb[0]?.count ?? 0
+    })),
     reports: reports.data,
     reportedItems: groupReports(contentReports.data.reverse()),
     history: history.data

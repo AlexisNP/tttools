@@ -1,7 +1,11 @@
-import { afterEach, describe, expect, it, vi } from "vitest"
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
+import { nextTick } from "vue"
 import { mockNuxtImport, mountSuspended } from "@nuxt/test-utils/runtime"
 import { CalendarEventDetailsPopover } from "#components"
-import { calendar, claims, GM_ID, OTHER_USER_ID } from "../../fixtures"
+import type { CalendarCharacter } from "@@/models/Characters"
+import type { RPGDate } from "@@/models/Date"
+import { calendar, character, claims, GM_ID, OTHER_USER_ID } from "../../fixtures"
+import { byTestId, setWindowWidth, text } from "../../helpers"
 
 const { user } = await vi.hoisted(async () => {
   const { ref } = await import("vue")
@@ -67,5 +71,127 @@ describe("event details", () => {
     const popover = await openDetails(GM_ID)
 
     expect(popover.querySelector('button[aria-label="Report the event"]')).toBeNull()
+  })
+})
+
+describe("ages in an event", () => {
+  const day = (day: number, month: number, year: number): RPGDate => ({ day, month, year })
+  const people = () => [
+    character(1, "Mira", { birth: day(12, 1, 2) }),
+    character(2, "Hask", { birth: day(3, 1, 0), death: day(13, 1, 5) }),
+    character(3, "Nene", { birth: day(13, 1, 5) }),
+    character(4, "Orsel", { birth: day(1, -1, 1) }),
+    character(5, "Veil", { birth: day(1, 0, 0), hidden: true })
+  ]
+
+  interface Setting {
+    end?: RPGDate
+    pins?: number[]
+    characters?: CalendarCharacter[]
+  }
+
+  async function openEvent({ end, pins = [], characters = people() }: Setting = {}) {
+    user.value = claims(GM_ID)
+    const store = useCalendar()
+    store.setActiveCalendar(calendar({ characters }))
+    pins.forEach(store.toggleCharacterPin)
+    mounted = await mountSuspended(CalendarEventDetailsPopover, { attachTo: document.body })
+    const anchor = document.body.appendChild(document.createElement("button"))
+    const event = { ...store.baseEvents[0]!, startDate: day(11, 1, 5), endDate: end }
+    store.openEventDetails(event, anchor)
+    await vi.waitFor(() => expect(document.querySelector(".event-popover")).not.toBeNull())
+    return { store, anchor }
+  }
+  const rows = () =>
+    [...document.querySelectorAll("[data-testid=event-ages-row]")].map((row) =>
+      [...row.querySelectorAll("p")].map((line) => text(line)).join(" ")
+    )
+
+  beforeEach(() => {
+    useCalendar().activeCalendar = null
+  })
+  afterEach(() => {
+    const store = useCalendar()
+    store.setGuestPreview(false)
+    people()
+      .filter(({ id }) => store.isCharacterPinned(id))
+      .forEach(({ id }) => store.toggleCharacterPin(id))
+    useUiStore().closeSidebar()
+    setWindowWidth(1024)
+  })
+
+  it("are those of the pinned characters only, on its first day", async () => {
+    const { store } = await openEvent({ pins: [1, 5] })
+    expect(rows()).toEqual(["Mira 2", "Veil Private character 5"])
+
+    store.toggleCharacterPin(4)
+    await nextTick()
+    expect(rows()).toEqual(["Mira 2", "Orsel Birth year only 3 or 4", "Veil Private character 5"])
+
+    store.setGuestPreview(true)
+    await nextTick()
+    expect(rows()).toEqual(["Mira 2", "Orsel Birth year only 3 or 4"])
+  })
+
+  it("say what changes before it ends", async () => {
+    await openEvent({ pins: [1, 2, 3, 4], end: day(14, 1, 5) })
+    expect(rows()).toEqual([
+      "Hask Died at 5, on 13 Secundo 5",
+      "Mira 2 → 32, then 3",
+      "Nene Born during the event",
+      "Orsel Birth year only 3 or 4"
+    ])
+    const spoken = document.querySelector("[data-testid=event-ages-row] .sr-only")!
+    expect(text(spoken as HTMLElement)).toBe("2, then 3")
+  })
+
+  it("are only a button when nobody is pinned", async () => {
+    await openEvent()
+    expect(rows()).toEqual([])
+    expect(text(byTestId("event-ages"))).toBe("See all ages")
+  })
+
+  it("are left out when turned off, or when no birth is known", async () => {
+    const { store } = await openEvent({ pins: [1] })
+    store.setShowEventAges(false)
+    await nextTick()
+    expect(byTestId("event-ages")).toBeNull()
+    mounted!.unmount()
+    store.closeEventDetails()
+
+    store.setShowEventAges(true)
+    await openEvent({ characters: [character(1, "Hask", { death: day(1, 1, 1) })] })
+    expect(byTestId("event-ages")).toBeNull()
+  })
+
+  it("make a list the keyboard can scroll when it is long", async () => {
+    await openEvent({ pins: [1, 2, 3, 4] })
+    const list = () => document.querySelector("[data-testid=event-ages] ul")!
+    expect(list().hasAttribute("tabindex")).toBe(false)
+    useCalendar().toggleCharacterPin(5)
+    await nextTick()
+    expect(list().getAttribute("tabindex")).toBe("0")
+  })
+
+  it("lead to the ages tab on the event's date, the card staying open", async () => {
+    setWindowWidth(1440)
+    const { store } = await openEvent()
+    byTestId("event-ages-all")!.click()
+    await nextTick()
+    expect(store.sidebarTab).toBe("ages")
+    expect(store.sidebarDate).toEqual(day(11, 1, 5))
+    expect(store.isEventDetailsOpen).toBe(true)
+    expect(useUiStore().isSidebarOpened).toBe(false)
+  })
+
+  it("lead to the sidebar's sheet on a phone, the card closing", async () => {
+    setWindowWidth(375)
+    const { store, anchor } = await openEvent()
+    byTestId("event-ages-all")!.click()
+    await nextTick()
+    expect(store.sidebarTab).toBe("ages")
+    expect(store.isEventDetailsOpen).toBe(false)
+    expect(useUiStore().isSidebarOpened).toBe(true)
+    expect(document.activeElement).toBe(anchor)
   })
 })

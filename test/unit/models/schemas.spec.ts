@@ -7,7 +7,10 @@ import {
   calendarEventInputIssues,
   isCalendarEvent,
   isWebLink,
-  postEventBodySchema
+  postEventBodySchema,
+  CALENDAR_EVENTS_LIMIT,
+  EVENT_LOCATION_MAX,
+  patchEventsSchema
 } from "@@/models/CalendarEvent"
 import {
   MONTH_MAX_DAYS,
@@ -20,6 +23,7 @@ import { isCharacter } from "@@/models/Characters"
 import { rpgColorSchema } from "@@/models/Color"
 import { DATE_SHIFT_MAX, DAY_MAX, YEAR_MAX, dateSchema, dateShiftSchema } from "@@/models/Date"
 import {
+  mainCalendarSchema,
   postWorldSchema,
   WORLD_DESCRIPTION_MAX,
   WORLD_NAME_MAX,
@@ -211,6 +215,10 @@ describe("postCalendarSchema", () => {
     expect(parse(false).data?.listOnExplore).toBe(false)
     expect(parse().data?.listOnExplore).toBeUndefined()
     expect(issuePaths(parse("yes"))).toEqual(["listOnExplore"])
+  })
+
+  it("drops whether the calendar is its world's main one", () => {
+    expect(postCalendarSchema.parse({ ...calendar, isMain: true })).not.toHaveProperty("isMain")
   })
 
   it("limits the length of the name and the number of months", () => {
@@ -1000,6 +1008,64 @@ describe("postEventBodySchema", () => {
       expect(paths({ unit: "day", every: 1001 })).toEqual(["event.repeat.every"])
       expect(paths({ unit: "day", every: 1, count: 0 })).toEqual(["event.repeat.count"])
     })
+  })
+})
+
+describe("patchEventsSchema", () => {
+  const parse = (changes: unknown, ids: unknown = [1, 2]) =>
+    patchEventsSchema.safeParse({ ids, changes })
+
+  it.each([
+    { category: 3 },
+    { category: null },
+    { hidden: true },
+    { hidden: false },
+    { location: "Gullhaven" },
+    { location: null },
+    { category: 3, hidden: false, location: null }
+  ])("accepts %j, and adds nothing to it", (changes) => {
+    expect(parse(changes).data?.changes).toEqual(changes)
+  })
+
+  it("trims the place, and refuses a blank or too long one", () => {
+    expect(parse({ location: " Gullhaven " }).data?.changes.location).toBe("Gullhaven")
+    expect(issuePaths(parse({ location: "  " }))).toEqual(["changes.location"])
+    expect(parse({ location: "x".repeat(EVENT_LOCATION_MAX) }).success).toBe(true)
+    expect(issuePaths(parse({ location: "x".repeat(EVENT_LOCATION_MAX + 1) }))).toEqual([
+      "changes.location"
+    ])
+  })
+
+  it("refuses changes that change nothing", () => {
+    expect(issuePaths(parse({}))).toEqual(["changes"])
+    expect(issuePaths(parse({ hidden: undefined }))).toEqual(["changes"])
+  })
+
+  it("refuses the fields that cannot be changed for several events", () => {
+    expect(issuePaths(parse({ hidden: true, title: "Same title" }))).toEqual(["changes"])
+  })
+
+  it("refuses a visibility that is neither public nor hidden", () => {
+    expect(issuePaths(parse({ hidden: null }))).toEqual(["changes.hidden"])
+  })
+
+  it("takes from one event to all those a calendar can hold", () => {
+    const ids = Array.from({ length: CALENDAR_EVENTS_LIMIT + 1 }, (_, index) => index + 1)
+
+    expect(issuePaths(parse({ hidden: true }, []))).toEqual(["ids"])
+    expect(parse({ hidden: true }, ids.slice(1)).success).toBe(true)
+    expect(issuePaths(parse({ hidden: true }, ids))).toEqual(["ids"])
+    expect(issuePaths(parse({ hidden: true }, [1, 0]))).toEqual(["ids.1"])
+  })
+})
+
+describe("mainCalendarSchema", () => {
+  it("takes the id of a calendar", () => {
+    expect(mainCalendarSchema.parse({ calendarId: 3 })).toEqual({ calendarId: 3 })
+  })
+
+  it.each([0, -1, 1.5, "3", null, undefined])("refuses %s", (calendarId) => {
+    expect(issuePaths(mainCalendarSchema.safeParse({ calendarId }))).toEqual(["calendarId"])
   })
 })
 

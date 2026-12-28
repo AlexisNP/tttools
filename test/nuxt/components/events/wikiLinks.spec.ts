@@ -11,7 +11,9 @@ const mountEvent = (wiki?: string) =>
   mountSuspended(CalendarEventCard, { props: { event: { title: "Plot", startDate: date, wiki } } })
 const mountCharacter = (wiki?: string) =>
   mountSuspended(CalendarSearchListsCharacterCallout, {
-    props: { character: { name: "Aria", birth: date, wiki } }
+    props: {
+      character: { id: 1, shortId: "aria", name: "Aria", hidden: false, birth: date, wiki }
+    }
   })
 
 beforeEach(() => {

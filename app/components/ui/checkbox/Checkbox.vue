@@ -3,8 +3,15 @@ import { type HTMLAttributes, computed } from "vue"
 import type { CheckboxRootEmits, CheckboxRootProps } from "reka-ui"
 import { CheckboxIndicator, CheckboxRoot, useForwardPropsEmits } from "reka-ui"
 import { cn } from "@/lib/utils"
-import { checkedFill, clickable, disabledState, focusRing, uncheckedHover } from "@/lib/interactive"
-import { PhCheck } from "@phosphor-icons/vue"
+import {
+  checkedFill,
+  clickable,
+  disabledState,
+  focusRing,
+  halfCheckedFill,
+  uncheckedHover
+} from "@/lib/interactive"
+import { PhCheck, PhMinus } from "@phosphor-icons/vue"
 
 const props = defineProps<CheckboxRootProps & { class?: HTMLAttributes["class"] }>()
 const emits = defineEmits<CheckboxRootEmits>()
@@ -20,6 +27,7 @@ const forwarded = useForwardPropsEmits(delegatedProps, emits)
 
 <template>
   <CheckboxRoot
+    v-slot="{ state }"
     v-bind="forwarded"
     :class="
       cn(
@@ -29,13 +37,15 @@ const forwarded = useForwardPropsEmits(delegatedProps, emits)
         disabledState,
         uncheckedHover,
         checkedFill,
+        halfCheckedFill,
         props.class
       )
     "
   >
     <CheckboxIndicator class="flex h-full w-full items-center justify-center text-current">
       <slot>
-        <PhCheck size="10" />
+        <PhMinus v-if="state === 'indeterminate'" size="10" weight="bold" />
+        <PhCheck v-else size="10" />
       </slot>
     </CheckboxIndicator>
   </CheckboxRoot>

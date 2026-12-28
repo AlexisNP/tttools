@@ -2,6 +2,7 @@
 import {
   PhCalendarBlank,
   PhLinkBreak,
+  PhListChecks,
   PhMagnifyingGlass,
   PhPlus,
   PhUsers
@@ -113,9 +114,10 @@ const toggleSizes = ["sm", "default", "lg"] as const
     <div class="space-y-2">
       <h3 class="text-sm font-semibold">Count badge, and the search shortcut</h3>
       <p class="max-w-prose text-xs text-muted-foreground">
-        <code>CountBadge</code> on the orphaned events button, in the warning colours, and
-        <code>inline</code> after a label (a tab's count, read by screen readers). The search button
-        shows its key (<code>search-slash</code>) in the button's own colour.
+        <code>CountBadge</code> on an icon button, in the warning colours, and
+        <code>inline</code> after a label (a tab's count, or the events to fix on the "Manage
+        events" button, read by screen readers). The search button shows its key
+        (<code>search-slash</code>) in the button's own colour.
       </p>
       <KitThemed>
         <div class="flex flex-wrap items-center gap-6">
@@ -140,6 +142,13 @@ const toggleSizes = ["sm", "default", "lg"] as const
             Taken down
             <CountBadge :count="128" inline />
           </span>
+          <UiButton variant="outline" size="xs" class="gap-1.5">
+            <PhListChecks size="16" aria-hidden="true" />
+            <span class="inline-flex items-center">
+              Manage events
+              <CountBadge :count="2" inline />
+            </span>
+          </UiButton>
           <UiButton search-slash>Search</UiButton>
           <UiButton search-slash variant="outline">Search</UiButton>
         </div>

@@ -20,6 +20,7 @@ import {
   type LeapRule
 } from "./LeapRule"
 import { SEASON_MAX, seasonIssues, seasonSchema, type Season, type SeasonIssue } from "./Season"
+import type { CalendarCharacter } from "./Characters"
 import { dateSchema, type RPGDate } from "./Date"
 import {
   ERA_MAX,
@@ -87,6 +88,7 @@ export interface Calendar extends CalendarConfig {
   categories: Category[]
   /** Moons, in the order they are shown; missing when the calendar was loaded without them */
   moons?: Moon[]
+  characters?: CalendarCharacter[]
   eventNb?: Array<{ count: number }>
   state: ContentState
   color?: RPGColor
@@ -94,6 +96,7 @@ export interface Calendar extends CalendarConfig {
   moderation?: Moderation | null
   listed?: boolean
   listOnExplore?: boolean
+  isMain?: boolean
   createdAt?: string
   updatedAt?: string
 }

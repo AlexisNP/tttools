@@ -298,7 +298,7 @@ const unusedParts = [
             <UiAlertDialogTrigger as-child>
               <UiButton variant="destructive">Alert dialog</UiButton>
             </UiAlertDialogTrigger>
-            <UiAlertDialogContent class="min-w-96">
+            <UiAlertDialogContent>
               <UiAlertDialogTitle>Delete this calendar?</UiAlertDialogTitle>
               <UiAlertDialogDescription>
                 Its events go with it. This cannot be undone.

@@ -3,6 +3,7 @@ import type { ReportDetail, ReportOnItem } from "@@/models/Moderation"
 import {
   bareDate,
   changedSince,
+  characterBareDate,
   detailCalendar,
   detailName,
   detailWorld,
@@ -52,7 +53,7 @@ const eventDetail: ReportDetail = {
 }
 
 describe("report detail helpers", () => {
-  it("finds the world and calendar of an event, a calendar and a world", () => {
+  it("finds the world and calendar of what was reported", () => {
     expect(detailWorld(eventDetail)).toBe(world)
     expect(detailCalendar(eventDetail)).toBe(calendar)
 
@@ -63,6 +64,22 @@ describe("report detail helpers", () => {
     const worldDetail = { ...eventDetail, target: "world" as const, item: world }
     expect(detailWorld(worldDetail)).toBe(world)
     expect(detailCalendar(worldDetail)).toBeNull()
+
+    const characterDetail: ReportDetail = {
+      ...eventDetail,
+      target: "character",
+      item: {
+        id: 9,
+        shortId: "ysolde",
+        name: "Ysolde",
+        hidden: false,
+        sections: [],
+        calendar,
+        world
+      }
+    }
+    expect(detailWorld(characterDetail)).toBe(world)
+    expect(detailCalendar(characterDetail)).toBeNull()
   })
 
   it("names the item, or a deleted one by its latest snapshot", () => {
@@ -84,5 +101,12 @@ describe("report detail helpers", () => {
   it("writes a date with the calendar's months in order", () => {
     expect(bareDate({ day: 3, month: 1, year: 5 }, calendar.months)).toBe("3 Secundo 5")
     expect(bareDate({ day: 3, month: 4, year: 5 }, calendar.months)).toBe("3 ? 5")
+  })
+
+  it("writes a character's date, or its year when that is all there is to show", () => {
+    expect(characterBareDate({ day: 3, month: 1, year: -5 }, calendar.months)).toBe("3 Secundo -5")
+    expect(characterBareDate({ day: 1, month: -1, year: 5 }, calendar.months)).toBe("5")
+    expect(characterBareDate({ day: 3, month: 1, year: 5 }, undefined)).toBe("5")
+    expect(characterBareDate({ day: 3, month: 1, year: 5 }, [])).toBe("5")
   })
 })

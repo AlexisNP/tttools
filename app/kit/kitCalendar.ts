@@ -1,6 +1,7 @@
 import type { Calendar } from "@@/models/CalendarConfig"
 import type { CalendarEvent } from "@@/models/CalendarEvent"
 import type { Category } from "@@/models/Category"
+import type { CalendarCharacter } from "@@/models/Characters"
 import { rpgColors } from "@@/models/Color"
 import type { RPGDate } from "@@/models/Date"
 import type { TemplateLocale } from "#shared/utils/calendar/templates"
@@ -74,6 +75,24 @@ export function kitCalendar(locale: TemplateLocale): Calendar {
     }
   ]
 
+  const character = (id: number, name: string, extra: Partial<CalendarCharacter>) => ({
+    id,
+    shortId: `kit-${id}`,
+    name,
+    hidden: false,
+    ...extra
+  })
+  const characters: CalendarCharacter[] = [
+    character(1, "Nene Reed", { birth: day(18) }),
+    character(2, "Ysolde Marrow", {
+      description: "Harbour captain of Gullhaven. She owes her ship to nobody.",
+      birth: { ...day(19), year: today.year - 34 },
+      portraitPath: "https://picsum.photos/id/1027/560/700"
+    }),
+    character(3, "Veil", { birth: { ...day(28), year: today.year - 40 }, hidden: true }),
+    character(4, "Hask", { death: day(29) })
+  ]
+
   return {
     id: -1,
     shortId: "kit",
@@ -97,6 +116,7 @@ export function kitCalendar(locale: TemplateLocale): Calendar {
     events: [
       ...templateEvents,
       ...showcase.map((event, index) => ({ ...event, id: templateEvents.length + index + 1 }))
-    ]
+    ],
+    characters
   }
 }

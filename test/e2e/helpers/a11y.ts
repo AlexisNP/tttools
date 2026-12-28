@@ -8,6 +8,7 @@ export const RULES = [
   "html-has-lang",
   "button-name",
   "link-name",
+  "aria-dialog-name",
   "region",
   "landmark-one-main",
   "landmark-unique",

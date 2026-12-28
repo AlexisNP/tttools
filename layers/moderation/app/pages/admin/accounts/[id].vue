@@ -120,6 +120,39 @@ async function decided() {
                     </UiBadge>
                   </li>
                 </ul>
+                <div v-if="world.characters.length" class="grid gap-1.5">
+                  <p :id="`characters-${world.id}`" class="text-caption text-muted-foreground">
+                    {{
+                      world.characterNb > world.characters.length
+                        ? t("admin.account.someCharacters", {
+                            shown: world.characters.length,
+                            count: world.characterNb
+                          })
+                        : t("entity.character.namePlural")
+                    }}
+                  </p>
+                  <ul class="grid gap-1.5" :aria-labelledby="`characters-${world.id}`">
+                    <li
+                      v-for="character in world.characters"
+                      :key="character.id"
+                      class="flex flex-wrap items-center gap-2"
+                    >
+                      <NuxtLink
+                        :to="`/admin/reports/character/${character.id}`"
+                        :class="[textLink, 'min-w-0 text-sm wrap-anywhere']"
+                        data-testid="account-character"
+                      >
+                        {{ character.name }}
+                      </NuxtLink>
+                      <UiBadge v-if="character.moderation?.hiddenAt" variant="warning">
+                        {{ t("admin.account.hidden") }}
+                      </UiBadge>
+                      <UiBadge v-else-if="character.hidden" variant="secondary">
+                        {{ t("entity.character.private") }}
+                      </UiBadge>
+                    </li>
+                  </ul>
+                </div>
               </li>
             </ul>
             <p class="text-caption text-muted-foreground">{{ t("admin.account.private") }}</p>

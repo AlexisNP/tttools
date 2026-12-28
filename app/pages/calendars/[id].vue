@@ -38,7 +38,10 @@ useStructuredData(() =>
 
 const isLoading = computed(() => calendarStatus.value === "pending")
 
-watch(user, () => calRefresh())
+watch(
+  () => user.value?.sub,
+  () => calRefresh()
+)
 
 const { setActiveCalendar, getFormattedDateTitle, urlSelectedDate } = useCalendar()
 const { selectedDate } = storeToRefs(useCalendar())

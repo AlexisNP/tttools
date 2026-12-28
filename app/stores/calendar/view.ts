@@ -8,6 +8,7 @@ import type { CalendarSeasons, SeasonStartDay } from "./seasons"
 import type { CalendarStructure } from "./structure"
 
 export type CalendarViewType = "month" | "year"
+export type SidebarTab = "date" | "math" | "ages"
 
 type CalendarCurrentConfig = {
   viewType: CalendarViewType
@@ -288,6 +289,8 @@ export function useCalendarView({
    */
   const sidebarDate = ref<RPGDate>({ ...defaultDate.value })
 
+  const sidebarTab = ref<SidebarTab>("date")
+
   /** Sets the sidebar's date, or the nearest that exists (see `fitDate`) */
   function setSidebarDate(date: RPGDate): void {
     sidebarDate.value = fitDate(date)
@@ -375,6 +378,7 @@ export function useCalendarView({
     selectDate,
     urlSelectedDate,
     sidebarDate,
+    sidebarTab,
     setSidebarDate,
     getShareUrl,
     incrementViewMonth,

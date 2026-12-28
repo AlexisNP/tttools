@@ -3,6 +3,7 @@ import type { ComponentPublicInstance } from "vue"
 import { PhCircleNotch, PhPaintBrush, PhWrench } from "@phosphor-icons/vue"
 import { useToast } from "~/components/ui/toast"
 import { ToastLifetime } from "~/components/ui/toast/use-toast"
+import type { Calendar } from "@@/models/CalendarConfig"
 import { WORLD_DESCRIPTION_MAX, WORLD_NAME_MAX, type World } from "@@/models/World"
 import { bannerChange, toFormBanner, type FormBanner } from "~/utils/worldBannerForm"
 
@@ -24,6 +25,19 @@ const banner = ref<FormBanner>(toFormBanner(props.world?.bannerPath))
 onMounted(() => {
   worldSkeleton.value = { ...props.world } as World
   banner.value = toFormBanner(props.world?.bannerPath)
+})
+
+const { data: calendars } = useLazyFetch<{ data: Calendar[] }>("/api/calendars/query", {
+  key: `world-calendars-${props.world?.id}`,
+  query: { worldId: props.world?.id },
+  immediate: Boolean(props.world?.id)
+})
+const sortedCalendars = computed(() => mainFirst(calendars.value?.data ?? []))
+const storedMain = computed(() => sortedCalendars.value.find(({ isMain }) => isMain)?.id)
+const chosenMain = ref<number>()
+const mainCalendar = computed({
+  get: () => chosenMain.value ?? storedMain.value,
+  set: (id) => (chosenMain.value = id)
 })
 
 type FormTabs = "general" | "appearance"
@@ -62,6 +76,14 @@ async function saveBanner(worldId: number) {
   }
 }
 
+async function saveMainCalendar(worldId: number) {
+  if (!chosenMain.value || chosenMain.value === storedMain.value) return
+  await $fetch(`/api/worlds/${worldId}/main-calendar`, {
+    method: "PATCH",
+    body: { calendarId: chosenMain.value }
+  })
+}
+
 async function handleSubmit() {
   if (!user.value || !worldSkeleton.value?.id) return
 
@@ -76,6 +98,7 @@ async function handleSubmit() {
         body: { ...worldSkeleton.value, bannerPath: undefined }
       })
       await saveBanner(worldSkeleton.value.id!)
+      await saveMainCalendar(worldSkeleton.value.id!)
     })()
   )
 
@@ -169,6 +192,40 @@ function handleFormCancel() {
             </UiLabel>
 
             <InputContentState id="new-world-state" kind="world" v-model="worldSkeleton.state" />
+          </div>
+
+          <div v-if="sortedCalendars.length > 1" class="grid gap-3">
+            <UiLabel for="world-main-calendar">
+              {{ $t("entity.calendar.main.badge") }}
+            </UiLabel>
+
+            <div class="grid gap-1.5">
+              <UiSelect v-model="mainCalendar">
+                <UiSelectTrigger
+                  id="world-main-calendar"
+                  class="h-auto min-h-10 text-left wrap-anywhere"
+                  aria-describedby="world-main-calendar-help"
+                  data-testid="world-main-calendar"
+                >
+                  <UiSelectValue />
+                </UiSelectTrigger>
+                <UiSelectContent
+                  position="popper"
+                  class="max-w-(--reka-select-trigger-width) wrap-anywhere"
+                >
+                  <UiSelectItem
+                    v-for="calendar in sortedCalendars"
+                    :key="calendar.id"
+                    :value="calendar.id!"
+                  >
+                    {{ calendar.name }}
+                  </UiSelectItem>
+                </UiSelectContent>
+              </UiSelect>
+              <p id="world-main-calendar-help" class="text-xs text-muted-foreground">
+                {{ $t("entity.calendar.main.hint") }}
+              </p>
+            </div>
           </div>
         </UiTabsContent>
 

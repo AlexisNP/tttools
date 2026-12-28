@@ -15,6 +15,11 @@ import { violations, waitForCalm } from "../helpers/a11y"
 type Page = Awaited<ReturnType<typeof createPage>>
 type Mode = "light" | "dark" | "both"
 
+const PNG = Buffer.from(
+  "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=",
+  "base64"
+)
+
 /** The sections linked from the kit's top bar */
 const SECTIONS = [
   "foundations",
@@ -62,6 +67,12 @@ describe("design kit", async () => {
     const page = await createPage(undefined, { viewport, deviceScaleFactor })
     page.setDefaultTimeout(15_000)
     await page.context().addCookies([{ name: "tttools_lang", value: "en", url: url("/") }])
+
+    if (!process.env.KIT_SCREENSHOTS) {
+      await page.route("https://picsum.photos/**", (request) =>
+        request.fulfill({ contentType: "image/png", body: PNG })
+      )
+    }
 
     const errors: string[] = []
     const writes: string[] = []

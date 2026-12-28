@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it, vi } from "vitest"
 import { mockNuxtImport, mountSuspended } from "@nuxt/test-utils/runtime"
 import { nextTick } from "vue"
 import { CalendarStateMonthlyLayout } from "#components"
-import { calendar, claims, GM_ID } from "../../fixtures"
+import { calendar, character, claims, GM_ID } from "../../fixtures"
 import { setWindowWidth } from "../../helpers"
 
 const { user } = await vi.hoisted(async () => {
@@ -459,5 +459,33 @@ describe("month view, with the wheel", () => {
     const { store, root } = await mount()
     expect(wheel(root, init)).toBe(false)
     expect(store.currentDate.currentMonth).toBe(1)
+  })
+})
+
+describe("month view with characters", () => {
+  const birthday = (name: string, id: number, extra = {}) =>
+    character(id, name, { birth: { day: 10, month: 1, year: 1 }, ...extra })
+  const tiles = (parent: ParentNode) =>
+    [...parent.querySelectorAll<HTMLElement>("button.event-button .truncate")].map((tile) =>
+      tile.textContent!.trim()
+    )
+
+  it("puts them in their day's column, after its events", async () => {
+    const { store, root } = await mount(
+      calendar({
+        ...weeks,
+        characters: [
+          birthday("Ilse", 1),
+          character(2, "Hask", { death: { day: 3, month: 1, year: 5 } })
+        ]
+      })
+    )
+    expect(placements(root, "Ilse, 4")).toEqual(["5 / span 1"])
+    expect(placements(root, "Hask, death")).toEqual(["5 / span 1"])
+    expect(tiles(root).slice(-2)).toEqual(["Harvest", "Ilse, 4"])
+
+    store.incrementViewYear()
+    await nextTick()
+    expect(tiles(root)).toEqual(["Ilse, 5"])
   })
 })

@@ -6,6 +6,7 @@ type IssueCode = ModerationIssue["code"]
 
 export function useModerationSubmit(options: {
   issueCodes: IssueCode[]
+  refusalTitle?: () => string
   refusalText: (code: string | undefined) => string
   onDone: () => unknown
 }) {
@@ -34,7 +35,7 @@ export function useModerationSubmit(options: {
       return false
     }
     toast({
-      title: t("admin.detail.errors.title"),
+      title: options.refusalTitle?.() ?? t("admin.detail.errors.title"),
       description: options.refusalText(code),
       variant: "destructive",
       duration: ToastLifetime.MEDIUM

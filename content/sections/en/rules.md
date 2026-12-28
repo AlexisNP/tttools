@@ -24,7 +24,7 @@ No ads, no suspicious links, no mass copies of the same calendar.
 Any content or profile can be reported. A person reviews every report. The person you report does not know who you are.
 
 ## What we can do
-- Hide an event, a calendar, or a world.
+- Hide an event, a calendar, a character, or a world.
 - Remove a calendar from Explore.
 - Remove a public name.
 - Ban an account, temporarily or permanently.

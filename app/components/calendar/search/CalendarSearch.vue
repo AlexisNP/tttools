@@ -199,7 +199,7 @@ function handleCategoryUnselect(e: Category) {
 <template>
   <UiDialog v-model:open="isAdvancedSearchOpen" @update:open="resetSearch()">
     <UiDialogContent
-      class="flex flex-col flex-nowrap top-10 translate-y-0 data-[state=closed]:slide-out-to-top-[5%] data-[state=open]:slide-in-from-top-[5%] max-md:rounded-none"
+      class="flex flex-col flex-nowrap top-10 translate-y-0 data-[state=closed]:slide-out-to-top-[5%] data-[state=open]:slide-in-from-top-[5%] max-md:rounded-none max-md:max-h-full"
       :class="
         cn({
           'max-md:w-full bottom-0 md:bottom-10 top-0 md:top-10': searchResults.length > 0

@@ -43,3 +43,23 @@ const OPTIONS: IFilterXSSOptions = {
 export function sanitizeRichText(html: string | null | undefined): string {
   return html ? filterXSS(html, OPTIONS) : ""
 }
+
+const BLOCK_TAGS = /<\/?(?:p|br|hr|h[1-6]|blockquote|ul|ol|li|pre)\b[^>]*>/gi
+
+const ENTITIES: Record<string, string> = {
+  "&lt;": "<",
+  "&gt;": ">",
+  "&quot;": '"',
+  "&#39;": "'",
+  "&nbsp;": " ",
+  "&amp;": "&"
+}
+
+export function descriptionText(html: string | null | undefined): string {
+  return (html ?? "")
+    .replace(BLOCK_TAGS, " ")
+    .replace(/<[^>]*>/g, "")
+    .replace(/&(?:lt|gt|quot|#39|nbsp|amp);/g, (entity) => ENTITIES[entity]!)
+    .replace(/\s+/g, " ")
+    .trim()
+}

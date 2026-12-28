@@ -6,6 +6,7 @@ import { storeToRefs } from "pinia"
 import { computed, ref } from "vue"
 
 import CalendarEventButton from "../../event/Event.vue"
+import type { ShownCharacterDate } from "@/stores/CalendarStore"
 import { rowOverflow, type MonthCell, type MonthSegment } from "~/utils/monthLayout"
 
 export interface MonthEventItem {
@@ -14,6 +15,8 @@ export interface MonthEventItem {
   /** Drop preview of the event being dragged */
   preview: boolean
 }
+
+export type MonthItem = MonthEventItem | ShownCharacterDate
 
 /**
  * Event layer of one month row, drawn over the row's day cells: one bar per segment,
@@ -25,11 +28,12 @@ const props = defineProps<{
   columns: number
   month: number
   year: number
-  segments: MonthSegment<MonthEventItem>[]
+  segments: MonthSegment<MonthItem>[]
 }>()
 
 const { getFormattedDateTitle, isDateDuringEvent } = useCalendar()
-const { currentEvents, isDraggingEvent, hasWeeks } = storeToRefs(useCalendar())
+const { currentEvents, currentCharacterDates, isDraggingEvent, hasWeeks } =
+  storeToRefs(useCalendar())
 
 // Weeks keep their length on phones, up to 14 narrow columns: tighter padding there
 const cellPadding = computed(() => (hasWeeks.value ? "px-0.5 md:px-2" : "px-1 md:px-2"))
@@ -52,8 +56,13 @@ const visibleSegments = computed(() =>
 )
 
 /** One bar per occurrence and row; the drop preview has no id */
-const segmentKey = ({ item, column }: MonthSegment<MonthEventItem>) =>
-  item.preview ? "preview" : `${item.event.id}-${item.event.occurrence ?? 0}-${column}`
+const segmentKey = ({ item, column }: MonthSegment<MonthItem>) => {
+  if ("character" in item) return characterKey(item)
+  return item.preview ? "preview" : `${item.event.id}-${item.event.occurrence ?? 0}-${column}`
+}
+
+const characterKey = ({ character, date }: ShownCharacterDate) =>
+  `character-${character.id}-${date.kind}`
 
 /** Date of a column holding a day (segments and "+N more" never sit on blank cells) */
 const dateOf = (column: number): RPGDate => ({
@@ -69,6 +78,9 @@ const moreSide = ref<PopoverSide>("left")
 /** Every event happening on a day of the row, for its "+N more" list */
 const eventsOn = (column: number) =>
   currentEvents.value.filter((event) => isDateDuringEvent(event, dateOf(column)))
+
+const characterDatesOn = (column: number) =>
+  currentCharacterDates.value.filter(({ date }) => date.date.day === props.days[column])
 </script>
 
 <template>
@@ -85,7 +97,7 @@ const eventsOn = (column: number) =>
         cellPadding,
         {
           'pointer-events-auto': !isDraggingEvent,
-          'opacity-60': segment.item.preview
+          'opacity-60': 'preview' in segment.item && segment.item.preview
         }
       ]"
       :style="{
@@ -93,7 +105,12 @@ const eventsOn = (column: number) =>
         gridRow: segment.lane + 1
       }"
     >
-      <CalendarEventButton :event="segment.item.event" />
+      <CalendarEventCharacter
+        v-if="'character' in segment.item"
+        :character="segment.item.character"
+        :date="segment.item.date"
+      />
+      <CalendarEventButton v-else :event="segment.item.event" />
     </div>
 
     <template v-for="(hidden, column) in overflow.hiddenPerColumn" :key="`more-${column}`">
@@ -132,6 +149,9 @@ const eventsOn = (column: number) =>
             <ul class="grid auto-rows-min gap-1">
               <li v-for="event in eventsOn(column)" :key="event.id" class="grid">
                 <CalendarEventButton :event />
+              </li>
+              <li v-for="shown in characterDatesOn(column)" :key="characterKey(shown)" class="grid">
+                <CalendarEventCharacter :character="shown.character" :date="shown.date" />
               </li>
             </ul>
           </UiPopoverContent>

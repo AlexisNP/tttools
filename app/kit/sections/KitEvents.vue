@@ -3,6 +3,8 @@ import { PopoverAnchor } from "reka-ui"
 import {
   CalendarEvent as CalendarEventTile,
   CalendarEventCard,
+  CalendarEventCharacter,
+  CalendarEventCharacterDetails,
   CalendarEventDetails,
   CalendarMoon,
   CalendarOrphansEventCard,
@@ -12,13 +14,15 @@ import {
   UiSwitch
 } from "#components"
 import type { CalendarEvent } from "@@/models/CalendarEvent"
+import type { CalendarCharacter } from "@@/models/Characters"
 import { rpgColors, type RPGColor } from "@@/models/Color"
 import { moonPhases } from "@@/models/Moon"
+import type { CharacterDate } from "#shared/utils/calendar"
 import KitMatrix from "../components/KitMatrix.vue"
 import KitSection from "../components/KitSection.vue"
 import KitThemed from "../components/KitThemed.vue"
 
-const { baseEvents, moons, defaultDate } = storeToRefs(useCalendar())
+const { baseEvents, currentCharacterDates, moons, defaultDate } = storeToRefs(useCalendar())
 
 /** The kit calendar's event in each colour's own category (see `kitCalendar`) */
 function colourEvent(color: RPGColor | "none"): CalendarEvent {
@@ -33,6 +37,26 @@ function colourEvent(color: RPGColor | "none"): CalendarEvent {
 
 const tileColours = [...rpgColors, "none"] as const
 const tileRows = tileColours.map((color) => ({ key: color, label: color }))
+
+const characterRows = [
+  { key: "birth", label: "birth", name: "Nene Reed" },
+  { key: "birthday", label: "birthday", name: "Ysolde Marrow", age: 34 },
+  { key: "death", label: "death", name: "Hask" },
+  { key: "long", label: "long name", name: "Aldous Penhallow of Corvane", age: 108 }
+]
+type CharacterRow = (typeof characterRows)[number]
+
+const characterOf = ({ name }: CharacterRow): CalendarCharacter => ({
+  id: 1,
+  shortId: "kit",
+  name,
+  hidden: false
+})
+const characterDate = ({ key, age }: CharacterRow): CharacterDate => ({
+  kind: key === "birth" || key === "death" ? key : "birthday",
+  date: defaultDate.value,
+  age
+})
 
 const cardColours: RPGColor[] = ["red", "amber", "emerald", "sky", "violet", "black"]
 const cardRows = [
@@ -64,6 +88,10 @@ const brokenEvent = computed<CalendarEvent>(() => ({
 const moonColor = computed(() => moons.value?.[0]?.color ?? "#e5e7eb")
 const moonShadow = computed(() => moons.value?.[0]?.shadowColor ?? "#1f2937")
 
+const cards = computed(() =>
+  currentCharacterDates.value.filter(({ date }) => date.kind === "birthday")
+)
+
 /** The details popover only opens on an anchor: the switch opens both side by side */
 const detailsOpen = ref(false)
 </script>
@@ -90,6 +118,29 @@ const detailsOpen = ref(false)
               ...colourEvent(row.key as RPGColor | 'none'),
               moderation: { hiddenAt: '2026-06-15T10:00:00Z' }
             }"
+          />
+        </div>
+      </template>
+    </KitMatrix>
+
+    <KitMatrix
+      :rows="characterRows"
+      :states="['default', 'hover', 'focus']"
+      caption="Character's date: plain, private, then hidden by moderation"
+    >
+      <template #default="{ row }">
+        <div class="grid w-36 gap-1">
+          <CalendarEventCharacter :character="characterOf(row)" :date="characterDate(row)" />
+          <CalendarEventCharacter
+            :character="{ ...characterOf(row), hidden: true }"
+            :date="characterDate(row)"
+          />
+          <CalendarEventCharacter
+            :character="{
+              ...characterOf(row),
+              moderation: { hiddenAt: '2026-06-15T10:00:00Z' }
+            }"
+            :date="characterDate(row)"
           />
         </div>
       </template>
@@ -153,7 +204,9 @@ const detailsOpen = ref(false)
       </p>
       <div class="flex items-center gap-2">
         <UiSwitch id="kit-pin-details" v-model="detailsOpen" data-testid="kit-pin-details" />
-        <UiLabel for="kit-pin-details">Open: a multi-day event, and a private one</UiLabel>
+        <UiLabel for="kit-pin-details"
+          >Open: a multi-day event, a private one, a birthday, and a private character's</UiLabel
+        >
       </div>
       <div class="grid gap-4 md:grid-cols-2">
         <div
@@ -165,6 +218,21 @@ const detailsOpen = ref(false)
             <PopoverAnchor class="size-px" />
             <CalendarEventDetails
               :event="event"
+              side="top"
+              @open-auto-focus="(e: Event) => e.preventDefault()"
+            />
+          </UiPopover>
+        </div>
+        <div
+          v-for="{ character, date } in cards"
+          :key="character.id"
+          class="flex h-[20rem] items-end justify-center rounded-lg border"
+        >
+          <UiPopover :open="detailsOpen">
+            <PopoverAnchor class="size-px" />
+            <CalendarEventCharacterDetails
+              :character
+              :date
               side="top"
               @open-auto-focus="(e: Event) => e.preventDefault()"
             />

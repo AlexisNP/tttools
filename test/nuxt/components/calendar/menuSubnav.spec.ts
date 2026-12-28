@@ -4,7 +4,7 @@ import { flushPromises } from "@vue/test-utils"
 import { CalendarMenuSubnav } from "#components"
 import { useToast } from "~/components/ui/toast"
 import type { Calendar } from "@@/models/CalendarConfig"
-import { calendar } from "../../fixtures"
+import { calendar, character } from "../../fixtures"
 
 beforeEach(() => {
   // The components use the app's store: each test sets its calendar and view. The store keeps
@@ -249,6 +249,23 @@ describe("calendar subnav", () => {
       await flushPromises()
       expect(store.currentRPGDate).toMatchObject({ month: 0, year: 5 })
       expect(store.selectedDate).toEqual({ day: 1, month: 0, year: 5 })
+    })
+
+    it("stops at births and deaths, not at birthdays", async () => {
+      const { store, wrapper } = await mountSubnav(
+        calendar({
+          characters: [
+            character(1, "Ilse", {
+              birth: { day: 12, month: 1, year: 2 },
+              death: { day: 20, month: 1, year: 6 }
+            })
+          ]
+        })
+      )
+
+      await button(wrapper, "next").trigger("click")
+      await flushPromises()
+      expect(store.selectedDate).toEqual({ day: 20, month: 1, year: 6 })
     })
 
     it("stays put and says so when there is no event further", async () => {

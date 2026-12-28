@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest"
 import { rpgColors } from "@@/models/Color"
+import type { RPGDate } from "@@/models/Date"
 import { kitCalendar } from "~/kit/kitCalendar"
 
 describe("kitCalendar", () => {
@@ -31,6 +32,16 @@ describe("kitCalendar", () => {
     expect(events.some((event) => event.category?.hidden)).toBe(true)
     expect(events.some((event) => event.endDate)).toBe(true)
     expect(events.some((event) => event.repeat?.unit === "month")).toBe(true)
+  })
+
+  it("has a birth, a birthday and a death this month, and a private character", () => {
+    const { today, characters } = calendar
+    const isThisMonth = (date?: RPGDate | null) => date?.month === today!.month
+    const births = characters!.filter(({ birth }) => isThisMonth(birth))
+    expect(births.some(({ birth }) => birth!.year === today!.year)).toBe(true)
+    expect(births.some(({ birth }) => birth!.year < today!.year)).toBe(true)
+    expect(characters!.some(({ death }) => isThisMonth(death))).toBe(true)
+    expect(characters!.some(({ hidden }) => hidden)).toBe(true)
   })
 
   it("files each event under one of its categories", () => {

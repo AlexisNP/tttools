@@ -50,8 +50,9 @@ function context(item: HiddenItem) {
       count
     )
   }
-  if (item.target === "calendar") {
-    return t("admin.hidden.context.calendar", { world: item.world?.name })
+  if (item.target === "calendar" || item.target === "character") {
+    if (!item.world) return t(`admin.kinds.${item.target}`)
+    return t(`admin.hidden.context.${item.target}`, { world: item.world.name })
   }
   return t("admin.hidden.context.event", { calendar: item.calendar?.name })
 }

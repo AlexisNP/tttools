@@ -18,7 +18,7 @@ begin
   perform set_config('request.jwt.claims', '', true);
 end $$;
 create function pg_temp.visible() returns text language sql as $$
-  select format('worlds %s, calendars %s, months %s, moons %s, events %s, categories %s, characters %s, profile %s',
+  select format('worlds %s, calendars %s, months %s, moons %s, events %s, categories %s, characters %s, sections %s, profile %s',
     (select count(*) from public.worlds where id = 97101),
     (select count(*) from public.calendars where id = 97111),
     (select count(*) from public.calendar_months where calendar_id = 97111),
@@ -26,13 +26,14 @@ create function pg_temp.visible() returns text language sql as $$
     (select count(*) from public.calendar_events where calendar_id = 97111),
     (select count(*) from public.calendar_event_categories where calendar_id = 97111),
     (select count(*) from public.characters where world_id = 97101),
+    (select count(*) from public.character_sections where character_id = 97161),
     (select count(*) from public.profiles where user_id = '00000000-0000-0000-0000-00000000c001'))
 $$;
 create function pg_temp.everything() returns text language sql immutable as $$
-  select 'worlds 1, calendars 1, months 1, moons 1, events 1, categories 1, characters 1, profile 1'
+  select 'worlds 1, calendars 1, months 1, moons 1, events 1, categories 1, characters 1, sections 1, profile 1'
 $$;
 create function pg_temp.nothing() returns text language sql immutable as $$
-  select 'worlds 0, calendars 0, months 0, moons 0, events 0, categories 0, characters 0, profile 0'
+  select 'worlds 0, calendars 0, months 0, moons 0, events 0, categories 0, characters 0, sections 0, profile 0'
 $$;
 create function pg_temp.ban(reasons text, days int, note text default null, account text default 'c001')
 returns text language sql as $$
@@ -61,8 +62,11 @@ insert into public.calendar_moons (id, name, cycle, calendar_id) values (97131, 
 insert into public.calendar_event_categories (id, name, calendar_id) values (97141, 'Battles', 97111);
 insert into public.calendar_events (id, title, start_date, calendar_id) values
   (97151, 'Public event', '{"day":1,"month":0,"year":1}', 97111);
-insert into public.characters (id, name, birth, world_id) values
-  (97161, 'Asménys', '{"day":1,"month":0,"year":1}', 97101);
+insert into public.characters (id, name, birth, world_id, hidden) values
+  (97161, 'Asménys', '{"day":1,"month":0,"year":1}', 97101, false),
+  (97162, 'To delete', null, 97104, true);
+insert into public.character_hidden_dates (character_id, death) values (97161, '{"day":1,"month":0,"year":2}');
+insert into public.character_sections (character_id, title) values (97161, 'Story');
 
 -- The table ----------------------------------------------------------------------------------
 select policies_are('public', 'account_bans', array[
@@ -96,7 +100,7 @@ select is_empty(
      where relnamespace = 'public'::regnamespace and relkind in ('r', 'p') and not relrowsecurity $$,
   'no table is without policies');
 select is(
-  (select string_agg(id, ', ' order by id) from storage.buckets), 'world-banners',
+  (select string_agg(id, ', ' order by id) from storage.buckets), 'character-portraits, world-banners',
   'the ban on files names every bucket');
 select is(
   (select string_agg(proname::text, ', ' order by proname::text) from pg_proc
@@ -240,14 +244,21 @@ from (values
   ('editing an event', $$ update public.calendar_events set title = 'New' where id = 97151 $$),
   ('a character', $$ insert into public.characters (name, birth, world_id) values ('New', '{"day":1,"month":0,"year":1}', 97101) $$),
   ('editing a character', $$ update public.characters set name = 'New' where id = 97161 $$),
+  ('saving a character', $$ select public.save_character('{"name":"New","hidden":false}', 97161) $$),
+  ('a hidden date', $$ insert into public.character_hidden_dates (character_id, birth) values (97162, '{"day":1,"month":0,"year":1}') $$),
+  ('editing a hidden date', $$ update public.character_hidden_dates set death = '{"day":1,"month":0,"year":3}' where character_id = 97161 $$),
+  ('a section', $$ insert into public.character_sections (character_id, title) values (97161, 'New') $$),
+  ('editing a section', $$ update public.character_sections set title = 'New' where character_id = 97161 $$),
   ('a report', $$ insert into public.content_reports (target, target_id, reason) values ('world', 97102, 'spam') $$),
   ('a line in the history', $$ insert into public.moderation_actions (action, target, target_id, world_id, owner_id)
     values ('request_review', 'world', 97101, 97101, auth.uid()) $$),
   ('a public name', $$ update public.profiles set name = 'New' where user_id = auth.uid() $$),
-  ('a banner', $$ insert into storage.objects (bucket_id, name) values ('world-banners', '97101/a.webp') $$)
+  ('a banner', $$ insert into storage.objects (bucket_id, name) values ('world-banners', '97101/a.webp') $$),
+  ('a portrait', $$ insert into storage.objects (bucket_id, name) values ('character-portraits', '97161/00000000-0000-4000-8000-00000000000a.webp') $$)
 ) refused (case_name, statement);
 select is_empty($$ update public.account_bans set expires_at = now() returning user_id $$, 'a person does not shorten their ban');
 select is_empty($$ delete from public.account_bans returning user_id $$, 'nor lifts it');
+select isnt_empty($$ delete from public.characters where id = 97162 returning id $$, 'they delete a character');
 select isnt_empty($$ delete from public.worlds where id = 97104 returning id $$, 'they delete a world');
 select isnt_empty($$ delete from public.calendar_events where id = 97151 returning id $$, 'they delete an event');
 select lives_ok('insert into public.account_deletions default values', 'they close their account');

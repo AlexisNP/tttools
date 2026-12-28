@@ -62,6 +62,10 @@ const REQUEST_QUERIES = {
     table: "calendar_events",
     fields: `id, title, updatedAt:updated_at, moderation,
       calendar:calendars (id, shortId:short_id, name, world:worlds (id, name))`
+  },
+  character: {
+    table: "characters",
+    fields: "id, name, updatedAt:updated_at, moderation, world:worlds (id, name)"
   }
 } as const
 

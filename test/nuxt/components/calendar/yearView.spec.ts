@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it } from "vitest"
 import { mountSuspended } from "@nuxt/test-utils/runtime"
 import { CalendarStateYearlyLayout } from "#components"
-import { calendar } from "../../fixtures"
+import { calendar, character } from "../../fixtures"
 
 afterEach(() => {
   document.body.innerHTML = ""
@@ -61,6 +61,27 @@ describe("year view", () => {
       ])
     })
   }
+
+  it("marks births and deaths like events, not birthdays", async () => {
+    const store = useCalendar()
+    store.setActiveCalendar(
+      calendar({
+        events: [],
+        characters: [
+          character(1, "Ilse", {
+            birth: { day: 12, month: 1, year: 2 },
+            death: { day: 20, month: 2, year: 5 }
+          }),
+          character(2, "Newborn", { birth: { day: 14, month: 0, year: 5 } })
+        ]
+      })
+    )
+    store.setViewType("year")
+    store.jumpToDefaultDate()
+
+    const wrapper = await mountSuspended(CalendarStateYearlyLayout)
+    expect(withEvents(wrapper.element)).toEqual(["Primo 14", "Tertio 20"])
+  })
 
   it("names each day button by its full date, and marks today and the selected day", async () => {
     const store = useCalendar()

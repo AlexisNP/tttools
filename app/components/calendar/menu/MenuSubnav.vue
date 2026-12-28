@@ -31,7 +31,7 @@ const {
   incrementViewMonth,
   decrementViewYear,
   incrementViewYear,
-  findEventOutsideView,
+  findDateOutsideView,
   jumpToDate
 } = useCalendar()
 
@@ -116,12 +116,13 @@ function toFutureFar(): void {
 }
 
 /**
- * Jumps to the nearest event outside the view, in `direction` (see `findEventOutsideView`).
+ * Jumps to the nearest event, birth or death outside the view, in `direction` (see
+ * `findDateOutsideView`).
  * Worked out on click only, rather than to disable the button, so that moving the view costs
  * nothing more; a toast says when there is none.
  */
 function toEvent(direction: "next" | "prev"): void {
-  const found = findEventOutsideView(direction)
+  const found = findDateOutsideView(direction)
   if (!found) {
     toast({
       title: t(
@@ -133,7 +134,7 @@ function toEvent(direction: "next" | "prev"): void {
     })
     return
   }
-  jumpToDate(found.targetDate)
+  jumpToDate(found)
 }
 </script>
 
