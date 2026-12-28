@@ -4,7 +4,7 @@ import type { World } from "@@/models/World"
 import type { Calendar } from "@@/models/CalendarConfig"
 import type { Character } from "@@/models/Characters"
 import { textLink } from "@/lib/interactive"
-import { PhArrowBendDoubleUpLeft, PhPencil } from "@phosphor-icons/vue"
+import { PhPencil } from "@phosphor-icons/vue"
 import { useToast } from "~/components/ui/toast"
 import { ToastLifetime } from "~/components/ui/toast/use-toast"
 
@@ -17,12 +17,7 @@ const { t } = useI18n()
 const { toast } = useToast()
 const { tellIfBanned } = useAccountBan()
 
-// Redirect user back home when they log out on the page
-watch(user, (n) => {
-  if (!n) {
-    navigateTo("/")
-  }
-})
+useLeaveOnSignOut()
 
 definePageMeta({
   middleware: ["auth-guard"],
@@ -279,25 +274,12 @@ async function handleWorldSaved() {
         <Title>{{ $t("entity.world.notFound") }}</Title>
       </Head>
 
-      <ScenePattern class="min-h-96 rounded-xl">
-        <div class="grid justify-items-start gap-4" data-testid="world-not-found">
-          <Heading level="h1">
-            {{ $t("entity.world.notFound") }}
-          </Heading>
-
-          <p>
-            {{ $t("entity.world.notFoundDescription") }}
-          </p>
-
-          <UiButton variant="default" class="gap-2" as-child>
-            <RouterLink to="/my">
-              <PhArrowBendDoubleUpLeft size="24" />
-
-              {{ $t("entity.world.backToList") }}
-            </RouterLink>
-          </UiButton>
-        </div>
-      </ScenePattern>
+      <NotFound
+        :title="$t('entity.world.notFound')"
+        :text="$t('entity.world.notFoundDescription')"
+        to="/my"
+        data-testid="world-not-found"
+      />
     </template>
     <template v-else-if="world?.data && status === 'success'">
       <Head>

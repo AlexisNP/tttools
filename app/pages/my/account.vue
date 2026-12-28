@@ -12,9 +12,7 @@ const { t, locale } = useI18n()
 const user = useSupabaseUser()
 const { keep } = useAccountDeletion()
 
-watch(user, (current) => {
-  if (!current) navigateTo("/")
-})
+useLeaveOnSignOut()
 
 const { data: overview, status } = useLazyFetch<AccountOverview>("/api/account", {
   key: "account-overview",

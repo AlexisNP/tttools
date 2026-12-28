@@ -1,13 +1,6 @@
 <script lang="ts" setup>
 import type { ComponentPublicInstance } from "vue"
-import {
-  PhArrowBendDoubleUpLeft,
-  PhEye,
-  PhEyeClosed,
-  PhLink,
-  PhPencilSimple,
-  PhTrash
-} from "@phosphor-icons/vue"
+import { PhEye, PhEyeClosed, PhLink, PhPencilSimple, PhTrash } from "@phosphor-icons/vue"
 import type { Calendar } from "@@/models/CalendarConfig"
 import type { Character, CharacterSection } from "@@/models/Characters"
 import type { ContentTarget } from "@@/models/Moderation"
@@ -126,9 +119,7 @@ async function leave(to: string) {
   leaveTo.value = null
   await navigateTo(to)
 }
-watch(user, (current) => {
-  if (!current) void leave("/")
-})
+useLeaveOnSignOut(() => leave("/"))
 
 const editButton = useTemplateRef<ComponentPublicInstance>("editButton")
 const isEditing = ref(false)
@@ -293,18 +284,12 @@ async function copyLink() {
       <Head>
         <Title>{{ $t("entity.character.notFound") }}</Title>
       </Head>
-      <ScenePattern class="min-h-96 rounded-xl">
-        <div class="grid justify-items-start gap-4" data-testid="character-not-found">
-          <Heading level="h1">{{ $t("entity.character.notFound") }}</Heading>
-          <p>{{ $t("entity.character.notFoundText") }}</p>
-          <UiButton class="gap-2" as-child>
-            <NuxtLink to="/my">
-              <PhArrowBendDoubleUpLeft size="24" />
-              {{ $t("entity.world.backToList") }}
-            </NuxtLink>
-          </UiButton>
-        </div>
-      </ScenePattern>
+      <NotFound
+        :title="$t('entity.character.notFound')"
+        :text="$t('entity.character.notFoundText')"
+        to="/my"
+        data-testid="character-not-found"
+      />
     </template>
   </div>
 </template>

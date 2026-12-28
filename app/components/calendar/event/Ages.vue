@@ -10,7 +10,7 @@ const { event } = defineProps<{
 const emit = defineEmits<{ "query:close-popover": [] }>()
 
 const { getCharacterAgesDuring, selectDate } = useCalendar()
-const { pinnedCharacters, sidebarTab, detailsAnchor } = storeToRefs(useCalendar())
+const { pinnedCharacters, sidebarTab, details } = storeToRefs(useCalendar())
 const { openSidebar } = useUiStore()
 const { isLg } = useScreen()
 
@@ -20,7 +20,7 @@ function seeAllAges() {
   selectDate(event.startDate)
   sidebarTab.value = "ages"
   if (isLg.value) return
-  detailsAnchor.value?.focus({ preventScroll: true })
+  details.value?.anchor.focus({ preventScroll: true })
   emit("query:close-popover")
   openSidebar("lg")
 }

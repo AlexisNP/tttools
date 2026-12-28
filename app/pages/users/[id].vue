@@ -50,15 +50,13 @@ const counts = computed(() => {
       <Meta name="robots" content="noindex, nofollow" />
     </Head>
 
-    <ScenePattern v-if="!profile" class="min-h-96 rounded-xl">
-      <div class="grid justify-items-start gap-4" data-testid="profile-not-found">
-        <Heading level="h1">{{ $t("profile.notFound.title") }}</Heading>
-        <p>{{ $t("profile.notFound.text") }}</p>
-        <UiButton as-child>
-          <NuxtLink to="/explore">{{ $t("profile.notFound.link") }}</NuxtLink>
-        </UiButton>
-      </div>
-    </ScenePattern>
+    <NotFound
+      v-if="!profile"
+      :title="$t('profile.notFound.title')"
+      :text="$t('profile.notFound.text')"
+      to="/explore"
+      data-testid="profile-not-found"
+    />
 
     <div v-else class="grid gap-8">
       <header class="grid gap-4">

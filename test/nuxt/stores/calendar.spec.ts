@@ -1682,35 +1682,59 @@ describe("event details", () => {
     const store = await loaded()
     const event = store.baseEvents[0]!
 
-    store.openEventDetails(event, anchor())
+    store.openDetails({ kind: "event", event }, anchor())
     store.incrementViewMonth()
     await nextTick()
-    expect(store.isEventDetailsOpen).toBe(false)
+    expect(store.isDetailsOpen).toBe(false)
     // The event stays, for the popover's exit animation
-    expect(store.detailsEvent).toBe(event)
+    expect(store.details).toMatchObject({ kind: "event", event })
 
-    store.openEventDetails(event, anchor())
+    store.openDetails({ kind: "event", event }, anchor())
     store.decrementViewYear()
     await nextTick()
-    expect(store.isEventDetailsOpen).toBe(false)
+    expect(store.isDetailsOpen).toBe(false)
   })
 
   it("close when the view type changes", async () => {
     const store = await loaded()
 
-    store.openEventDetails(store.baseEvents[0]!, anchor())
+    store.openDetails({ kind: "event", event: store.baseEvents[0]! }, anchor())
     store.setViewType("year")
     await nextTick()
-    expect(store.isEventDetailsOpen).toBe(false)
+    expect(store.isDetailsOpen).toBe(false)
+  })
+
+  it("show one thing at a time, an event or a character's date", async () => {
+    const store = await loaded()
+    const [event, date] = [store.baseEvents[0]!, { ...store.defaultDate }]
+    const [eventButton, characterButton] = [anchor(), anchor()]
+    const shown = character(7, "Zora", { birth: date })
+
+    store.toggleDetails({ kind: "event", event }, eventButton)
+    expect(store.isShowingDetailsOf(eventButton)).toBe(true)
+
+    const birth = { kind: "birth" as const, date }
+    store.toggleDetails({ kind: "character", character: shown, date: birth }, characterButton)
+    expect(store.details).toEqual({
+      kind: "character",
+      character: shown,
+      date: birth,
+      anchor: characterButton
+    })
+    expect(store.isShowingDetailsOf(eventButton)).toBe(false)
+    expect(store.isShowingDetailsOf(null)).toBe(false)
+
+    store.toggleDetails({ kind: "character", character: shown, date: birth }, characterButton)
+    expect(store.isDetailsOpen).toBe(false)
   })
 
   it("stay open while the view stays on the same page", async () => {
     const store = await loaded()
 
-    store.openEventDetails(store.baseEvents[0]!, anchor())
+    store.openDetails({ kind: "event", event: store.baseEvents[0]! }, anchor())
     store.selectDate({ day: 3, month: 1, year: 5 })
     await nextTick()
-    expect(store.isEventDetailsOpen).toBe(true)
+    expect(store.isDetailsOpen).toBe(true)
   })
 })
 

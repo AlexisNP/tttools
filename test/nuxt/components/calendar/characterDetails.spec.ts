@@ -16,7 +16,7 @@ const PRIVATE = '[data-testid="character-date-private"]'
 let mounted: { unmount: () => void }[] = []
 
 afterEach(async () => {
-  useCalendar().closeEventDetails()
+  useCalendar().closeDetails()
   mounted.forEach((wrapper) => wrapper.unmount())
   mounted = []
   document.body.innerHTML = ""
@@ -78,7 +78,7 @@ describe("a character's date, opened", () => {
     )!
     goToBirth.click()
 
-    expect(store.isEventDetailsOpen).toBe(false)
+    expect(store.isDetailsOpen).toBe(false)
     expect(store.currentRPGDate).toMatchObject({ month: 1, year: -29 })
     store.jumpToDefaultDate()
   })

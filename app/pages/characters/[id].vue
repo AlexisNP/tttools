@@ -91,15 +91,13 @@ if (import.meta.server && character.value) {
       </CharacterProfile>
     </template>
 
-    <ScenePattern v-else class="min-h-96 rounded-xl">
-      <div class="grid justify-items-start gap-4" data-testid="character-not-found">
-        <Heading level="h1">{{ $t("entity.character.notFound") }}</Heading>
-        <p>{{ $t("entity.character.notFoundText") }}</p>
-        <UiButton as-child>
-          <NuxtLink to="/explore">{{ $t("profile.notFound.link") }}</NuxtLink>
-        </UiButton>
-      </div>
-    </ScenePattern>
+    <NotFound
+      v-else
+      :title="$t('entity.character.notFound')"
+      :text="$t('entity.character.notFoundText')"
+      to="/explore"
+      data-testid="character-not-found"
+    />
     <LazyModerationReportDialog v-if="reportItem" />
   </div>
 </template>

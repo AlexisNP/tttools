@@ -86,21 +86,21 @@ describe("ages tab", () => {
     const event = (startDate: RPGDate) => ({ ...store.baseEvents[0]!, startDate })
     const anchor = document.body.appendChild(document.createElement("button"))
 
-    store.openEventDetails(event(day(14, 1, 5)), anchor)
+    store.openDetails({ kind: "event", event: event(day(14, 1, 5)) }, anchor)
     await flushPromises()
     expect(text(byTestId("calendar-ages-date"))).toBe("14 Secundo 5")
     expect(store.selectedDate).toEqual(day(14, 1, 5))
-    store.openEventDetails(event(day(2, 1, 5)), anchor)
+    store.openDetails({ kind: "event", event: event(day(2, 1, 5)) }, anchor)
     await flushPromises()
     expect(text(byTestId("calendar-ages-date"))).toBe("2 Secundo 5")
-    store.closeEventDetails()
+    store.closeDetails()
 
     byTestId("calendar-sidebar-tab-date")!.dispatchEvent(new MouseEvent("mousedown", { button: 0 }))
     await flushPromises()
-    store.openEventDetails(event(day(14, 1, 5)), anchor)
+    store.openDetails({ kind: "event", event: event(day(14, 1, 5)) }, anchor)
     await flushPromises()
     expect(store.sidebarDate).toEqual(day(2, 1, 5))
-    store.closeEventDetails()
+    store.closeDetails()
   })
 
   it("says what is known of a year-only birth or death", async () => {

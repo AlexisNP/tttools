@@ -11,7 +11,7 @@ const {
   toggleCharacterPin,
   selectDate
 } = useCalendar()
-const { sidebarDate, charactersWithAge, isReadOnly, isEventDetailsOpen, detailsEvent } =
+const { sidebarDate, charactersWithAge, isReadOnly, isDetailsOpen, details } =
   storeToRefs(useCalendar())
 
 const list = useTemplateRef<HTMLUListElement>("list")
@@ -35,7 +35,7 @@ function linkTo({ id, shortId }: CalendarCharacter): string {
 }
 
 watch(
-  () => (isEventDetailsOpen.value ? detailsEvent.value : null),
+  () => (isDetailsOpen.value && details.value?.kind === "event" ? details.value.event : null),
   (event) => event && selectDate(event.startDate)
 )
 

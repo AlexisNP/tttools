@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-import { PhArrowBendDoubleUpLeft, PhPlus } from "@phosphor-icons/vue"
+import { PhPlus } from "@phosphor-icons/vue"
 import type { Calendar } from "@@/models/CalendarConfig"
 import type { Character } from "@@/models/Characters"
 import type { World } from "@@/models/World"
@@ -12,6 +12,7 @@ definePageMeta({
 
 const id = useRoute().params.id
 const user = useSupabaseUser()
+useLeaveOnSignOut()
 
 const [{ data: loaded, error: worldError }, { data: characters, error }, { data: calendars }] =
   await Promise.all([
@@ -33,10 +34,6 @@ throwLoadError(worldError.value, "World not loaded")
 const world = computed(() => {
   const data = loaded.value?.data
   return data && data.gmId === user.value?.sub ? data : null
-})
-
-watch(user, (current) => {
-  if (!current) void navigateTo("/")
 })
 </script>
 
@@ -72,17 +69,12 @@ watch(user, (current) => {
       <CharacterList v-else :characters="characters.data" :gm-id="world.gmId" />
     </template>
 
-    <ScenePattern v-else class="min-h-96 rounded-xl">
-      <div class="grid justify-items-start gap-4" data-testid="world-not-found">
-        <Heading level="h1">{{ $t("entity.world.notFound") }}</Heading>
-        <p>{{ $t("entity.world.notFoundDescription") }}</p>
-        <UiButton class="gap-2" as-child>
-          <NuxtLink to="/my">
-            <PhArrowBendDoubleUpLeft size="24" />
-            {{ $t("entity.world.backToList") }}
-          </NuxtLink>
-        </UiButton>
-      </div>
-    </ScenePattern>
+    <NotFound
+      v-else
+      :title="$t('entity.world.notFound')"
+      :text="$t('entity.world.notFoundDescription')"
+      to="/my"
+      data-testid="world-not-found"
+    />
   </div>
 </template>

@@ -10,13 +10,7 @@ import type { Calendar } from "@@/models/CalendarConfig"
  * calendar on the server and in the browser.
  */
 export async function useMyCalendar(id: string) {
-  const user = useSupabaseUser()
-
-  watch(user, (n) => {
-    if (!n) {
-      navigateTo("/")
-    }
-  })
+  useLeaveOnSignOut()
 
   // The calendar edit dialog reads the calendar back through this key (see EditActiveCalendar)
   const fetched = useLazyFetch<{ data: Calendar }>("/api/calendars/query", {
