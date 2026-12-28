@@ -1311,6 +1311,153 @@ describe("characters' dates", () => {
   })
 })
 
+describe("characters' ages", () => {
+  const day = (day: number, month: number, year: number): RPGDate => ({ day, month, year })
+  const characters = () => [
+    character(1, "Zora", { birth: day(12, 1, 2) }),
+    character(2, "élan", { birth: day(14, 1, 5), hidden: true }),
+    character(3, "Fen", { birth: day(16, 1, 4), hiddenBirth: true }),
+    character(4, "Doomed", { birth: day(3, 1, 0), death: day(18, 1, 4), hiddenDeath: true }),
+    character(5, "Ageless", { birth: null, death: day(18, 1, 4) }),
+    character(6, "Banned", { birth: day(1, -1, 1), moderation: { hiddenAt: "2026-12-27" } })
+  ]
+  const data = (changes: Partial<Calendar> = {}) =>
+    calendar({ characters: characters(), ...changes })
+  const names = (store: ReturnType<typeof setup>) => store.charactersWithAge.map(({ name }) => name)
+  const PINS = "tttools_pinned_characters"
+  const HIDDEN_AGES = "tttools_hidden_event_ages"
+  const stored = async (key: string) => {
+    await nextTick()
+    return JSON.parse(localStorage.getItem(key) ?? "null")
+  }
+
+  beforeEach(() => localStorage.clear())
+  afterEach(() => localStorage.clear())
+
+  it("list the characters with a known birth, by name, pinned ones first", () => {
+    const store = setup(data())
+    expect(names(store)).toEqual(["Banned", "Doomed", "élan", "Fen", "Zora"])
+
+    store.toggleCharacterPin(1)
+    store.toggleCharacterPin(3)
+    expect(names(store)).toEqual(["Fen", "Zora", "Banned", "Doomed", "élan"])
+    expect(store.pinnedCharacters.map(({ name }) => name)).toEqual(["Fen", "Zora"])
+
+    store.toggleCharacterPin(3)
+    expect(store.isCharacterPinned(3)).toBe(false)
+    expect(names(store)[0]).toBe("Zora")
+  })
+
+  it("do not depend on the characters' dates shown", () => {
+    const store = setup(data())
+    store.setCharacterDatesChoice("none")
+    expect(names(store)).toHaveLength(5)
+    store.setCharacterDatesChoice("all")
+  })
+
+  it("are those of visitors in the guest preview, which keeps the GM's pins", () => {
+    user.value = claims(GM_ID)
+    const store = setup(data())
+    for (const id of [2, 3, 4]) store.toggleCharacterPin(id)
+    const doomed = () => store.pinnedCharacters.find(({ id }) => id === 4)!
+    expect(store.getCharacterAge(doomed(), day(1, 1, 9))).toEqual({ state: "dead", years: [4] })
+
+    store.setGuestPreview(true)
+    expect(names(store)).toEqual(["Doomed", "Zora"])
+    expect(store.getCharacterAge(doomed(), day(1, 1, 9))).toEqual({ state: "alive", years: [8] })
+
+    store.toggleCharacterPin(4)
+    store.setGuestPreview(false)
+    expect(store.pinnedCharacters.map(({ id }) => id)).toEqual([2, 3])
+  })
+
+  it("exist only when a birth is known to the viewer", () => {
+    expect(setup(data()).hasCharacterAges).toBe(true)
+    expect(setup(data({ characters: characters().slice(4, 5) })).hasCharacterAges).toBe(false)
+    expect(setup(calendar()).hasCharacterAges).toBe(false)
+
+    user.value = claims(GM_ID)
+    const store = setup(data({ characters: characters().slice(1, 3) }))
+    expect(store.hasCharacterAges).toBe(true)
+    store.setGuestPreview(true)
+    expect(store.hasCharacterAges).toBe(false)
+  })
+
+  it("change during an event when a birthday falls in it", () => {
+    const store = setup(data())
+    const zora = store.characters[0]!
+    const during = (from: number, to?: number) =>
+      store.getCharacterAgesDuring(zora, {
+        startDate: day(from, 1, 5),
+        endDate: to ? day(to, 1, 5) : undefined
+      })
+    expect(during(10, 13)).toEqual([
+      { state: "alive", years: [2] },
+      { state: "alive", years: [3] }
+    ])
+    expect(during(12, 20)).toEqual([{ state: "alive", years: [3] }])
+    expect(during(11)).toEqual([{ state: "alive", years: [2] }])
+  })
+
+  it("keep the pins of each calendar on this browser", async () => {
+    const store = setup(data())
+    store.toggleCharacterPin(1)
+    store.setActiveCalendar(data({ id: 43 }))
+    expect(store.pinnedCharacters).toEqual([])
+    store.toggleCharacterPin(4)
+    expect(await stored(PINS)).toEqual({ 42: [1], 43: [4] })
+
+    setActivePinia(createPinia())
+    const later = setup(data())
+    expect(later.pinnedCharacters.map(({ id }) => id)).toEqual([1])
+    later.toggleCharacterPin(1)
+    expect(await stored(PINS)).toEqual({ 43: [4] })
+  })
+
+  it("keep the pin of a character that is not there", async () => {
+    localStorage.setItem(PINS, JSON.stringify({ 42: [99] }))
+    const store = setup(data())
+    expect(store.pinnedCharacters).toEqual([])
+    store.toggleCharacterPin(1)
+    expect(await stored(PINS)).toEqual({ 42: [99, 1] })
+  })
+
+  it("show in events unless turned off for the calendar", async () => {
+    const store = setup(data())
+    expect(store.showEventAges).toBe(true)
+    store.setShowEventAges(false)
+    store.setShowEventAges(false)
+    expect(store.showEventAges).toBe(false)
+    expect(await stored(HIDDEN_AGES)).toEqual([42])
+
+    store.setActiveCalendar(data({ id: 43 }))
+    expect(store.showEventAges).toBe(true)
+
+    setActivePinia(createPinia())
+    const later = setup(data())
+    expect(later.showEventAges).toBe(false)
+    later.setShowEventAges(true)
+    expect(await stored(HIDDEN_AGES)).toEqual([])
+  })
+
+  it("start afresh when what is stored is broken", async () => {
+    const logged = vi.spyOn(console, "error").mockImplementation(() => {})
+    for (const broken of ["{", "null", "3", '"some"', "[1]", '{"42":1}']) {
+      localStorage.setItem(PINS, broken)
+      localStorage.setItem(HIDDEN_AGES, broken === "[1]" ? "{}" : broken)
+      setActivePinia(createPinia())
+      const store = setup(data())
+      expect(store.pinnedCharacters, broken).toEqual([])
+      expect(store.showEventAges, broken).toBe(true)
+      store.toggleCharacterPin(1)
+      store.setShowEventAges(false)
+      expect(await stored(PINS), broken).toEqual({ 42: [1] })
+      expect(await stored(HIDDEN_AGES), broken).toEqual([42])
+    }
+    logged.mockRestore()
+  })
+})
+
 describe("events spanning several days", () => {
   // 25 Primo 5 → 2 Tertio 5: covers the whole of Secundo
   const winter: CalendarEvent = {

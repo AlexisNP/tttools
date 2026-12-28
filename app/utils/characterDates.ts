@@ -1,5 +1,6 @@
 import { isYearOnly, type Character } from "@@/models/Characters"
 import type { RPGDate } from "@@/models/Date"
+import { wholeYears } from "#shared/utils/calendar"
 
 export interface CardDates {
   key: "lived" | "bornIn" | "diedIn"
@@ -32,7 +33,6 @@ export function characterAge(
 ): number | null {
   const end = death ?? today
   if (!birth || isYearOnly(birth) || isYearOnly(end)) return null
-  const isBeforeBirthday = end.month - birth.month || end.day - birth.day
-  const age = end.year - birth.year - (isBeforeBirthday < 0 ? 1 : 0)
+  const age = wholeYears(birth, end)
   return age < 0 ? null : age
 }

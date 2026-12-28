@@ -23,13 +23,13 @@ export function filterCharacters(
   )
 }
 
-export function sortCharacters(
-  characters: Character[],
+export function sortCharacters<T extends Pick<Character, "id" | "name" | "updatedAt">>(
+  characters: T[],
   order: CharacterListOrder,
   locale: string
-): Character[] {
+): T[] {
   const byName = new Intl.Collator(locale, { sensitivity: "base", numeric: true })
-  const editedAt = ({ updatedAt }: Character) => Date.parse(updatedAt ?? "") || 0
+  const editedAt = ({ updatedAt }: T) => Date.parse(updatedAt ?? "") || 0
 
   return characters.toSorted(
     (a, b) =>

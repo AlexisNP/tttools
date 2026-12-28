@@ -38,12 +38,15 @@ export function useCalendarCharacters({
     )
   )
 
-  const shownCharacters = computed<CalendarCharacter[]>(() => {
-    if (characterDatesChoice.value === "none") return []
-    return isGuestPreview.value
+  const visibleCharacters = computed<CalendarCharacter[]>(() =>
+    isGuestPreview.value
       ? characters.value.flatMap((character) => characterForVisitors(character) ?? [])
       : characters.value
-  })
+  )
+
+  const shownCharacters = computed<CalendarCharacter[]>(() =>
+    characterDatesChoice.value === "none" ? [] : visibleCharacters.value
+  )
 
   const currentCharacterDates = computed<ShownCharacterDate[]>(() => {
     const [from, to] = viewBounds.value
@@ -84,6 +87,7 @@ export function useCalendarCharacters({
 
   return {
     characters,
+    visibleCharacters,
     hasCharacterDates,
     currentCharacterDates,
     hasBirthOrDeathOn,

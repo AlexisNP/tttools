@@ -7,6 +7,7 @@ import { useCalendarDates } from "./calendar/dates"
 import { useCalendarView } from "./calendar/view"
 import { useCalendarEvents } from "./calendar/events"
 import { useCalendarCharacters } from "./calendar/characters"
+import { useCalendarCharacterAges } from "./calendar/characterAges"
 import { useCalendarEventEditing } from "./calendar/eventEditing"
 import { useCalendarModeration } from "./calendar/moderation"
 import { useCalendarDialogs } from "./calendar/dialogs"
@@ -44,6 +45,7 @@ export const useCalendar = defineStore("calendar", () => {
     ...events,
     viewBounds
   })
+  const characterAges = useCalendarCharacterAges({ ...structure, ...characters })
   const eventEditing = useCalendarEventEditing({ ...structure, ...events })
   const moderation = useCalendarModeration({ ...structure, ...events })
   const dialogs = useCalendarDialogs({
@@ -110,6 +112,7 @@ export const useCalendar = defineStore("calendar", () => {
     ...view,
     ...events,
     ...characters,
+    ...characterAges,
     ...eventEditing,
     ...moderation,
     ...dialogs,
