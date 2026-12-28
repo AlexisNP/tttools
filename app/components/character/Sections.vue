@@ -40,6 +40,8 @@ watch(isDirty, (dirty) => {
   if (!dirty) formError.value = undefined
 })
 
+if (!readOnly) onNuxtReady(() => tryCatch(import("./SectionForm.vue")))
+
 const isFull = computed(() => sections.value.length >= CHARACTER_SECTIONS_MAX)
 
 async function focusOn(id: string) {
@@ -184,7 +186,7 @@ function handleDialogClosed() {
         :key="section.id"
         class="border-t py-6 last:border-b"
       >
-        <CharacterSectionForm
+        <LazyCharacterSectionForm
           v-if="draft && editedId === section.id"
           ref="form"
           v-model="draft"
@@ -208,7 +210,7 @@ function handleDialogClosed() {
     </ol>
 
     <div v-if="!readOnly" :class="sections.length ? 'pt-6' : 'border-t pt-6'">
-      <CharacterSectionForm
+      <LazyCharacterSectionForm
         v-if="draft && editedId === NEW"
         ref="form"
         v-model="draft"
@@ -266,11 +268,11 @@ function handleDialogClosed() {
     </div>
 
     <LazyCharacterDialogDelete
-      v-if="!readOnly"
+      v-if="deleted"
       :open="isDeleting"
       :title="$t('entity.character.section.delete')"
-      :text="$t('entity.character.section.deleteText', { title: deleted?.title ?? '' })"
-      :url="`/api/characters/sections/${deleted?.id}`"
+      :text="$t('entity.character.section.deleteText', { title: deleted.title })"
+      :url="`/api/characters/sections/${deleted.id}`"
       @deleted="handleDeleted"
       @close="isDeleting = false"
       @closed="handleDialogClosed"

@@ -54,6 +54,10 @@ async function click(element: HTMLElement | null | undefined) {
   element!.click()
   await flushPromises()
 }
+async function openForm(element: HTMLElement | null | undefined) {
+  await click(element)
+  await vi.waitFor(() => expect(titleField()).not.toBeNull())
+}
 async function type(value: string) {
   titleField().value = value
   titleField().dispatchEvent(new Event("input"))
@@ -107,7 +111,7 @@ describe("character sections", () => {
 
   it("edits a section in place, then gives the focus to its title", async () => {
     await mountSections()
-    await click(allByTestId("character-section-edit")[0])
+    await openForm(allByTestId("character-section-edit")[0])
     expect(document.activeElement).toBe(titleField())
     expect(titles()).toEqual(["Secrets"])
 
@@ -128,7 +132,7 @@ describe("character sections", () => {
 
   it("saves what the editor holds", async () => {
     await mountSections()
-    await click(allByTestId("character-section-edit")[1])
+    await openForm(allByTestId("character-section-edit")[1])
     wrapper.getComponent(InputEditor).vm.$emit("update:modelValue", "<p>A map.</p>")
     await flushPromises()
     await save()
@@ -137,7 +141,7 @@ describe("character sections", () => {
 
   it("refuses to open another section over unsaved changes", async () => {
     await mountSections()
-    await click(allByTestId("character-section-edit")[0])
+    await openForm(allByTestId("character-section-edit")[0])
     await type("Her story")
     await click(byTestId("character-section-edit"))
 
@@ -154,14 +158,14 @@ describe("character sections", () => {
 
   it("opens another section when nothing was changed", async () => {
     await mountSections()
-    await click(allByTestId("character-section-edit")[0])
-    await click(byTestId("character-section-edit"))
+    await openForm(allByTestId("character-section-edit")[0])
+    await openForm(byTestId("character-section-edit"))
     expect(titleField().value).toBe("Secrets")
   })
 
   it("adds a section after the others", async () => {
     await mountSections()
-    await click(byTestId("character-section-add"))
+    await openForm(byTestId("character-section-add"))
     expect(byTestId<HTMLButtonElement>("character-section-save")!.disabled).toBe(true)
     await type("Relations")
     await save()
@@ -177,7 +181,7 @@ describe("character sections", () => {
   it("suggests a first section, and starts the secrets private", async () => {
     await mountSections([])
     expect(byTestId("character-sections-empty")).not.toBeNull()
-    await click(byTestId("character-section-idea-secrets"))
+    await openForm(byTestId("character-section-idea-secrets"))
     expect(titleField().value).toBe("Secrets")
     await save()
     expect(requests[0]!.body).toEqual({ title: "Secrets", content: "", hidden: true })
@@ -222,7 +226,7 @@ describe("character sections", () => {
   it("keeps what was written when the save fails", async () => {
     failure = { statusCode: 500 }
     await mountSections()
-    await click(allByTestId("character-section-edit")[0])
+    await openForm(allByTestId("character-section-edit")[0])
     await type("Her story")
     await save()
     await vi.waitFor(() =>
@@ -236,7 +240,7 @@ describe("character sections", () => {
   it("tells a banned account why nothing is saved", async () => {
     failure = { statusCode: 403, data: { errors: [{ path: [], code: "account_banned" }] } }
     await mountSections()
-    await click(allByTestId("character-section-edit")[0])
+    await openForm(allByTestId("character-section-edit")[0])
     await type("Her story")
     await save()
     await vi.waitFor(() => expect(useToast().toasts.value).toHaveLength(1))

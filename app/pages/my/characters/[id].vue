@@ -98,6 +98,8 @@ function setReviewRequested(target: ContentTarget, reviewRequestedAt: string) {
 
 const hasUnsaved = ref(false)
 const leaveTo = ref<string | null>(null)
+const isLeaving = computed(() => leaveTo.value !== null)
+const hasOpenedLeave = useOpenedOnce(isLeaving)
 let canLeave = false
 
 onBeforeRouteLeave((to) => {
@@ -119,6 +121,7 @@ watch(user, (current) => {
 
 const editButton = useTemplateRef<ComponentPublicInstance>("editButton")
 const isEditing = ref(false)
+const hasOpenedEdit = useOpenedOnce(isEditing)
 let opener: Element | null = null
 
 function edit() {
@@ -140,6 +143,7 @@ function handleEditClosed(event: Event) {
 }
 
 const isDeleting = ref(false)
+const hasOpenedDelete = useOpenedOnce(isDeleting)
 const deleteButton = useTemplateRef<ComponentPublicInstance>("deleteButton")
 async function handleDeleted() {
   if (!character.value) return
@@ -247,7 +251,7 @@ async function copyLink() {
       </CharacterProfile>
 
       <LazyCharacterDialogDetails
-        v-if="character.world"
+        v-if="character.world && hasOpenedEdit"
         :open="isEditing"
         :character
         :world="character.world"
@@ -257,6 +261,7 @@ async function copyLink() {
         @closed="handleEditClosed"
       />
       <LazyCharacterDialogDelete
+        v-if="hasOpenedDelete"
         :open="isDeleting"
         :title="$t('entity.character.delete')"
         :text="$t('entity.character.deleteText', { name: character.name })"
@@ -266,7 +271,8 @@ async function copyLink() {
         @closed="(deleteButton?.$el as HTMLElement | undefined)?.focus()"
       />
       <LazyCharacterDialogLeave
-        :open="leaveTo !== null"
+        v-if="hasOpenedLeave"
+        :open="isLeaving"
         @stay="leaveTo = null"
         @leave="leaveTo && leave(leaveTo)"
       />
