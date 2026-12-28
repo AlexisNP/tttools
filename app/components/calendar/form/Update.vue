@@ -149,15 +149,22 @@ useFocus(newCalendarName, { initialValue: true })
  * end up on the calendar's orphaned events page; neither stops the calendar from being saved.
  */
 const events = shallowRef<CalendarEvent[]>([])
-onMounted(async () => {
-  if (!props.calendar?.id) return
+const isLoadingEvents = ref(false)
+const hasEventsError = ref(false)
+
+async function loadEvents() {
+  if (!props.calendar?.id || isLoadingEvents.value) return
+  isLoadingEvents.value = true
   const { data } = await tryCatch(
     $fetch<{ data: Calendar | null }>("/api/calendars/query", {
       query: { id: props.calendar.id, full: true }
     })
   )
+  isLoadingEvents.value = false
+  hasEventsError.value = !data?.data
   events.value = data?.data?.events ?? []
-})
+}
+onMounted(loadEvents)
 
 /** A stored date, moved along with its month: null when its month is removed */
 function movedDate(date: RPGDate, months: CalendarMonth[]): RPGDate | null {
@@ -540,6 +547,21 @@ function handleFormCancel() {
         <FieldError v-if="isTodayRemoved" data-testid="today-removed">
           {{ t("entity.calendar.eras.todayRemoved") }}
         </FieldError>
+        <WarningNote v-if="hasEventsError" role="alert" data-testid="events-not-loaded">
+          <p>{{ t("entity.calendar.updateDialog.eventsError") }}</p>
+          <UiButton
+            type="button"
+            variant="outline"
+            size="sm"
+            class="mt-2 gap-1.5 border-current text-inherit hover:bg-current/10 active:bg-current/20"
+            :aria-disabled="isLoadingEvents"
+            data-testid="events-retry"
+            @click="loadEvents"
+          >
+            <PhCircleNotch v-if="isLoadingEvents" size="16" class="animate-spin" />
+            {{ t("ui.action.retry") }}
+          </UiButton>
+        </WarningNote>
         <WarningNote
           v-for="name in removedMonthsWithEvents"
           :key="`removed-${name}`"

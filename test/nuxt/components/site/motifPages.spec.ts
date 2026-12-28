@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest"
 import { mockNuxtImport, mountSuspended, registerEndpoint } from "@nuxt/test-utils/runtime"
 import { flushPromises } from "@vue/test-utils"
+import { createError } from "h3"
 import type { World } from "@@/models/World"
 import ErrorPage from "~/error.vue"
 import ExplorePage from "~/pages/explore.vue"
@@ -97,6 +98,18 @@ describe("explore page", () => {
         "tide"
       ])
     )
+  })
+
+  it("says when its calendars cannot load", async () => {
+    clearNuxtData("explore-calendars")
+    registerEndpoint("/api/calendars/query", () => {
+      throw createError({ statusCode: 500 })
+    })
+    mounted = await mountSuspended(ExplorePage, { route: "/explore", attachTo: document.body })
+    await vi.waitFor(() =>
+      expect(text(byTestId("card-error"))).toContain("Reload the page to try again.")
+    )
+    expect(text(document.body)).not.toContain("No calendar is listed yet.")
   })
 })
 

@@ -37,7 +37,8 @@ export default defineI18nConfig(() => ({
           delete: "Delete",
           edit: "Edit",
           close: "Close",
-          clearDate: "Clear the date"
+          clearDate: "Clear the date",
+          retry: "Try again"
         },
         announcement: {
           label: "Announcement",
@@ -685,6 +686,8 @@ export default defineI18nConfig(() => ({
           updateDialog: {
             title: "Edit the calendar",
             loadError: "The calendar could not be loaded. Try again.",
+            eventsError:
+              "The calendar's events could not be loaded. This form cannot list the ones your changes would affect.",
             stranded:
               "{count} event falls on a day that would no longer exist. It will be kept, but you will need to move it: | {count} events fall on days that would no longer exist. They will be kept, but you will need to move them:",
             strandedMore: "and {count} more",
@@ -1920,7 +1923,8 @@ export default defineI18nConfig(() => ({
           delete: "Supprimer",
           edit: "Modifier",
           close: "Fermer",
-          clearDate: "Effacer la date"
+          clearDate: "Effacer la date",
+          retry: "Réessayer"
         },
         announcement: {
           label: "Annonce",
@@ -2579,6 +2583,8 @@ export default defineI18nConfig(() => ({
           updateDialog: {
             title: "Modifier le calendrier",
             loadError: "Le calendrier n'a pas pu être chargé. Réessayez.",
+            eventsError:
+              "Les évènements du calendrier n'ont pas pu être chargés. Ce formulaire ne peut pas lister ceux que vos modifications toucheraient.",
             stranded:
               "{count} évènement tombe un jour qui n'existerait plus. Il sera conservé, mais il faudra le déplacer : | {count} évènements tombent des jours qui n'existeraient plus. Ils seront conservés, mais il faudra les déplacer :",
             strandedMore: "et {count} de plus",
