@@ -414,8 +414,8 @@ describe("API", async () => {
     const choose = (user: TestUser | null, calendarId: unknown) =>
       call(user, "PATCH", `/api/worlds/${world.id}/main-calendar`, { calendarId })
     const mains = async (user: TestUser | null = gm) => {
-      const { body } = await call(user, "GET", `/api/calendars/query?worldId=${world.id}`)
-      expect(body.error).toBeNull()
+      const { status, body } = await call(user, "GET", `/api/calendars/query?worldId=${world.id}`)
+      expect(status).toBe(200)
       return body.data
         .filter(({ isMain }: { isMain: boolean }) => isMain)
         .map(({ id }: { id: number }) => id)

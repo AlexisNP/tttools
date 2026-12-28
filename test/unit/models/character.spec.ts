@@ -10,6 +10,7 @@ import {
   characterPortraitIssues,
   characterSchema,
   characterSectionOrderSchema,
+  characterSectionPatchSchema,
   characterSectionSchema,
   isCharacterPortraitType,
   isYearOnly
@@ -87,6 +88,21 @@ describe("characterSectionSchema", () => {
     expect(orders(0)).toBe(false)
     expect(orders(CHARACTER_SECTIONS_MAX)).toBe(true)
     expect(orders(CHARACTER_SECTIONS_MAX + 1)).toBe(false)
+  })
+})
+
+describe("characterSectionPatchSchema", () => {
+  it("accepts any part of a section, and keeps the rest out", () => {
+    expect(characterSectionPatchSchema.parse({ hidden: true })).toEqual({ hidden: true })
+    expect(characterSectionPatchSchema.parse(section)).toEqual(section)
+  })
+
+  it.each([
+    ["nothing to change", {}],
+    ["only unknown fields", { position: 3 }],
+    ["a blank title", { title: " " }]
+  ])("refuses %s", (_, change) => {
+    expect(characterSectionPatchSchema.safeParse(change).success).toBe(false)
   })
 })
 

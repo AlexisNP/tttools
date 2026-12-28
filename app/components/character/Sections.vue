@@ -131,11 +131,10 @@ function tellError(error: unknown, key: "saveError" | "moveError") {
 async function toggle(section: CharacterSection) {
   if (isBusy.value) return
   isBusy.value = true
-  const { title, content, hidden } = section
   const { data, error } = await tryCatch(
     $fetch<CharacterSection>(`/api/characters/sections/${section.id}`, {
       method: "PATCH",
-      body: { title, content, hidden: !hidden }
+      body: { hidden: !section.hidden }
     })
   )
   isBusy.value = false

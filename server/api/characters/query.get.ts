@@ -2,12 +2,14 @@ import { z } from "zod"
 import { serverSupabaseClient, serverSupabaseUser } from "#supabase/server"
 import type { Character } from "@@/models/Characters"
 
+const LATEST_MAX = 100
+
 const querySchema = z
   .object({
     id: z.coerce.number().positive().int().optional(),
     shortId: z.string().min(1).optional(),
     worldId: z.coerce.number().positive().int().optional(),
-    latest: z.coerce.number().positive().int().optional(),
+    latest: z.coerce.number().positive().int().max(LATEST_MAX).optional(),
     asVisitor: z.coerce.boolean().optional()
   })
   .refine(({ id, shortId, worldId }) => id || shortId || worldId)
@@ -35,15 +37,44 @@ export default defineEventHandler(async (event) => {
   const hiddenDates = isSignedIn ? `, ${HIDDEN_DATES_FIELDS}` : ""
 
   if (id) {
-    const result = await client
+    const { data, error } = await client
       .from("characters")
       .select(CHARACTER_FIELDS + hiddenDates)
       .order("position", { referencedTable: "sections" })
       .order("id", { referencedTable: "sections" })
       .eq("id", id)
-      .limit(1)
-      .single<StoredCharacter>()
-    return { ...result, data: result.data && withHiddenDates(result.data) }
+      .maybeSingle<StoredCharacter>()
+    if (error) throw unknownError()
+    return { data: data && withHiddenDates(data) }
+  }
+
+  if (latest) {
+    const readLatest = () =>
+      client
+        .from("characters")
+        .select(CHARACTER_CARD_FIELDS + hiddenDates, { count: "exact" })
+        .eq("world_id", worldId!)
+        .limit(latest)
+    const results = await Promise.all([
+      readLatest()
+        .not("updated_at", "is", null)
+        .order("updated_at", { ascending: false })
+        .overrideTypes<StoredCharacter[], { merge: false }>(),
+      readLatest()
+        .is("updated_at", null)
+        .order("created_at", { ascending: false })
+        .overrideTypes<StoredCharacter[], { merge: false }>()
+    ])
+    if (results.some(({ error }) => error)) throw unknownError()
+
+    return {
+      data: results
+        .flatMap(({ data }) => data ?? [])
+        .map(toCharacterCard)
+        .toSorted((a, b) => b.updatedAt!.localeCompare(a.updatedAt!))
+        .slice(0, latest),
+      count: results.reduce((sum, { count }) => sum + (count ?? 0), 0)
+    }
   }
 
   const characters = await allRows<StoredCharacter>((from, to) =>
@@ -55,9 +86,5 @@ export default defineEventHandler(async (event) => {
       .range(from, to)
       .overrideTypes<StoredCharacter[], { merge: false }>()
   )
-  const cards = characters.map(toCharacterCard)
-  if (!latest) return { data: cards }
-
-  const lastEdited = cards.toSorted((a, b) => b.updatedAt!.localeCompare(a.updatedAt!))
-  return { data: lastEdited.slice(0, latest), count: cards.length }
+  return { data: characters.map(toCharacterCard) }
 })

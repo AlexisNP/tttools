@@ -35,11 +35,13 @@ definePageMeta({
 const {
   data: world,
   status,
+  error: worldError,
   refresh
 } = await useFetch<{ data: World | null }>("/api/worlds/query", {
   key: `user-world-${id}`,
   query: { id }
 })
+throwLoadError(worldError.value, "World not loaded")
 const worldGmId = computed(() => world.value?.data?.gmId)
 
 const {

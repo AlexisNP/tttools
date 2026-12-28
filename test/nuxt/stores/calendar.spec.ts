@@ -84,6 +84,19 @@ describe("setActiveCalendar", () => {
     expect(setup(calendar({ world })).activeCalendar?.isPublic).toBe(false)
   })
 
+  it("loads a calendar for its dates only, without its events", () => {
+    const store = useCalendar()
+    store.setDatesCalendar(calendar())
+    expect(store.activeCalendar).toMatchObject({ id: 42, datesOnly: true })
+    expect(store.getMonthName(1)).toBe("Secundo")
+    expect(store.baseEvents).toEqual([])
+    expect(store.categories).toEqual([])
+
+    store.setActiveCalendar(calendar())
+    expect(store.activeCalendar?.datesOnly).toBe(false)
+    expect(store.baseEvents.length).toBeGreaterThan(0)
+  })
+
   it("ignores a calendar without id", () => {
     const store = setup(calendar({ id: undefined }))
 

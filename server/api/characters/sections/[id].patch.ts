@@ -1,6 +1,6 @@
 import { z } from "zod"
 import { serverSupabaseClient } from "#supabase/server"
-import { characterSectionSchema, type CharacterSection } from "@@/models/Characters"
+import { characterSectionPatchSchema, type CharacterSection } from "@@/models/Characters"
 
 const paramsSchema = z.object({
   id: z.coerce.number().positive().int()
@@ -17,7 +17,7 @@ export default defineEventHandler(async (event) => {
     paramsSchema.safeParse
   )
   const { data: bodyData, error: bodyError } = await readValidatedBody(event, (body) =>
-    characterSectionSchema.safeParse(body)
+    characterSectionPatchSchema.safeParse(body)
   )
 
   if (paramsError) {

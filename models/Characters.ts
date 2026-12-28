@@ -94,6 +94,10 @@ export const characterSectionSchema = z.object({
 })
 export type CharacterSectionRequest = z.infer<typeof characterSectionSchema>
 
+export const characterSectionPatchSchema = characterSectionSchema
+  .partial()
+  .refine((change) => Object.keys(change).length > 0)
+
 export const characterSectionOrderSchema = z.object({
   ids: z.array(z.number().int().positive()).min(1).max(CHARACTER_SECTIONS_MAX)
 })

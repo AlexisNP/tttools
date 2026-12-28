@@ -282,6 +282,39 @@ describe("a character's page", async () => {
     await page.close()
   })
 
+  it.each([1440, 375])("gives the focus back when its form is cancelled at %ipx", async (width) => {
+    const page = await open(gm, width)
+    const focused = () => page.evaluate(() => document.activeElement?.getAttribute("data-testid"))
+    const cancel = async () => {
+      await page.getByTestId("character-form").waitFor()
+      await expect.poll(focused).toBe("character-name")
+      await page
+        .getByTestId("character-form")
+        .getByRole("button", { name: "Cancel", exact: true })
+        .click()
+      await page.getByTestId("character-form").waitFor({ state: "detached" })
+    }
+    for (let turn = 0; turn < 2; turn++) {
+      await page.getByTestId("character-edit").click()
+      await cancel()
+      await expect.poll(focused).toBe("character-edit")
+    }
+
+    await page.goto(url(`/my/worlds/${world.id}/characters`), { waitUntil: "hydration" })
+    await page.getByTestId("character-new").click()
+    await cancel()
+    await expect.poll(focused).toBe("character-new")
+    await page.close()
+  })
+
+  it("says an address that is not a number is not found", async () => {
+    const page = await open(gm, 1440, "/my/characters/abc")
+    await page.getByTestId("character-not-found").waitFor()
+    await page.goto(url("/my/worlds/abc/characters"), { waitUntil: "hydration" })
+    await page.getByTestId("world-not-found").waitFor()
+    await page.close()
+  })
+
   it("offers its public link only while visitors can open it", async () => {
     const page = await open(gm)
     await page.context().grantPermissions(["clipboard-read", "clipboard-write"])

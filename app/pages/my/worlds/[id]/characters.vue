@@ -13,17 +13,23 @@ definePageMeta({
 const id = useRoute().params.id
 const user = useSupabaseUser()
 
-const [{ data: loaded }, { data: characters, error }, { data: calendars }] = await Promise.all([
-  useFetch<{ data: World | null }>("/api/worlds/query", { key: `user-world-${id}`, query: { id } }),
-  useFetch<{ data: Character[] }>("/api/characters/query", {
-    key: `world-characters-${id}`,
-    query: { worldId: id }
-  }),
-  useFetch<{ data: Calendar[] }>("/api/calendars/query", {
-    key: `world-calendars-${id}`,
-    query: { worldId: id }
-  })
-])
+const [{ data: loaded, error: worldError }, { data: characters, error }, { data: calendars }] =
+  await Promise.all([
+    useFetch<{ data: World | null }>("/api/worlds/query", {
+      key: `user-world-${id}`,
+      query: { id }
+    }),
+    useFetch<{ data: Character[] }>("/api/characters/query", {
+      key: `world-characters-${id}`,
+      query: { worldId: id }
+    }),
+    useFetch<{ data: Calendar[] }>("/api/calendars/query", {
+      key: `world-calendars-${id}`,
+      query: { worldId: id }
+    })
+  ])
+throwLoadError(worldError.value, "World not loaded")
+
 const world = computed(() => {
   const data = loaded.value?.data
   return data && data.gmId === user.value?.sub ? data : null

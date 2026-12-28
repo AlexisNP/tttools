@@ -7,7 +7,7 @@ const { t } = useI18n()
 const { siteUrl } = useRuntimeConfig().public
 const requestEvent = useRequestEvent()
 const user = useSupabaseUser()
-const { setActiveCalendar } = useCalendar()
+const { setDatesCalendar } = useCalendar()
 const { reportItem } = useModeration()
 
 const shortId = String(useRoute().params.id)
@@ -16,18 +16,14 @@ const { data: loaded, error } = await useFetch<{ data: Character | null }>(
   "/api/characters/query",
   { key: `character-${shortId}`, query: { shortId } }
 )
-if (error.value) {
-  throw createError({ statusCode: 500, statusMessage: "Character not loaded", fatal: true })
-}
+throwLoadError(error.value, "Character not loaded")
 
 const character = computed(() => loaded.value?.data)
 const world = computed(() => character.value?.world)
 const isOwn = computed(() => Boolean(user.value) && user.value?.sub === world.value?.gmId)
 
 if (requestEvent && !character.value) setResponseStatus(requestEvent, 404)
-if (character.value?.calendar) {
-  setActiveCalendar({ ...character.value.calendar, events: [], categories: [] })
-}
+if (character.value?.calendar) setDatesCalendar(character.value.calendar)
 
 if (import.meta.server && character.value) {
   const { name, description, portraitPath } = character.value

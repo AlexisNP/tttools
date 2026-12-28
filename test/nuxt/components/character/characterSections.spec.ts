@@ -16,7 +16,8 @@ async function answer(event: H3Event) {
   requests.push({ route, body })
   if (failure) throw createError(failure)
   if (route.startsWith("DELETE")) return null
-  return { id: Number(event.path.match(/sections\/(\d+)/)?.[1] ?? 9), ...body }
+  const id = Number(event.path.match(/sections\/(\d+)/)?.[1] ?? 9)
+  return { ...stored().find((section) => section.id === id), id, ...body }
 }
 registerEndpoint("/api/characters/7/sections", { method: "POST", handler: answer })
 registerEndpoint("/api/characters/7/sections/order", { method: "PATCH", handler: answer })
@@ -207,7 +208,8 @@ describe("character sections", () => {
     await mountSections()
     await choose(1, "toggle")
     await vi.waitFor(() => expect(allByTestId("character-section-private")).toHaveLength(0))
-    expect(requests[0]!.body).toEqual({ title: "Secrets", content: "", hidden: false })
+    expect(requests[0]!.body).toEqual({ hidden: false })
+    expect(titles()).toEqual(["Story", "Secrets"])
   })
 
   it("asks before deleting, then gives the focus to the add button", async () => {

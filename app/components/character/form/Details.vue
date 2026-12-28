@@ -30,7 +30,7 @@ const id = useId()
 const { t } = useI18n()
 const { toast } = useToast()
 const { tellIfBanned } = useAccountBan()
-const { setActiveCalendar } = useCalendar()
+const { setDatesCalendar } = useCalendar()
 
 const form = ref(toFormCharacter(character, calendars))
 const sortedCalendars = computed(() => mainFirst(calendars))
@@ -43,7 +43,7 @@ watch(
   () => form.value.calendarId,
   (calendarId) => {
     const calendar = calendars.find((other) => other.id === calendarId)
-    if (calendar) setActiveCalendar({ ...calendar, events: [], categories: [] })
+    if (calendar) setDatesCalendar(calendar)
   },
   { immediate: true }
 )
@@ -71,7 +71,10 @@ const visibility = computed({
 })
 
 const nameField = useTemplateRef<ComponentPublicInstance>("nameField")
-onMounted(() => (nameField.value?.$el as HTMLElement | undefined)?.focus())
+onMounted(async () => {
+  await nextTick()
+  ;(nameField.value?.$el as HTMLElement | undefined)?.focus()
+})
 
 const isLoading = ref(false)
 const hasError = ref(false)

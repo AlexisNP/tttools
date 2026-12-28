@@ -31,6 +31,7 @@ export interface ActiveCalendar {
   worldName: string | undefined
   moderation: Moderation | null
   worldModeration: Moderation | null
+  datesOnly: boolean
 }
 
 /** The calendar's data and the shape of its years: months, leap rules, eras' cuts, weeks */

@@ -132,5 +132,7 @@ export default defineEventHandler(async (event) => {
       .not("owner_banned", "is", true)
   }
 
-  return output.overrideTypes<Calendar[], { merge: false }>()
+  const { data, error } = await output.overrideTypes<Calendar[], { merge: false }>()
+  if (error) throw unknownError()
+  return { data }
 })

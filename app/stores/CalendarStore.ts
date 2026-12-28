@@ -56,7 +56,7 @@ export const useCalendar = defineStore("calendar", () => {
     lastActiveEvent: eventEditing.lastActiveEvent
   })
 
-  function setActiveCalendar(calendarData: Calendar) {
+  function loadCalendar(calendarData: Calendar, datesOnly: boolean) {
     if (!calendarData.id) return
 
     // Another calendar: the guest preview was for the last one (the same one is only reloaded)
@@ -82,7 +82,8 @@ export const useCalendar = defineStore("calendar", () => {
       worldId: calendarData.world?.id,
       worldName: calendarData.world?.name,
       moderation: calendarData.moderation ?? null,
-      worldModeration: calendarData.world?.moderation ?? null
+      worldModeration: calendarData.world?.moderation ?? null,
+      datesOnly
     }
 
     structure.setReadStatus(structure.activeCalendar.value.gmId!)
@@ -106,6 +107,14 @@ export const useCalendar = defineStore("calendar", () => {
     structure.categories.value = calendarData.categories
   }
 
+  function setActiveCalendar(calendar: Calendar) {
+    loadCalendar(calendar, false)
+  }
+
+  function setDatesCalendar(calendar: Calendar) {
+    loadCalendar({ ...calendar, events: [], categories: [] }, true)
+  }
+
   return {
     ...structure,
     ...eras,
@@ -119,6 +128,7 @@ export const useCalendar = defineStore("calendar", () => {
     ...eventEditing,
     ...moderation,
     ...dialogs,
-    setActiveCalendar
+    setActiveCalendar,
+    setDatesCalendar
   }
 })

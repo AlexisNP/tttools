@@ -25,27 +25,38 @@ const user = useSupabaseUser()
 const { t } = useI18n()
 const { toast } = useToast()
 const { origin } = useRequestURL()
-const { setActiveCalendar } = useCalendar()
+const { setDatesCalendar } = useCalendar()
 
-const { data: loaded, refresh } = await useFetch<{ data: Character | null }>(
-  "/api/characters/query",
-  { key: `my-character-${id}`, query: { id } }
-)
+const {
+  data: loaded,
+  error,
+  refresh
+} = await useFetch<{ data: Character | null }>("/api/characters/query", {
+  key: `my-character-${id}`,
+  query: { id }
+})
+throwLoadError(error.value, "Character not loaded")
+
 const character = computed(() => {
   const data = loaded.value?.data
   return data && data.world?.gmId === user.value?.sub ? data : null
 })
 
-const { data: calendars } = await useFetch<{ data: Calendar[] }>("/api/calendars/query", {
-  key: `character-calendars-${id}`,
-  query: { worldId: character.value?.worldId },
-  immediate: !!character.value
-})
+const { data: calendars, error: calendarsError } = await useFetch<{ data: Calendar[] }>(
+  "/api/calendars/query",
+  {
+    key: `character-calendars-${id}`,
+    query: { worldId: character.value?.worldId },
+    immediate: !!character.value
+  }
+)
+throwLoadError(calendarsError.value, "Calendars not loaded")
+
 const worldCalendars = computed(() => calendars.value?.data ?? [])
 
 function showCalendar() {
   const calendar = worldCalendars.value.find((other) => other.id === character.value?.calendarId)
-  if (calendar) setActiveCalendar({ ...calendar, events: [], categories: [] })
+  if (calendar) setDatesCalendar(calendar)
 }
 showCalendar()
 
