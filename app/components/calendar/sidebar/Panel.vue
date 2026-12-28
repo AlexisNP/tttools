@@ -1,5 +1,6 @@
 <script lang="ts" setup>
 import { PhLink } from "@phosphor-icons/vue"
+import type { SidebarTab } from "@/stores/CalendarStore"
 import { useToast } from "~/components/ui/toast"
 import { ToastLifetime } from "~/components/ui/toast/use-toast"
 
@@ -7,7 +8,8 @@ const route = useRoute()
 const { t } = useI18n()
 const { toast } = useToast()
 const { getShareUrl, getFormattedDateTitle } = useCalendar()
-const { activeCalendar, isReadOnly, sidebarDate } = storeToRefs(useCalendar())
+const { activeCalendar, isReadOnly, sidebarDate, sidebarTab, hasCharacterAges } =
+  storeToRefs(useCalendar())
 
 /**
  * The page's calendar, once loaded: not the last calendar viewed while the page's own is still
@@ -20,10 +22,15 @@ const calendar = computed(() => {
   return String(loaded[key]) === String(route.params.id) ? loaded : null
 })
 
-type SidebarTab = "date" | "math"
-const tabs: SidebarTab[] = ["date", "math"]
-/** The date tab first: it is the one to navigate with */
-const activeTab = ref<SidebarTab>("date")
+const tabs = computed<SidebarTab[]>(() =>
+  hasCharacterAges.value ? ["date", "math", "ages"] : ["date", "math"]
+)
+const activeTab = computed<SidebarTab>({
+  get: () => (tabs.value.includes(sidebarTab.value) ? sidebarTab.value : "date"),
+  set: (tab) => {
+    sidebarTab.value = tab
+  }
+})
 
 /** Copies the link to the public page, opened on the sidebar's date */
 async function copyUrl() {
@@ -106,7 +113,10 @@ async function copyUrl() {
     </div>
 
     <UiTabs v-model="activeTab">
-      <UiTabsList class="grid w-full h-auto grid-cols-2 gap-1">
+      <UiTabsList
+        class="grid w-full h-auto gap-1"
+        :class="hasCharacterAges ? 'grid-cols-[1fr_auto_1fr]' : 'grid-cols-2'"
+      >
         <UiTabsTrigger
           v-for="tab in tabs"
           :key="tab"
@@ -123,6 +133,9 @@ async function copyUrl() {
       </UiTabsContent>
       <UiTabsContent value="math" class="mt-4">
         <CalendarSidebarMathTab />
+      </UiTabsContent>
+      <UiTabsContent v-if="hasCharacterAges" value="ages" class="mt-4">
+        <CalendarSidebarAgesTab />
       </UiTabsContent>
     </UiTabs>
   </section>

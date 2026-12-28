@@ -10,8 +10,14 @@ const {
 } = defineProps<{
   image?: string | null
   alt?: string
-  variant?: "page" | "card"
+  variant?: keyof typeof frames
 }>()
+
+const frames = {
+  page: "aspect-4/5 w-full rounded-lg border",
+  card: "h-full border-r rounded-l-[calc(var(--radius)-1px)]",
+  thumbnail: "size-8 shrink-0 rounded-sm border"
+}
 
 const STORED_PATH = /^\d+\//
 
@@ -40,9 +46,7 @@ watch(src, () => {
     :class="
       cn(
         'relative grid place-items-center overflow-hidden bg-muted text-muted-foreground',
-        variant === 'card'
-          ? 'h-full border-r rounded-l-[calc(var(--radius)-1px)]'
-          : 'aspect-4/5 w-full rounded-lg border'
+        frames[variant]
       )
     "
   >
@@ -53,10 +57,14 @@ watch(src, () => {
       :src
       :alt
       decoding="async"
-      :loading="variant === 'card' ? 'lazy' : 'eager'"
+      :loading="variant === 'page' ? 'eager' : 'lazy'"
       class="absolute inset-0 size-full object-cover object-top"
       @error="hasFailed = true"
     />
-    <PhUser v-else class="h-auto w-3/8" data-testid="character-portrait-empty" />
+    <PhUser
+      v-else
+      :class="variant === 'thumbnail' ? 'size-4' : 'h-auto w-3/8'"
+      data-testid="character-portrait-empty"
+    />
   </div>
 </template>

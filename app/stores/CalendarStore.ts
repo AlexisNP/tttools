@@ -20,7 +20,7 @@ export {
   type CharacterDatesChoice,
   type MoonOnDay
 } from "./calendar/display"
-export type { CalendarViewType } from "./calendar/view"
+export type { CalendarViewType, SidebarTab } from "./calendar/view"
 export type { ShownCharacterDate } from "./calendar/characters"
 
 export const useCalendar = defineStore("calendar", () => {
@@ -61,7 +61,10 @@ export const useCalendar = defineStore("calendar", () => {
 
     // Another calendar: the guest preview was for the last one (the same one is only reloaded)
     const isAnotherCalendar = structure.activeCalendar.value?.id !== calendarData.id
-    if (isAnotherCalendar) display.isGuestPreview.value = false
+    if (isAnotherCalendar) {
+      display.isGuestPreview.value = false
+      view.sidebarTab.value = "date"
+    }
 
     structure.activeCalendar.value = {
       id: calendarData.id,

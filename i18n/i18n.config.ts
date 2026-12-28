@@ -438,7 +438,8 @@ export default defineI18nConfig(() => ({
             useAsDate: "Use as date",
             tabs: {
               date: "Date",
-              math: "Relative math"
+              math: "Relative math",
+              ages: "Ages"
             }
           },
           date: {
@@ -1006,6 +1007,30 @@ export default defineI18nConfig(() => ({
             private: "Private character",
             see: "See the character",
             goToBirth: "Go to the birth"
+          },
+          ages: {
+            on: "Ages on",
+            search: "Find a character",
+            none: "No character has this name.",
+            showMore: "Show more",
+            pin: "Pin {name}",
+            either: "{first} or {second}",
+            underOne: "Under 1",
+            birthYearOnly: "Birth year only",
+            unborn: "Not born yet",
+            bornThisYear: "Born this year",
+            died: {
+              on: "Died at {age}, on {date}",
+              in: "Died at {age}, in {date}",
+              thisYear: "Died this year, at {age}"
+            },
+            diedUnderOne: {
+              on: "Died before turning 1, on {date}",
+              in: "Died before turning 1, in {date}",
+              thisYear: "Died this year, before turning 1"
+            },
+            hiddenBirth: "Birth hidden from visitors",
+            hiddenDeath: "Death hidden from visitors"
           },
           section: {
             add: "Add a section",
@@ -2290,7 +2315,8 @@ export default defineI18nConfig(() => ({
             useAsDate: "Utiliser comme date",
             tabs: {
               date: "Date",
-              math: "Calculs"
+              math: "Calculs",
+              ages: "Âges"
             }
           },
           date: {
@@ -2872,6 +2898,30 @@ export default defineI18nConfig(() => ({
             private: "Personnage privé",
             see: "Voir le personnage",
             goToBirth: "Aller à la naissance"
+          },
+          ages: {
+            on: "Âges à cette date",
+            search: "Rechercher un personnage",
+            none: "Aucun personnage ne porte ce nom.",
+            showMore: "Voir plus",
+            pin: "Épingler {name}",
+            either: "{first} ou {second}",
+            underOne: "Moins d'un an",
+            birthYearOnly: "Année de naissance seule",
+            unborn: "Naissance à venir",
+            bornThisYear: "Naissance cette année",
+            died: {
+              on: "Décès à {age} an, le {date} | Décès à {age} ans, le {date}",
+              in: "Décès à {age} an, en {date} | Décès à {age} ans, en {date}",
+              thisYear: "Décès cette année, à {age} an | Décès cette année, à {age} ans"
+            },
+            diedUnderOne: {
+              on: "Décès avant 1 an, le {date}",
+              in: "Décès avant 1 an, en {date}",
+              thisYear: "Décès cette année, avant 1 an"
+            },
+            hiddenBirth: "Naissance cachée aux visiteurs",
+            hiddenDeath: "Décès caché aux visiteurs"
           },
           section: {
             add: "Ajouter une section",

@@ -23,7 +23,7 @@ async function mountPanel(route = "/calendars/abc123", data = calendar({ shortId
 }
 
 /** Opens a tab of the panel: only the open one is rendered */
-async function openTab(tab: "date" | "math") {
+async function openTab(tab: "date" | "math" | "ages") {
   byTestId(`calendar-sidebar-tab-${tab}`)!.dispatchEvent(new MouseEvent("mousedown", { button: 0 }))
   await flushPromises()
 }
