@@ -112,6 +112,7 @@ function deployDeleteModal() {
     class="event-popover"
     :class="event.category ? `element-${event.category.color}` : ''"
     :side
+    :aria-label="event.title"
     @open-auto-focus="focusPopover"
   >
     <div ref="eventDetails" class="grid gap-1">

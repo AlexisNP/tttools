@@ -269,5 +269,24 @@ describe("accessibility", async () => {
       expect(await violations(page, '[role="dialog"]')).toEqual([])
       await page.close()
     })
+
+    it("passes on the characters' ages, in their tab and in an event", async () => {
+      const page = await open(viewport, gm)
+      await page.goto(url(`/calendars/${shortId}`), { waitUntil: "hydration" })
+      const openTools = page.getByTestId("calendar-sidebar-open")
+      if (await openTools.isVisible()) await openTools.click()
+      await page.getByTestId("calendar-sidebar-tab-ages").click()
+      const pins = page.getByRole("button", { name: /^Pin / })
+      for (const name of await pins.evaluateAll((all) => all.map((pin) => pin.ariaLabel!))) {
+        await page.getByRole("button", { name, exact: true }).click()
+      }
+      expect(await violations(page, '[data-testid="calendar-sidebar"]')).toEqual([])
+      await page.keyboard.press("Escape")
+
+      await page.locator("button.event-button", { hasText: "Market day" }).first().click()
+      await page.getByTestId("event-ages-row").first().waitFor()
+      expect(await violations(page, ".event-popover")).toEqual([])
+      await page.close()
+    })
   })
 })
