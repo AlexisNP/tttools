@@ -20,17 +20,19 @@ export interface ShownCharacterDate {
 
 export function useCalendarCharacters({
   frame,
+  isReadOnly,
   isGuestPreview,
   characterDatesChoice,
   convertDateToDays,
   findEventOutsideView,
   viewBounds
-}: Pick<CalendarStructure, "frame"> &
+}: Pick<CalendarStructure, "frame" | "isReadOnly"> &
   Pick<CalendarDisplay, "isGuestPreview" | "characterDatesChoice"> &
   Pick<CalendarDates, "convertDateToDays"> &
   Pick<CalendarEvents, "findEventOutsideView"> &
   Pick<CalendarView, "viewBounds">) {
   const characters = shallowRef<CalendarCharacter[]>([])
+  const mentionedCharacters = shallowRef<CalendarCharacter[]>([])
 
   const hasCharacterDates = computed<boolean>(() =>
     characters.value.some(({ birth, death }) =>
@@ -38,11 +40,27 @@ export function useCalendarCharacters({
     )
   )
 
-  const visibleCharacters = computed<CalendarCharacter[]>(() =>
-    isGuestPreview.value
-      ? characters.value.flatMap((character) => characterForVisitors(character) ?? [])
-      : characters.value
+  const seenByViewer = (list: CalendarCharacter[]): CalendarCharacter[] =>
+    isGuestPreview.value ? list.flatMap((character) => characterForVisitors(character) ?? []) : list
+
+  const visibleCharacters = computed<CalendarCharacter[]>(() => seenByViewer(characters.value))
+
+  const mentionable = computed<Map<string, CalendarCharacter>>(
+    () =>
+      new Map(
+        [...seenByViewer(mentionedCharacters.value), ...visibleCharacters.value].map(
+          (character) => [character.shortId, character]
+        )
+      )
   )
+
+  function findMentioned(shortId: string): CalendarCharacter | undefined {
+    return mentionable.value.get(shortId)
+  }
+
+  function characterLink({ id, shortId }: Pick<CalendarCharacter, "id" | "shortId">): string {
+    return isReadOnly.value ? characterPath(shortId) : `/my/characters/${id}`
+  }
 
   const shownCharacters = computed<CalendarCharacter[]>(() =>
     characterDatesChoice.value === "none" ? [] : visibleCharacters.value
@@ -87,6 +105,9 @@ export function useCalendarCharacters({
 
   return {
     characters,
+    mentionedCharacters,
+    findMentioned,
+    characterLink,
     visibleCharacters,
     hasCharacterDates,
     currentCharacterDates,

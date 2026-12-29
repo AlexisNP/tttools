@@ -11,6 +11,7 @@ const {
   to: string
   withButton?: boolean
 }>()
+const emit = defineEmits<{ see: [] }>()
 
 const dates = computed(() => cardDates(character))
 const isModerated = computed(() => Boolean(character.moderation?.hiddenAt))
@@ -48,7 +49,7 @@ const isModerated = computed(() => Boolean(character.moderation?.hiddenAt))
     </div>
 
     <UiButton v-if="withButton" as-child variant="outline" class="h-11 w-full">
-      <NuxtLink :to>
+      <NuxtLink :to @click="emit('see')">
         <PhUser size="18" />
         {{ $t("entity.character.onCalendar.see") }}
       </NuxtLink>

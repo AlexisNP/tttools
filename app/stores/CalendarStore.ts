@@ -104,6 +104,7 @@ export const useCalendar = defineStore("calendar", () => {
 
     events.baseEvents.value = calendarData.events
     characters.characters.value = calendarData.characters ?? []
+    characters.mentionedCharacters.value = calendarData.mentionedCharacters ?? []
     structure.categories.value = calendarData.categories
   }
 

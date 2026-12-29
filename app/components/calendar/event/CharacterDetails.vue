@@ -19,8 +19,8 @@ const { character, date } = defineProps<{
 const emit = defineEmits<{ "query:close-popover": [] }>()
 
 const { t } = useI18n()
-const { getFormattedDateTitle, getRelativeString, jumpToDate } = useCalendar()
-const { defaultDate, isReadOnly } = storeToRefs(useCalendar())
+const { getFormattedDateTitle, getRelativeString, jumpToDate, characterLink } = useCalendar()
+const { defaultDate } = storeToRefs(useCalendar())
 
 const icons = { birth: PhPlant, birthday: PhCake, death: PhSkull }
 
@@ -31,9 +31,7 @@ const kind = computed(() => {
     : t(`entity.character.onCalendar.kind.${date.kind}Age`, { count }, count)
 })
 const isModerated = computed(() => Boolean(character.moderation?.hiddenAt))
-const link = computed(() =>
-  isReadOnly.value ? characterPath(character.shortId) : `/my/characters/${character.id}`
-)
+const link = computed(() => characterLink(character))
 
 function goToBirth() {
   jumpToDate(character.birth!)
