@@ -2,6 +2,7 @@ import type { RPGDate } from "@@/models/Date"
 import type { Category } from "@@/models/Category"
 import type { Moon } from "@@/models/Moon"
 import { moonPhaseOn, type MoonPhase } from "#shared/utils/calendar"
+import { useCalendarFlag, useCalendarPreference } from "./preferences"
 import type { CalendarStructure } from "./structure"
 
 /** A moon and its phase on a given day */
@@ -34,48 +35,38 @@ export function useCalendarDisplay({
   })
   /** Calendars the cookie remembers, at most: it has to stay small */
   const HIDDEN_MOONS_MAX = 100
-  const hiddenMoonCalendars = computed<number[]>(() =>
-    Array.isArray(hiddenMoonsCookie.value) ? hiddenMoonsCookie.value : []
-  )
-
   /** Whether the viewer hid the moons of the calendar shown (a display option) */
-  const hideMoons = computed<boolean>(
-    () => !!activeCalendar.value && hiddenMoonCalendars.value.includes(activeCalendar.value.id)
+  const { flag: hideMoons, setFlag: setHideMoons } = useCalendarFlag(
+    activeCalendar,
+    hiddenMoonsCookie,
+    HIDDEN_MOONS_MAX
   )
-
-  /** Hides the moons of the calendar shown, or shows them again, on this browser */
-  function setHideMoons(hide: boolean) {
-    const id = activeCalendar.value?.id
-    if (!id) return
-    const others = hiddenMoonCalendars.value.filter((calendarId) => calendarId !== id)
-    hiddenMoonsCookie.value = hide ? [...others, id].slice(-HIDDEN_MOONS_MAX) : others
-  }
 
   const characterDatesCookie = useCookie<[number, CharacterDatesChoice][]>(
     "tttools_character_dates",
     { default: () => [], maxAge: 60 * 60 * 24 * 365, sameSite: "lax" }
   )
-  const characterDatesByCalendar = computed<[number, CharacterDatesChoice][]>(() =>
-    Array.isArray(characterDatesCookie.value)
-      ? characterDatesCookie.value.filter(
-          (entry) => Array.isArray(entry) && characterDatesChoices.includes(entry[1])
-        )
-      : []
+  const characterDates = useCalendarPreference<CharacterDatesChoice>(
+    activeCalendar,
+    computed({
+      get: () =>
+        Array.isArray(characterDatesCookie.value)
+          ? characterDatesCookie.value.filter(
+              (entry) => Array.isArray(entry) && characterDatesChoices.includes(entry[1])
+            )
+          : [],
+      set: (entries) => {
+        characterDatesCookie.value = entries
+      }
+    }),
+    CHARACTER_DATES_MAX
   )
-
   const characterDatesChoice = computed<CharacterDatesChoice>(
-    () =>
-      characterDatesByCalendar.value.find(([id]) => id === activeCalendar.value?.id)?.[1] ?? "all"
+    () => characterDates.preference.value ?? "all"
   )
 
   function setCharacterDatesChoice(choice: CharacterDatesChoice) {
-    const id = activeCalendar.value?.id
-    if (!id) return
-    const others = characterDatesByCalendar.value.filter(([calendarId]) => calendarId !== id)
-    characterDatesCookie.value =
-      choice === "all"
-        ? others
-        : [...others, [id, choice] as [number, CharacterDatesChoice]].slice(-CHARACTER_DATES_MAX)
+    characterDates.setPreference(choice === "all" ? undefined : choice)
   }
 
   /**

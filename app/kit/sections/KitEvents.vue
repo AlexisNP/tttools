@@ -9,6 +9,8 @@ import {
   CalendarMoon,
   CalendarOrphansEventCard,
   CalendarSearchListsEventCallout,
+  CharacterMentionCard,
+  RichText,
   UiLabel,
   UiPopover,
   UiSwitch
@@ -21,6 +23,7 @@ import type { CharacterDate } from "#shared/utils/calendar"
 import KitMatrix from "../components/KitMatrix.vue"
 import KitSection from "../components/KitSection.vue"
 import KitThemed from "../components/KitThemed.vue"
+import { findKitMention, kitMention, kitMentioned, type KitMentioned } from "../kitMentions"
 
 const { baseEvents, currentCharacterDates, moons, defaultDate } = storeToRefs(useCalendar())
 
@@ -92,6 +95,20 @@ const cards = computed(() =>
   currentCharacterDates.value.filter(({ date }) => date.kind === "birthday")
 )
 
+const mentionRows: { key: KitMentioned; label: string }[] = [
+  { key: "portrait", label: "with a portrait" },
+  { key: "plain", label: "without" }
+]
+const mentionText = `<p>${kitMention("portrait")} opens the harbour at dawn. ${kitMention("plain")} counts the ships, and ${kitMention("long")} writes them down.</p>`
+const mentionCards: { key: KitMentioned; label: string; withButton?: boolean }[] = [
+  { key: "portrait", label: "with a portrait" },
+  { key: "plain", label: "without a portrait" },
+  { key: "private", label: "private (its GM only)" },
+  { key: "moderated", label: "hidden by moderation (its GM only)" },
+  { key: "long", label: "long texts" },
+  { key: "portrait", label: "opened by touch", withButton: true }
+]
+
 /** The details popover only opens on an anchor: the switch opens both side by side */
 const detailsOpen = ref(false)
 </script>
@@ -100,7 +117,7 @@ const detailsOpen = ref(false)
   <KitSection
     id="events"
     title="Events"
-    description="Event tiles, cards, search callouts, orphaned event cards, the details popover and moons, fed by the kit's calendar (the Gregorian template, with today fixed on 15 June 2026)."
+    description="Event tiles, cards, search callouts, orphaned event cards, character links and their card, the details popover and moons, fed by the kit's calendar (the Gregorian template, with today fixed on 15 June 2026)."
   >
     <KitMatrix
       :rows="tileRows"
@@ -175,6 +192,65 @@ const detailsOpen = ref(false)
         </div>
       </template>
     </KitMatrix>
+
+    <KitMatrix
+      :rows="mentionRows"
+      :states="['default', 'hover', 'focus']"
+      caption="Character link in a description"
+    >
+      <template #default="{ row }">
+        <RichText
+          class="content text-sm whitespace-nowrap"
+          :html="`<p>${kitMention(row.key)}</p>`"
+          :mention="findKitMention"
+        />
+      </template>
+    </KitMatrix>
+
+    <div class="space-y-2">
+      <h3 class="text-sm font-semibold">
+        Character links on each pigment, then on a private event
+      </h3>
+      <KitThemed>
+        <div class="grid gap-3 pl-2 sm:grid-cols-2" data-testid="kit-mentions">
+          <div
+            v-for="color in tileColours"
+            :key="color"
+            :class="`element-${color}`"
+            class="event-callout grain px-4 py-3 text-sm"
+          >
+            <RichText class="content" :html="mentionText" :mention="findKitMention" />
+          </div>
+          <div class="event-callout is-hidden grain element-sky px-4 py-3 text-sm">
+            <RichText class="content" :html="mentionText" :mention="findKitMention" />
+          </div>
+        </div>
+      </KitThemed>
+    </div>
+
+    <div class="space-y-2">
+      <h3 class="text-sm font-semibold">Character card, opened from a link</h3>
+      <p class="max-w-prose text-xs text-muted-foreground">
+        Hovering or focusing a link opens it, and a click goes to the character's page. On a touch
+        screen the first tap opens the card with its button, and a second tap goes to the page.
+      </p>
+      <KitThemed>
+        <div class="flex flex-wrap items-start gap-4" data-testid="kit-mention-cards">
+          <div v-for="{ key, label, withButton } in mentionCards" :key="label" class="space-y-1">
+            <p class="text-2xs text-muted-foreground">{{ label }}</p>
+            <div
+              class="w-72 max-w-full rounded-lg border border-popover-border bg-popover p-3.5 text-popover-foreground shadow-overlay"
+            >
+              <CharacterMentionCard
+                :character="kitMentioned[key]"
+                to="#events"
+                :with-button="withButton"
+              />
+            </div>
+          </div>
+        </div>
+      </KitThemed>
+    </div>
 
     <div class="space-y-2">
       <h3 class="text-sm font-semibold">Search callout (a repeated event, a multi-day one)</h3>

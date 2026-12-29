@@ -14,13 +14,7 @@ const querySchema = z.object({
 // Queried on the server so the browser never has to download Nuxt Content's
 // in-browser SQLite (wasm + worker, ~1 MB) on client-side navigation to these pages
 export default defineEventHandler(async (event) => {
-  const { data: params, error: paramsError } = await getValidatedRouterParams(
-    event,
-    paramsSchema.safeParse
-  )
-  if (paramsError) {
-    throw validationError(schemaIssues(paramsError), "Cette page de texte n'existe pas.")
-  }
+  const params = validParams(event, paramsSchema, "Cette page de texte n'existe pas.")
 
   const { locale } = await getValidatedQuery(event, querySchema.parse)
 

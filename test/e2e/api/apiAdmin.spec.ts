@@ -89,6 +89,21 @@ describe("admin API", async () => {
     await Promise.all([deleteUser(gm), deleteUser(reporter), deleteUser(moderator)])
   })
 
+  it("refuses an address that is not valid with 401, once the moderator is known", async () => {
+    for (const [path, field, message] of [
+      ["calendars/0", "id", "L'identifiant du calendrier est manquant ou mal renseigné."],
+      ["accounts/0", "id", "L'identifiant du compte est manquant ou mal renseigné."],
+      ["reports/world/0", "id", "Le contenu demandé est mal renseigné."],
+      ["reports/planet/1", "target", "Le contenu demandé est mal renseigné."]
+    ] as const) {
+      const res = await call(moderator, "GET", `/api/admin/${path}`)
+      expect(res.status, path).toBe(401)
+      expect(res.body.message).toBe(message)
+      expect(res.body.data.errors.map((issue: { path: string[] }) => issue.path)).toEqual([[field]])
+      expect((await call(gm, "GET", `/api/admin/${path}`)).status, path).toBe(403)
+    }
+  })
+
   it("answers 403 to visitors and users who do not moderate", async () => {
     const routes = [
       ["GET", "/api/admin/summary"],

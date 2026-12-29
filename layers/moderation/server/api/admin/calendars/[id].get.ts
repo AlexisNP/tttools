@@ -1,10 +1,5 @@
 import { serverSupabaseClient } from "#supabase/server"
-import { z } from "zod"
 import type { ReportReason, ReportTarget } from "@@/models/Moderation"
-
-const paramsSchema = z.object({
-  id: z.coerce.number().int().positive()
-})
 
 const LATEST_EVENTS = 5
 
@@ -16,16 +11,11 @@ interface ReportRow {
 
 export default defineEventHandler(async (event) => {
   await requireModerator(event)
-  const { data: params, error: paramsError } = await getValidatedRouterParams(
+  const params = validParams(
     event,
-    paramsSchema.safeParse
+    idParamsSchema,
+    "L'identifiant du calendrier est manquant ou mal renseigné."
   )
-  if (paramsError) {
-    throw validationError(
-      schemaIssues(paramsError),
-      "L'identifiant du calendrier est manquant ou mal renseigné."
-    )
-  }
 
   const client = await serverSupabaseClient(event)
   const [calendar, events, lastDecision] = await Promise.all([

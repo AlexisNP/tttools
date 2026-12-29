@@ -1,10 +1,5 @@
-import { z } from "zod"
 import { serverSupabaseClient } from "#supabase/server"
-import type { World } from "@@/models/World"
-
-const paramsSchema = z.object({
-  id: z.coerce.number().positive().int()
-})
+import { WORLD_BANNER_BUCKET, type World } from "@@/models/World"
 
 /**
  * Removes a world's banner: the world stops pointing to it, then its files are deleted. Only
@@ -16,17 +11,11 @@ export default defineEventHandler(async (event) => {
   const client = await serverSupabaseClient(event)
   await assertCanPost(client)
 
-  const { data: params, error: paramsError } = await getValidatedRouterParams(
+  const params = validParams(
     event,
-    paramsSchema.safeParse
+    idParamsSchema,
+    "L'identifiant du monde est manquant ou mal renseigné."
   )
-
-  if (paramsError) {
-    throw validationError(
-      schemaIssues(paramsError),
-      "L'identifiant du monde est manquant ou mal renseigné."
-    )
-  }
 
   try {
     const { data, error } = await client
@@ -38,7 +27,7 @@ export default defineEventHandler(async (event) => {
 
     if (error) throw error
 
-    await removeWorldBanners(client, params.id)
+    await removeImages(client, WORLD_BANNER_BUCKET, params.id)
 
     return data
   } catch {

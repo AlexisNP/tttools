@@ -30,6 +30,7 @@ const collisionPad: CollisionPadding = {
     :side-offset="8"
     :side="isLg ? side : 'top'"
     :collision-padding="isLg ? collisionPadLg : collisionPad"
+    data-event-details
     @focus-outside.prevent
   >
     <div

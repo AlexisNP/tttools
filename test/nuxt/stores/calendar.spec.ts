@@ -84,6 +84,19 @@ describe("setActiveCalendar", () => {
     expect(setup(calendar({ world })).activeCalendar?.isPublic).toBe(false)
   })
 
+  it("loads a calendar for its dates only, without its events", () => {
+    const store = useCalendar()
+    store.setDatesCalendar(calendar())
+    expect(store.activeCalendar).toMatchObject({ id: 42, datesOnly: true })
+    expect(store.getMonthName(1)).toBe("Secundo")
+    expect(store.baseEvents).toEqual([])
+    expect(store.categories).toEqual([])
+
+    store.setActiveCalendar(calendar())
+    expect(store.activeCalendar?.datesOnly).toBe(false)
+    expect(store.baseEvents.length).toBeGreaterThan(0)
+  })
+
   it("ignores a calendar without id", () => {
     const store = setup(calendar({ id: undefined }))
 
@@ -153,13 +166,16 @@ describe("viewed date in the URL", () => {
   })
 
   it("keeps the URL's other params and Vue Router's state, without adding a history entry", () => {
-    window.history.replaceState({ position: 4 }, "", "/?tab=events")
+    window.history.replaceState({ position: 4, current: "/?tab=events" }, "", "/?tab=events")
     const store = setup()
     const entries = window.history.length
 
     store.incrementViewMonth()
     expect(url()).toBe("?tab=events&day=10&month=2&year=5")
-    expect(window.history.state).toEqual({ position: 4 })
+    expect(window.history.state).toEqual({
+      position: 4,
+      current: "/?tab=events&day=10&month=2&year=5"
+    })
     expect(window.history.length).toBe(entries)
   })
 
@@ -1669,35 +1685,59 @@ describe("event details", () => {
     const store = await loaded()
     const event = store.baseEvents[0]!
 
-    store.openEventDetails(event, anchor())
+    store.openDetails({ kind: "event", event }, anchor())
     store.incrementViewMonth()
     await nextTick()
-    expect(store.isEventDetailsOpen).toBe(false)
+    expect(store.isDetailsOpen).toBe(false)
     // The event stays, for the popover's exit animation
-    expect(store.detailsEvent).toBe(event)
+    expect(store.details).toMatchObject({ kind: "event", event })
 
-    store.openEventDetails(event, anchor())
+    store.openDetails({ kind: "event", event }, anchor())
     store.decrementViewYear()
     await nextTick()
-    expect(store.isEventDetailsOpen).toBe(false)
+    expect(store.isDetailsOpen).toBe(false)
   })
 
   it("close when the view type changes", async () => {
     const store = await loaded()
 
-    store.openEventDetails(store.baseEvents[0]!, anchor())
+    store.openDetails({ kind: "event", event: store.baseEvents[0]! }, anchor())
     store.setViewType("year")
     await nextTick()
-    expect(store.isEventDetailsOpen).toBe(false)
+    expect(store.isDetailsOpen).toBe(false)
+  })
+
+  it("show one thing at a time, an event or a character's date", async () => {
+    const store = await loaded()
+    const [event, date] = [store.baseEvents[0]!, { ...store.defaultDate }]
+    const [eventButton, characterButton] = [anchor(), anchor()]
+    const shown = character(7, "Zora", { birth: date })
+
+    store.toggleDetails({ kind: "event", event }, eventButton)
+    expect(store.isShowingDetailsOf(eventButton)).toBe(true)
+
+    const birth = { kind: "birth" as const, date }
+    store.toggleDetails({ kind: "character", character: shown, date: birth }, characterButton)
+    expect(store.details).toEqual({
+      kind: "character",
+      character: shown,
+      date: birth,
+      anchor: characterButton
+    })
+    expect(store.isShowingDetailsOf(eventButton)).toBe(false)
+    expect(store.isShowingDetailsOf(null)).toBe(false)
+
+    store.toggleDetails({ kind: "character", character: shown, date: birth }, characterButton)
+    expect(store.isDetailsOpen).toBe(false)
   })
 
   it("stay open while the view stays on the same page", async () => {
     const store = await loaded()
 
-    store.openEventDetails(store.baseEvents[0]!, anchor())
+    store.openDetails({ kind: "event", event: store.baseEvents[0]! }, anchor())
     store.selectDate({ day: 3, month: 1, year: 5 })
     await nextTick()
-    expect(store.isEventDetailsOpen).toBe(true)
+    expect(store.isDetailsOpen).toBe(true)
   })
 })
 

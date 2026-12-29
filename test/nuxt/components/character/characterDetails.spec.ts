@@ -11,10 +11,10 @@ import { useToast } from "~/components/ui/toast"
 import { useCalendar } from "~/stores/CalendarStore"
 import { calendar, GM_ID } from "../../fixtures"
 
-const { prepareWorldBanner } = vi.hoisted(() => ({ prepareWorldBanner: vi.fn() }))
-vi.mock("~/utils/worldBannerForm", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("~/utils/worldBannerForm")>()),
-  prepareWorldBanner
+const { prepareImage } = vi.hoisted(() => ({ prepareImage: vi.fn() }))
+vi.mock("~/utils/browser/imageForm", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("~/utils/browser/imageForm")>()),
+  prepareImage
 }))
 
 const saves: unknown[] = []
@@ -186,12 +186,12 @@ describe("character details form", () => {
   }
 
   it("shrinks a new portrait to 800px, shows it, and sends it after the details", async () => {
-    prepareWorldBanner.mockResolvedValue(new Blob(["small"], { type: "image/webp" }))
+    prepareImage.mockResolvedValue(new Blob(["small"], { type: "image/webp" }))
     const form = await mountForm()
     expect(field(form, "portrait-choose").attributes("aria-label")).toBe("Add a portrait")
     const file = await pick(form)
 
-    expect(prepareWorldBanner).toHaveBeenCalledWith(file, 800)
+    expect(prepareImage).toHaveBeenCalledWith(file, 800)
     expect(form.get("img").attributes("src")).toBe("blob:test/preview")
     await submit(form)
     expect(saves).toHaveLength(1)
@@ -207,12 +207,12 @@ describe("character details form", () => {
 
   it("refuses a file that is not a small image", async () => {
     const form = await mountForm()
-    prepareWorldBanner.mockResolvedValue(
+    prepareImage.mockResolvedValue(
       new Blob([new Uint8Array(1024 * 1024 + 1)], { type: "image/webp" })
     )
     await pick(form)
     expect(field(form, "portrait-error").text()).toBe("Error: The portrait must be 1 MB at most.")
-    prepareWorldBanner.mockRejectedValue(new Error("InvalidStateError"))
+    prepareImage.mockRejectedValue(new Error("InvalidStateError"))
     await pick(form)
     expect(field(form, "portrait-error").text()).toMatch(/not an image/)
     expect(form.find("img").exists()).toBe(false)
@@ -229,7 +229,7 @@ describe("character details form", () => {
   })
 
   it("creates a private character in the main calendar, then sends its portrait", async () => {
-    prepareWorldBanner.mockResolvedValue(new Blob(["small"], { type: "image/webp" }))
+    prepareImage.mockResolvedValue(new Blob(["small"], { type: "image/webp" }))
     const form = await mountSuspended(CharacterFormDetails, {
       props: { world, calendars: calendars.toReversed() },
       attachTo: document.body

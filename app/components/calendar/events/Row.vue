@@ -156,7 +156,7 @@ const hasFacts = computed(
           <span class="min-w-0 wrap-anywhere">{{ categoryNames }}</span>
         </li>
       </ul>
-      <RichText
+      <CalendarEventDescription
         v-if="snippet"
         class="content max-w-prose wrap-anywhere"
         :html="event.description"

@@ -26,12 +26,7 @@ const sortedWorlds = computed(() =>
 
 const isLoading = computed(() => worldStatus.value === "pending" && !worlds.value?.data)
 
-// Redirect user back home when they log out on the page
-watch(user, (n) => {
-  if (!n) {
-    navigateTo("/")
-  }
-})
+useLeaveOnSignOut()
 
 const isCreateWorldModalOpen = ref<boolean>(false)
 
@@ -134,6 +129,9 @@ async function handleWorldSaved() {
             />
           </li>
         </ul>
+        <CardError v-else-if="worldStatus === 'error'" class="max-w-xl">
+          <template #content>{{ $t("entity.world.loadError") }}</template>
+        </CardError>
       </Spacing>
     </section>
 

@@ -1,5 +1,5 @@
 import type { AccountBan } from "@@/models/Moderation"
-import { formatFullDay, formatFullDayTime } from "@/utils/dateTime"
+import { formatFullDay, formatFullDayTime } from "@/utils/text/dateTime"
 
 const MINUTE = 60_000
 const HOUR = 60 * MINUTE

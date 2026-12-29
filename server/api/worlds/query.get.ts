@@ -43,11 +43,14 @@ export default defineEventHandler(async (event) => {
   }
 
   if (query.id) {
-    return output.eq("id", query.id).single<World>()
-  }
-  if (query.gmId) {
-    return output.eq("gm_id", query.gmId).overrideTypes<World[]>()
+    const { data, error } = await output.eq("id", query.id).maybeSingle<World>()
+    if (error) throw unknownError()
+    return { data }
   }
 
-  return output.overrideTypes<World[]>()
+  const { data, error } = await (
+    query.gmId ? output.eq("gm_id", query.gmId) : output
+  ).overrideTypes<World[]>()
+  if (error) throw unknownError()
+  return { data }
 })

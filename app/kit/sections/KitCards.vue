@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import {
+  CalendarCharacterMenu,
   CalendarPreviewCard,
   CardAdd,
   CardError,
@@ -13,6 +14,7 @@ import type { Character } from "@@/models/Characters"
 import { WORLD_SCENES, type World } from "@@/models/World"
 import { kitCalendar } from "../kitCalendar"
 import KitSection from "../components/KitSection.vue"
+import KitSpecimen from "../components/KitSpecimen.vue"
 import KitThemed from "../components/KitThemed.vue"
 
 const { locale } = useI18n()
@@ -91,6 +93,13 @@ const characters: Character[] = [
     death: inYear(1449)
   },
   { id: -6, shortId: "kit-6", name: "Nene Adair", hidden: false }
+]
+
+const [, withPortrait, , withoutPortrait] = kitCalendar("en").characters!
+const menuStates = [
+  { state: "default", label: "At rest" },
+  { state: "hover", label: "Hover, and menu open" },
+  { state: "focus", label: "Keyboard focus" }
 ]
 
 const exploreColours = [undefined, "white", "emerald", undefined, "amber", "sky", "violet"] as const
@@ -260,6 +269,29 @@ const exploreCards = WORLD_SCENES.map((scene, index) => ({
           <div class="w-33"><CharacterPortrait :image="kitPortraits.missing" /></div>
           <CharacterPortrait :image="kitPortraits.captain" variant="thumbnail" />
           <CharacterPortrait variant="thumbnail" />
+        </div>
+      </KitThemed>
+    </div>
+
+    <div class="space-y-2">
+      <h3 class="text-sm font-semibold">Portrait that opens a menu</h3>
+      <p class="max-w-prose text-xs text-muted-foreground">
+        On the calendar's page, next to an age and on the card of a birth, a birthday or a death.
+        Its border turns to ink under the pointer and while the menu is open. The kit's calendar is
+        read-only, so the menu shows the visitors' line, "See the character". Its GM gets "Edit the
+        character" there.
+      </p>
+      <KitThemed>
+        <div class="flex flex-wrap items-start gap-8" data-testid="kit-character-menus">
+          <KitSpecimen v-for="{ state, label } in menuStates" :key="state" :state :label>
+            <div class="flex items-start gap-4 p-1">
+              <CalendarCharacterMenu :character="withPortrait!" />
+              <CalendarCharacterMenu :character="withoutPortrait!" />
+              <div class="w-18">
+                <CalendarCharacterMenu :character="withPortrait!" variant="page" />
+              </div>
+            </div>
+          </KitSpecimen>
         </div>
       </KitThemed>
     </div>

@@ -88,11 +88,7 @@ function handleCancel() {
       </div>
 
       <div class="col-span-2 my-2 ml-8">
-        <InputEditor v-model="eventSkeleton.description" disable-blocks />
-
-        <div class="mt-2 mb-1 text-xs text-muted-foreground">
-          {{ t("entity.calendar.event.patterns.description") }}
-        </div>
+        <CalendarInputDescription v-model="eventSkeleton.description" />
       </div>
 
       <div class="col-span-2">

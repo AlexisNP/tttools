@@ -10,7 +10,7 @@ import {
   isValidFormSeason,
   nextSeasonColor,
   type FormSeason
-} from "~/utils/seasonForm"
+} from "~/utils/calendar/seasonForm"
 
 /**
  * A calendar's seasons: a name, the day of a month each one starts on and an optional colour.

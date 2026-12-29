@@ -70,7 +70,7 @@ async function decided() {
             scope="global"
           >
             <template #calendar>
-              <NuxtLink v-if="calendar" :to="`/calendars/${calendar.shortId}`" :class="textLink">{{
+              <NuxtLink v-if="calendar" :to="calendarPath(calendar.shortId)" :class="textLink">{{
                 calendar.name
               }}</NuxtLink>
             </template>

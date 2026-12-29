@@ -16,7 +16,7 @@ const PRIVATE = '[data-testid="character-date-private"]'
 let mounted: { unmount: () => void }[] = []
 
 afterEach(async () => {
-  useCalendar().closeEventDetails()
+  useCalendar().closeDetails()
   mounted.forEach((wrapper) => wrapper.unmount())
   mounted = []
   document.body.innerHTML = ""
@@ -78,8 +78,21 @@ describe("a character's date, opened", () => {
     )!
     goToBirth.click()
 
-    expect(store.isEventDetailsOpen).toBe(false)
+    expect(store.isDetailsOpen).toBe(false)
     expect(store.currentRPGDate).toMatchObject({ month: 1, year: -29 })
+    store.jumpToDefaultDate()
+  })
+
+  it("goes to the death from the portrait's menu", async () => {
+    const { store, card } = await open(birthday, ysolde({ death: { ...death, year: 6 } }))
+    card.querySelector<HTMLElement>("[data-testid=character-menu]")!.click()
+    const line = () => document.querySelector<HTMLElement>("[data-testid=character-menu-death]")
+    await vi.waitFor(() => expect(line()).not.toBeNull())
+    expect(store.isDetailsOpen).toBe(true)
+    line()!.click()
+
+    expect(store.isDetailsOpen).toBe(false)
+    expect(store.currentRPGDate).toEqual({ ...death, year: 6 })
     store.jumpToDefaultDate()
   })
 

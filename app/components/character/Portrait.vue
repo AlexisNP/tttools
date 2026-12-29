@@ -1,7 +1,6 @@
 <script lang="ts" setup>
 import { PhUser } from "@phosphor-icons/vue"
 import { cn } from "@/lib/utils"
-import { CHARACTER_PORTRAIT_BUCKET } from "@@/models/Characters"
 
 const {
   image,
@@ -19,14 +18,8 @@ const frames = {
   thumbnail: "size-8 shrink-0 rounded-sm border"
 }
 
-const STORED_PATH = /^\d+\//
-
-const supabase = useSupabaseClient()
-const src = computed(() =>
-  image && STORED_PATH.test(image)
-    ? supabase.storage.from(CHARACTER_PORTRAIT_BUCKET).getPublicUrl(image).data.publicUrl
-    : image
-)
+const portraitUrl = useCharacterPortraitUrl()
+const src = computed(() => portraitUrl(image))
 
 const hasFailed = ref(false)
 const picture = useTemplateRef<HTMLImageElement>("picture")
@@ -41,7 +34,7 @@ watch(src, () => {
 </script>
 
 <template>
-  <div
+  <span
     data-testid="character-portrait"
     :class="
       cn(
@@ -66,5 +59,5 @@ watch(src, () => {
       :class="variant === 'thumbnail' ? 'size-4' : 'h-auto w-3/8'"
       data-testid="character-portrait-empty"
     />
-  </div>
+  </span>
 </template>

@@ -79,9 +79,13 @@ function handleJumpToDate(date: RPGDate) {
 }
 
 function focusPopover(event: Event) {
-  if (!isReadOnly.value) return
+  const container = event.target as HTMLElement
+  if (!isReadOnly.value && !container.querySelector("a.character-mention")) return
   event.preventDefault()
-  ;(event.target as HTMLElement | null)?.focus({ preventScroll: true })
+  const popover =
+    container.closest<HTMLElement>("[role=dialog]") ??
+    container.querySelector<HTMLElement>("[role=dialog]")
+  popover?.focus({ preventScroll: true })
 }
 
 /**
@@ -202,8 +206,12 @@ function deployDeleteModal() {
       <template v-if="event.description">
         <hr class="border-border mt-2" />
 
-        <div class="lg:max-h-48 lg:overflow-y-auto mt-2 pb-1 text-sm">
-          <RichText class="content" :html="event.description" />
+        <div class="lg:max-h-48 lg:overflow-y-auto -mx-1.5 mt-1 px-1.5 py-1 text-sm">
+          <CalendarEventDescription
+            class="content"
+            :html="event.description"
+            @query:close-popover="emit('query:close-popover')"
+          />
         </div>
       </template>
     </div>

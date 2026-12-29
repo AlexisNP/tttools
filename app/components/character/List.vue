@@ -7,7 +7,7 @@ import {
   sortCharacters,
   type CharacterListFilters,
   type CharacterListOrder
-} from "~/utils/characterList"
+} from "~/utils/character/characterList"
 
 const { characters, gmId } = defineProps<{ characters: Character[]; gmId?: string }>()
 

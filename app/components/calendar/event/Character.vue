@@ -9,11 +9,8 @@ const { character, date } = defineProps<{
 }>()
 
 const button = useTemplateRef<HTMLButtonElement>("button")
-const { toggleCharacterDetails } = useCalendar()
-const { isEventDetailsOpen, detailsAnchor } = storeToRefs(useCalendar())
-const isOpen = computed(
-  () => isEventDetailsOpen.value && Boolean(button.value) && detailsAnchor.value === button.value
-)
+const { toggleDetails, isShowingDetailsOf } = useCalendar()
+const isOpen = computed(() => isShowingDetailsOf(button.value))
 
 const icons = { birth: PhPlant, birthday: PhCake, death: PhSkull }
 
@@ -32,7 +29,7 @@ const isPrivate = computed(() => isPrivateCharacterDate(character, date.kind))
     :class="{ 'is-hidden': isPrivate && !isModerated, 'is-moderated': isModerated }"
     :data-kind="date.kind"
     data-testid="character-date"
-    @click="toggleCharacterDetails({ character, date }, button!)"
+    @click="toggleDetails({ kind: 'character', character, date }, button!)"
   >
     <component
       :is="isModerated ? PhEyeSlash : icons[date.kind]"

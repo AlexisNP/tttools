@@ -11,6 +11,7 @@ import {
   today,
   type TestUser
 } from "../helpers/supabase"
+import type { RPGDate } from "@@/models/Date"
 import { openCalendarOptions } from "../helpers/calendarOptions"
 
 type Page = Awaited<ReturnType<typeof createPage>>
@@ -26,12 +27,13 @@ describe("characters' ages on a calendar", async () => {
     ;[gm, moderator] = await Promise.all([createUser("Alma"), createUser("Moderator", "moderator")])
     const world = await createWorld(gm)
     calendar = await createCalendar(world.id)
-    const born = (name: string, age: number) =>
+    const born = (name: string, age: number, death: RPGDate | null = null) =>
       createCharacter(world.id, name, {
         calendar_id: calendar.id,
-        birth: { ...today, day: 15, year: today.year - age }
+        birth: { ...today, day: 15, year: today.year - age },
+        death
       })
-    await Promise.all([born("Ysolde Marrow", 34), born("Hask", 71)])
+    await Promise.all([born("Ysolde Marrow", 34), born("Hask", 71, { ...today, day: 20, year: 8 })])
     await createEvent(
       calendar.id,
       "Siege of Gullhaven",
@@ -48,7 +50,10 @@ describe("characters' ages on a calendar", async () => {
     user: TestUser | null = gm,
     path = `/my/calendars/${calendar.id}`
   ) {
-    const page = await createPage(undefined, { viewport: { width, height: 900 } })
+    const page = await createPage(undefined, {
+      viewport: { width, height: 900 },
+      hasTouch: width < 768
+    })
     page.setDefaultTimeout(10_000)
     await page
       .context()
@@ -64,6 +69,26 @@ describe("characters' ages on a calendar", async () => {
   const card = (page: Page) => page.locator(".event-popover")
   const pin = (page: Page, name: string) => page.getByRole("button", { name: `Pin ${name}` })
   const agesDate = (page: Page) => page.getByTestId("calendar-ages-date").textContent()
+
+  const menu = (page: Page) => page.getByRole("menu")
+  const portrait = (scope: Page | ReturnType<typeof card>, name: string) =>
+    scope.getByRole("button", { name: `Actions for ${name}` })
+  const viewed = (page: Page) =>
+    page.evaluate(() => Object.fromEntries(new URLSearchParams(window.location.search)))
+  async function menuLines(page: Page, name: string, scope = page.getByTestId("calendar-ages")) {
+    await portrait(scope, name).click()
+    await menu(page).waitFor()
+    const lines = await menu(page).getByRole("menuitem").allInnerTexts()
+    await page.keyboard.press("Escape")
+    await menu(page).waitFor({ state: "detached" })
+    return lines.map((line) => line.replace(/\s+/g, " "))
+  }
+  async function openAges(page: Page) {
+    const openSidebar = page.getByRole("button", { name: "Menu" })
+    if (page.viewportSize()!.width < 768) await openSidebar.click()
+    await page.getByTestId("calendar-sidebar-tab-ages").click()
+    await page.getByTestId("calendar-ages").waitFor()
+  }
 
   it("shows them from an event, pinned while its card stays open", async () => {
     const page = await open(1440)
@@ -106,6 +131,76 @@ describe("characters' ages on a calendar", async () => {
     await page.close()
   })
 
+  it("goes to a birth or a death from a portrait's menu", async () => {
+    const page = await open(1440)
+    await openAges(page)
+    await pin(page, "Hask").click()
+    await portrait(page, "Ysolde Marrow").click()
+    await page.getByRole("menuitem", { name: /Go to the birth/ }).click()
+    await expect.poll(() => viewed(page)).toEqual({ day: "15", month: "1", year: "-29" })
+    expect(await agesDate(page)).toContain("15 Secundo -29")
+    await page.getByRole("button", { name: /^Ysolde Marrow/ }).waitFor()
+
+    await page.goto(url(`/my/calendars/${calendar.id}`), { waitUntil: "hydration" })
+    await tile(page).click()
+    expect(await menuLines(page, "Hask", card(page))).toEqual([
+      "Edit the character",
+      "Go to the birth 15 Secundo -66",
+      "Go to the death 20 Secundo 8"
+    ])
+    expect(await card(page).count()).toBe(1)
+    await portrait(card(page), "Hask").press("Enter")
+    await page.getByRole("menuitem", { name: /Go to the death/ }).press("Enter")
+    await card(page).waitFor({ state: "detached" })
+    await expect.poll(() => viewed(page)).toEqual({ day: "20", month: "1", year: "8" })
+    await page.close()
+  })
+
+  it("closes the sheet as it goes there on a phone, leaving the calendar usable", async () => {
+    const page = await open(375)
+    await openAges(page)
+    await portrait(page, "Hask").tap()
+    await page.getByRole("menuitem", { name: /Go to the death/ }).tap()
+    await page.getByTestId("calendar-ages").waitFor({ state: "detached" })
+    await expect.poll(() => viewed(page)).toEqual({ day: "20", month: "1", year: "8" })
+
+    await page.getByRole("button", { name: /^Hask/ }).last().tap()
+    await page.getByTestId("character-date-details").waitFor()
+    await page.close()
+  })
+
+  it("opens the form, then goes back to the day viewed with the new age", async () => {
+    const world = await createWorld(gm)
+    const own = await createCalendar(world.id)
+    const tobin = await createCharacter(world.id, "Tobin", {
+      calendar_id: own.id,
+      birth: { day: 1, month: 0, year: -15 },
+      death: { day: 20, month: 1, year: 8 }
+    })
+    const page = await open(1440, gm, `/my/calendars/${own.id}`)
+    const row = page.getByTestId("calendar-ages-row")
+    await openAges(page)
+    await portrait(page, "Tobin").click()
+    await page.getByRole("menuitem", { name: /Go to the death/ }).click()
+    await row.getByText("Died at 23").waitFor()
+
+    await portrait(page, "Tobin").click()
+    await page.getByRole("menuitem", { name: "Edit the character" }).click()
+    const birth = page.getByTestId("character-birth")
+    await birth.getByTestId("character-date-year-only").click()
+    await birth.getByTestId("character-date-year").fill("-25")
+    await birth.getByTestId("character-date-year-only").click()
+    await expect.poll(() => page.url()).toBe(url(`/my/characters/${tobin.id}`))
+    await page.getByTestId("character-save").click()
+    await birth.waitFor({ state: "detached" })
+
+    await page.goBack()
+    await row.getByText("Died at 33").waitFor()
+    expect(await viewed(page)).toEqual({ day: "20", month: "1", year: "8" })
+    expect(await agesDate(page)).toContain("20 Secundo 8")
+    await page.close()
+  })
+
   it("leaves them out of events when turned off, after a reload too", async () => {
     const page = await open(1440)
     const options = await openCalendarOptions(page)
@@ -126,7 +221,7 @@ describe("characters' ages on a calendar", async () => {
     const on = (day: number, year: number) => ({ day, month: 1, year })
     const add = (name: string, extra: object) =>
       createCharacter(world.id, name, { calendar_id: secrets.id, ...extra })
-    const [mortal, foundling] = await Promise.all([
+    const [mortal, foundling, orsel] = await Promise.all([
       add("Mortal", { birth: on(3, 2) }),
       add("Foundling", { death: on(22, 5) }),
       add("Orsel", { birth: { day: 1, month: -1, year: 1 } }),
@@ -136,7 +231,8 @@ describe("characters' ages on a calendar", async () => {
     await createEvent(secrets.id, "Harvest fair", on(24, 5))
     const { error } = await admin.from("character_hidden_dates").insert([
       { character_id: mortal.id, birth: null, death: on(20, 5) },
-      { character_id: foundling.id, birth: on(6, -987654), death: null }
+      { character_id: foundling.id, birth: on(6, -987654), death: null },
+      { character_id: orsel.id, birth: null, death: on(8, 765432) }
     ])
     expect(error).toBeNull()
 
@@ -146,6 +242,7 @@ describe("characters' ages on a calendar", async () => {
         row.trim().replace(/\s+/g, " ")
       )
     const forVisitors = ["Mortal 3", "Orsel Birth year only 3 or 4"]
+    const mortalForVisitors = ["See the character", "Go to the birth 3 Secundo 2"]
     const fair = (page: Page) => page.getByRole("button", { name: "Harvest fair" })
 
     for (const user of [null, moderator]) {
@@ -156,7 +253,9 @@ describe("characters' ages on a calendar", async () => {
       await expect.poll(() => rows(page, "event")).toEqual(["Mortal 3"])
       expect(await agesDate(page)).toContain("24 Secundo 5")
       expect(await rows(page, "calendar")).toEqual(forVisitors)
-      expect(await page.content()).not.toMatch(/Secret (spy|insult)|987654/)
+      expect(await menuLines(page, "Mortal")).toEqual(mortalForVisitors)
+      expect(await menuLines(page, "Orsel")).toEqual(["See the character"])
+      expect(await page.content()).not.toMatch(/Secret (spy|insult)|987654|765432/)
       await page.close()
     }
 
@@ -173,12 +272,21 @@ describe("characters' ages on a calendar", async () => {
       ])
     expect((await rows(page, "calendar")).join()).toContain("Secret insult")
     await page.keyboard.press("Escape")
+    expect(await menuLines(page, "Mortal")).toEqual([
+      "Edit the character",
+      "Go to the birth 3 Secundo 2",
+      "Go to the death 20 Secundo 5"
+    ])
 
     const options = await openCalendarOptions(page)
     await options.getByTestId("options-guest-preview").click()
     await page.keyboard.press("Escape")
     await options.waitFor({ state: "detached" })
     expect(await rows(page, "calendar")).toEqual(forVisitors)
+    expect(await menuLines(page, "Mortal")).toEqual([
+      "Edit the character",
+      "Go to the birth 3 Secundo 2"
+    ])
     await fair(page).click()
     await expect.poll(() => rows(page, "event")).toEqual(["Mortal 3"])
     await page.close()

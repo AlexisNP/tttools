@@ -252,20 +252,22 @@ forms or dialogs, except the grain of callouts and the landscape picker (below).
 The current file is `app/lib/interactive.ts`. These replace its colour roles: green hovers and
 the amber ring become the ones below. Each state must also be readable without colour.
 
-| Element                        | Rest                                              | Hover                                  | Pressed                 | Focus (keyboard)                | Disabled              |
-| ------------------------------ | ------------------------------------------------- | -------------------------------------- | ----------------------- | ------------------------------- | --------------------- |
-| Primary button                 | sea-green fill, cream text                        | darker sea-green `#244A45`             | `#1C3B37` and 1px lower | 2px terracotta ring, 2px offset | 50% opacity           |
-| Outline button                 | ink 1px border, transparent                       | kraft fill                             | darker kraft `#DED4C0`  | ring                            | 50% opacity           |
-| Text button / link             | sea-green, underlined, offset 4px                 | ink colour                             | —                       | ring                            | 50% opacity           |
-| Destructive                    | brick 1px border, brick text                      | brick fill, sheet text                 | darker brick            | ring                            | 50% opacity           |
-| Field                          | `--input` border, `#FFFDF8` fill                  | border to ink                          | —                       | ring outside the border         | kraft fill, faded ink |
-| Invalid field                  | 2px brick border, message below starting "Error:" | same                                   | —                       | ring                            | —                     |
-| Toggle group / tabs            | ink-bordered strip                                | kraft fill                             | —                       | ring                            | —                     |
-| Selected (on, active, checked) | ink fill, cream text                              | ink stays                              | —                       | ring                            | —                     |
-| Menu item                      | transparent                                       | kraft fill (Reka's highlighted state)  | —                       | same as hover                   | 50% opacity           |
-| Destructive menu item          | brick text                                        | brick fill, sheet text                 | —                       | same                            | 50% opacity           |
-| Event tile                     | pigment tint, pigment ink                         | tint one step darker, underlined title | —                       | ring                            | —                     |
-| Day cell                       | sheet                                             | kraft fill on the "add" overlay        | —                       | ring inside the cell            | —                     |
+| Element                        | Rest                                              | Hover                                       | Pressed                 | Focus (keyboard)                | Disabled              |
+| ------------------------------ | ------------------------------------------------- | ------------------------------------------- | ----------------------- | ------------------------------- | --------------------- |
+| Primary button                 | sea-green fill, cream text                        | darker sea-green `#244A45`                  | `#1C3B37` and 1px lower | 2px terracotta ring, 2px offset | 50% opacity           |
+| Outline button                 | ink 1px border, transparent                       | kraft fill                                  | darker kraft `#DED4C0`  | ring                            | 50% opacity           |
+| Text button / link             | sea-green, underlined, offset 4px                 | ink colour                                  | —                       | ring                            | 50% opacity           |
+| Character link in a text       | the text's colour, underlined, portrait first     | 2px underline                               | —                       | ring                            | —                     |
+| Portrait that opens a menu     | hairline border                                   | 2px ink border, also while the menu is open | —                       | ring                            | —                     |
+| Destructive                    | brick 1px border, brick text                      | brick fill, sheet text                      | darker brick            | ring                            | 50% opacity           |
+| Field                          | `--input` border, `#FFFDF8` fill                  | border to ink                               | —                       | ring outside the border         | kraft fill, faded ink |
+| Invalid field                  | 2px brick border, message below starting "Error:" | same                                        | —                       | ring                            | —                     |
+| Toggle group / tabs            | ink-bordered strip                                | kraft fill                                  | —                       | ring                            | —                     |
+| Selected (on, active, checked) | ink fill, cream text                              | ink stays                                   | —                       | ring                            | —                     |
+| Menu item                      | transparent                                       | kraft fill (Reka's highlighted state)       | —                       | same as hover                   | 50% opacity           |
+| Destructive menu item          | brick text                                        | brick fill, sheet text                      | —                       | same                            | 50% opacity           |
+| Event tile                     | pigment tint, pigment ink                         | tint one step darker, underlined title      | —                       | ring                            | —                     |
+| Day cell                       | sheet                                             | kraft fill on the "add" overlay             | —                       | ring inside the cell            | —                     |
 
 Notes:
 

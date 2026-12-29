@@ -124,6 +124,13 @@ describe("announcement API", async () => {
     expect((await call(admin, "DELETE", `${ROUTE}/none`)).status).toBe(401)
   })
 
+  it("refuses to remove an announcement whose id is not a positive number", async () => {
+    const res = await call(admin, "DELETE", `${ROUTE}/0`)
+    expect(res.status).toBe(401)
+    expect(res.body.message).toBe("L'identifiant de l'annonce est manquant ou mal renseigné.")
+    expect((await call(moderator, "DELETE", `${ROUTE}/0`)).status).toBe(403)
+  })
+
   it("removes the announcement asked for, not a newer one", async () => {
     const first = (await publish({ ...text, hours: 1 })).body
     const second = (await publish({ ...text, hours: 1 })).body

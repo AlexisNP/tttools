@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { personName, type AccountDetail } from "@@/models/Moderation"
 import { textLink } from "@/lib/interactive"
-import { isUuid } from "~/utils/Regex"
+import { isUuid } from "~/utils/text/regex"
 import { formatBanEnd } from "../../../utils/moderationTime"
 import { reportedItemKey, reportedItemLink } from "../../../utils/reportedItem"
 

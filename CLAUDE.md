@@ -37,17 +37,26 @@ codes one step at a time, and reports.
   the same name, so layer files are prefixed `Moderation` or sit under a `moderation/` folder.
   Inside the layer, `~/` and `@/` point at the root app: import the layer's own files
   relatively or with `#layers/moderation`.
-- **Forms:** helpers in `app/utils/<thing>Form.ts` (`toForm*`, `to*`, `isValidForm*`,
+- **App utils** (`app/utils/`): a file goes in the folder of the feature it serves (`account`,
+  `calendar`, `character`, `events`, `site`), or in `text`, `errors` or `browser` when it serves
+  several. Those three never import from a feature folder. No `common/` or `misc/`. Every folder is
+  auto-imported (`imports.dirs` in `nuxt.config.ts`), so an exported name must be unique across all
+  of them. Specs follow the same folders in `test/unit/utils/`.
+- **Server utils** (`server/utils/`): the same rule, with `account`, `calendar`, `character`, `site`
+  and `world` for features, `request` and `storage` for what several use. Nitro auto-imports every
+  folder. Specs follow the same folders in `test/unit/server/`.
+- **Forms:** helpers in `app/utils/<feature>/<thing>Form.ts` (`toForm*`, `to*`, `isValidForm*`,
   `areValidForm*`). List inputs (eras, seasons, moons, categories) use
   `CalendarInputAccordionList`: it owns the "New …" field, the items' keys, headers and open
   state; the input passes `create`, `nameInvalid` and its i18n prefix, and puts each item's
   options in the slot.
 - **Calendar edit form:** a field the calendar was loaded without has no tab and is left out of
   the body, so the API keeps the stored value.
-- **API errors:** build them with the helpers in `server/utils/apiErrors.ts`, never with
+- **API errors:** build them with the helpers in `server/utils/request/apiErrors.ts`, never with
   `createError` in a handler. Validation errors are 401 with `data.errors[{ path, code, message }]`,
-  in French: `invalidBodyError` for a body that fails its schema, `schemaIssues` passed to
-  `validationError` for bad route params, `validationError(issues, message)` for other checks.
+  in French: `invalidBodyError` for a body that fails its schema, `validParams` for route params
+  (with `idParamsSchema` for a numeric id), `schemaIssues` passed to `validationError` for a bad
+  query, `validationError(issues, message)` for other checks.
   A caller who may not use a route (signed out, not a moderator) gets 403 `forbiddenError`.
   Other errors are 500 (`unknownError`, with a message when it says more). Select columns through
   shared constants (`MONTH_FIELDS`, `EVENT_FIELDS`, `CATEGORY_FIELDS`).

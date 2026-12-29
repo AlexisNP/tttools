@@ -9,7 +9,7 @@ import {
   toEventChanges,
   toFormEventChanges,
   type FormEventChanges
-} from "~/utils/eventChangesForm"
+} from "~/utils/events/eventChangesForm"
 
 const props = defineProps<{ events: CalendarEvent[] }>()
 

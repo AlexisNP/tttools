@@ -21,6 +21,7 @@ function toggleDialog() {
  * Prevents the modal from closing if's still loading
  */
 function handleClosing() {
+  isDialogOpen.value = false
   setTimeout(() => resetSkeleton(), 100)
 }
 </script>

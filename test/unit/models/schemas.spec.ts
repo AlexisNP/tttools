@@ -828,7 +828,7 @@ describe("postCalendarSchema events", () => {
           {
             ...event,
             title: "x".repeat(121),
-            description: "x".repeat(1201),
+            description: "x".repeat(2401),
             location: "x".repeat(161)
           },
           { ...event, startDate: { day: 0, month: 0, year: 3 } },
@@ -942,7 +942,7 @@ describe("postEventBodySchema", () => {
       event: {
         ...body.event,
         title: "x".repeat(121),
-        description: "x".repeat(1201),
+        description: "x".repeat(2401),
         location: "x".repeat(161)
       }
     }

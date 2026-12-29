@@ -10,7 +10,7 @@ const { event } = defineProps<{
 const emit = defineEmits<{ "query:close-popover": [] }>()
 
 const { getCharacterAgesDuring, selectDate } = useCalendar()
-const { pinnedCharacters, sidebarTab, detailsAnchor } = storeToRefs(useCalendar())
+const { pinnedCharacters, sidebarTab, details } = storeToRefs(useCalendar())
 const { openSidebar } = useUiStore()
 const { isLg } = useScreen()
 
@@ -20,7 +20,7 @@ function seeAllAges() {
   selectDate(event.startDate)
   sidebarTab.value = "ages"
   if (isLg.value) return
-  detailsAnchor.value?.focus({ preventScroll: true })
+  details.value?.anchor.focus({ preventScroll: true })
   emit("query:close-popover")
   openSidebar("lg")
 }
@@ -34,7 +34,7 @@ function seeAllAges() {
         {{ $t("entity.character.ages.duringEvent") }}
       </p>
       <ul
-        class="lg:max-h-46 lg:overflow-y-auto"
+        class="-mx-1.5 px-1.5 lg:max-h-46 lg:overflow-y-auto"
         :aria-labelledby="titleId"
         :tabindex="pinnedCharacters.length > SHOWN_AT_ONCE ? 0 : undefined"
       >
@@ -44,7 +44,11 @@ function seeAllAges() {
           class="border-b border-current/25"
           data-testid="event-ages-row"
         >
-          <CalendarCharacterAge :character :ages="getCharacterAgesDuring(character, event)" />
+          <CalendarCharacterAge
+            :character
+            :ages="getCharacterAgesDuring(character, event)"
+            @go="emit('query:close-popover')"
+          />
         </li>
       </ul>
     </div>

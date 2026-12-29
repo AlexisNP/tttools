@@ -14,15 +14,16 @@ const props = defineProps<{
 
 const buttonRef = useTemplateRef<HTMLButtonElement>("buttonRef")
 
-const { revealEditEventModal, revealDeleteEventModal, toggleEventDetails, closeEventDetails } =
-  useCalendar()
-const { lastActiveEvent, eventSkeleton, isDraggingEvent, isEventDetailsOpen, detailsAnchor } =
-  storeToRefs(useCalendar())
+const {
+  revealEditEventModal,
+  revealDeleteEventModal,
+  toggleDetails,
+  closeDetails,
+  isShowingDetailsOf
+} = useCalendar()
+const { lastActiveEvent, eventSkeleton, isDraggingEvent } = storeToRefs(useCalendar())
 
-const isDetailsOpen = computed(
-  () =>
-    isEventDetailsOpen.value && Boolean(buttonRef.value) && detailsAnchor.value === buttonRef.value
-)
+const isOpen = computed(() => isShowingDetailsOf(buttonRef.value))
 
 const isModerated = computed(() => !!props.event.moderation?.hiddenAt)
 
@@ -34,17 +35,17 @@ const eventTitle = computed<string>(() =>
 )
 
 function handleClick() {
-  if (buttonRef.value) toggleEventDetails(props.event, buttonRef.value)
+  if (buttonRef.value) toggleDetails({ kind: "event", event: props.event }, buttonRef.value)
 }
 
 function handleDoubleClick() {
-  closeEventDetails()
+  closeDetails()
   lastActiveEvent.value = structuredClone(toRaw(seriesOf(props.event)))
   revealEditEventModal()
 }
 
 function handleDelete() {
-  closeEventDetails()
+  closeDetails()
   lastActiveEvent.value = structuredClone(toRaw(seriesOf(props.event)))
   revealDeleteEventModal()
 }
@@ -56,7 +57,7 @@ function handleDragStart() {
   isTileDragging.value = true
   isDraggingEvent.value = true
   eventSkeleton.value = structuredClone(toRaw(seriesOf(props.event)))
-  closeEventDetails()
+  closeDetails()
 }
 function handleDragEnd() {
   isTileDragging.value = false
@@ -71,8 +72,8 @@ function handleDragEnd() {
     class="event-button text-2xs md:text-xs font-medium h-6 px-1.25 md:px-2 block w-full text-left rounded-sm transition-opacity cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ring grain"
     :draggable="event.endDate || event.repeat ? 'false' : 'true'"
     aria-haspopup="dialog"
-    :aria-expanded="isDetailsOpen"
-    :data-state="isDetailsOpen ? 'open' : 'closed'"
+    :aria-expanded="isOpen"
+    :data-state="isOpen ? 'open' : 'closed'"
     :class="
       cn(
         `element-${event.category?.color ?? 'none'}`,

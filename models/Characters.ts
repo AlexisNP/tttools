@@ -3,6 +3,7 @@ import type { Calendar } from "./CalendarConfig"
 import { eventWikiSchema } from "./CalendarEvent"
 import type { Category } from "./Category"
 import { dateSchema, type RPGDate } from "./Date"
+import { imageIssues, type ImageFile } from "./Image"
 import type { Moderation } from "./Moderation"
 import type { World } from "./World"
 
@@ -17,12 +18,6 @@ export const NO_MONTH = -1
 export const CHARACTER_PORTRAIT_BUCKET = "character-portraits"
 export const CHARACTER_PORTRAIT_MAX_BYTES = 1024 * 1024
 export const CHARACTER_PORTRAIT_MAX_SIDE = 800
-export const CHARACTER_PORTRAIT_TYPES = {
-  "image/webp": "webp",
-  "image/jpeg": "jpg",
-  "image/png": "png"
-} as const
-export type CharacterPortraitType = keyof typeof CHARACTER_PORTRAIT_TYPES
 
 export interface CharacterSection {
   id: number
@@ -94,6 +89,10 @@ export const characterSectionSchema = z.object({
 })
 export type CharacterSectionRequest = z.infer<typeof characterSectionSchema>
 
+export const characterSectionPatchSchema = characterSectionSchema
+  .partial()
+  .refine((change) => Object.keys(change).length > 0)
+
 export const characterSectionOrderSchema = z.object({
   ids: z.array(z.number().int().positive()).min(1).max(CHARACTER_SECTIONS_MAX)
 })
@@ -118,26 +117,8 @@ export function characterIssues({
   return gap < 0 ? [{ code: "death_before_birth", field: "death" }] : []
 }
 
-export interface CharacterPortraitIssue {
-  code: "missing" | "wrong_type" | "too_large"
-  field: "portrait"
-}
-
-export function isCharacterPortraitType(type: string): type is CharacterPortraitType {
-  return Object.hasOwn(CHARACTER_PORTRAIT_TYPES, type)
-}
-
-export function characterPortraitIssues(
-  file: { type: string; size: number } | null | undefined
-): CharacterPortraitIssue[] {
-  if (!file || file.size === 0) return [{ code: "missing", field: "portrait" }]
-
-  const issues: CharacterPortraitIssue[] = []
-  if (!isCharacterPortraitType(file.type)) issues.push({ code: "wrong_type", field: "portrait" })
-  if (file.size > CHARACTER_PORTRAIT_MAX_BYTES) {
-    issues.push({ code: "too_large", field: "portrait" })
-  }
-  return issues
+export function characterPortraitIssues(file: ImageFile) {
+  return imageIssues(file, "portrait", CHARACTER_PORTRAIT_MAX_BYTES)
 }
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any

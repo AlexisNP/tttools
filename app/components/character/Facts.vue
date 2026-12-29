@@ -20,7 +20,7 @@ const calendar = computed(() =>
     : null
 )
 const calendarLink = computed(() =>
-  readOnly ? `/calendars/${calendar.value?.shortId}` : `/my/calendars/${calendar.value?.id}`
+  readOnly ? calendarPath(calendar.value?.shortId) : `/my/calendars/${calendar.value?.id}`
 )
 
 const age = computed(() => {

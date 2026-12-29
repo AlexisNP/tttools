@@ -2,7 +2,7 @@
 import type { Character } from "@@/models/Characters"
 import type { RPGDateOrder } from "@@/models/Date"
 import type { CalendarEvent } from "@@/models/CalendarEvent"
-import { capitalize } from "~/utils/Strings"
+import { capitalize } from "~/utils/text/strings"
 import { useScroll, useStorage } from "@vueuse/core"
 import { computed, ref, watch } from "vue"
 import type { SearchMode } from "../SearchMode"

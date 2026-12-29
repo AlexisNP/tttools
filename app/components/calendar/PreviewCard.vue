@@ -51,7 +51,7 @@ const meta = computed(() => {
 const user = useSupabaseUser()
 const isOwner = computed(() => user.value && props.gmId && user.value.sub === props.gmId)
 const calendarLink = computed(() =>
-  isOwner.value ? `/my/calendars/${props.calendar.id}` : `/calendars/${props.calendar.shortId}`
+  isOwner.value ? `/my/calendars/${props.calendar.id}` : calendarPath(props.calendar.shortId)
 )
 
 const hasActions = computed(() => isOwner.value && props.showActions)

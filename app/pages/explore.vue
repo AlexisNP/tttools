@@ -45,6 +45,8 @@ useStructuredData(() =>
           <LazyCardLoading />
         </div>
 
+        <CardError v-else-if="status === 'error'" class="max-w-xl" />
+
         <CardEmpty v-else-if="status === 'success' && !calendars?.data?.length" class="max-w-xl">
           <p>{{ $t("pages.explore.empty") }}</p>
           <UserDashboardLink />

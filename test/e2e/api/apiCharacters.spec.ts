@@ -93,6 +93,29 @@ describe("characters in the API", async () => {
     await Promise.all([gm, other].map(deleteUser))
   })
 
+  it("refuses an id that is not a positive number, on every route that takes one", async () => {
+    const ofCharacter = "L'identifiant du personnage est manquant ou mal renseigné."
+    const ofSection = "L'identifiant de la section est manquant ou mal renseigné."
+    const responses = [
+      [ofCharacter, await call(gm, "PATCH", "/api/characters/0", details())],
+      [ofCharacter, await call(gm, "DELETE", "/api/characters/0")],
+      [ofCharacter, await upload(gm, 0)],
+      [ofCharacter, await call(gm, "DELETE", "/api/characters/0/portrait")],
+      [ofCharacter, await call(gm, "POST", "/api/characters/0/sections", section())],
+      [ofCharacter, await call(gm, "PATCH", "/api/characters/0/sections/order", { ids: [1] })],
+      [ofSection, await call(gm, "PATCH", "/api/characters/sections/0", section())],
+      [ofSection, await call(gm, "DELETE", "/api/characters/sections/0")]
+    ] as const
+    for (const [message, res] of responses) {
+      expect(res.status).toBe(401)
+      expect(res.body.message).toBe(message)
+      expect(res.body.data.errors).toEqual([
+        { path: ["id"], code: "too_small", message: expect.any(String) }
+      ])
+    }
+    expect((await call(gm, "PATCH", "/api/characters/abc", details())).status).toBe(401)
+  })
+
   describe("reading", () => {
     it("gives one character with its sections, world and author", async () => {
       const { id, short_id } = await character(world.id, {
@@ -207,6 +230,19 @@ describe("characters in the API", async () => {
       const visitors = await latest(null, 5)
       expect(ids(visitors)).toEqual([second!.id, first!.id])
       expect(visitors.count).toBe(2)
+
+      const fourth = await character(busy.id)
+      const all = await latest(gm, 3)
+      expect(ids(all)).toEqual([fourth.id, second!.id, first!.id])
+      expect(all.count).toBe(4)
+    })
+
+    it("answers null for a character or a world that is not there", async () => {
+      for (const path of ["characters", "worlds"]) {
+        const res = await call(gm, "GET", `/api/${path}/query?id=${UNKNOWN}`)
+        expect(res.status).toBe(200)
+        expect(res.body).toEqual({ data: null })
+      }
     })
 
     it("refuses a query without a world or a character", async () => {
@@ -295,7 +331,6 @@ describe("characters in the API", async () => {
           expect((await send(extra)).status, JSON.stringify(extra)).toBe(401)
         }
       }
-      expect((await call(gm, "PATCH", "/api/characters/abc", details())).status).toBe(401)
     })
 
     it("refuses the calendar of another world", async () => {
@@ -356,6 +391,10 @@ describe("characters in the API", async () => {
       expect((await call(gm, "PATCH", path, edit)).body).toEqual({ id: second, ...edit })
       expect(await titles(null, id)).toEqual(["First", "Third"])
 
+      const shown = await call(gm, "PATCH", path, { hidden: false })
+      expect(shown.body).toEqual({ id: second, ...edit, hidden: false })
+      expect((await call(gm, "PATCH", path, { hidden: true })).status).toBe(200)
+
       const order = { ids: [third, first, second] }
       const moved = await call(gm, "PATCH", `/api/characters/${id}/sections/order`, order)
       expect(moved.status).toBe(200)
@@ -415,6 +454,9 @@ describe("characters in the API", async () => {
           expect((await call(gm, method, path, section(extra))).status).toBe(401)
         }
       }
+      expect((await call(gm, "PATCH", `/api/characters/sections/${sectionId}`, {})).status).toBe(
+        401
+      )
     })
 
     it("keeps other people out", async () => {

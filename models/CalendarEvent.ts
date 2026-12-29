@@ -106,7 +106,7 @@ export function seriesOf(event: CalendarEvent | CalendarEventOccurrence): Calend
 
 /** Lengths of an event's texts; the description is HTML, its tags count */
 export const EVENT_TITLE_MAX = 120
-export const EVENT_DESCRIPTION_MAX = 1200
+export const EVENT_DESCRIPTION_MAX = 2400
 export const EVENT_LOCATION_MAX = 160
 export const EVENT_WIKI_MAX = 2048
 
