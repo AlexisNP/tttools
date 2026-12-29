@@ -5,7 +5,7 @@ import { useToast } from "~/components/ui/toast"
 import { ToastLifetime } from "~/components/ui/toast/use-toast"
 import type { Calendar } from "@@/models/CalendarConfig"
 import { WORLD_DESCRIPTION_MAX, WORLD_NAME_MAX, type World } from "@@/models/World"
-import { bannerChange, toFormBanner, type FormBanner } from "~/utils/worldBannerForm"
+import { saveImage, toFormImage, type FormImage } from "~/utils/browser/imageForm"
 
 const { toast } = useToast()
 const { t } = useI18n()
@@ -20,11 +20,11 @@ const props = defineProps<{
 const worldSkeleton = ref<World>({ ...props.world } as World)
 
 /** The banner until saved: sent after the world, and only when it changed */
-const banner = ref<FormBanner>(toFormBanner(props.world?.bannerPath))
+const banner = ref<FormImage>(toFormImage(props.world?.bannerPath))
 
 onMounted(() => {
   worldSkeleton.value = { ...props.world } as World
-  banner.value = toFormBanner(props.world?.bannerPath)
+  banner.value = toFormImage(props.world?.bannerPath)
 })
 
 const { data: calendars } = useLazyFetch<{ data: Calendar[] }>("/api/calendars/query", {
@@ -59,23 +59,6 @@ const isDescriptionTooLong = computed(
 /** Whether the skeleton has a valid name, and a description that fits */
 const validSkeleton = computed(() => worldSkeleton.value.name && !isDescriptionTooLong.value)
 
-/** Sends the banner change, if any, once the world is saved */
-async function saveBanner(worldId: number) {
-  const url = `/api/worlds/${worldId}/banner`
-  switch (bannerChange(props.world?.bannerPath, banner.value)) {
-    case "upload": {
-      if (banner.value.kind !== "new") return
-      const form = new FormData()
-      form.append("banner", banner.value.blob, "banner")
-      await $fetch(url, { method: "POST", body: form })
-      return
-    }
-    case "remove":
-      await $fetch(url, { method: "DELETE" })
-      return
-  }
-}
-
 async function saveMainCalendar(worldId: number) {
   if (!chosenMain.value || chosenMain.value === storedMain.value) return
   await $fetch(`/api/worlds/${worldId}/main-calendar`, {
@@ -97,7 +80,12 @@ async function handleSubmit() {
         method: "PATCH",
         body: { ...worldSkeleton.value, bannerPath: undefined }
       })
-      await saveBanner(worldSkeleton.value.id!)
+      await saveImage(
+        `/api/worlds/${worldSkeleton.value.id}/banner`,
+        "banner",
+        props.world?.bannerPath,
+        banner.value
+      )
       await saveMainCalendar(worldSkeleton.value.id!)
     })()
   )

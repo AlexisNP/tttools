@@ -29,8 +29,10 @@ export interface ActiveCalendar {
   authorName: string | null | undefined
   worldId: number | undefined
   worldName: string | undefined
+  hasCharacters: boolean
   moderation: Moderation | null
   worldModeration: Moderation | null
+  datesOnly: boolean
 }
 
 /** The calendar's data and the shape of its years: months, leap rules, eras' cuts, weeks */

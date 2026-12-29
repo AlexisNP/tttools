@@ -1,10 +1,5 @@
-import { z } from "zod"
 import { serverSupabaseClient } from "#supabase/server"
 import { patchEventsSchema } from "@@/models/CalendarEvent"
-
-const paramsSchema = z.object({
-  id: z.coerce.number().positive().int()
-})
 
 const EVENTS_ERRORS: Record<string, RequestIssue> = {
   unknown_category: {
@@ -25,20 +20,14 @@ export default defineEventHandler(async (event) => {
   const client = await serverSupabaseClient(event)
   await assertCanPost(client)
 
-  const { data: params, error: paramsError } = await getValidatedRouterParams(
+  const params = validParams(
     event,
-    paramsSchema.safeParse
+    idParamsSchema,
+    "L'identifiant du calendrier est manquant ou mal renseigné."
   )
   const { data: bodyData, error: bodyError } = await readValidatedBody(event, (body) =>
     patchEventsSchema.safeParse(body)
   )
-
-  if (paramsError) {
-    throw validationError(
-      schemaIssues(paramsError),
-      "L'identifiant du calendrier est manquant ou mal renseigné."
-    )
-  }
 
   if (bodyError) throw invalidBodyError(bodyError)
 

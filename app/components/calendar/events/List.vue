@@ -15,7 +15,7 @@ import {
   searchableEvents,
   type EventListFilters,
   type EventListOrder
-} from "~/utils/eventList"
+} from "~/utils/events/eventList"
 
 const emit = defineEmits<{ selecting: [isSelecting: boolean] }>()
 

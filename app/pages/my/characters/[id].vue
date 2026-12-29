@@ -1,13 +1,6 @@
 <script lang="ts" setup>
 import type { ComponentPublicInstance } from "vue"
-import {
-  PhArrowBendDoubleUpLeft,
-  PhEye,
-  PhEyeClosed,
-  PhLink,
-  PhPencilSimple,
-  PhTrash
-} from "@phosphor-icons/vue"
+import { PhEye, PhEyeClosed, PhLink, PhPencilSimple, PhTrash } from "@phosphor-icons/vue"
 import type { Calendar } from "@@/models/CalendarConfig"
 import type { Character, CharacterSection } from "@@/models/Characters"
 import type { ContentTarget } from "@@/models/Moderation"
@@ -20,32 +13,44 @@ definePageMeta({
   layout: "sidebar"
 })
 
-const id = useRoute().params.id
+const route = useRoute()
+const id = route.params.id
 const user = useSupabaseUser()
 const { t } = useI18n()
 const { toast } = useToast()
 const { origin } = useRequestURL()
-const { setActiveCalendar } = useCalendar()
+const { setDatesCalendar } = useCalendar()
 
-const { data: loaded, refresh } = await useFetch<{ data: Character | null }>(
-  "/api/characters/query",
-  { key: `my-character-${id}`, query: { id } }
-)
+const {
+  data: loaded,
+  error,
+  refresh
+} = await useFetch<{ data: Character | null }>("/api/characters/query", {
+  key: `my-character-${id}`,
+  query: { id }
+})
+throwLoadError(error.value, "Character not loaded")
+
 const character = computed(() => {
   const data = loaded.value?.data
   return data && data.world?.gmId === user.value?.sub ? data : null
 })
 
-const { data: calendars } = await useFetch<{ data: Calendar[] }>("/api/calendars/query", {
-  key: `character-calendars-${id}`,
-  query: { worldId: character.value?.worldId },
-  immediate: !!character.value
-})
+const { data: calendars, error: calendarsError } = await useFetch<{ data: Calendar[] }>(
+  "/api/calendars/query",
+  {
+    key: `character-calendars-${id}`,
+    query: { worldId: character.value?.worldId },
+    immediate: !!character.value
+  }
+)
+throwLoadError(calendarsError.value, "Calendars not loaded")
+
 const worldCalendars = computed(() => calendars.value?.data ?? [])
 
 function showCalendar() {
   const calendar = worldCalendars.value.find((other) => other.id === character.value?.calendarId)
-  if (calendar) setActiveCalendar({ ...calendar, events: [], categories: [] })
+  if (calendar) setDatesCalendar(calendar)
 }
 showCalendar()
 
@@ -98,6 +103,8 @@ function setReviewRequested(target: ContentTarget, reviewRequestedAt: string) {
 
 const hasUnsaved = ref(false)
 const leaveTo = ref<string | null>(null)
+const isLeaving = computed(() => leaveTo.value !== null)
+const hasOpenedLeave = useOpenedOnce(isLeaving)
 let canLeave = false
 
 onBeforeRouteLeave((to) => {
@@ -113,18 +120,22 @@ async function leave(to: string) {
   leaveTo.value = null
   await navigateTo(to)
 }
-watch(user, (current) => {
-  if (!current) void leave("/")
-})
+useLeaveOnSignOut(() => leave("/"))
 
 const editButton = useTemplateRef<ComponentPublicInstance>("editButton")
 const isEditing = ref(false)
+const hasOpenedEdit = useOpenedOnce(isEditing)
 let opener: Element | null = null
 
 function edit() {
   opener = document.activeElement
   isEditing.value = true
 }
+onMounted(async () => {
+  if (!character.value || route.query.edit === undefined) return
+  isEditing.value = true
+  await navigateTo({ query: {} }, { replace: true })
+})
 function closeEdit() {
   isEditing.value = false
   showCalendar()
@@ -140,6 +151,7 @@ function handleEditClosed(event: Event) {
 }
 
 const isDeleting = ref(false)
+const hasOpenedDelete = useOpenedOnce(isDeleting)
 const deleteButton = useTemplateRef<ComponentPublicInstance>("deleteButton")
 async function handleDeleted() {
   if (!character.value) return
@@ -247,7 +259,7 @@ async function copyLink() {
       </CharacterProfile>
 
       <LazyCharacterDialogDetails
-        v-if="character.world"
+        v-if="character.world && hasOpenedEdit"
         :open="isEditing"
         :character
         :world="character.world"
@@ -257,6 +269,7 @@ async function copyLink() {
         @closed="handleEditClosed"
       />
       <LazyCharacterDialogDelete
+        v-if="hasOpenedDelete"
         :open="isDeleting"
         :title="$t('entity.character.delete')"
         :text="$t('entity.character.deleteText', { name: character.name })"
@@ -266,7 +279,8 @@ async function copyLink() {
         @closed="(deleteButton?.$el as HTMLElement | undefined)?.focus()"
       />
       <LazyCharacterDialogLeave
-        :open="leaveTo !== null"
+        v-if="hasOpenedLeave"
+        :open="isLeaving"
         @stay="leaveTo = null"
         @leave="leaveTo && leave(leaveTo)"
       />
@@ -276,18 +290,12 @@ async function copyLink() {
       <Head>
         <Title>{{ $t("entity.character.notFound") }}</Title>
       </Head>
-      <ScenePattern class="min-h-96 rounded-xl">
-        <div class="grid justify-items-start gap-4" data-testid="character-not-found">
-          <Heading level="h1">{{ $t("entity.character.notFound") }}</Heading>
-          <p>{{ $t("entity.character.notFoundText") }}</p>
-          <UiButton class="gap-2" as-child>
-            <NuxtLink to="/my">
-              <PhArrowBendDoubleUpLeft size="24" />
-              {{ $t("entity.world.backToList") }}
-            </NuxtLink>
-          </UiButton>
-        </div>
-      </ScenePattern>
+      <NotFound
+        :title="$t('entity.character.notFound')"
+        :text="$t('entity.character.notFoundText')"
+        to="/my"
+        data-testid="character-not-found"
+      />
     </template>
   </div>
 </template>

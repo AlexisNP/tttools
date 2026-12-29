@@ -1,9 +1,5 @@
-import { z } from "zod"
 import { serverSupabaseClient } from "#supabase/server"
-
-const paramsSchema = z.object({
-  id: z.coerce.number().positive().int()
-})
+import { CHARACTER_PORTRAIT_BUCKET } from "@@/models/Characters"
 
 export default defineEventHandler(async (event) => {
   await assertSignedIn(event)
@@ -11,17 +7,11 @@ export default defineEventHandler(async (event) => {
   const client = await serverSupabaseClient(event)
   await assertCanPost(client)
 
-  const { data: params, error: paramsError } = await getValidatedRouterParams(
+  const params = validParams(
     event,
-    paramsSchema.safeParse
+    idParamsSchema,
+    "L'identifiant du personnage est manquant ou mal renseigné."
   )
-
-  if (paramsError) {
-    throw validationError(
-      schemaIssues(paramsError),
-      "L'identifiant du personnage est manquant ou mal renseigné."
-    )
-  }
 
   const { error } = await client
     .from("characters")
@@ -32,7 +22,7 @@ export default defineEventHandler(async (event) => {
 
   if (error) throw unknownError()
 
-  await removeCharacterPortraits(client, params.id)
+  await removeImages(client, CHARACTER_PORTRAIT_BUCKET, params.id)
 
   return { portraitPath: null }
 })

@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest"
 import { mockNuxtImport, mountSuspended, registerEndpoint } from "@nuxt/test-utils/runtime"
-import { readBody } from "h3"
+import { createError, readBody } from "h3"
 import type { Character } from "@@/models/Characters"
 import OwnPage from "~/pages/my/characters/[id].vue"
 import { claims, GM_ID } from "../../fixtures"
@@ -13,7 +13,13 @@ const { user } = await vi.hoisted(async () => {
 mockNuxtImport("useSupabaseUser", () => () => user)
 
 const requests: unknown[] = []
-registerEndpoint("/api/calendars/query", () => ({ data: [] }))
+let failing: "characters" | "calendars" | null = null
+let failure = 500
+const answer = (name: typeof failing, data: unknown) => {
+  if (failing === name) throw createError({ statusCode: failure })
+  return { data }
+}
+registerEndpoint("/api/calendars/query", () => answer("calendars", []))
 registerEndpoint("/api/moderation/request-review", {
   method: "POST",
   handler: async (event) => {
@@ -32,13 +38,15 @@ afterEach(() => {
   mounted = undefined
   document.body.innerHTML = ""
   requests.length = 0
+  failing = null
+  failure = 500
 })
 
-async function mountPage(overrides: Partial<Character> = {}) {
+async function mountPage(overrides: Partial<Character> = {}, query = "") {
   const id = ++nextId
   user.value = claims(GM_ID)
-  registerEndpoint("/api/characters/query", () => ({
-    data: {
+  registerEndpoint("/api/characters/query", () =>
+    answer("characters", {
       id,
       shortId: `own${id}`,
       name: "Ysolde Marrow",
@@ -50,10 +58,10 @@ async function mountPage(overrides: Partial<Character> = {}) {
       sections: [],
       world,
       ...overrides
-    }
-  }))
+    })
+  )
   mounted = await mountSuspended(OwnPage, {
-    route: `/my/characters/${id}`,
+    route: `/my/characters/${id}${query}`,
     attachTo: document.body
   })
   return id
@@ -67,6 +75,43 @@ describe("a character's page for its GM", () => {
     expect(byTestId("character-status")).not.toBeNull()
     expect(byTestId("character-copy-link")).not.toBeNull()
     expect(byTestId("moderation-notice-character")).toBeNull()
+  })
+
+  it("opens the form when the address asks for it, once, then focuses the Edit button", async () => {
+    const id = await mountPage({}, "?edit=1")
+    const form = () => byTestId("character-name")
+    await vi.waitFor(() => expect(form()).not.toBeNull())
+    await vi.waitFor(() => expect(useRoute().fullPath).toBe(`/my/characters/${id}`))
+
+    document.querySelector<HTMLElement>('button[aria-label="Close"]')!.click()
+    await vi.waitFor(() => expect(form()).toBeNull())
+    await vi.waitFor(() => expect(document.activeElement).toBe(byTestId("character-edit")))
+  })
+
+  it("keeps the form closed without it", async () => {
+    await mountPage()
+    expect(byTestId("character-name")).toBeNull()
+  })
+
+  it.each(["characters", "calendars"] as const)(
+    "shows an error, not a character without its dates, when the %s cannot load",
+    async (name) => {
+      failing = name
+      const captured = vi.fn()
+      const stop = useNuxtApp().hook("vue:error", captured)
+      await mountPage()
+      stop()
+      expect(captured.mock.calls[0]?.[0]).toMatchObject({ statusCode: 500, fatal: true })
+      expect(byTestId("character-edit")).toBeNull()
+      expect(byTestId("character-not-found")).toBeNull()
+    }
+  )
+
+  it("is not found at an address that is not a number", async () => {
+    failing = "characters"
+    failure = 400
+    await mountPage()
+    expect(byTestId("character-not-found")).not.toBeNull()
   })
 
   it("says why moderation hid the character, and asks for one review", async () => {

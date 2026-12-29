@@ -14,9 +14,9 @@ import {
   keepYears,
   toCharacter,
   toFormCharacter
-} from "~/utils/characterForm"
-import { mainFirst } from "~/utils/mainCalendar"
-import { bannerChange } from "~/utils/worldBannerForm"
+} from "~/utils/character/characterForm"
+import { mainFirst } from "~/utils/calendar/mainCalendar"
+import { saveImage } from "~/utils/browser/imageForm"
 
 const { character, world, calendars } = defineProps<{
   character?: Character
@@ -30,7 +30,7 @@ const id = useId()
 const { t } = useI18n()
 const { toast } = useToast()
 const { tellIfBanned } = useAccountBan()
-const { setActiveCalendar } = useCalendar()
+const { setDatesCalendar } = useCalendar()
 
 const form = ref(toFormCharacter(character, calendars))
 const sortedCalendars = computed(() => mainFirst(calendars))
@@ -43,7 +43,7 @@ watch(
   () => form.value.calendarId,
   (calendarId) => {
     const calendar = calendars.find((other) => other.id === calendarId)
-    if (calendar) setActiveCalendar({ ...calendar, events: [], categories: [] })
+    if (calendar) setDatesCalendar(calendar)
   },
   { immediate: true }
 )
@@ -71,23 +71,14 @@ const visibility = computed({
 })
 
 const nameField = useTemplateRef<ComponentPublicInstance>("nameField")
-onMounted(() => (nameField.value?.$el as HTMLElement | undefined)?.focus())
+onMounted(async () => {
+  await nextTick()
+  ;(nameField.value?.$el as HTMLElement | undefined)?.focus()
+})
 
 const isLoading = ref(false)
 const hasError = ref(false)
 const canSave = computed(() => isValidFormCharacter(form.value) && !isLoading.value)
-
-async function savePortrait(characterId: number) {
-  const url = `/api/characters/${characterId}/portrait`
-  const { portrait } = form.value
-  const change = bannerChange(character?.portraitPath, portrait)
-  if (change === "remove") await $fetch(url, { method: "DELETE" })
-  if (change === "upload" && portrait.kind === "new") {
-    const body = new FormData()
-    body.append("portrait", portrait.blob, "portrait")
-    await $fetch(url, { method: "POST", body })
-  }
-}
 
 async function submit() {
   if (!canSave.value) return
@@ -112,7 +103,14 @@ async function submit() {
     return
   }
 
-  const { error: portraitError } = await tryCatch(savePortrait(saved.id))
+  const { error: portraitError } = await tryCatch(
+    saveImage(
+      `/api/characters/${saved.id}/portrait`,
+      "portrait",
+      character?.portraitPath,
+      form.value.portrait
+    )
+  )
   isLoading.value = false
   if (!portraitError || !tellIfBanned(portraitError)) {
     toast({

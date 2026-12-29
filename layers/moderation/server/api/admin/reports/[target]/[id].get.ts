@@ -67,13 +67,7 @@ const ITEM_TABLES = {
 
 export default defineEventHandler(async (event) => {
   await requireModerator(event)
-  const { data: params, error: paramsError } = await getValidatedRouterParams(
-    event,
-    paramsSchema.safeParse
-  )
-  if (paramsError) {
-    throw validationError(schemaIssues(paramsError), "Le contenu demandé est mal renseigné.")
-  }
+  const params = validParams(event, paramsSchema, "Le contenu demandé est mal renseigné.")
 
   const client = await serverSupabaseClient(event)
   const itemQuery = client

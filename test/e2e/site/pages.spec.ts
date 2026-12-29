@@ -68,6 +68,19 @@ describe("server-rendered pages", async () => {
     expect(html.match(/<link rel="stylesheet"[^>]*>/)?.[0]).not.toContain("fetchpriority")
   })
 
+  it.each(["/", "/explore", "/about"])(
+    "does not fetch the text editor ahead on %s",
+    async (path) => {
+      const html = await $fetch<string>(path)
+      const links = [
+        ...html.matchAll(/<link rel="(?:modulepreload|prefetch)"[^>]*href="([^"]+\.js)"/g)
+      ]
+      expect(links.length).toBeGreaterThan(0)
+      const scripts = await Promise.all(links.map(async ([, src]) => (await fetch(src!)).text()))
+      expect(scripts.filter((script) => script.includes("ProseMirror"))).toHaveLength(0)
+    }
+  )
+
   async function runsInjectedScript(path: string) {
     const page = await createPage()
     await page.goto(new URL(path, inject("e2eHost")).href, { waitUntil: "hydration" })

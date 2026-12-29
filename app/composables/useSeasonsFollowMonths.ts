@@ -1,6 +1,6 @@
 import type { Ref } from "vue"
 import type { CalendarMonth } from "@@/models/CalendarMonth"
-import { followRemovedMonths, seasonMonthIndex, type FormSeason } from "~/utils/seasonForm"
+import { followRemovedMonths, seasonMonthIndex, type FormSeason } from "~/utils/calendar/seasonForm"
 
 /**
  * Keeps a form's seasons on its months: a removed month hands its seasons over to their next

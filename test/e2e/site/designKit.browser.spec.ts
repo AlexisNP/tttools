@@ -5,7 +5,7 @@ import { createPage, setup, url } from "@nuxt/test-utils/e2e"
 import { contrastRatio, type Rgba } from "../../../app/kit/color"
 import { rpgColors } from "../../../models/Color"
 import { WORLD_SCENES } from "../../../models/World"
-import { violations, waitForCalm } from "../helpers/a11y"
+import { RULES, violations, waitForCalm } from "../helpers/a11y"
 
 /**
  * The design kit page (`/kit`, built in because global-setup builds with DESIGN_KIT=1). It
@@ -14,6 +14,8 @@ import { violations, waitForCalm } from "../helpers/a11y"
 
 type Page = Awaited<ReturnType<typeof createPage>>
 type Mode = "light" | "dark" | "both"
+
+const ONE_NAVBAR_RULES = ["landmark-unique", "landmark-banner-is-top-level"]
 
 const PNG = Buffer.from(
   "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=",
@@ -109,6 +111,16 @@ describe("design kit", async () => {
     await waitForCalm(page)
     expect(errors).toEqual([])
     expect(writes).toEqual([])
+    await page.close()
+  })
+
+  it("hides none of its headings from screen readers", async () => {
+    const { page } = await open("both")
+    const kit = page.getByTestId("kit")
+    const all = await kit.locator("h2:visible, h3:visible").allInnerTexts()
+    const read = await kit.getByRole("heading").and(kit.locator("h2, h3")).allInnerTexts()
+    expect(all.length).toBeGreaterThan(SECTIONS.length)
+    expect(read).toEqual(all)
     await page.close()
   })
 
@@ -219,10 +231,11 @@ describe("design kit", async () => {
 
   it.each(["light", "dark"] as const)("passes axe in %s mode", async (mode) => {
     const { page } = await open(mode)
-    const found = await violations(page, {
-      include: ["html"],
-      exclude: [["[data-kit-known-issue]"]]
-    })
+    const found = await violations(
+      page,
+      { include: ["html"], exclude: [["[data-kit-known-issue]"]] },
+      RULES.filter((rule) => !ONE_NAVBAR_RULES.includes(rule))
+    )
     expect(found).toEqual([])
     await page.close()
   })

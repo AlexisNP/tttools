@@ -37,7 +37,8 @@ export default defineI18nConfig(() => ({
           delete: "Delete",
           edit: "Edit",
           close: "Close",
-          clearDate: "Clear the date"
+          clearDate: "Clear the date",
+          retry: "Try again"
         },
         announcement: {
           label: "Announcement",
@@ -213,6 +214,7 @@ export default defineI18nConfig(() => ({
           editSingle: "Edit world",
           notFound: "World not found",
           notFoundDescription: "The link is not valid, or the world has been deleted or archived.",
+          loadError: "Your worlds could not be loaded.",
           backToList: "Go back to worlds",
           createDialog: {
             title: "Create a world",
@@ -486,6 +488,7 @@ export default defineI18nConfig(() => ({
             newEvent: "New event",
             actions: "Event actions",
             title: "Event title",
+            description: "Event description",
             isStart: "Start",
             isEnd: "End",
             gotoStart: "Go to the start of this event",
@@ -533,7 +536,7 @@ export default defineI18nConfig(() => ({
             noNextEvent: "No later event",
             patterns: {
               title: "Between 3 and 120 characters.",
-              description: "1200 characters max.",
+              description: "2400 characters max.",
               location: "Between 3 and 160 characters."
             },
             editDialog: {
@@ -548,7 +551,7 @@ export default defineI18nConfig(() => ({
             editErrors: {
               toastTitle: "The event was not updated",
               title_too_big: "Title should be less than 120 characters long.",
-              description_too_big: "Description should be less than 1200 characters long.",
+              description_too_big: "Description should be less than 2400 characters long.",
               location_too_big: "Location should be less than 160 characters long.",
               startDate_month_out_of_year: "The start month does not exist in this calendar.",
               startDate_day_out_of_month: "The start day does not exist in that month.",
@@ -684,6 +687,8 @@ export default defineI18nConfig(() => ({
           updateDialog: {
             title: "Edit the calendar",
             loadError: "The calendar could not be loaded. Try again.",
+            eventsError:
+              "The calendar's events could not be loaded. This form cannot list the ones your changes would affect.",
             stranded:
               "{count} event falls on a day that would no longer exist. It will be kept, but you will need to move it: | {count} events fall on days that would no longer exist. They will be kept, but you will need to move them:",
             strandedMore: "and {count} more",
@@ -933,6 +938,7 @@ export default defineI18nConfig(() => ({
           created: "{name} was created.",
           sectionsLater: "You can write their sections once the character is created.",
           edit: "Edit the character",
+          actions: "Actions for {name}",
           editTitle: "Edit {name}",
           editHelp: "Name, portrait, visibility, dates and wiki link.",
           saved: "{name} was saved.",
@@ -1009,7 +1015,17 @@ export default defineI18nConfig(() => ({
             },
             private: "Private character",
             see: "See the character",
-            goToBirth: "Go to the birth"
+            goToBirth: "Go to the birth",
+            goToDeath: "Go to the death"
+          },
+          mention: {
+            add: "Link a character",
+            loading: "Loading the characters.",
+            found: "{count} character | {count} characters",
+            loadError: "the characters could not be loaded.",
+            privateNote: "Visitors read the name, without a link to the page.",
+            hint: "Type {'@'} to link a character.",
+            editorError: "the editor could not be loaded. The description stays as it is."
           },
           ages: {
             on: "Ages on",
@@ -1919,7 +1935,8 @@ export default defineI18nConfig(() => ({
           delete: "Supprimer",
           edit: "Modifier",
           close: "Fermer",
-          clearDate: "Effacer la date"
+          clearDate: "Effacer la date",
+          retry: "Réessayer"
         },
         announcement: {
           label: "Annonce",
@@ -2095,6 +2112,7 @@ export default defineI18nConfig(() => ({
           editSingle: "Modifier le monde",
           notFound: "Aucun monde trouvé",
           notFoundDescription: "Le lien n'est pas valide, ou le monde a été supprimé ou archivé.",
+          loadError: "Vos mondes n'ont pas pu être chargés.",
           backToList: "Retourner aux mondes",
           createDialog: {
             title: "Créer un monde",
@@ -2371,6 +2389,7 @@ export default defineI18nConfig(() => ({
             newEvent: "Nouvel évènement",
             actions: "Actions de l'évènement",
             title: "Titre de l'évènement",
+            description: "Description de l'évènement",
             isStart: "Début",
             isEnd: "Fin",
             gotoStart: "Aller au début de l'évènement",
@@ -2418,7 +2437,7 @@ export default defineI18nConfig(() => ({
             noNextEvent: "Aucun évènement plus tard",
             patterns: {
               title: "Entre 3 et 120 caractères.",
-              description: "Maximum 1200 caractères.",
+              description: "Maximum 2400 caractères.",
               location: "Entre 3 et 160 caractères."
             },
             editDialog: {
@@ -2434,7 +2453,7 @@ export default defineI18nConfig(() => ({
             editErrors: {
               toastTitle: "L'évènement n'a pas été modifié",
               title_too_big: "Le titre doit être inférieur à 120 caractères.",
-              description_too_big: "La description doit être inférieure à 1200 caractères.",
+              description_too_big: "La description doit être inférieure à 2400 caractères.",
               location_too_big: "La localisation doit être inférieure à 160 caractères.",
               startDate_month_out_of_year: "Le mois de début n'existe pas dans ce calendrier.",
               startDate_day_out_of_month: "Le jour de début n'existe pas dans ce mois.",
@@ -2577,6 +2596,8 @@ export default defineI18nConfig(() => ({
           updateDialog: {
             title: "Modifier le calendrier",
             loadError: "Le calendrier n'a pas pu être chargé. Réessayez.",
+            eventsError:
+              "Les évènements du calendrier n'ont pas pu être chargés. Ce formulaire ne peut pas lister ceux que vos modifications toucheraient.",
             stranded:
               "{count} évènement tombe un jour qui n'existerait plus. Il sera conservé, mais il faudra le déplacer : | {count} évènements tombent des jours qui n'existeraient plus. Ils seront conservés, mais il faudra les déplacer :",
             strandedMore: "et {count} de plus",
@@ -2832,6 +2853,7 @@ export default defineI18nConfig(() => ({
           created: "{name} a été créé.",
           sectionsLater: "Vous écrirez ses sections une fois le personnage créé.",
           edit: "Modifier le personnage",
+          actions: "Actions pour {name}",
           editTitle: "Modifier {name}",
           editHelp: "Nom, portrait, visibilité, dates et lien du wiki.",
           saved: "{name} a été enregistré.",
@@ -2908,7 +2930,17 @@ export default defineI18nConfig(() => ({
             },
             private: "Personnage privé",
             see: "Voir le personnage",
-            goToBirth: "Aller à la naissance"
+            goToBirth: "Aller à la naissance",
+            goToDeath: "Aller au décès"
+          },
+          mention: {
+            add: "Lier un personnage",
+            loading: "Chargement des personnages.",
+            found: "{count} personnage | {count} personnages",
+            loadError: "les personnages n'ont pas pu être chargés.",
+            privateNote: "Les visiteurs lisent son nom, sans lien vers sa page.",
+            hint: "Tapez {'@'} pour lier un personnage.",
+            editorError: "l'éditeur n'a pas pu être chargé. La description reste telle quelle."
           },
           ages: {
             on: "Âges à cette date",

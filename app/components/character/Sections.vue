@@ -1,14 +1,8 @@
 <script lang="ts" setup>
 import { PhPlus } from "@phosphor-icons/vue"
-import {
-  CHARACTER_SECTIONS_MAX,
-  type CharacterSection,
-  type CharacterSectionRequest
-} from "@@/models/Characters"
+import { CHARACTER_SECTIONS_MAX, type CharacterSection } from "@@/models/Characters"
 import { useToast } from "~/components/ui/toast"
 import { ToastLifetime } from "~/components/ui/toast/use-toast"
-import { isSameSection, toSection } from "~/utils/characterForm"
-import { isLimitReached } from "~/utils/errorIssues"
 
 const { characterId, readOnly = false } = defineProps<{
   characterId: number
@@ -23,22 +17,26 @@ const { toast } = useToast()
 const { tellIfBanned } = useAccountBan()
 
 const IDEAS = ["appearance", "personality", "story", "relations", "secrets"] as const
-const NEW = "new"
 
-const editedId = ref<number | typeof NEW | null>(null)
-const original = ref<CharacterSectionRequest | null>(null)
-const draft = ref<CharacterSectionRequest | null>(null)
 const isBusy = ref(false)
-const formError = ref<string>()
 const form = useTemplateRef<{ focus: () => void } | { focus: () => void }[]>("form")
 
-const isDirty = computed(
-  () => !!draft.value && !!original.value && !isSameSection(draft.value, original.value)
-)
-watch(isDirty, (dirty) => {
-  hasUnsaved.value = dirty
-  if (!dirty) formError.value = undefined
+const {
+  editedId,
+  draft,
+  error: formError,
+  isDirty,
+  open,
+  close,
+  save
+} = useSectionEditing(sections, {
+  characterId: () => characterId,
+  isBusy,
+  onUnsaved: () => [form.value].flat()[0]?.focus()
 })
+watch(isDirty, (dirty) => (hasUnsaved.value = dirty))
+
+if (!readOnly) onNuxtReady(() => tryCatch(import("./SectionForm.vue")))
 
 const isFull = computed(() => sections.value.length >= CHARACTER_SECTIONS_MAX)
 
@@ -47,74 +45,23 @@ async function focusOn(id: string) {
   document.getElementById(id)?.focus()
 }
 
-function open(id: number | typeof NEW, section: CharacterSectionRequest) {
-  if (isBusy.value) return
-  if (isDirty.value) {
-    formError.value = t("entity.character.section.unsaved")
-    const shown = Array.isArray(form.value) ? form.value[0] : form.value
-    shown?.focus()
-    return
-  }
-  const { title, content, hidden } = section
-  original.value = { title, content, hidden }
-  draft.value = { title, content, hidden }
-  editedId.value = id
-}
-
 function add(idea?: (typeof IDEAS)[number]) {
-  open(NEW, {
+  open("new", {
     title: idea ? t(`entity.character.section.idea.${idea}`) : "",
     content: "",
     hidden: idea === "secrets"
   })
 }
 
-function close() {
-  editedId.value = null
-  original.value = null
-  draft.value = null
-  formError.value = undefined
-}
-
 function cancel() {
   const id = editedId.value
   close()
-  void focusOn(id === NEW ? "section-add" : `section-edit-${id}`)
+  void focusOn(id === "new" ? "section-add" : `section-edit-${id}`)
 }
 
-async function save() {
-  if (!draft.value || isBusy.value) return
-  const id = editedId.value
-  isBusy.value = true
-  formError.value = undefined
-
-  const { data, error } = await tryCatch(
-    id === NEW
-      ? $fetch<CharacterSection>(`/api/characters/${characterId}/sections`, {
-          method: "POST",
-          body: toSection(draft.value)
-        })
-      : $fetch<CharacterSection>(`/api/characters/sections/${id}`, {
-          method: "PATCH",
-          body: toSection(draft.value)
-        })
-  )
-  isBusy.value = false
-
-  if (error) {
-    if (tellIfBanned(error)) return
-    formError.value = isLimitReached(error)
-      ? t("entity.character.section.full", { max: CHARACTER_SECTIONS_MAX })
-      : t("entity.character.section.saveError")
-    return
-  }
-
-  sections.value =
-    id === NEW
-      ? [...sections.value, data]
-      : sections.value.map((section) => (section.id === id ? data : section))
-  close()
-  await focusOn(`section-title-${data.id}`)
+async function handleSave() {
+  const saved = await save()
+  if (saved) await focusOn(`section-title-${saved.id}`)
 }
 
 function tellError(error: unknown, key: "saveError" | "moveError") {
@@ -129,11 +76,10 @@ function tellError(error: unknown, key: "saveError" | "moveError") {
 async function toggle(section: CharacterSection) {
   if (isBusy.value) return
   isBusy.value = true
-  const { title, content, hidden } = section
   const { data, error } = await tryCatch(
     $fetch<CharacterSection>(`/api/characters/sections/${section.id}`, {
       method: "PATCH",
-      body: { title, content, hidden: !hidden }
+      body: { hidden: !section.hidden }
     })
   )
   isBusy.value = false
@@ -184,13 +130,13 @@ function handleDialogClosed() {
         :key="section.id"
         class="border-t py-6 last:border-b"
       >
-        <CharacterSectionForm
+        <LazyCharacterSectionForm
           v-if="draft && editedId === section.id"
           ref="form"
           v-model="draft"
           :is-saving="isBusy"
           :error="formError"
-          @save="save"
+          @save="handleSave"
           @cancel="cancel"
         />
         <CharacterSection
@@ -208,13 +154,13 @@ function handleDialogClosed() {
     </ol>
 
     <div v-if="!readOnly" :class="sections.length ? 'pt-6' : 'border-t pt-6'">
-      <CharacterSectionForm
-        v-if="draft && editedId === NEW"
+      <LazyCharacterSectionForm
+        v-if="draft && editedId === 'new'"
         ref="form"
         v-model="draft"
         :is-saving="isBusy"
         :error="formError"
-        @save="save"
+        @save="handleSave"
         @cancel="cancel"
       />
       <template v-else>
@@ -266,11 +212,11 @@ function handleDialogClosed() {
     </div>
 
     <LazyCharacterDialogDelete
-      v-if="!readOnly"
+      v-if="deleted"
       :open="isDeleting"
       :title="$t('entity.character.section.delete')"
-      :text="$t('entity.character.section.deleteText', { title: deleted?.title ?? '' })"
-      :url="`/api/characters/sections/${deleted?.id}`"
+      :text="$t('entity.character.section.deleteText', { title: deleted.title })"
+      :url="`/api/characters/sections/${deleted.id}`"
       @deleted="handleDeleted"
       @close="isDeleting = false"
       @closed="handleDialogClosed"

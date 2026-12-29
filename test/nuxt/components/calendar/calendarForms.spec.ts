@@ -23,11 +23,11 @@ import {
   toFormLeapRules,
   toLeapRules,
   type FormLeapRule
-} from "~/utils/leapRuleForm"
-import type { FormSeason } from "~/utils/seasonForm"
-import type { FormEra } from "~/utils/eraForm"
-import type { FormCategory } from "~/utils/categoryForm"
-import type { FormMoon } from "~/utils/moonForm"
+} from "~/utils/calendar/leapRuleForm"
+import type { FormSeason } from "~/utils/calendar/seasonForm"
+import type { FormEra } from "~/utils/calendar/eraForm"
+import type { FormCategory } from "~/utils/calendar/categoryForm"
+import type { FormMoon } from "~/utils/calendar/moonForm"
 import type { Moon } from "@@/models/Moon"
 import { calendar } from "../../fixtures"
 
@@ -309,8 +309,14 @@ describe("calendar update form", () => {
     { id: 2, title: "In Tertio", startDate: { day: 3, month: 2, year: 5 } }
   ]
 
-  async function mountForm(data = leapCalendar(), events = storedEvents()) {
-    registerEndpoint("/api/calendars/query", () => ({ data: { events } }))
+  async function mountForm(
+    data = leapCalendar(),
+    events: CalendarEvent[] | (() => unknown) = storedEvents()
+  ) {
+    registerEndpoint(
+      "/api/calendars/query",
+      typeof events === "function" ? events : () => ({ data: { events } })
+    )
     let body: Record<string, unknown> | undefined
     registerEndpoint("/api/calendars/42", {
       method: "PATCH",
@@ -352,6 +358,26 @@ describe("calendar update form", () => {
     expect(wrapper.find('[data-testid="orphans-hint"]').text()).toContain("Orphaned events page")
     // Only a warning: the events are kept
     expect(saveButton().disabled).toBe(false)
+  })
+
+  it.each([
+    ["fail to load", () => Promise.reject(createError({ statusCode: 500 }))],
+    ["come without their calendar", () => ({ data: null })]
+  ])("says so when the events %s, and warns about them after a retry", async (_, answer) => {
+    const { wrapper, saveButton, openTab } = await mountForm(leapCalendar(), answer)
+    const note = () => wrapper.find('[data-testid="events-not-loaded"]')
+    await vi.waitFor(() => expect(note().exists()).toBe(true))
+    expect(note().text()).toContain("The calendar's events could not be loaded.")
+    await openTab("Months")
+    buttonNamed("Remove Tertio from this calendar").click()
+    await flushPromises()
+    expect(wrapper.find('[data-testid="month-has-events"]').exists()).toBe(false)
+    expect(saveButton().disabled).toBe(false)
+
+    registerEndpoint("/api/calendars/query", () => ({ data: { events: storedEvents() } }))
+    await wrapper.get('[data-testid="events-retry"]').trigger("click")
+    await vi.waitFor(() => expect(note().exists()).toBe(false))
+    expect(wrapper.find('[data-testid="month-has-events"]').text()).toContain("Tertio")
   })
 
   it("lets a month with events be removed, its events kept as orphaned events", async () => {

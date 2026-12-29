@@ -1,10 +1,5 @@
-import { z } from "zod"
 import { serverSupabaseClient } from "#supabase/server"
 import { postEventBodySchema, type CalendarEvent, type EventRepeat } from "@@/models/CalendarEvent"
-
-const paramsSchema = z.object({
-  id: z.coerce.number().positive().int()
-})
 
 export default defineEventHandler(async (event) => {
   await assertSignedIn(event)
@@ -12,20 +7,14 @@ export default defineEventHandler(async (event) => {
   const client = await serverSupabaseClient(event)
   await assertCanPost(client)
 
-  const { data: params, error: paramsError } = await getValidatedRouterParams(
+  const params = validParams(
     event,
-    paramsSchema.safeParse
+    idParamsSchema,
+    "L'identifiant de l'évènement est manquant ou mal renseigné."
   )
   const { data: bodyData, error: bodyError } = await readValidatedBody(event, (body) =>
     postEventBodySchema.safeParse(body)
   )
-
-  if (paramsError) {
-    throw validationError(
-      schemaIssues(paramsError),
-      "L'identifiant de l'évènement est manquant ou mal renseigné."
-    )
-  }
 
   if (bodyError) throw invalidBodyError(bodyError)
 

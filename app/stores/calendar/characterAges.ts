@@ -4,6 +4,7 @@ import type { CalendarEvent } from "@@/models/CalendarEvent"
 import type { RPGDate } from "@@/models/Date"
 import { characterAgeOn, characterAgesDuring, type CharacterAge } from "#shared/utils/calendar"
 import type { CalendarCharacters } from "./characters"
+import { useCalendarFlag, useCalendarPreference } from "./preferences"
 import type { CalendarStructure } from "./structure"
 
 export function useCalendarCharacterAges({
@@ -17,25 +18,28 @@ export function useCalendarCharacterAges({
   const storedPins = useStorage<Record<string, number[]>>("tttools_pinned_characters", {})
   const storedHiddenAges = useStorage<number[]>("tttools_hidden_event_ages", [])
 
-  const pinsByCalendar = computed<[string, number[]][]>(() =>
-    Object.entries(storedPins.value ?? {}).filter(([, ids]) => Array.isArray(ids))
+  const pins = useCalendarPreference<number[]>(
+    activeCalendar,
+    computed({
+      get: () =>
+        Object.entries(storedPins.value ?? {}).flatMap(([id, ids]): [number, number[]][] =>
+          Array.isArray(ids) ? [[Number(id), ids]] : []
+        ),
+      set: (entries) => {
+        storedPins.value = Object.fromEntries(entries)
+      }
+    })
   )
-  const pinnedIds = computed<Set<number>>(() => {
-    const id = String(activeCalendar.value?.id)
-    return new Set(pinsByCalendar.value.find(([calendarId]) => calendarId === id)?.[1])
-  })
+  const pinnedIds = computed<Set<number>>(() => new Set(pins.preference.value))
 
   function isCharacterPinned(id: number): boolean {
     return pinnedIds.value.has(id)
   }
 
   function toggleCharacterPin(id: number) {
-    const calendarId = activeCalendar.value?.id
-    if (!calendarId) return
     const others = [...pinnedIds.value].filter((pinned) => pinned !== id)
     const ids = isCharacterPinned(id) ? others : [...others, id]
-    const { [calendarId]: _, ...rest } = Object.fromEntries(pinsByCalendar.value)
-    storedPins.value = ids.length ? { ...rest, [calendarId]: ids } : rest
+    pins.setPreference(ids.length ? ids : undefined)
   }
 
   const charactersByName = computed<CalendarCharacter[]>(() =>
@@ -65,18 +69,14 @@ export function useCalendarCharacterAges({
     return characterAgesDuring(character, startDate, endDate, frame.value)
   }
 
-  const hiddenAgesCalendars = computed<number[]>(() =>
-    Array.isArray(storedHiddenAges.value) ? storedHiddenAges.value : []
+  const { flag: hideEventAges, setFlag: setHideEventAges } = useCalendarFlag(
+    activeCalendar,
+    storedHiddenAges
   )
-  const showEventAges = computed<boolean>(
-    () => !activeCalendar.value || !hiddenAgesCalendars.value.includes(activeCalendar.value.id)
-  )
+  const showEventAges = computed<boolean>(() => !hideEventAges.value)
 
   function setShowEventAges(show: boolean) {
-    const id = activeCalendar.value?.id
-    if (!id) return
-    const others = hiddenAgesCalendars.value.filter((calendarId) => calendarId !== id)
-    storedHiddenAges.value = show ? others : [...others, id]
+    setHideEventAges(!show)
   }
 
   return {

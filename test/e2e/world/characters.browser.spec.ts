@@ -98,6 +98,17 @@ describe("a character's page", async () => {
     await admin.from("character_sections").delete().eq("id", secret.id)
   })
 
+  it("does not load the text editor with the public page", async () => {
+    const html = await (await fetch(url(`/characters/${character.short_id}`))).text()
+    const loaded = html.match(/<(?:link rel="modulepreload"|script)[^>]*>/g) ?? []
+    const scripts = [...new Set(loaded.join().match(/\/_nuxt\/[\w-]+\.js/g))]
+    expect(scripts.length).toBeGreaterThan(0)
+    const sources = await Promise.all(
+      scripts.map(async (script) => (await fetch(url(script))).text())
+    )
+    expect(scripts.filter((_, index) => sources[index]!.includes("ProseMirror"))).toEqual([])
+  })
+
   it("leads from the author's profile to the character, and the GM back to their page", async () => {
     const page = await open(gm, 1440, `/users/${gm.id}`)
     await page
@@ -268,6 +279,39 @@ describe("a character's page", async () => {
     await expect
       .poll(() => page.evaluate(() => document.activeElement?.getAttribute("data-testid")))
       .toBe("character-edit")
+    await page.close()
+  })
+
+  it.each([1440, 375])("gives the focus back when its form is cancelled at %ipx", async (width) => {
+    const page = await open(gm, width)
+    const focused = () => page.evaluate(() => document.activeElement?.getAttribute("data-testid"))
+    const cancel = async () => {
+      await page.getByTestId("character-form").waitFor()
+      await expect.poll(focused).toBe("character-name")
+      await page
+        .getByTestId("character-form")
+        .getByRole("button", { name: "Cancel", exact: true })
+        .click()
+      await page.getByTestId("character-form").waitFor({ state: "detached" })
+    }
+    for (let turn = 0; turn < 2; turn++) {
+      await page.getByTestId("character-edit").click()
+      await cancel()
+      await expect.poll(focused).toBe("character-edit")
+    }
+
+    await page.goto(url(`/my/worlds/${world.id}/characters`), { waitUntil: "hydration" })
+    await page.getByTestId("character-new").click()
+    await cancel()
+    await expect.poll(focused).toBe("character-new")
+    await page.close()
+  })
+
+  it("says an address that is not a number is not found", async () => {
+    const page = await open(gm, 1440, "/my/characters/abc")
+    await page.getByTestId("character-not-found").waitFor()
+    await page.goto(url("/my/worlds/abc/characters"), { waitUntil: "hydration" })
+    await page.getByTestId("world-not-found").waitFor()
     await page.close()
   })
 

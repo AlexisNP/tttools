@@ -2,7 +2,7 @@
 import { PhXCircle } from "@phosphor-icons/vue"
 import { YEAR_MAX, isYearInRange } from "@@/models/Date"
 import { NO_MONTH } from "@@/models/Characters"
-import { keepYears, type FormCharacterDate } from "~/utils/characterForm"
+import { keepYears, type FormCharacterDate } from "~/utils/character/characterForm"
 
 defineProps<{
   label: string

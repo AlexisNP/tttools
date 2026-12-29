@@ -96,6 +96,21 @@ describe("calendar sidebar panel", () => {
     expect(byTestId("calendar-sidebar")).toBeNull()
   })
 
+  it("shows nothing for a calendar loaded only for its dates, until it is loaded in full", async () => {
+    const { setActiveCalendar, setDatesCalendar } = useCalendar()
+    setDatesCalendar(calendar({ shortId: "abc123", state: undefined, world: undefined }))
+    mounted = await mountSuspended(CalendarSidebarPanel, {
+      route: "/calendars/abc123",
+      attachTo: document.body
+    })
+    expect(byTestId("calendar-sidebar")).toBeNull()
+
+    setActiveCalendar(calendar({ shortId: "abc123" }))
+    await flushPromises()
+    expect(byTestId("calendar-sidebar")).not.toBeNull()
+    expect(byTestId("calendar-sidebar-draft-hint")).toBeNull()
+  })
+
   it("copies the link to the public page, on the sidebar's date", async () => {
     const writeText = mockClipboard(async () => {})
     await mountPanel()

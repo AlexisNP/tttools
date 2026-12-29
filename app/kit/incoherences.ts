@@ -55,11 +55,11 @@ export const INCOHERENCES: Incoherence[] = [
     detail:
       '`:trap-focus="true"` is no prop of the dialog contents: it reaches the portal, and Vue warns of an extraneous attribute on every calendar page.',
     places: [
-      "app/components/calendar/state/monthly/Layout.vue:294",
+      "app/components/calendar/state/monthly/Layout.vue:295",
       "app/components/calendar/dialog/CreateEvent.vue:45",
       "app/components/calendar/dialog/UpdateEvent.vue:31",
       "app/components/calendar/dialog/DeleteEvent.vue:33",
-      "app/components/calendar/dialog/QuickCreateEvent.vue:44",
+      "app/components/calendar/dialog/QuickCreateEvent.vue:45",
       "app/components/calendar/dialog/Delete.vue:65",
       "app/components/world/dialog/Delete.vue:60"
     ],

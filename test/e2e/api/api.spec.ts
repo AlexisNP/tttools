@@ -414,8 +414,8 @@ describe("API", async () => {
     const choose = (user: TestUser | null, calendarId: unknown) =>
       call(user, "PATCH", `/api/worlds/${world.id}/main-calendar`, { calendarId })
     const mains = async (user: TestUser | null = gm) => {
-      const { body } = await call(user, "GET", `/api/calendars/query?worldId=${world.id}`)
-      expect(body.error).toBeNull()
+      const { status, body } = await call(user, "GET", `/api/calendars/query?worldId=${world.id}`)
+      expect(status).toBe(200)
       return body.data
         .filter(({ isMain }: { isMain: boolean }) => isMain)
         .map(({ id }: { id: number }) => id)
@@ -586,7 +586,7 @@ describe("API", async () => {
       const draft = await createCalendar((await createWorld(gm)).id, "draft")
       const path = `/api/calendars/query?shortId=${draft.short_id}&full=true`
 
-      expect((await call(null, "GET", path)).body.data).toBeNull()
+      expect(await call(null, "GET", path)).toMatchObject({ status: 200, body: { data: null } })
       expect((await call(gm, "GET", path)).body.data).toMatchObject({
         id: draft.id,
         months: expect.any(Array)

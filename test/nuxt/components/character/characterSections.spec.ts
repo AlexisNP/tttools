@@ -16,7 +16,8 @@ async function answer(event: H3Event) {
   requests.push({ route, body })
   if (failure) throw createError(failure)
   if (route.startsWith("DELETE")) return null
-  return { id: Number(event.path.match(/sections\/(\d+)/)?.[1] ?? 9), ...body }
+  const id = Number(event.path.match(/sections\/(\d+)/)?.[1] ?? 9)
+  return { ...stored().find((section) => section.id === id), id, ...body }
 }
 registerEndpoint("/api/characters/7/sections", { method: "POST", handler: answer })
 registerEndpoint("/api/characters/7/sections/order", { method: "PATCH", handler: answer })
@@ -53,6 +54,10 @@ const titleField = () => byTestId<HTMLInputElement>("character-section-title")!
 async function click(element: HTMLElement | null | undefined) {
   element!.click()
   await flushPromises()
+}
+async function openForm(element: HTMLElement | null | undefined) {
+  await click(element)
+  await vi.waitFor(() => expect(titleField()).not.toBeNull())
 }
 async function type(value: string) {
   titleField().value = value
@@ -107,7 +112,7 @@ describe("character sections", () => {
 
   it("edits a section in place, then gives the focus to its title", async () => {
     await mountSections()
-    await click(allByTestId("character-section-edit")[0])
+    await openForm(allByTestId("character-section-edit")[0])
     expect(document.activeElement).toBe(titleField())
     expect(titles()).toEqual(["Secrets"])
 
@@ -128,7 +133,7 @@ describe("character sections", () => {
 
   it("saves what the editor holds", async () => {
     await mountSections()
-    await click(allByTestId("character-section-edit")[1])
+    await openForm(allByTestId("character-section-edit")[1])
     wrapper.getComponent(InputEditor).vm.$emit("update:modelValue", "<p>A map.</p>")
     await flushPromises()
     await save()
@@ -137,7 +142,7 @@ describe("character sections", () => {
 
   it("refuses to open another section over unsaved changes", async () => {
     await mountSections()
-    await click(allByTestId("character-section-edit")[0])
+    await openForm(allByTestId("character-section-edit")[0])
     await type("Her story")
     await click(byTestId("character-section-edit"))
 
@@ -154,14 +159,14 @@ describe("character sections", () => {
 
   it("opens another section when nothing was changed", async () => {
     await mountSections()
-    await click(allByTestId("character-section-edit")[0])
-    await click(byTestId("character-section-edit"))
+    await openForm(allByTestId("character-section-edit")[0])
+    await openForm(byTestId("character-section-edit"))
     expect(titleField().value).toBe("Secrets")
   })
 
   it("adds a section after the others", async () => {
     await mountSections()
-    await click(byTestId("character-section-add"))
+    await openForm(byTestId("character-section-add"))
     expect(byTestId<HTMLButtonElement>("character-section-save")!.disabled).toBe(true)
     await type("Relations")
     await save()
@@ -177,7 +182,7 @@ describe("character sections", () => {
   it("suggests a first section, and starts the secrets private", async () => {
     await mountSections([])
     expect(byTestId("character-sections-empty")).not.toBeNull()
-    await click(byTestId("character-section-idea-secrets"))
+    await openForm(byTestId("character-section-idea-secrets"))
     expect(titleField().value).toBe("Secrets")
     await save()
     expect(requests[0]!.body).toEqual({ title: "Secrets", content: "", hidden: true })
@@ -203,7 +208,8 @@ describe("character sections", () => {
     await mountSections()
     await choose(1, "toggle")
     await vi.waitFor(() => expect(allByTestId("character-section-private")).toHaveLength(0))
-    expect(requests[0]!.body).toEqual({ title: "Secrets", content: "", hidden: false })
+    expect(requests[0]!.body).toEqual({ hidden: false })
+    expect(titles()).toEqual(["Story", "Secrets"])
   })
 
   it("asks before deleting, then gives the focus to the add button", async () => {
@@ -222,7 +228,7 @@ describe("character sections", () => {
   it("keeps what was written when the save fails", async () => {
     failure = { statusCode: 500 }
     await mountSections()
-    await click(allByTestId("character-section-edit")[0])
+    await openForm(allByTestId("character-section-edit")[0])
     await type("Her story")
     await save()
     await vi.waitFor(() =>
@@ -236,7 +242,7 @@ describe("character sections", () => {
   it("tells a banned account why nothing is saved", async () => {
     failure = { statusCode: 403, data: { errors: [{ path: [], code: "account_banned" }] } }
     await mountSections()
-    await click(allByTestId("character-section-edit")[0])
+    await openForm(allByTestId("character-section-edit")[0])
     await type("Her story")
     await save()
     await vi.waitFor(() => expect(useToast().toasts.value).toHaveLength(1))

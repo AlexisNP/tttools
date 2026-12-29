@@ -5,6 +5,7 @@ import { unzipSync, strFromU8 } from "fflate"
 import {
   admin,
   createCategory,
+  createCharacter,
   createEvent,
   createUser,
   createWorld,
@@ -33,6 +34,7 @@ describe("calendar import and export", async () => {
   let toWorld: number
   /** The calendar saved to files: the Harptos template, with private content and more */
   let source: { id: number; name: string }
+  let characterLink: string
 
   beforeAll(async () => {
     gm = await createUser("Files GM")
@@ -73,6 +75,11 @@ describe("calendar import and export", async () => {
     await createEvent(source.id, "Library visit", today, {
       wiki: "https://example.com/candlekeep",
       description: '<p>Read <strong>everything</strong>.</p><script>alert("pwned")</script>'
+    })
+    const elminster = await createCharacter(fromWorld, "Elminster")
+    characterLink = `<span data-character="${elminster.short_id}">Elminster</span>`
+    await createEvent(source.id, "Council", today, {
+      description: `<p>With ${characterLink}.</p>`
     })
     // Shieldmeet only has a day in years a leap rule gives it: 1493 is not one of them
     const shieldmeet = built.months.findIndex(({ name }) => name === "Shieldmeet")
@@ -186,6 +193,9 @@ describe("calendar import and export", async () => {
     expect(imported).toEqual({ ...original, calendar: { ...original.calendar, state: "draft" } })
     expect(imported.events).toHaveLength(original.events!.length)
     expect(imported.events!.find(({ orphaned }) => orphaned)?.title).toBe("Lost festival")
+    expect(imported.events!.find(({ title }) => title === "Council")?.description).toBe(
+      `<p>With ${characterLink}.</p>`
+    )
 
     const { data: world } = await admin.from("calendars").select("world_id").eq("id", id).single()
     expect(world!.world_id).toBe(toWorld)
@@ -220,6 +230,9 @@ describe("calendar import and export", async () => {
     expect(titles).toContain("Library visit")
     expect(titles).not.toContain("Hidden plot")
     expect(titles).not.toContain("Cult meeting")
+    expect(
+      json.calendar.events.find(({ title }: { title: string }) => title === "Council").description
+    ).toBe("<p>With Elminster.</p>")
     expect(json.calendar.categories.map(({ name }: { name: string }) => name)).not.toContain(
       "Secrets"
     )

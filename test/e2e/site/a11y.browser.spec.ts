@@ -65,6 +65,14 @@ describe("accessibility", async () => {
     ])
     await createSection(characterId, "Secrets", { content: "<p>Hers.</p>", hidden: true })
     showcaseShortId = (await createShowcaseCalendar(gm)).short_id
+    await createEvent(
+      calendar.id,
+      "Council",
+      { day: 25, month: 1, year: 5 },
+      {
+        description: `<p>With <span data-character="${character.short_id}">Ysolde Marrow</span>.</p>`
+      }
+    )
     const reported = await createEvent(calendar.id, "Market day", { day: 3, month: 1, year: 5 })
     reportedId = reported.id
     ;[moderator, reporter, leaver, banned] = await Promise.all([
@@ -270,6 +278,29 @@ describe("accessibility", async () => {
       await page.close()
     })
 
+    it("passes on a linked character's card, and on the form with its list of characters", async () => {
+      const page = await open(viewport, gm)
+      await page.goto(url(`/calendars/${shortId}`), { waitUntil: "hydration" })
+
+      await page.locator("button.event-button", { hasText: "Council" }).first().click()
+      await page.locator("a.character-mention").hover()
+      await page.getByTestId("character-mention-card").waitFor()
+      expect(await violations(page, ".event-popover")).toEqual([])
+      expect(await violations(page, '[data-testid="character-mention-popover"]')).toEqual([])
+      await page.keyboard.press("Escape")
+      await page.getByTestId("character-mention-card").waitFor({ state: "detached" })
+      await page.keyboard.press("Escape")
+      await page.locator(".event-popover").waitFor({ state: "detached" })
+
+      const day = page.getByTestId("day-create-overlay").nth(16)
+      await day.dispatchEvent("click")
+      await page.getByRole("dialog", { name: "Add an event" }).waitFor()
+      await page.getByTestId("editor-mention").click()
+      await page.getByRole("option", { name: /Tobin/ }).waitFor()
+      expect(await violations(page, '[role="dialog"]')).toEqual([])
+      await page.close()
+    })
+
     it("passes on the characters' ages, in their tab and in an event", async () => {
       const page = await open(viewport, gm)
       await page.goto(url(`/calendars/${shortId}`), { waitUntil: "hydration" })
@@ -281,11 +312,24 @@ describe("accessibility", async () => {
         await page.getByRole("button", { name, exact: true }).click()
       }
       expect(await violations(page, '[data-testid="calendar-sidebar"]')).toEqual([])
+      const menu = page.getByRole("menu")
+      const checkMenu = async (list: "calendar" | "event") => {
+        await page
+          .getByTestId(`${list}-ages-row`)
+          .getByRole("button", { name: "Actions for Hask" })
+          .click()
+        await menu.getByRole("menuitem", { name: /Go to the death/ }).waitFor()
+        expect(await violations(page, "[role=menu]")).toEqual([])
+        await page.keyboard.press("Escape")
+        await menu.waitFor({ state: "detached" })
+      }
+      await checkMenu("calendar")
       await page.keyboard.press("Escape")
 
       await page.locator("button.event-button", { hasText: "Market day" }).first().click()
       await page.getByTestId("event-ages-row").first().waitFor()
       expect(await violations(page, ".event-popover")).toEqual([])
+      await checkMenu("event")
       await page.close()
     })
   })

@@ -13,7 +13,7 @@ import {
   toFormSeasons,
   toSeasons,
   type FormSeason
-} from "~/utils/seasonForm"
+} from "~/utils/calendar/seasonForm"
 
 afterEach(() => {
   document.body.innerHTML = ""

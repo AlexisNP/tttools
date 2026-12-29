@@ -10,8 +10,8 @@ import {
   characterPortraitIssues,
   characterSchema,
   characterSectionOrderSchema,
+  characterSectionPatchSchema,
   characterSectionSchema,
-  isCharacterPortraitType,
   isYearOnly
 } from "@@/models/Characters"
 import type { RPGDate } from "@@/models/Date"
@@ -90,6 +90,21 @@ describe("characterSectionSchema", () => {
   })
 })
 
+describe("characterSectionPatchSchema", () => {
+  it("accepts any part of a section, and keeps the rest out", () => {
+    expect(characterSectionPatchSchema.parse({ hidden: true })).toEqual({ hidden: true })
+    expect(characterSectionPatchSchema.parse(section)).toEqual(section)
+  })
+
+  it.each([
+    ["nothing to change", {}],
+    ["only unknown fields", { position: 3 }],
+    ["a blank title", { title: " " }]
+  ])("refuses %s", (_, change) => {
+    expect(characterSectionPatchSchema.safeParse(change).success).toBe(false)
+  })
+})
+
 describe("characterIssues", () => {
   const issue = [{ code: "death_before_birth", field: "death" }]
 
@@ -147,10 +162,5 @@ describe("characterPortraitIssues", () => {
 
   it.each(["image/webp", "image/jpeg", "image/png"])("accepts %s up to the limit", (type) => {
     expect(characterPortraitIssues({ type, size: CHARACTER_PORTRAIT_MAX_BYTES })).toEqual([])
-  })
-
-  it("knows the stored types only, not inherited keys", () => {
-    expect(isCharacterPortraitType("image/webp")).toBe(true)
-    expect(isCharacterPortraitType("toString")).toBe(false)
   })
 })

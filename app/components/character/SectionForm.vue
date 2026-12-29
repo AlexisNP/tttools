@@ -6,7 +6,7 @@ import {
   SECTION_TITLE_MAX,
   type CharacterSectionRequest
 } from "@@/models/Characters"
-import { isSectionTooLong } from "~/utils/characterForm"
+import { isSectionTooLong } from "~/utils/character/characterForm"
 
 const { isSaving = false, error = undefined } = defineProps<{
   isSaving?: boolean

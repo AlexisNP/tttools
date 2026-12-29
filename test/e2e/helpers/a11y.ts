@@ -43,7 +43,8 @@ export async function waitForCalm(page: Page) {
  */
 export async function violations(
   page: Page,
-  context: SerialSelector | SerialContextObject = "html"
+  context: SerialSelector | SerialContextObject = "html",
+  rules = RULES
 ) {
   await waitForCalm(page)
   await page.addScriptTag({ content: axe.source })
@@ -53,6 +54,6 @@ export async function violations(
       const result = await axe.run(context, { runOnly: rules })
       return result.violations.flatMap((v) => v.nodes.map((n) => `${v.id}: ${n.target.join(" ")}`))
     },
-    { context, rules: RULES }
+    { context, rules }
   )
 }

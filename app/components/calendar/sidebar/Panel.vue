@@ -18,7 +18,7 @@ const { activeCalendar, isReadOnly, sidebarDate, sidebarTab, hasCharacterAges } 
 const calendar = computed(() => {
   const key = route.meta.calendarSidebar
   const loaded = activeCalendar.value
-  if (!key || !loaded) return null
+  if (!key || !loaded || loaded.datesOnly) return null
   return String(loaded[key]) === String(route.params.id) ? loaded : null
 })
 

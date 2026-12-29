@@ -3,7 +3,7 @@ import { mountSuspended } from "@nuxt/test-utils/runtime"
 import { flushPromises } from "@vue/test-utils"
 import { CalendarInputMoons } from "#components"
 import { MOON_COLORS, MOON_MAX } from "@@/models/Moon"
-import { NEW_MOON_CYCLE, type FormMoon } from "~/utils/moonForm"
+import { NEW_MOON_CYCLE, type FormMoon } from "~/utils/calendar/moonForm"
 
 const mounted: { unmount(): void }[] = []
 

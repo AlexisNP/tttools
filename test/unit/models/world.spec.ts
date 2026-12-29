@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import { WORLD_BANNER_MAX_BYTES, isWorldBannerType, worldBannerIssues } from "@@/models/World"
+import { WORLD_BANNER_MAX_BYTES, worldBannerIssues } from "@@/models/World"
 
 const MIB = 1024 * 1024
 
@@ -38,13 +38,5 @@ describe("worldBannerIssues", () => {
       { code: "wrong_type", field: "banner" },
       { code: "too_large", field: "banner" }
     ])
-  })
-})
-
-describe("isWorldBannerType", () => {
-  it("knows the stored types only, not inherited keys", () => {
-    expect(isWorldBannerType("image/webp")).toBe(true)
-    expect(isWorldBannerType("image/avif")).toBe(false)
-    expect(isWorldBannerType("toString")).toBe(false)
   })
 })

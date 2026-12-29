@@ -86,21 +86,21 @@ describe("ages tab", () => {
     const event = (startDate: RPGDate) => ({ ...store.baseEvents[0]!, startDate })
     const anchor = document.body.appendChild(document.createElement("button"))
 
-    store.openEventDetails(event(day(14, 1, 5)), anchor)
+    store.openDetails({ kind: "event", event: event(day(14, 1, 5)) }, anchor)
     await flushPromises()
     expect(text(byTestId("calendar-ages-date"))).toBe("14 Secundo 5")
     expect(store.selectedDate).toEqual(day(14, 1, 5))
-    store.openEventDetails(event(day(2, 1, 5)), anchor)
+    store.openDetails({ kind: "event", event: event(day(2, 1, 5)) }, anchor)
     await flushPromises()
     expect(text(byTestId("calendar-ages-date"))).toBe("2 Secundo 5")
-    store.closeEventDetails()
+    store.closeDetails()
 
     byTestId("calendar-sidebar-tab-date")!.dispatchEvent(new MouseEvent("mousedown", { button: 0 }))
     await flushPromises()
-    store.openEventDetails(event(day(14, 1, 5)), anchor)
+    store.openDetails({ kind: "event", event: event(day(14, 1, 5)) }, anchor)
     await flushPromises()
     expect(store.sidebarDate).toEqual(day(2, 1, 5))
-    store.closeEventDetails()
+    store.closeDetails()
   })
 
   it("says what is known of a year-only birth or death", async () => {
@@ -196,6 +196,25 @@ describe("ages tab", () => {
     pin("Guard 90").click()
     await flushPromises()
     expect(document.activeElement).toBe(byTestId("calendar-ages-search"))
+  })
+
+  it("goes to a birth from the portrait's menu, closing the sheet and an open card", async () => {
+    await mountAges()
+    const store = useCalendar()
+    const anchor = document.body.appendChild(document.createElement("button"))
+    store.openDetails({ kind: "event", event: store.baseEvents[0]! }, anchor)
+    useUiStore().isSidebarOpened = true
+    await flushPromises()
+
+    document.querySelector<HTMLElement>('button[aria-label="Actions for Mira Vale"]')!.click()
+    await flushPromises()
+    byTestId("character-menu-birth")!.click()
+    await flushPromises()
+
+    expect(store.currentRPGDate).toEqual(day(12, 1, 2))
+    expect(text(byTestId("calendar-ages-date"))).toBe("12 Secundo 2")
+    expect(store.isDetailsOpen).toBe(false)
+    expect(useUiStore().isSidebarOpened).toBe(false)
   })
 
   it("links to the character: the GM's page for them, the public one for others", async () => {

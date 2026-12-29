@@ -1,10 +1,5 @@
-import { z } from "zod"
 import { serverSupabaseClient } from "#supabase/server"
 import { calendarMonthSchema, type CalendarMonth } from "@@/models/CalendarMonth"
-
-const paramsSchema = z.object({
-  id: z.coerce.number().positive().int()
-})
 
 /**
  * Changes a month (name, days, kind, whether it is in the week), and moves it to index
@@ -17,20 +12,14 @@ export default defineEventHandler(async (event) => {
   const client = await serverSupabaseClient(event)
   await assertCanPost(client)
 
-  const { data: params, error: paramsError } = await getValidatedRouterParams(
+  const params = validParams(
     event,
-    paramsSchema.safeParse
+    idParamsSchema,
+    "L'identifiant du mois est manquant ou mal renseigné."
   )
   const { data: bodyData, error: bodyError } = await readValidatedBody(event, (body) =>
     calendarMonthSchema.safeParse(body)
   )
-
-  if (paramsError) {
-    throw validationError(
-      schemaIssues(paramsError),
-      "L'identifiant du mois est manquant ou mal renseigné."
-    )
-  }
 
   if (bodyError) throw invalidBodyError(bodyError)
 

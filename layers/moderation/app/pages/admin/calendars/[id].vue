@@ -154,7 +154,7 @@ async function decided() {
               </p>
             </WarningNote>
             <NuxtLink
-              :to="`/calendars/${calendar.shortId}`"
+              :to="calendarPath(calendar.shortId)"
               :class="[textLink, 'w-fit text-sm']"
               data-testid="calendar-review-open"
             >

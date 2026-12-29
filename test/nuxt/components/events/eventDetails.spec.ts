@@ -17,7 +17,7 @@ let mounted: { unmount: () => void } | undefined
 
 afterEach(() => {
   useModeration().closeReport()
-  useCalendar().closeEventDetails()
+  useCalendar().closeDetails()
   mounted?.unmount()
   mounted = undefined
   document.body.innerHTML = ""
@@ -31,7 +31,7 @@ async function openDetails(viewer: string) {
   store.setActiveCalendar(calendar())
   mounted = await mountSuspended(CalendarEventDetailsPopover, { attachTo: document.body })
   const anchor = document.body.appendChild(document.createElement("button"))
-  store.openEventDetails(store.baseEvents[0]!, anchor)
+  store.openDetails({ kind: "event", event: store.baseEvents[0]! }, anchor)
   await vi.waitFor(() => expect(document.querySelector(".event-popover")).not.toBeNull())
   return document.querySelector<HTMLElement>(".event-popover")!
 }
@@ -55,7 +55,7 @@ describe("event details", () => {
 
     const flag = popover.querySelector<HTMLElement>('button[aria-label="Report the event"]')!
     flag.click()
-    await vi.waitFor(() => expect(useCalendar().isEventDetailsOpen).toBe(false))
+    await vi.waitFor(() => expect(useCalendar().isDetailsOpen).toBe(false))
 
     const event = useCalendar().baseEvents[0]!
     expect(useModeration().reportItem.value).toEqual({
@@ -98,7 +98,7 @@ describe("ages in an event", () => {
     mounted = await mountSuspended(CalendarEventDetailsPopover, { attachTo: document.body })
     const anchor = document.body.appendChild(document.createElement("button"))
     const event = { ...store.baseEvents[0]!, startDate: day(11, 1, 5), endDate: end }
-    store.openEventDetails(event, anchor)
+    store.openDetails({ kind: "event", event }, anchor)
     await vi.waitFor(() => expect(document.querySelector(".event-popover")).not.toBeNull())
     return { store, anchor }
   }
@@ -157,11 +157,24 @@ describe("ages in an event", () => {
     await nextTick()
     expect(byTestId("event-ages")).toBeNull()
     mounted!.unmount()
-    store.closeEventDetails()
+    store.closeDetails()
 
     store.setShowEventAges(true)
     await openEvent({ characters: [character(1, "Hask", { death: day(1, 1, 1) })] })
     expect(byTestId("event-ages")).toBeNull()
+  })
+
+  it("go to a death from the portrait's menu, the card closing only then", async () => {
+    const { store } = await openEvent({ pins: [2] })
+    byTestId("character-menu")!.click()
+    await vi.waitFor(() => expect(byTestId("character-menu-death")).not.toBeNull())
+    expect(store.isDetailsOpen).toBe(true)
+
+    byTestId("character-menu-death")!.click()
+    await nextTick()
+    expect(store.isDetailsOpen).toBe(false)
+    expect(store.currentRPGDate).toEqual(day(13, 1, 5))
+    store.jumpToDefaultDate()
   })
 
   it("make a list the keyboard can scroll when it is long", async () => {
@@ -180,7 +193,7 @@ describe("ages in an event", () => {
     await nextTick()
     expect(store.sidebarTab).toBe("ages")
     expect(store.sidebarDate).toEqual(day(11, 1, 5))
-    expect(store.isEventDetailsOpen).toBe(true)
+    expect(store.isDetailsOpen).toBe(true)
     expect(useUiStore().isSidebarOpened).toBe(false)
   })
 
@@ -190,7 +203,7 @@ describe("ages in an event", () => {
     byTestId("event-ages-all")!.click()
     await nextTick()
     expect(store.sidebarTab).toBe("ages")
-    expect(store.isEventDetailsOpen).toBe(false)
+    expect(store.isDetailsOpen).toBe(false)
     expect(useUiStore().isSidebarOpened).toBe(true)
     expect(document.activeElement).toBe(anchor)
   })

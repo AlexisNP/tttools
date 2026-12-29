@@ -203,15 +203,16 @@ const grounds = [
       <h3 class="text-sm font-semibold">Icon pattern</h3>
       <p class="max-w-prose text-xs text-muted-foreground">
         <code>ScenePattern</code>, the <code>icon-pattern</code> class on kraft, behind the pages
-        that were not found. Text never sits on it, only on a sheet.
+        that were not found (<code>NotFound</code>). Text never sits on it, only on a sheet.
       </p>
       <KitThemed>
-        <ScenePattern class="min-h-96 rounded-xl" data-testid="kit-motif-pattern">
-          <div class="space-y-3">
-            <Heading level="h3">World not found</Heading>
-            <p class="text-sm">The link is not valid, or the world has been deleted or archived.</p>
-          </div>
-        </ScenePattern>
+        <NotFound
+          level="h3"
+          title="World not found"
+          text="The link is not valid, or the world has been deleted or archived."
+          to="/my"
+          data-testid="kit-motif-pattern"
+        />
       </KitThemed>
     </div>
 

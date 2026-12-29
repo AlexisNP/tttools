@@ -56,7 +56,7 @@ beforeEach(() => {
 })
 
 afterEach(() => {
-  useCalendar().closeEventDetails()
+  useCalendar().closeDetails()
   mounted?.unmount()
   mounted = undefined
   document.body.innerHTML = ""
@@ -219,8 +219,8 @@ describe("hidden event", () => {
     const store = load({ events: [moderated, ...others] }, viewer)
     mounted = await mountSuspended(CalendarEventDetailsPopover, { attachTo: document.body })
     const anchor = document.body.appendChild(document.createElement("button"))
-    store.openEventDetails(
-      store.currentEvents.find((e) => e.id === moderated.id)!,
+    store.openDetails(
+      { kind: "event", event: store.currentEvents.find((e) => e.id === moderated.id)! },
       anchor
     )
     await vi.waitFor(() => expect(document.querySelector(".event-popover")).not.toBeNull())
