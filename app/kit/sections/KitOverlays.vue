@@ -23,7 +23,6 @@ import {
   UiCommandGroup,
   UiCommandInput,
   UiCommandItem,
-  UiCommandList,
   UiDialog,
   UiDialogContent,
   UiDialogDescription,
@@ -58,6 +57,7 @@ import {
 } from "#components"
 import { itemBase, itemDestructive, itemDisabled, itemHighlight } from "@/lib/interactive"
 import { cn } from "@/lib/utils"
+import KitCommandList from "../components/KitCommandList.vue"
 import KitMatrix from "../components/KitMatrix.vue"
 import KitSection from "../components/KitSection.vue"
 import KitThemed from "../components/KitThemed.vue"
@@ -331,15 +331,18 @@ const unusedParts = [
 
     <div class="space-y-2">
       <h3 class="text-sm font-semibold">Command (inline, as in the event categories picker)</h3>
-      <KitThemed>
+      <KitThemed v-slot="{ theme }">
         <div class="flex flex-wrap items-start gap-6">
           <UiCommand
             v-model="selectedCategories"
             :multiple="true"
             class="h-64 w-64 rounded-md border border-popover-border"
           >
-            <UiCommandInput placeholder="Search a category" />
-            <UiCommandList>
+            <UiCommandInput
+              placeholder="Search a category"
+              :aria-controls="`kit-command-${theme}`"
+            />
+            <KitCommandList :id="`kit-command-${theme}`" aria-label="Categories">
               <UiCommandGroup heading="Categories">
                 <UiCommandItem
                   v-for="category in categories"
@@ -351,12 +354,15 @@ const unusedParts = [
                   <PhCheck v-if="selectedCategories.includes(category)" />
                 </UiCommandItem>
               </UiCommandGroup>
-            </UiCommandList>
+            </KitCommandList>
           </UiCommand>
           <UiCommand class="h-32 w-64 rounded-md border border-popover-border">
-            <UiCommandInput placeholder="Search a category" />
+            <UiCommandInput
+              placeholder="Search a category"
+              :aria-controls="`kit-command-empty-${theme}`"
+            />
             <UiCommandEmpty>No category found.</UiCommandEmpty>
-            <UiCommandList />
+            <KitCommandList :id="`kit-command-empty-${theme}`" aria-label="Categories" />
           </UiCommand>
         </div>
       </KitThemed>
