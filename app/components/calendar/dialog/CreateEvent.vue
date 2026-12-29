@@ -43,6 +43,7 @@ watch(currentRPGDate, () => {
       :collision-padding="60"
       :disable-outside-pointer-events="true"
       :trap-focus="true"
+      :aria-label="$t('entity.calendar.event.addSingle')"
       class="pl-3 w-120 max-w-full grain"
       @escape-key-down.prevent="handleClosing"
       @pointer-down-outside.prevent="handleClosing"
