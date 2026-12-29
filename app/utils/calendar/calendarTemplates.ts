@@ -2,7 +2,7 @@ import { isRegularMonth } from "@@/models/CalendarMonth"
 import type { RPGColor } from "@@/models/Color"
 import type { CalendarTemplate, TemplateLocale } from "#shared/utils/calendar/templates"
 import { seededRandom } from "#shared/utils/calendar/templates/random"
-import { searchableText } from "~/utils/text/search"
+import { toSearchWords } from "~/utils/text/search"
 
 /** What the template chooser shows of a template's calendar */
 export interface TemplateFacts {
@@ -36,11 +36,11 @@ export function matchingTemplates(
   templates: CalendarTemplate[],
   query: string
 ): CalendarTemplate[] {
-  const words = searchableText(query).split(/\s+/).filter(Boolean)
+  const words = toSearchWords(query).split(/\s+/).filter(Boolean)
   if (!words.length) return templates
 
   return templates.filter((template) => {
-    const text = searchableText(
+    const text = toSearchWords(
       [
         ...Object.values(template.name),
         ...Object.values(template.setting),

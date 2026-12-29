@@ -307,7 +307,7 @@ export function useCalendarView({
     if (!shortId) return undefined
 
     const origin = requestUrl?.origin ?? window.location.origin
-    const url = new URL(`/calendars/${encodeURIComponent(shortId)}`, origin)
+    const url = new URL(calendarPath(shortId), origin)
     url.searchParams.set("day", String(date.day))
     url.searchParams.set("month", String(date.month))
     url.searchParams.set("year", String(date.year))
