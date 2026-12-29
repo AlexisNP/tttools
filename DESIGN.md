@@ -257,6 +257,7 @@ the amber ring become the ones below. Each state must also be readable without c
 | Primary button                 | sea-green fill, cream text                        | darker sea-green `#244A45`             | `#1C3B37` and 1px lower | 2px terracotta ring, 2px offset | 50% opacity           |
 | Outline button                 | ink 1px border, transparent                       | kraft fill                             | darker kraft `#DED4C0`  | ring                            | 50% opacity           |
 | Text button / link             | sea-green, underlined, offset 4px                 | ink colour                             | —                       | ring                            | 50% opacity           |
+| Character link in a text       | the text's colour, underlined, portrait first     | 2px underline                          | —                       | ring                            | —                     |
 | Destructive                    | brick 1px border, brick text                      | brick fill, sheet text                 | darker brick            | ring                            | 50% opacity           |
 | Field                          | `--input` border, `#FFFDF8` fill                  | border to ink                          | —                       | ring outside the border         | kraft fill, faded ink |
 | Invalid field                  | 2px brick border, message below starting "Error:" | same                                   | —                       | ring                            | —                     |

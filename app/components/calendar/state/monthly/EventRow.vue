@@ -75,6 +75,10 @@ const dateOf = (column: number): RPGDate => ({
 const MORE_ROOM = 320 + 4 + 50
 const moreSide = ref<PopoverSide>("left")
 
+function keepWithDetails(event: Event) {
+  if ((event.target as Element).closest("[data-event-details]")) event.preventDefault()
+}
+
 /** Every event happening on a day of the row, for its "+N more" list */
 const eventsOn = (column: number) =>
   currentEvents.value.filter((event) => isDateDuringEvent(event, dateOf(column)))
@@ -140,6 +144,7 @@ const characterDatesOn = (column: number) =>
             :align-offset="isLg ? 50 : 25"
             :collision-padding="isLg ? 50 : 25"
             :side="isLg ? moreSide : 'bottom'"
+            @focus-outside="keepWithDetails"
           >
             <div class="text-center mb-2">
               <span class="text-lg font-semibold rounded-full">

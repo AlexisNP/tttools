@@ -1,6 +1,5 @@
 <script lang="ts" setup>
 import { PhMagnifyingGlass, PhPushPin } from "@phosphor-icons/vue"
-import type { CalendarCharacter } from "@@/models/Characters"
 
 const PAGE_SIZE = 50
 
@@ -9,10 +8,10 @@ const {
   getCharacterAge,
   isCharacterPinned,
   toggleCharacterPin,
-  selectDate
+  selectDate,
+  characterLink
 } = useCalendar()
-const { sidebarDate, charactersWithAge, isReadOnly, isDetailsOpen, details } =
-  storeToRefs(useCalendar())
+const { sidebarDate, charactersWithAge, isDetailsOpen, details } = storeToRefs(useCalendar())
 
 const list = useTemplateRef<HTMLUListElement>("list")
 const searchInput = useTemplateRef<{ $el: HTMLInputElement }>("searchInput")
@@ -29,10 +28,6 @@ const found = computed(() => {
 })
 
 const rows = computed(() => found.value.slice(0, shownCount.value))
-
-function linkTo({ id, shortId }: CalendarCharacter): string {
-  return isReadOnly.value ? characterPath(shortId) : `/my/characters/${id}`
-}
 
 watch(
   () => (isDetailsOpen.value && details.value?.kind === "event" ? details.value.event : null),
@@ -93,7 +88,7 @@ async function showMore() {
         <CalendarCharacterAge
           :character
           :ages="[getCharacterAge(character, sidebarDate)!]"
-          :link="linkTo(character)"
+          :link="characterLink(character)"
         >
           <UiButton
             variant="ghost"

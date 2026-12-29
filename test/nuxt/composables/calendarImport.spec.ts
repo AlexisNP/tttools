@@ -86,6 +86,30 @@ describe("withSafeDescriptions", () => {
     expect(file).toMatchObject({ format: "leim-tools/calendar", calendar: { name: "Léïm" } })
   })
 
+  it("keeps the links to characters, and nothing else on them", async () => {
+    const link = '<span data-character="abcdefghijk">Ilse &amp; co</span>'
+    const file = await withSafeDescriptions({
+      calendar: {
+        events: [
+          { description: `<p>With ${link}.</p>` },
+          { description: '<p><span data-character="abcdefghijk" onclick="x()">Ilse</span></p>' },
+          { description: '<p><span data-character="&quot;&gt;">Ilse</span></p>' },
+          { description: "<p>Hi</p><script>alert(1)</script>" }
+        ]
+      }
+    })
+    expect(file).toEqual({
+      calendar: {
+        events: [
+          { description: `<p>With ${link}.</p>` },
+          { description: '<p><span data-character="abcdefghijk">Ilse</span></p>' },
+          { description: "<p>Ilse</p>" },
+          { description: "<p>Hi</p>" }
+        ]
+      }
+    })
+  })
+
   it("leaves a file without events as it is", async () => {
     expect(await withSafeDescriptions(null)).toBeNull()
     expect(await withSafeDescriptions({ calendar: { events: "none" } })).toEqual({

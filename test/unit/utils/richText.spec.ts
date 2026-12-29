@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest"
-import { descriptionText, sanitizeRichText } from "~/utils/richText"
+import type { MentionLink } from "~/utils/richText"
+import { descriptionText, richTextWithMentions, sanitizeRichText } from "~/utils/richText"
 
 describe("sanitizeRichText", () => {
   it("keeps what the editor writes", () => {
@@ -46,6 +47,64 @@ describe("sanitizeRichText", () => {
   it("gives an empty string for no description", () => {
     expect(sanitizeRichText(null)).toBe("")
     expect(sanitizeRichText(undefined)).toBe("")
+  })
+})
+
+describe("richTextWithMentions", () => {
+  const mention = (id: string, name: string) => `<span data-character="${id}">${name}</span>`
+  const render = (html: string, link: Partial<MentionLink> = {}) =>
+    richTextWithMentions(html, (shortId) =>
+      shortId === "Hask0000002" ? { name: "Hask", to: "/characters/Hask0000002", ...link } : null
+    )
+
+  it("writes each mention as a link, with the character's current name", () => {
+    expect(render(`<p>Ask <strong>${mention("Hask0000002", "Old name")}</strong>.</p>`)).toBe(
+      '<p>Ask <strong><a class="character-mention" href="/characters/Hask0000002" data-character="Hask0000002">Hask</a></strong>.</p>'
+    )
+  })
+
+  it("puts the portrait before the name", () => {
+    expect(render(mention("Hask0000002", "Hask"), { portrait: "/a.webp" })).toContain(
+      '<img src="/a.webp" alt="" decoding="async">Hask</a>'
+    )
+  })
+
+  it("keeps the written name of a character that is not found", () => {
+    expect(render(`<p>${mention("Gone0000003", "Nene &amp; co")}</p>`)).toBe("<p>Nene &amp; co</p>")
+  })
+
+  it("encodes what comes from the character", () => {
+    const html = render(mention("Hask0000002", "x"), {
+      name: '<img src=x onerror="alert(1)"> & co',
+      to: '/x" onclick="alert(1)',
+      portrait: '/x" onerror="alert(1)'
+    })
+    expect(html).toBe(
+      '<a class="character-mention" href="/x&quot; onclick=&quot;alert(1)" data-character="Hask0000002"><img src="/x&quot; onerror=&quot;alert(1)" alt="" decoding="async">&lt;img src=x onerror=&quot;alert(1)&quot;&gt; &amp; co</a>'
+    )
+  })
+
+  it("keeps a replacement pattern in a name as it is", () => {
+    expect(render(mention("Hask0000002", "x"), { name: "$& $1" })).toContain(">$&amp; $1</a>")
+  })
+
+  it("cleans the rest as without mentions", () => {
+    expect(
+      render(
+        '<p onclick="alert(1)">Hi<script>alert(1)</script></p><img src="x" onerror="alert(1)"><a class="character-mention" href="javascript:alert(1)">x</a>'
+      )
+    ).toBe("<p>Hi</p><a href>x</a>")
+  })
+
+  it.each([
+    ["an id with a quote", `<span data-character='"onclick="a'>Hask</span>`],
+    ["a script as an id", mention("javascript:alert(1)", "Hask")],
+    ["a tag inside", mention("Hask0000002", "<b>Hask</b>")],
+    ["a mention inside an attribute", `<a href="${mention("Hask0000002", "x")}">Hask</a>`]
+  ])("makes no link of %s", (_, html) => expect(render(html)).not.toContain("character-mention"))
+
+  it("gives an empty string for no description", () => {
+    expect(render("")).toBe("")
   })
 })
 

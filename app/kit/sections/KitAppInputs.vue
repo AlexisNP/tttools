@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import {
   CalendarInputCategories,
+  CalendarInputMentionEditor,
+  CalendarInputMentionList,
   CalendarInputRPGDate,
   CalendarInputVisibility,
   ClientOnly,
@@ -12,6 +14,7 @@ import {
   UiLabel,
   WorldInputScene
 } from "#components"
+import type { CalendarCharacter } from "@@/models/Characters"
 import type { RPGColor } from "@@/models/Color"
 import type { RPGDate } from "@@/models/Date"
 import type { ContentState } from "@@/models/Entity"
@@ -20,6 +23,7 @@ import { toFormCategories, type FormCategory } from "~/utils/categoryForm"
 import KitSection from "../components/KitSection.vue"
 import KitSpecimen from "../components/KitSpecimen.vue"
 import KitThemed from "../components/KitThemed.vue"
+import { findKitMention, kitMention, kitMentioned, kitPeople } from "../kitMentions"
 
 const { defaultDate } = storeToRefs(useCalendar())
 
@@ -28,6 +32,36 @@ const sampleHtml =
 
 const sampleLine =
   '<p>New release <strong>in two hours</strong>. <a href="/rules">Read more</a></p>'
+
+const sampleMentions = `<p>On the third day, ${kitMention("portrait")} opens the harbour to ${kitMention("plain")}.</p>`
+
+const loadPeople = () =>
+  new Promise<CalendarCharacter[]>((resolve) => setTimeout(resolve, 600, kitPeople))
+
+const mentionLists: {
+  key: string
+  label: string
+  status: "loading" | "ready" | "error"
+  characters: CalendarCharacter[]
+  query?: string
+}[] = [
+  {
+    key: "found",
+    label: "after “@al”",
+    status: "ready",
+    characters: mentionRows(kitPeople, "al"),
+    query: "al"
+  },
+  {
+    key: "private",
+    label: "a private character",
+    status: "ready",
+    characters: [kitMentioned.private, kitMentioned.plain]
+  },
+  { key: "loading", label: "loading", status: "loading", characters: [] },
+  { key: "none", label: "nothing found", status: "ready", characters: [] },
+  { key: "error", label: "not loaded", status: "error", characters: [] }
+]
 
 /** One set of values per copy, so that the light and dark copies can be tried apart */
 function sampleValues() {
@@ -44,6 +78,7 @@ function sampleValues() {
     emptyDate: null as RPGDate | null,
     html: sampleHtml,
     line: sampleLine,
+    mentions: sampleMentions,
     // Two with the same name, so that the list shows its issue
     categories: toFormCategories([
       { name: "Feasts", color: "amber", hidden: false },
@@ -169,6 +204,63 @@ const values = reactive({ page: sampleValues(), dark: sampleValues() })
           </template>
         </KitThemed>
       </ClientOnly>
+    </div>
+
+    <div class="space-y-2">
+      <h3 class="text-sm font-semibold">Event description with character links, and as shown</h3>
+      <p class="max-w-prose text-xs text-muted-foreground">
+        Type @ or press the @ button, then a name. The arrows and Enter choose, Escape closes the
+        list, and Backspace deletes a whole link. The list follows the page's mode only.
+      </p>
+      <ClientOnly>
+        <KitThemed stack>
+          <template #default="{ theme }">
+            <div class="grid gap-4 sm:grid-cols-2" :data-testid="`kit-mention-editor-${theme}`">
+              <div>
+                <p :id="`kit-mentions-${theme}`" class="mb-1.5 text-sm font-medium">Description</p>
+                <CalendarInputMentionEditor
+                  v-model="values[theme].mentions"
+                  :load="loadPeople"
+                  :labelledby="`kit-mentions-${theme}`"
+                  disable-blocks
+                />
+              </div>
+              <RichText
+                class="content text-sm"
+                :html="values[theme].mentions"
+                :mention="findKitMention"
+              />
+            </div>
+          </template>
+        </KitThemed>
+      </ClientOnly>
+    </div>
+
+    <div class="space-y-2">
+      <h3 class="text-sm font-semibold">The list of characters after an @</h3>
+      <KitThemed>
+        <template #default="{ theme }">
+          <div class="flex flex-wrap items-start gap-4" data-testid="kit-mention-lists">
+            <div
+              v-for="{ key, label, status, characters, query } in mentionLists"
+              :key
+              class="max-w-full space-y-1"
+            >
+              <p class="text-2xs text-muted-foreground">{{ label }}</p>
+              <div
+                class="w-76 max-w-full rounded-lg border border-popover-border bg-popover p-1 text-popover-foreground shadow-overlay"
+              >
+                <CalendarInputMentionList
+                  :id="`kit-mention-list-${key}-${theme}`"
+                  :status
+                  :characters
+                  :query
+                />
+              </div>
+            </div>
+          </div>
+        </template>
+      </KitThemed>
     </div>
 
     <div class="space-y-2">

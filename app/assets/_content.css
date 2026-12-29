@@ -70,6 +70,43 @@
       }
     }
 
+    .character-mention {
+      position: relative;
+      border-radius: var(--radius-sm);
+      font-weight: 500;
+      text-decoration: underline 1px;
+      text-underline-offset: 4px;
+
+      &:hover {
+        text-decoration-thickness: 2px;
+      }
+
+      &:focus-visible {
+        outline: 2px solid var(--ring);
+        outline-offset: 2px;
+      }
+
+      &:has(> img) {
+        padding-inline-start: 1.6em;
+      }
+
+      > img {
+        position: absolute;
+        top: 0.08em;
+        left: 0;
+        width: 1.3em;
+        max-width: none;
+        height: 1.3em;
+        border-radius: 9999px;
+        object-fit: cover;
+        object-position: top;
+      }
+    }
+
+    :is(h2, h3, h4, strong, b) .character-mention {
+      font-weight: inherit;
+    }
+
     blockquote {
       border-left: 2px solid var(--foreground);
       padding-left: 1rem;
@@ -98,6 +135,19 @@
     hr {
       margin-block: 2rem;
       border-top: 1px solid var(--border);
+    }
+  }
+
+  .tiptap span[data-character] {
+    border-radius: var(--radius-sm);
+    background-color: var(--muted);
+    padding: 1px 5px;
+    font-weight: 500;
+    cursor: pointer;
+
+    &.ProseMirror-selectednode {
+      background-color: var(--foreground);
+      color: var(--background);
     }
   }
 

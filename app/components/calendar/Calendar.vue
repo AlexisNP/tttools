@@ -9,6 +9,7 @@ import YearLayout from "./state/yearly/Layout.vue"
 const { revealAdvancedSearch } = useCalendar()
 const {
   currentConfig,
+  activeCalendar,
   isReadOnly,
   isAdvancedSearchOpen,
   isEditCalendarOpen,
@@ -32,6 +33,7 @@ onNuxtReady(async () => {
   await import("./dialog/CreateEvent.vue")
   await import("./dialog/UpdateEvent.vue")
   await import("./dialog/DeleteEvent.vue")
+  if (activeCalendar.value?.hasCharacters) await import("./input/MentionEditor.vue")
   await import("./dialog/EditActiveCalendar.vue")
 })
 

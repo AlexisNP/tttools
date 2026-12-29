@@ -488,6 +488,7 @@ export default defineI18nConfig(() => ({
             newEvent: "New event",
             actions: "Event actions",
             title: "Event title",
+            description: "Event description",
             isStart: "Start",
             isEnd: "End",
             gotoStart: "Go to the start of this event",
@@ -535,7 +536,7 @@ export default defineI18nConfig(() => ({
             noNextEvent: "No later event",
             patterns: {
               title: "Between 3 and 120 characters.",
-              description: "1200 characters max.",
+              description: "2400 characters max.",
               location: "Between 3 and 160 characters."
             },
             editDialog: {
@@ -550,7 +551,7 @@ export default defineI18nConfig(() => ({
             editErrors: {
               toastTitle: "The event was not updated",
               title_too_big: "Title should be less than 120 characters long.",
-              description_too_big: "Description should be less than 1200 characters long.",
+              description_too_big: "Description should be less than 2400 characters long.",
               location_too_big: "Location should be less than 160 characters long.",
               startDate_month_out_of_year: "The start month does not exist in this calendar.",
               startDate_day_out_of_month: "The start day does not exist in that month.",
@@ -1014,6 +1015,15 @@ export default defineI18nConfig(() => ({
             private: "Private character",
             see: "See the character",
             goToBirth: "Go to the birth"
+          },
+          mention: {
+            add: "Link a character",
+            loading: "Loading the characters.",
+            found: "{count} character | {count} characters",
+            loadError: "the characters could not be loaded.",
+            privateNote: "Visitors read the name, without a link to the page.",
+            hint: "Type {'@'} to link a character.",
+            editorError: "the editor could not be loaded. The description stays as it is."
           },
           ages: {
             on: "Ages on",
@@ -2377,6 +2387,7 @@ export default defineI18nConfig(() => ({
             newEvent: "Nouvel évènement",
             actions: "Actions de l'évènement",
             title: "Titre de l'évènement",
+            description: "Description de l'évènement",
             isStart: "Début",
             isEnd: "Fin",
             gotoStart: "Aller au début de l'évènement",
@@ -2424,7 +2435,7 @@ export default defineI18nConfig(() => ({
             noNextEvent: "Aucun évènement plus tard",
             patterns: {
               title: "Entre 3 et 120 caractères.",
-              description: "Maximum 1200 caractères.",
+              description: "Maximum 2400 caractères.",
               location: "Entre 3 et 160 caractères."
             },
             editDialog: {
@@ -2440,7 +2451,7 @@ export default defineI18nConfig(() => ({
             editErrors: {
               toastTitle: "L'évènement n'a pas été modifié",
               title_too_big: "Le titre doit être inférieur à 120 caractères.",
-              description_too_big: "La description doit être inférieure à 1200 caractères.",
+              description_too_big: "La description doit être inférieure à 2400 caractères.",
               location_too_big: "La localisation doit être inférieure à 160 caractères.",
               startDate_month_out_of_year: "Le mois de début n'existe pas dans ce calendrier.",
               startDate_day_out_of_month: "Le jour de début n'existe pas dans ce mois.",
@@ -2917,6 +2928,15 @@ export default defineI18nConfig(() => ({
             private: "Personnage privé",
             see: "Voir le personnage",
             goToBirth: "Aller à la naissance"
+          },
+          mention: {
+            add: "Lier un personnage",
+            loading: "Chargement des personnages.",
+            found: "{count} personnage | {count} personnages",
+            loadError: "les personnages n'ont pas pu être chargés.",
+            privateNote: "Les visiteurs lisent son nom, sans lien vers sa page.",
+            hint: "Tapez {'@'} pour lier un personnage.",
+            editorError: "l'éditeur n'a pas pu être chargé. La description reste telle quelle."
           },
           ages: {
             on: "Âges à cette date",

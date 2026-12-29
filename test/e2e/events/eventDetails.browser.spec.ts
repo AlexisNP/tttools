@@ -58,9 +58,10 @@ describe("event details popover", async () => {
     await expect.poll(() => popover().count()).toBe(0)
   })
 
-  it("gives focus back to the event when closed with Escape", async () => {
+  it("takes the focus, and gives it back to the event when closed with Escape", async () => {
     await chip("Alpha").click()
     await expect.poll(() => popover().count()).toBe(1)
+    await expect.poll(() => popover().evaluate((p) => p === document.activeElement)).toBe(true)
 
     await page.keyboard.press("Escape")
     await expect.poll(() => popover().count()).toBe(0)

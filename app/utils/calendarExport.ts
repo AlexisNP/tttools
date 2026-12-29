@@ -12,6 +12,7 @@ import { inCalendarOrder } from "@@/models/CalendarMonth"
 import { categoryNameKey, isPrivateEvent } from "@@/models/Category"
 import type { RPGDate } from "@@/models/Date"
 import { brokenEventIssue, calendarFrame } from "#shared/utils/calendar"
+import { withoutMentions } from "#shared/utils/mentions"
 
 /** What a calendar can be saved as: its JSON file, or that file zipped (much smaller) */
 export const calendarExportFormats = ["json", "zip"] as const
@@ -76,12 +77,18 @@ function dateOf({ day, month, year }: RPGDate): RPGDate {
  * An event as a file holds it: its category as an index in the file's categories, and only the
  * fields it has, so the file stays short and readable
  */
-function eventOf(event: CalendarEvent, categoryIndexes: Map<string, number>): CalendarEventInput {
+function eventOf(
+  event: CalendarEvent,
+  categoryIndexes: Map<string, number>,
+  withPrivate: boolean
+): CalendarEventInput {
   const category = event.category ? categoryIndexes.get(categoryNameKey(event.category.name)) : null
 
   return {
     title: event.title,
-    ...(event.description && { description: event.description }),
+    ...(event.description && {
+      description: withPrivate ? event.description : withoutMentions(event.description)
+    }),
     ...(event.location && { location: event.location }),
     startDate: dateOf(event.startDate),
     ...(event.endDate && { endDate: dateOf(event.endDate) }),
@@ -171,7 +178,7 @@ export function toCalendarExport(
     events: calendar.events
       .filter((event) => withPrivate || !isPrivateEvent(event))
       .filter((event) => !brokenEventIssue(event, frame))
-      .map((event) => eventOf(event, categoryIndexes))
+      .map((event) => eventOf(event, categoryIndexes, withPrivate))
   }
 
   return {

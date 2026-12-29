@@ -62,6 +62,14 @@ select throws_ok($$ insert into public.calendar_months (name, days, position, ca
   '23514', null, 'a month name has at most 64 characters');
 select throws_ok($$ update public.worlds set name = repeat('x', 121) where id = 9701 $$,
   '23514', null, 'a world name has at most 120 characters');
+select throws_ok($$ insert into public.calendar_events (title, description, start_date, calendar_id) values ('E', repeat('x', 2401), '{"day":1,"month":0,"year":1}', 9711) $$,
+  '23514', null, 'an event description has at most 2400 characters');
+select lives_ok($$ insert into public.calendar_events (title, description, location, start_date, calendar_id) values (repeat('x', 120), repeat('x', 2400), repeat('x', 160), '{"day":1,"month":0,"year":1}', 9711) $$,
+  'an event description may have 2400 characters');
+select throws_ok($$ insert into public.calendar_events (title, start_date, calendar_id) values (repeat('x', 121), '{"day":1,"month":0,"year":1}', 9711) $$,
+  '23514', null, 'an event title still has at most 120 characters');
+select throws_ok($$ insert into public.calendar_events (title, location, start_date, calendar_id) values ('E', repeat('x', 161), '{"day":1,"month":0,"year":1}', 9711) $$,
+  '23514', null, 'an event place still has at most 160 characters');
 select throws_ok($$ update public.worlds set description = repeat('x', 5001) where id = 9701 $$,
   '23514', null, 'a world description has at most 5000 characters');
 select throws_ok($$ update public.calendars set name = repeat('x', 121) where id = 9711 $$,

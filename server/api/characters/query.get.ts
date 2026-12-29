@@ -35,6 +35,7 @@ export default defineEventHandler(async (event) => {
   const client = asVisitor ? visitorSupabaseClient(event) : await serverSupabaseClient(event)
   const isSignedIn = !asVisitor && Boolean(await serverSupabaseUser(event))
   const hiddenDates = isSignedIn ? `, ${HIDDEN_DATES_FIELDS}` : ""
+  const cardFields = `${CHARACTER_CARD_FIELDS}${isSignedIn ? ", moderation" : ""}${hiddenDates}`
 
   if (id) {
     const { data, error } = await client
@@ -52,7 +53,7 @@ export default defineEventHandler(async (event) => {
     const readLatest = () =>
       client
         .from("characters")
-        .select(CHARACTER_CARD_FIELDS + hiddenDates, { count: "exact" })
+        .select(cardFields, { count: "exact" })
         .eq("world_id", worldId!)
         .limit(latest)
     const results = await Promise.all([
@@ -80,7 +81,7 @@ export default defineEventHandler(async (event) => {
   const characters = await allRows<StoredCharacter>((from, to) =>
     client
       .from("characters")
-      .select(CHARACTER_CARD_FIELDS + hiddenDates, { count: "exact" })
+      .select(cardFields, { count: "exact" })
       .eq("world_id", worldId!)
       .order("id")
       .range(from, to)
