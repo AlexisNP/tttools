@@ -34,7 +34,7 @@ function seeAllAges() {
         {{ $t("entity.character.ages.duringEvent") }}
       </p>
       <ul
-        class="lg:max-h-46 lg:overflow-y-auto"
+        class="-mx-1.5 px-1.5 lg:max-h-46 lg:overflow-y-auto"
         :aria-labelledby="titleId"
         :tabindex="pinnedCharacters.length > SHOWN_AT_ONCE ? 0 : undefined"
       >
@@ -44,7 +44,11 @@ function seeAllAges() {
           class="border-b border-current/25"
           data-testid="event-ages-row"
         >
-          <CalendarCharacterAge :character :ages="getCharacterAgesDuring(character, event)" />
+          <CalendarCharacterAge
+            :character
+            :ages="getCharacterAgesDuring(character, event)"
+            @go="emit('query:close-popover')"
+          />
         </li>
       </ul>
     </div>

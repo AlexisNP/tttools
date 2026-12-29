@@ -34,7 +34,7 @@ watch(src, () => {
 </script>
 
 <template>
-  <div
+  <span
     data-testid="character-portrait"
     :class="
       cn(
@@ -59,5 +59,5 @@ watch(src, () => {
       :class="variant === 'thumbnail' ? 'size-4' : 'h-auto w-3/8'"
       data-testid="character-portrait-empty"
     />
-  </div>
+  </span>
 </template>

@@ -48,7 +48,7 @@ function goToBirth() {
     <div class="grid gap-3.5">
       <div class="flex gap-3.5">
         <div class="w-18 shrink-0">
-          <CharacterPortrait :image="character.portraitPath" />
+          <CalendarCharacterMenu :character variant="page" @go="emit('query:close-popover')" />
         </div>
         <div class="grid min-w-0 content-start gap-0.5">
           <h2 class="text-lg leading-snug font-semibold wrap-anywhere">

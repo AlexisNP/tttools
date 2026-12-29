@@ -83,6 +83,19 @@ describe("a character's date, opened", () => {
     store.jumpToDefaultDate()
   })
 
+  it("goes to the death from the portrait's menu", async () => {
+    const { store, card } = await open(birthday, ysolde({ death: { ...death, year: 6 } }))
+    card.querySelector<HTMLElement>("[data-testid=character-menu]")!.click()
+    const line = () => document.querySelector<HTMLElement>("[data-testid=character-menu-death]")
+    await vi.waitFor(() => expect(line()).not.toBeNull())
+    expect(store.isDetailsOpen).toBe(true)
+    line()!.click()
+
+    expect(store.isDetailsOpen).toBe(false)
+    expect(store.currentRPGDate).toEqual({ ...death, year: 6 })
+    store.jumpToDefaultDate()
+  })
+
   it("gives the age at death when the birth is known", async () => {
     const { card } = await open({ kind: "death", date: death }, ysolde({ death }))
     expect(card.textContent).toContain("Death, aged 34")

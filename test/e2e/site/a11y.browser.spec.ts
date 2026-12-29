@@ -312,11 +312,24 @@ describe("accessibility", async () => {
         await page.getByRole("button", { name, exact: true }).click()
       }
       expect(await violations(page, '[data-testid="calendar-sidebar"]')).toEqual([])
+      const menu = page.getByRole("menu")
+      const checkMenu = async (list: "calendar" | "event") => {
+        await page
+          .getByTestId(`${list}-ages-row`)
+          .getByRole("button", { name: "Actions for Hask" })
+          .click()
+        await menu.getByRole("menuitem", { name: /Go to the death/ }).waitFor()
+        expect(await violations(page, "[role=menu]")).toEqual([])
+        await page.keyboard.press("Escape")
+        await menu.waitFor({ state: "detached" })
+      }
+      await checkMenu("calendar")
       await page.keyboard.press("Escape")
 
       await page.locator("button.event-button", { hasText: "Market day" }).first().click()
       await page.getByTestId("event-ages-row").first().waitFor()
       expect(await violations(page, ".event-popover")).toEqual([])
+      await checkMenu("event")
       await page.close()
     })
   })
