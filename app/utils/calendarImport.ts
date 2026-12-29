@@ -1,3 +1,4 @@
+import { mentionedIds } from "#shared/utils/mentions"
 import type { CalendarImportIssue } from "./calendarExport"
 
 /**
@@ -88,7 +89,11 @@ export async function withSafeDescriptions(file: unknown): Promise<unknown> {
     import("@tiptap/vue-3"),
     import("@tiptap/starter-kit")
   ])
-  const extensions = [StarterKit]
+  const hasMentions = events.some(
+    (event) => typeof event?.description === "string" && mentionedIds(event.description).length
+  )
+  const mentions = hasMentions ? [(await import("@/lib/characterMention")).characterMention()] : []
+  const extensions = [StarterKit, ...mentions]
   const safe = (html: string) => generateHTML(generateJSON(html, extensions), extensions)
 
   const calendar = (file as { calendar: object }).calendar

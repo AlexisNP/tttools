@@ -13,7 +13,10 @@ import type { MentionListStatus } from "./MentionList.vue"
 
 defineOptions({ inheritAttrs: false })
 
-const { load } = defineProps<{ load: () => Promise<CalendarCharacter[]> }>()
+const { load, nameOf } = defineProps<{
+  load: () => Promise<CalendarCharacter[]>
+  nameOf?: (shortId: string) => string | undefined
+}>()
 const model = defineModel<string | null>()
 
 const { t, locale } = useI18n()
@@ -71,19 +74,22 @@ function handleKeyDown(event: KeyboardEvent): boolean {
 }
 
 const extensions = [
-  characterMention(() => ({
-    onStart: (props) => {
-      suggestion.value = props
-      loadCharacters()
-    },
-    onUpdate: (props) => {
-      suggestion.value = props
-    },
-    onExit: () => {
-      suggestion.value = null
-    },
-    onKeyDown: ({ event }) => handleKeyDown(event)
-  }))
+  characterMention({
+    nameOf,
+    render: () => ({
+      onStart: (props) => {
+        suggestion.value = props
+        loadCharacters()
+      },
+      onUpdate: (props) => {
+        suggestion.value = props
+      },
+      onExit: () => {
+        suggestion.value = null
+      },
+      onKeyDown: ({ event }) => handleKeyDown(event)
+    })
+  })
 ]
 
 watch(rows, () => {

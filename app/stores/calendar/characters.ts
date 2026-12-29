@@ -58,6 +58,14 @@ export function useCalendarCharacters({
     return mentionable.value.get(shortId)
   }
 
+  function addMentionedCharacters(found: CalendarCharacter[]) {
+    const ids = new Set(found.map(({ shortId }) => shortId))
+    mentionedCharacters.value = [
+      ...mentionedCharacters.value.filter(({ shortId }) => !ids.has(shortId)),
+      ...found
+    ]
+  }
+
   function characterLink({ id, shortId }: Pick<CalendarCharacter, "id" | "shortId">): string {
     return isReadOnly.value ? characterPath(shortId) : `/my/characters/${id}`
   }
@@ -107,6 +115,7 @@ export function useCalendarCharacters({
     characters,
     mentionedCharacters,
     findMentioned,
+    addMentionedCharacters,
     characterLink,
     visibleCharacters,
     hasCharacterDates,

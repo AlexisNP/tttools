@@ -11,7 +11,11 @@ import {
 import { isMentionId } from "#shared/utils/mentions"
 
 export type CharacterSuggestion = SuggestionProps
-type SuggestionRender = NonNullable<SuggestionOptions["render"]>
+
+export interface CharacterMentionOptions {
+  render?: SuggestionOptions["render"]
+  nameOf?: (shortId: string) => string | undefined
+}
 
 const suggestionKey = new PluginKey("characterMention")
 const TYPED_MENTION = /(?:^|[\s'’(«])@((?!\s)[^@]*)$/
@@ -27,7 +31,7 @@ function findTypedMention({ $position }: { $position: ResolvedPos }): Suggestion
   return { range: { from: $position.pos - text.length, to: $position.pos }, query, text }
 }
 
-export function characterMention(render: SuggestionRender) {
+export function characterMention({ render, nameOf }: CharacterMentionOptions = {}) {
   return Mention.extend({
     selectable: true,
 
@@ -40,7 +44,8 @@ export function characterMention(render: SuggestionRender) {
         },
         label: {
           default: "",
-          parseHTML: (element: HTMLElement) => element.textContent,
+          parseHTML: (element: HTMLElement) =>
+            nameOf?.(element.getAttribute("data-character")!) ?? element.textContent,
           renderHTML: () => ({})
         }
       }

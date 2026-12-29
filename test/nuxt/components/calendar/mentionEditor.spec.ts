@@ -30,11 +30,16 @@ afterEach(() => {
   document.body.innerHTML = ""
 })
 
-async function mount(modelValue = "<p></p>", load = vi.fn(async () => people)) {
+async function mount(
+  modelValue = "<p></p>",
+  load = vi.fn(async () => people),
+  nameOf?: (shortId: string) => string | undefined
+) {
   html = modelValue
   const wrapper = await mountSuspended(CalendarInputMentionEditor, {
     props: {
       load,
+      nameOf,
       modelValue,
       "onUpdate:modelValue": (value: string | null | undefined) => (html = value ?? null)
     },
@@ -213,6 +218,15 @@ describe("a character already linked", () => {
     await mount(stored)
     expect(editor.getHTML()).toBe(stored)
     expect(editor.getText()).toBe("Aldren & co waits.")
+  })
+
+  it("shows its current name once renamed, or the stored one when it is not known", async () => {
+    const nameOf = (shortId: string) => (shortId === "mentioned-1" ? "Aldren <II>" : undefined)
+    await mount(`<p>${mention(1, "Aldren")} and ${mention(2, "Maëlle")}</p>`, undefined, nameOf)
+    expect(editor.getText()).toBe("Aldren <II> and Maëlle")
+    expect(editor.getHTML()).toBe(
+      `<p>${mention(1, "Aldren &lt;II&gt;")} and ${mention(2, "Maëlle")}</p>`
+    )
   })
 
   it("is deleted whole with Backspace", async () => {

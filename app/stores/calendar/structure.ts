@@ -29,6 +29,7 @@ export interface ActiveCalendar {
   authorName: string | null | undefined
   worldId: number | undefined
   worldName: string | undefined
+  hasCharacters: boolean
   moderation: Moderation | null
   worldModeration: Moderation | null
   datesOnly: boolean

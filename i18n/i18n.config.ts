@@ -488,6 +488,7 @@ export default defineI18nConfig(() => ({
             newEvent: "New event",
             actions: "Event actions",
             title: "Event title",
+            description: "Event description",
             isStart: "Start",
             isEnd: "End",
             gotoStart: "Go to the start of this event",
@@ -1020,7 +1021,9 @@ export default defineI18nConfig(() => ({
             loading: "Loading the characters.",
             found: "{count} character | {count} characters",
             loadError: "the characters could not be loaded.",
-            privateNote: "Visitors read the name, without a link to the page."
+            privateNote: "Visitors read the name, without a link to the page.",
+            hint: "Type {'@'} to link a character.",
+            editorError: "the editor could not be loaded. The description stays as it is."
           },
           ages: {
             on: "Ages on",
@@ -2384,6 +2387,7 @@ export default defineI18nConfig(() => ({
             newEvent: "Nouvel évènement",
             actions: "Actions de l'évènement",
             title: "Titre de l'évènement",
+            description: "Description de l'évènement",
             isStart: "Début",
             isEnd: "Fin",
             gotoStart: "Aller au début de l'évènement",
@@ -2930,7 +2934,9 @@ export default defineI18nConfig(() => ({
             loading: "Chargement des personnages.",
             found: "{count} personnage | {count} personnages",
             loadError: "les personnages n'ont pas pu être chargés.",
-            privateNote: "Les visiteurs lisent son nom, sans lien vers sa page."
+            privateNote: "Les visiteurs lisent son nom, sans lien vers sa page.",
+            hint: "Tapez {'@'} pour lier un personnage.",
+            editorError: "l'éditeur n'a pas pu être chargé. La description reste telle quelle."
           },
           ages: {
             on: "Âges à cette date",

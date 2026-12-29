@@ -81,6 +81,7 @@ export const useCalendar = defineStore("calendar", () => {
       authorName: calendarData.world?.authorName,
       worldId: calendarData.world?.id,
       worldName: calendarData.world?.name,
+      hasCharacters: Boolean(calendarData.world?.characterNb?.[0]?.count),
       moderation: calendarData.moderation ?? null,
       worldModeration: calendarData.world?.moderation ?? null,
       datesOnly

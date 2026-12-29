@@ -272,6 +272,23 @@ describe("toCalendarExport", () => {
     expect(shared.events.map(({ title }) => title)).toEqual(["Fête des moissons", "Jour disparu"])
     expect(JSON.stringify(shared)).not.toMatch(/Notes du MJ|Séance 1|Complot|Ruidus/)
   })
+
+  it("keeps the links to characters, but only their names for players", () => {
+    const linked = {
+      ...calendar,
+      events: [
+        {
+          ...calendar.events[0]!,
+          description: '<p>With <span data-character="abcdefghijk">Ilse</span>.</p>'
+        }
+      ]
+    }
+    const description = (withPrivate: boolean) =>
+      toCalendarExport(linked, { withPrivate, now }).calendar.events[0]!.description
+
+    expect(description(true)).toBe(linked.events[0]!.description)
+    expect(description(false)).toBe("<p>With Ilse.</p>")
+  })
 })
 
 describe("fromCalendarExport", () => {
