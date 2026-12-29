@@ -17,6 +17,7 @@ import KitSection from "../components/KitSection.vue"
 import KitSpecimen from "../components/KitSpecimen.vue"
 import KitSwatches from "../components/KitSwatches.vue"
 import KitThemed from "../components/KitThemed.vue"
+import { findKitMention, kitDeletedMention, kitMention } from "../kitMentions"
 
 /** DESIGN.md's type scale: the sans for text, Bacasime Antique for titles from 21px */
 const textSizes = [
@@ -59,6 +60,8 @@ const iconWeights = ["regular", "light", "bold", "fill"] as const
 const richText = `<h2>Heading 2</h2><h3>Heading 3</h3><h4>Heading 4</h4>
 <p>A paragraph with <strong>bold</strong>, <em>italic</em>, <code>code</code> and
 <a href="#foundations">a link</a>.</p>
+<p>${kitMention("portrait")} has a portrait, ${kitMention("plain")} has none, and
+${kitDeletedMention} is deleted.</p>
 <ul><li>A list item</li><li>Another one</li></ul><ol><li>A first step</li><li>A second</li></ol>
 <blockquote>A quote</blockquote><hr><p>After the rule.</p>`
 </script>
@@ -139,13 +142,13 @@ const richText = `<h2>Heading 2</h2><h3>Heading 3</h3><h4>Heading 4</h4>
               <p class="font-mono text-2xs text-muted-foreground">
                 .content on a page (about), body size
               </p>
-              <RichText class="content" :html="richText" />
+              <RichText class="content" :html="richText" :mention="findKitMention" />
             </div>
             <div class="space-y-2">
               <p class="font-mono text-2xs text-muted-foreground">
                 .content in a description (event card, text-sm)
               </p>
-              <RichText class="content text-sm" :html="richText" />
+              <RichText class="content text-sm" :html="richText" :mention="findKitMention" />
             </div>
           </div>
         </div>
