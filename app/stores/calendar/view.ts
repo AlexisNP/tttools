@@ -117,8 +117,9 @@ export function useCalendarView({
       const value = params[key]
       if (value !== undefined) url.searchParams.set(key, value)
     }
-    // Vue Router keeps its own state in the entry: kept as it is
-    window.history.replaceState(window.history.state, "", url)
+    // Vue Router keeps its own state in the entry: kept, with the address it writes back on leaving
+    const current = url.pathname + url.search + url.hash
+    window.history.replaceState({ ...window.history.state, current }, "", url)
   }
 
   const currentDay = computed<number>(() => {

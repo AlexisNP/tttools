@@ -8,6 +8,7 @@ const { character, ages } = defineProps<{
   ages: CharacterAge[]
   link?: string
 }>()
+const emit = defineEmits<{ go: [] }>()
 defineSlots<{ default?: () => unknown }>()
 
 const { t } = useI18n()
@@ -27,7 +28,7 @@ const secret = computed(() => {
 
 <template>
   <div class="flex items-center gap-2.5 py-1.5">
-    <CharacterPortrait :image="character.portraitPath" variant="thumbnail" />
+    <CalendarCharacterMenu :character @go="emit('go')" />
     <div class="grid min-w-0 flex-1 gap-0.5 text-sm">
       <NuxtLink
         v-if="link"

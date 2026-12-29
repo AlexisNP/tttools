@@ -164,6 +164,19 @@ describe("ages in an event", () => {
     expect(byTestId("event-ages")).toBeNull()
   })
 
+  it("go to a death from the portrait's menu, the card closing only then", async () => {
+    const { store } = await openEvent({ pins: [2] })
+    byTestId("character-menu")!.click()
+    await vi.waitFor(() => expect(byTestId("character-menu-death")).not.toBeNull())
+    expect(store.isDetailsOpen).toBe(true)
+
+    byTestId("character-menu-death")!.click()
+    await nextTick()
+    expect(store.isDetailsOpen).toBe(false)
+    expect(store.currentRPGDate).toEqual(day(13, 1, 5))
+    store.jumpToDefaultDate()
+  })
+
   it("make a list the keyboard can scroll when it is long", async () => {
     await openEvent({ pins: [1, 2, 3, 4] })
     const list = () => document.querySelector("[data-testid=event-ages] ul")!

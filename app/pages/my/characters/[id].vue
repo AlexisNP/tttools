@@ -13,7 +13,8 @@ definePageMeta({
   layout: "sidebar"
 })
 
-const id = useRoute().params.id
+const route = useRoute()
+const id = route.params.id
 const user = useSupabaseUser()
 const { t } = useI18n()
 const { toast } = useToast()
@@ -130,6 +131,11 @@ function edit() {
   opener = document.activeElement
   isEditing.value = true
 }
+onMounted(async () => {
+  if (!character.value || route.query.edit === undefined) return
+  isEditing.value = true
+  await navigateTo({ query: {} }, { replace: true })
+})
 function closeEdit() {
   isEditing.value = false
   showCalendar()

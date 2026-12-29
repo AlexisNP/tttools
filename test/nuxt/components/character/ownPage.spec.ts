@@ -42,7 +42,7 @@ afterEach(() => {
   failure = 500
 })
 
-async function mountPage(overrides: Partial<Character> = {}) {
+async function mountPage(overrides: Partial<Character> = {}, query = "") {
   const id = ++nextId
   user.value = claims(GM_ID)
   registerEndpoint("/api/characters/query", () =>
@@ -61,7 +61,7 @@ async function mountPage(overrides: Partial<Character> = {}) {
     })
   )
   mounted = await mountSuspended(OwnPage, {
-    route: `/my/characters/${id}`,
+    route: `/my/characters/${id}${query}`,
     attachTo: document.body
   })
   return id
@@ -75,6 +75,22 @@ describe("a character's page for its GM", () => {
     expect(byTestId("character-status")).not.toBeNull()
     expect(byTestId("character-copy-link")).not.toBeNull()
     expect(byTestId("moderation-notice-character")).toBeNull()
+  })
+
+  it("opens the form when the address asks for it, once, then focuses the Edit button", async () => {
+    const id = await mountPage({}, "?edit=1")
+    const form = () => byTestId("character-name")
+    await vi.waitFor(() => expect(form()).not.toBeNull())
+    await vi.waitFor(() => expect(useRoute().fullPath).toBe(`/my/characters/${id}`))
+
+    document.querySelector<HTMLElement>('button[aria-label="Close"]')!.click()
+    await vi.waitFor(() => expect(form()).toBeNull())
+    await vi.waitFor(() => expect(document.activeElement).toBe(byTestId("character-edit")))
+  })
+
+  it("keeps the form closed without it", async () => {
+    await mountPage()
+    expect(byTestId("character-name")).toBeNull()
   })
 
   it.each(["characters", "calendars"] as const)(

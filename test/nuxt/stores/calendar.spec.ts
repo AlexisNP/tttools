@@ -166,13 +166,16 @@ describe("viewed date in the URL", () => {
   })
 
   it("keeps the URL's other params and Vue Router's state, without adding a history entry", () => {
-    window.history.replaceState({ position: 4 }, "", "/?tab=events")
+    window.history.replaceState({ position: 4, current: "/?tab=events" }, "", "/?tab=events")
     const store = setup()
     const entries = window.history.length
 
     store.incrementViewMonth()
     expect(url()).toBe("?tab=events&day=10&month=2&year=5")
-    expect(window.history.state).toEqual({ position: 4 })
+    expect(window.history.state).toEqual({
+      position: 4,
+      current: "/?tab=events&day=10&month=2&year=5"
+    })
     expect(window.history.length).toBe(entries)
   })
 

@@ -9,8 +9,10 @@ const {
   isCharacterPinned,
   toggleCharacterPin,
   selectDate,
+  closeDetails,
   characterLink
 } = useCalendar()
+const { closeSidebar } = useUiStore()
 const { sidebarDate, charactersWithAge, isDetailsOpen, details } = storeToRefs(useCalendar())
 
 const list = useTemplateRef<HTMLUListElement>("list")
@@ -33,6 +35,11 @@ watch(
   () => (isDetailsOpen.value && details.value?.kind === "event" ? details.value.event : null),
   (event) => event && selectDate(event.startDate)
 )
+
+function showCalendar() {
+  closeDetails()
+  closeSidebar()
+}
 
 async function togglePin(id: number, event: MouseEvent) {
   const isPointer = event.detail > 0
@@ -89,6 +96,7 @@ async function showMore() {
           :character
           :ages="[getCharacterAge(character, sidebarDate)!]"
           :link="characterLink(character)"
+          @go="showCalendar"
         >
           <UiButton
             variant="ghost"
