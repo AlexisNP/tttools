@@ -18,6 +18,7 @@ export interface World {
   bannerPath?: string | null
   scene?: WorldScene
   calendars?: Calendar[]
+  characterNb?: Array<{ count: number }>
   gmId?: string
   authorName?: string | null
   state?: ContentState

@@ -535,7 +535,7 @@ export default defineI18nConfig(() => ({
             noNextEvent: "No later event",
             patterns: {
               title: "Between 3 and 120 characters.",
-              description: "1200 characters max.",
+              description: "2400 characters max.",
               location: "Between 3 and 160 characters."
             },
             editDialog: {
@@ -550,7 +550,7 @@ export default defineI18nConfig(() => ({
             editErrors: {
               toastTitle: "The event was not updated",
               title_too_big: "Title should be less than 120 characters long.",
-              description_too_big: "Description should be less than 1200 characters long.",
+              description_too_big: "Description should be less than 2400 characters long.",
               location_too_big: "Location should be less than 160 characters long.",
               startDate_month_out_of_year: "The start month does not exist in this calendar.",
               startDate_day_out_of_month: "The start day does not exist in that month.",
@@ -2424,7 +2424,7 @@ export default defineI18nConfig(() => ({
             noNextEvent: "Aucun évènement plus tard",
             patterns: {
               title: "Entre 3 et 120 caractères.",
-              description: "Maximum 1200 caractères.",
+              description: "Maximum 2400 caractères.",
               location: "Entre 3 et 160 caractères."
             },
             editDialog: {
@@ -2440,7 +2440,7 @@ export default defineI18nConfig(() => ({
             editErrors: {
               toastTitle: "L'évènement n'a pas été modifié",
               title_too_big: "Le titre doit être inférieur à 120 caractères.",
-              description_too_big: "La description doit être inférieure à 1200 caractères.",
+              description_too_big: "La description doit être inférieure à 2400 caractères.",
               location_too_big: "La localisation doit être inférieure à 160 caractères.",
               startDate_month_out_of_year: "Le mois de début n'existe pas dans ce calendrier.",
               startDate_day_out_of_month: "Le jour de début n'existe pas dans ce mois.",

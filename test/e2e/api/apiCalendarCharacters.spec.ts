@@ -8,6 +8,7 @@ import {
   clearModeration,
   createCalendar,
   createCharacter,
+  createEvent,
   createUser,
   createWorld,
   deleteUser,
@@ -144,6 +145,107 @@ describe("a calendar's characters in the API", async () => {
         /Secret|777[12]|hidden_?(birth|death|dates)|moderation/i
       )
     }
+  })
+
+  it("gives those its events mention, each reader only the ones they may see", async () => {
+    const [tale, elsewhere, otherWorld] = await Promise.all([
+      createCalendar(world.id),
+      createCalendar(world.id),
+      createWorld(gm)
+    ])
+    const add = (name: string, extra: object = {}, worldId = world.id) =>
+      createCharacter(worldId, name, { calendar_id: null, birth: null, death: null, ...extra })
+    const [dated, undated, abroad, secret, moderated, foreign] = await Promise.all([
+      add("Dated", { calendar_id: tale.id, birth }),
+      add("Undated", { calendar_id: tale.id }),
+      add("Abroad", { calendar_id: elsewhere.id, birth }),
+      add("Private", { hidden: true, birth }),
+      add("Moderated", { moderation_hidden_at: new Date().toISOString() }),
+      add("Foreign", {}, otherWorld.id)
+    ])
+    await Promise.all([undated, abroad].map(({ id }) => hideDates(id, { death })))
+    const everyone = [dated, undated, abroad, secret, moderated, foreign]
+    const mention = ({ short_id, name }: { short_id: string; name: string }) =>
+      `<span data-character="${short_id}">${name}</span>`
+    const description = `<p>${everyone.map(mention).join(", ")}, ${mention(undated)}</p>`
+    await createEvent(tale.id, "Gathering", undefined, { description })
+    await createEvent(tale.id, "Without a description")
+
+    const readTale = async (user: TestUser | null) => {
+      const answer = await call(user, "GET", `/api/calendars/query?full=true&id=${tale.id}`)
+      const { events, characters, mentionedCharacters, world: home } = answer.body.data
+      return {
+        text: JSON.stringify(answer.body),
+        description: events.find((event: { title: string }) => event.title === "Gathering")
+          .description as string,
+        characters: (characters as CalendarCharacter[]).map(({ name }) => name),
+        mentioned: (mentionedCharacters as CalendarCharacter[]).toSorted((a, b) => a.id - b.id),
+        count: home.characterNb[0].count as number
+      }
+    }
+
+    const own = await readTale(gm)
+    expect(own.description).toBe(description)
+    expect(own.characters.toSorted()).toEqual(["Dated", "Undated"])
+    expect(new Set(own.mentioned.map(({ name }) => name))).toEqual(
+      new Set(["Abroad", "Private", "Moderated"])
+    )
+    const ofGm = (id: number) => own.mentioned.find((one) => one.id === id)
+    expect(ofGm(abroad.id)).toMatchObject({ birth, death, hiddenDeath: true })
+    expect(ofGm(secret.id)).toMatchObject({ hidden: true })
+    expect(ofGm(moderated.id)?.moderation?.hiddenAt).toEqual(expect.any(String))
+
+    const cards = async (user: TestUser | null) =>
+      (await call(user, "GET", `/api/characters/query?worldId=${world.id}`)).body
+        .data as CalendarCharacter[]
+    const ownCard = (await cards(gm)).find(({ id }) => id === moderated.id)
+    expect(ownCard?.moderation?.hiddenAt).toEqual(expect.any(String))
+
+    for (const user of [null, other]) {
+      const shown = await cards(user)
+      expect(shown.map(({ id }) => id)).not.toContain(moderated.id)
+      expect(shown.every(({ moderation }) => !moderation)).toBe(true)
+
+      const visitor = await readTale(user)
+      expect(visitor.description).toBe(
+        `<p>${mention(dated)}, ${mention(undated)}, ${mention(abroad)}, Private, Moderated, Foreign, ${mention(undated)}</p>`
+      )
+      expect(new Set(visitor.mentioned.map(({ name }) => name))).toEqual(
+        new Set(["Undated", "Abroad"])
+      )
+      expect(visitor.characters).toEqual(["Dated"])
+      expect(visitor.mentioned.map(({ death }) => death)).toEqual([null, null])
+      for (const { short_id } of [secret, moderated, foreign]) {
+        expect(visitor.text).not.toContain(short_id)
+      }
+      expect(visitor.count).toBeLessThan(own.count)
+    }
+  })
+
+  it("gives those mentioned past one request's ids", async () => {
+    const crowded = await createWorld(gm)
+    const busy = await createCalendar(crowded.id)
+    const { data, error } = await admin
+      .from("characters")
+      .insert(
+        Array.from({ length: 205 }, (_, index) => ({
+          name: `Guest ${index}`,
+          world_id: crowded.id,
+          hidden: false
+        }))
+      )
+      .select("short_id")
+    expect(error).toBeNull()
+    const spans = data!.map(({ short_id }) => `<span data-character="${short_id}">G</span>`)
+    const groups = Array.from({ length: 5 }, (_, group) => spans.slice(group * 41, group * 41 + 41))
+    await Promise.all(
+      groups.map((group, index) =>
+        createEvent(busy.id, `Feast ${index}`, undefined, { description: group.join("") })
+      )
+    )
+
+    const answer = await call(null, "GET", `/api/calendars/query?full=true&id=${busy.id}`)
+    expect(answer.body.data.mentionedCharacters).toHaveLength(205)
   })
 
   it("gives none to those who cannot open the calendar", async () => {

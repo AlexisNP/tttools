@@ -89,6 +89,7 @@ export interface Calendar extends CalendarConfig {
   /** Moons, in the order they are shown; missing when the calendar was loaded without them */
   moons?: Moon[]
   characters?: CalendarCharacter[]
+  mentionedCharacters?: CalendarCharacter[]
   eventNb?: Array<{ count: number }>
   state: ContentState
   color?: RPGColor

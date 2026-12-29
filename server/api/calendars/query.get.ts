@@ -74,7 +74,8 @@ export default defineEventHandler(async (event) => {
       bannerPath:banner_path,
       scene,
       state,
-      moderation
+      moderation,
+      characterNb:characters(count)
     )
   `
 
@@ -120,7 +121,8 @@ export default defineEventHandler(async (event) => {
       withAllEvents(client, calendar),
       calendarCharacters(event, client, calendar)
     ])
-    return { data: { ...complete, characters, ...listed } }
+    const read = await withMentionedCharacters(event, client, { ...complete, characters })
+    return { data: { ...read, ...listed } }
   }
 
   if (query.worldId) {
