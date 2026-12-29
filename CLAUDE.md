@@ -37,7 +37,12 @@ codes one step at a time, and reports.
   the same name, so layer files are prefixed `Moderation` or sit under a `moderation/` folder.
   Inside the layer, `~/` and `@/` point at the root app: import the layer's own files
   relatively or with `#layers/moderation`.
-- **Forms:** helpers in `app/utils/<thing>Form.ts` (`toForm*`, `to*`, `isValidForm*`,
+- **App utils** (`app/utils/`): a file goes in the folder of the feature it serves (`account`,
+  `calendar`, `character`, `events`, `site`), or in `text`, `errors` or `browser` when it serves
+  several. Those three never import from a feature folder. No `common/` or `misc/`. Every folder is
+  auto-imported (`imports.dirs` in `nuxt.config.ts`), so an exported name must be unique across all
+  of them. Specs follow the same folders in `test/unit/utils/`.
+- **Forms:** helpers in `app/utils/<feature>/<thing>Form.ts` (`toForm*`, `to*`, `isValidForm*`,
   `areValidForm*`). List inputs (eras, seasons, moons, categories) use
   `CalendarInputAccordionList`: it owns the "New …" field, the items' keys, headers and open
   state; the input passes `create`, `nameInvalid` and its i18n prefix, and puts each item's

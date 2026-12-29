@@ -3,7 +3,7 @@ import { PhFlag } from "@phosphor-icons/vue"
 import type { APIError } from "@@/models/Errors"
 import type { PublicProfile } from "@@/models/Profile"
 import { textLink } from "@/lib/interactive"
-import { isUuid } from "~/utils/Regex"
+import { isUuid } from "~/utils/text/regex"
 
 definePageMeta({
   validate: (route) => isUuid(String(route.params.id))

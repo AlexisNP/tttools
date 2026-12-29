@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-import type { FindMention } from "@/utils/richText"
+import type { FindMention } from "@/utils/text/richText"
 
 /** Renders a description written with the editor. The only place that should use v-html */
 const { html, mention } = defineProps<{

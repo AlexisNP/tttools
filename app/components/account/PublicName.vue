@@ -9,7 +9,7 @@ import {
   isValidFormProfile,
   toFormProfile,
   toProfile
-} from "~/utils/profileForm"
+} from "~/utils/account/profileForm"
 
 const { profile } = defineProps<{ profile: OwnProfile }>()
 const emit = defineEmits<{ saved: [profile: OwnProfile] }>()

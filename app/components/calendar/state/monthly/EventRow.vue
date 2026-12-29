@@ -7,7 +7,7 @@ import { computed, ref } from "vue"
 
 import CalendarEventButton from "../../event/Event.vue"
 import type { ShownCharacterDate } from "@/stores/CalendarStore"
-import { rowOverflow, type MonthCell, type MonthSegment } from "~/utils/monthLayout"
+import { rowOverflow, type MonthCell, type MonthSegment } from "~/utils/calendar/monthLayout"
 
 export interface MonthEventItem {
   /** An occurrence, or the event being dragged */

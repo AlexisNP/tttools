@@ -17,6 +17,8 @@ export default defineNuxtConfig({
 
   css: ["@/assets/main.css"],
 
+  imports: { dirs: ["utils/**"] },
+
   // Listed as a plain folder: by default, Nuxt registers all of components/global on the whole
   // app, and every page then fetches those components ahead, the text editor included
   components: ["~/components/global", "~/components"],

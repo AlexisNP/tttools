@@ -31,23 +31,28 @@ import {
   toFormLeapRules,
   toLeapRules,
   type FormLeapRule
-} from "~/utils/leapRuleForm"
-import { areValidFormSeasons, toFormSeasons, toSeasons, type FormSeason } from "~/utils/seasonForm"
+} from "~/utils/calendar/leapRuleForm"
+import {
+  areValidFormSeasons,
+  toFormSeasons,
+  toSeasons,
+  type FormSeason
+} from "~/utils/calendar/seasonForm"
 import {
   areValidFormEras,
   removedEraMonths,
   toEras,
   toFormEras,
   type FormEra
-} from "~/utils/eraForm"
+} from "~/utils/calendar/eraForm"
 import {
   areValidFormCategories,
   deletedCategories,
   toCategories,
   toFormCategories,
   type FormCategory
-} from "~/utils/categoryForm"
-import { areValidFormMoons, toFormMoons, toMoons, type FormMoon } from "~/utils/moonForm"
+} from "~/utils/calendar/categoryForm"
+import { areValidFormMoons, toFormMoons, toMoons, type FormMoon } from "~/utils/calendar/moonForm"
 
 const props = defineProps<{
   calendar: Calendar | null

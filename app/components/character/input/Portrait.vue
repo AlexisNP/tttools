@@ -1,7 +1,7 @@
 <script lang="ts" setup>
 import { PhCircleNotch, PhImage, PhTrash } from "@phosphor-icons/vue"
 import { CHARACTER_PORTRAIT_MAX_SIDE, characterPortraitIssues } from "@@/models/Characters"
-import type { FormImage } from "~/utils/imageForm"
+import type { FormImage } from "~/utils/browser/imageForm"
 
 const portrait = defineModel<FormImage>({ required: true })
 

@@ -18,13 +18,17 @@ import {
   areValidFormMonths,
   toLeapRules,
   type FormLeapRule
-} from "~/utils/leapRuleForm"
-import { areValidFormSeasons, toSeasons, type FormSeason } from "~/utils/seasonForm"
-import { areValidFormEras, toEras, type FormEra } from "~/utils/eraForm"
+} from "~/utils/calendar/leapRuleForm"
+import { areValidFormSeasons, toSeasons, type FormSeason } from "~/utils/calendar/seasonForm"
+import { areValidFormEras, toEras, type FormEra } from "~/utils/calendar/eraForm"
 import { isYearInRange } from "@@/models/Date"
 import { isRemovedDay } from "@@/models/Era"
-import { areValidFormCategories, toCategories, type FormCategory } from "~/utils/categoryForm"
-import { areValidFormMoons, toMoons, type FormMoon } from "~/utils/moonForm"
+import {
+  areValidFormCategories,
+  toCategories,
+  type FormCategory
+} from "~/utils/calendar/categoryForm"
+import { areValidFormMoons, toMoons, type FormMoon } from "~/utils/calendar/moonForm"
 
 const props = defineProps<{
   worldId: number

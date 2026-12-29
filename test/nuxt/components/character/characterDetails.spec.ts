@@ -12,8 +12,8 @@ import { useCalendar } from "~/stores/CalendarStore"
 import { calendar, GM_ID } from "../../fixtures"
 
 const { prepareImage } = vi.hoisted(() => ({ prepareImage: vi.fn() }))
-vi.mock("~/utils/imageForm", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("~/utils/imageForm")>()),
+vi.mock("~/utils/browser/imageForm", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("~/utils/browser/imageForm")>()),
   prepareImage
 }))
 

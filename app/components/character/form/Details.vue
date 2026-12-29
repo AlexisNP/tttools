@@ -14,9 +14,9 @@ import {
   keepYears,
   toCharacter,
   toFormCharacter
-} from "~/utils/characterForm"
-import { mainFirst } from "~/utils/mainCalendar"
-import { saveImage } from "~/utils/imageForm"
+} from "~/utils/character/characterForm"
+import { mainFirst } from "~/utils/calendar/mainCalendar"
+import { saveImage } from "~/utils/browser/imageForm"
 
 const { character, world, calendars } = defineProps<{
   character?: Character

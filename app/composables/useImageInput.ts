@@ -1,5 +1,5 @@
 import type { ImageIssue } from "@@/models/Image"
-import { prepareImage, type FormImage } from "~/utils/imageForm"
+import { prepareImage, type FormImage } from "~/utils/browser/imageForm"
 
 export function useImageInput(
   image: Ref<FormImage>,

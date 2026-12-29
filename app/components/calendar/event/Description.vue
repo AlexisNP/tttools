@@ -1,7 +1,7 @@
 <script lang="ts" setup>
 import type { ComponentPublicInstance } from "vue"
 import type { CalendarCharacter } from "@@/models/Characters"
-import type { FindMention } from "@/utils/richText"
+import type { FindMention } from "@/utils/text/richText"
 
 const OPEN_DELAY = 300
 const CLOSE_DELAY = 200

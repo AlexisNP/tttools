@@ -5,7 +5,7 @@ import { useToast } from "~/components/ui/toast"
 import { ToastLifetime } from "~/components/ui/toast/use-toast"
 import type { Calendar } from "@@/models/CalendarConfig"
 import { WORLD_DESCRIPTION_MAX, WORLD_NAME_MAX, type World } from "@@/models/World"
-import { saveImage, toFormImage, type FormImage } from "~/utils/imageForm"
+import { saveImage, toFormImage, type FormImage } from "~/utils/browser/imageForm"
 
 const { toast } = useToast()
 const { t } = useI18n()

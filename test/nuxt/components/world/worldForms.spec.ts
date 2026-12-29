@@ -4,15 +4,15 @@ import { flushPromises } from "@vue/test-utils"
 import { createError, getMethod, readBody, readMultipartFormData, type H3Event } from "h3"
 import { WorldFormCreate, WorldFormUpdate, WorldInputBanner } from "#components"
 import { WORLD_DESCRIPTION_MAX, WORLD_SCENES, type World } from "@@/models/World"
-import type { FormImage } from "~/utils/imageForm"
+import type { FormImage } from "~/utils/browser/imageForm"
 import { Select } from "~/components/ui/select"
 import { useToast } from "~/components/ui/toast"
 import { calendar, claims, GM_ID } from "../../fixtures"
 
 // happy-dom cannot decode images (no createImageBitmap): the shrinking is replaced, the rest is real
 const { prepareImage } = vi.hoisted(() => ({ prepareImage: vi.fn() }))
-vi.mock("~/utils/imageForm", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("~/utils/imageForm")>()),
+vi.mock("~/utils/browser/imageForm", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("~/utils/browser/imageForm")>()),
   prepareImage
 }))
 

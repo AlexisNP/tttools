@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-import { moonLitPath } from "~/utils/moonShape"
+import { moonLitPath } from "~/utils/calendar/moonShape"
 
 /**
  * A moon in one of its phases, as moon emoji draw them: the dark part in the shadow colour,

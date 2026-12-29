@@ -10,7 +10,7 @@ import {
   leapRuleMonthIndex,
   toLeapRules,
   type FormLeapRule
-} from "~/utils/leapRuleForm"
+} from "~/utils/calendar/leapRuleForm"
 
 /**
  * A calendar's leap rules: which month gains (or loses) days, how many, every how many years.

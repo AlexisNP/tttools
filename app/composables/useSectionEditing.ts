@@ -3,8 +3,8 @@ import {
   type CharacterSection,
   type CharacterSectionRequest
 } from "@@/models/Characters"
-import { isSameSection, toSection } from "~/utils/characterForm"
-import { isLimitReached } from "~/utils/errorIssues"
+import { isSameSection, toSection } from "~/utils/character/characterForm"
+import { isLimitReached } from "~/utils/errors/errorIssues"
 
 export type EditedSection = CharacterSection["id"] | "new"
 

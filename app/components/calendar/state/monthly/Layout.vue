@@ -5,7 +5,7 @@ import type { RPGDate } from "@@/models/Date"
 import { VisuallyHidden } from "reka-ui"
 import { isMonthInWeek, isRegularMonth } from "@@/models/CalendarMonth"
 import { rpgDateToDays, rpgSpanInDays } from "#shared/utils/calendar"
-import { layoutMonth, monthRows, type MonthLayoutItem } from "~/utils/monthLayout"
+import { layoutMonth, monthRows, type MonthLayoutItem } from "~/utils/calendar/monthLayout"
 import type { MonthItem } from "./EventRow.vue"
 import type { MoonOnDay } from "@/stores/CalendarStore"
 
