@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import { htmlToSearchText, toSearchText } from "~/utils/text/search"
+import { htmlToSearchText, searchableText, toSearchText } from "~/utils/text/search"
 
 describe("toSearchText", () => {
   it("ignores case, accents, ligatures, spaces and punctuation", () => {
@@ -20,5 +20,12 @@ describe("htmlToSearchText", () => {
         '<p>Une <strong>fête</strong> &amp; un <a href="https://x.test">lien</a></p>'
       )
     ).toBe("unefeteunlien")
+  })
+})
+
+describe("searchableText", () => {
+  it("drops case and accents", () => {
+    expect(searchableText("Révolution Française")).toBe("revolution francaise")
+    expect(searchableText("Selûne, Faerûn")).toBe("selune, faerun")
   })
 })

@@ -1,19 +1,8 @@
 import { describe, expect, it } from "vitest"
 import { calendarTemplates } from "#shared/utils/calendar/templates"
-import {
-  matchingTemplates,
-  searchableText,
-  templateFacts
-} from "~/utils/calendar/calendarTemplates"
+import { matchingTemplates, templateFacts } from "~/utils/calendar/calendarTemplates"
 
 const ids = (query: string) => matchingTemplates(calendarTemplates, query).map(({ id }) => id)
-
-describe("searchableText", () => {
-  it("drops case and accents", () => {
-    expect(searchableText("Révolution Française")).toBe("revolution francaise")
-    expect(searchableText("Selûne, Faerûn")).toBe("selune, faerun")
-  })
-})
 
 describe("matchingTemplates", () => {
   it("matches every word of the query in names, settings and keywords, in either language", () => {

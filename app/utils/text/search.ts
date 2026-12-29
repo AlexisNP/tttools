@@ -20,3 +20,11 @@ export function toSearchText(text: string): string {
 export function htmlToSearchText(html: string): string {
   return toSearchText(html.replace(/<[^>]*>|&[#\w]+;/g, " "))
 }
+
+/** Text as searches compare it: lower case, without accents ("Révolution" → "revolution") */
+export function searchableText(text: string): string {
+  return text
+    .normalize("NFD")
+    .replace(/\p{Diacritic}/gu, "")
+    .toLowerCase()
+}

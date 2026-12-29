@@ -1,4 +1,5 @@
 import type { Calendar } from "@@/models/CalendarConfig"
+import { calendarPath, siteHref } from "./paths"
 
 type JsonLdValue = string | number | JsonLdNode | JsonLdValue[] | undefined
 
@@ -10,18 +11,6 @@ export interface JsonLdNode {
 export type DescribedCalendar = Pick<Calendar, "shortId" | "name" | "world">
 
 const SITE_NAME = "TTTools"
-
-export function siteHref(path: string, siteUrl: string): string {
-  return new URL(path, siteUrl).href
-}
-
-export function calendarPath(shortId: string | undefined): string {
-  return `/calendars/${encodeURIComponent(shortId ?? "")}`
-}
-
-export function characterPath(shortId: string): string {
-  return `/characters/${encodeURIComponent(shortId)}`
-}
 
 export function jsonLdDocument(nodes: JsonLdNode[]): string {
   return JSON.stringify({ "@context": "https://schema.org", "@graph": nodes })

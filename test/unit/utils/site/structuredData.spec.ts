@@ -2,10 +2,8 @@ import { describe, expect, it } from "vitest"
 import {
   calendarNode,
   calendarNodes,
-  calendarPath,
   exploreNodes,
   jsonLdDocument,
-  siteHref,
   siteNodes,
   type DescribedCalendar
 } from "~/utils/site/structuredData"
@@ -22,20 +20,6 @@ const unsigned: DescribedCalendar = {
   name: "Tides",
   world: { name: "Vel", authorName: null }
 }
-
-describe("siteHref", () => {
-  it("gives the same address with or without a slash after the site's", () => {
-    expect(siteHref("/explore", SITE)).toBe(`${SITE}/explore`)
-    expect(siteHref("/explore", `${SITE}/`)).toBe(`${SITE}/explore`)
-    expect(siteHref("/", SITE)).toBe(`${SITE}/`)
-  })
-})
-
-describe("calendarPath", () => {
-  it("escapes the calendar's public id", () => {
-    expect(calendarPath("a/b?c")).toBe("/calendars/a%2Fb%3Fc")
-  })
-})
 
 describe("jsonLdDocument", () => {
   it("puts the nodes in one schema.org graph, without their missing properties", () => {

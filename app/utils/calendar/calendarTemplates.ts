@@ -2,6 +2,7 @@ import { isRegularMonth } from "@@/models/CalendarMonth"
 import type { RPGColor } from "@@/models/Color"
 import type { CalendarTemplate, TemplateLocale } from "#shared/utils/calendar/templates"
 import { seededRandom } from "#shared/utils/calendar/templates/random"
+import { searchableText } from "~/utils/text/search"
 
 /** What the template chooser shows of a template's calendar */
 export interface TemplateFacts {
@@ -25,14 +26,6 @@ export function templateFacts(template: CalendarTemplate, locale: TemplateLocale
     weekLength: calendar.weekdays.length,
     moons: calendar.moons.length
   }
-}
-
-/** Text as searches compare it: lower case, without accents ("Révolution" → "revolution") */
-export function searchableText(text: string): string {
-  return text
-    .normalize("NFD")
-    .replace(/\p{Diacritic}/gu, "")
-    .toLowerCase()
 }
 
 /**
