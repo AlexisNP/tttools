@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest"
 import { mockNuxtImport, mountSuspended } from "@nuxt/test-utils/runtime"
 import { flushPromises } from "@vue/test-utils"
-import { CalendarCharacterMenu } from "#components"
+import { CalendarCharacterMenu, UiDropdownMenu } from "#components"
 import type { CalendarCharacter } from "@@/models/Characters"
 import type { RPGDate } from "@@/models/Date"
 import { calendar, character, claims, GM_ID, OTHER_USER_ID } from "../../fixtures"
@@ -61,6 +61,32 @@ describe("the menu of a character's portrait", () => {
       "Go to the death 19 Primo 5"
     ])
     expect(href()).toBe("/my/characters/7?edit=1")
+  })
+
+  it("is only a button until its first use, with the mouse or the keyboard", async () => {
+    user.value = claims(GM_ID)
+    useCalendar().setActiveCalendar(calendar())
+    mounted = await mountSuspended(CalendarCharacterMenu, {
+      props: { character: character(7, "Hask", life) },
+      attachTo: document.body
+    })
+    const button = mounted.get("[data-testid=character-menu]")
+    expect(mounted.findComponent(UiDropdownMenu).exists()).toBe(false)
+    expect(button.attributes()).toMatchObject({ "aria-haspopup": "menu", "aria-expanded": "false" })
+
+    await button.trigger("focus")
+    expect(mounted.findComponent(UiDropdownMenu).exists()).toBe(true)
+    expect(lines()).toEqual([])
+    await button.trigger("keydown", { key: "ArrowDown" })
+    await flushPromises()
+    expect(lines()).toHaveLength(3)
+
+    const menu = document.querySelector<HTMLElement>("[role=menu]")!
+    expect(menu.id).toBe(button.attributes("aria-controls"))
+    expect(menu.getAttribute("aria-labelledby")).toBe(button.attributes("id"))
+    menu.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }))
+    await vi.waitFor(() => expect(lines()).toEqual([]))
+    await vi.waitFor(() => expect(document.activeElement).toBe(button.element))
   })
 
   it.each([null, OTHER_USER_ID])("leads others to the public page", async (viewer) => {

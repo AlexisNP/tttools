@@ -16,6 +16,21 @@ const { t } = useI18n()
 const { characterLink, formatBareDate, jumpToDate } = useCalendar()
 const { frame, isReadOnly } = storeToRefs(useCalendar())
 
+const button = useTemplateRef<HTMLButtonElement>("button")
+const buttonId = useId()
+const menuId = useId()
+const isOpen = ref(false)
+const isUsed = ref(false)
+
+function open() {
+  isUsed.value = true
+  isOpen.value = true
+}
+function focusButton(event: Event) {
+  event.preventDefault()
+  button.value?.focus()
+}
+
 const page = computed(() => {
   const path = characterLink(character)
   return isReadOnly.value
@@ -43,32 +58,47 @@ function goTo(date: RPGDate) {
 </script>
 
 <template>
-  <UiDropdownMenu>
-    <UiDropdownMenuTrigger as-child>
-      <button
-        type="button"
-        :class="
-          cn(
-            'group block',
-            clickable,
-            focusRing,
-            variant === 'page'
-              ? 'w-full rounded-lg'
-              : 'relative shrink-0 rounded-sm after:absolute after:-inset-1.5'
-          )
-        "
-        :aria-label="$t('entity.character.actions', { name: character.name })"
-        data-testid="character-menu"
-      >
-        <CharacterPortrait
-          :image="character.portraitPath"
-          :variant
-          class="transition-colors group-hover:border-foreground group-hover:ring-1 group-hover:ring-foreground group-data-[state=open]:border-foreground group-data-[state=open]:ring-1 group-data-[state=open]:ring-foreground"
-        />
-      </button>
-    </UiDropdownMenuTrigger>
+  <button
+    :id="buttonId"
+    ref="button"
+    type="button"
+    :class="
+      cn(
+        'group block',
+        clickable,
+        focusRing,
+        variant === 'page'
+          ? 'w-full rounded-lg'
+          : 'relative shrink-0 rounded-sm after:absolute after:-inset-1.5'
+      )
+    "
+    :aria-label="$t('entity.character.actions', { name: character.name })"
+    aria-haspopup="menu"
+    :aria-expanded="isOpen"
+    :aria-controls="isOpen ? menuId : undefined"
+    :data-state="isOpen ? 'open' : 'closed'"
+    data-testid="character-menu"
+    @focus="isUsed = true"
+    @click="open"
+    @keydown.down.prevent="open"
+  >
+    <CharacterPortrait
+      :image="character.portraitPath"
+      :variant
+      class="transition-colors group-hover:border-foreground group-hover:ring-1 group-hover:ring-foreground group-data-[state=open]:border-foreground group-data-[state=open]:ring-1 group-data-[state=open]:ring-foreground"
+    />
+  </button>
 
-    <UiDropdownMenuContent align="start" class="min-w-52" :collision-padding="20">
+  <UiDropdownMenu v-if="isUsed" v-model:open="isOpen">
+    <UiDropdownMenuContent
+      :id="menuId"
+      :aria-labelledby="buttonId"
+      :reference="button ?? undefined"
+      align="start"
+      class="min-w-52"
+      :collision-padding="20"
+      @close-auto-focus="focusButton"
+    >
       <UiDropdownMenuItem as-child class="gap-2.5" @select="emit('go')">
         <NuxtLink :to="page.to" data-testid="character-menu-page">
           <component :is="page.icon" size="18" class="shrink-0" />
