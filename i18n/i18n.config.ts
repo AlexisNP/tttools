@@ -938,6 +938,7 @@ export default defineI18nConfig(() => ({
           created: "{name} was created.",
           sectionsLater: "You can write their sections once the character is created.",
           edit: "Edit the character",
+          actions: "Actions for {name}",
           editTitle: "Edit {name}",
           editHelp: "Name, portrait, visibility, dates and wiki link.",
           saved: "{name} was saved.",
@@ -1014,7 +1015,8 @@ export default defineI18nConfig(() => ({
             },
             private: "Private character",
             see: "See the character",
-            goToBirth: "Go to the birth"
+            goToBirth: "Go to the birth",
+            goToDeath: "Go to the death"
           },
           mention: {
             add: "Link a character",
@@ -2851,6 +2853,7 @@ export default defineI18nConfig(() => ({
           created: "{name} a été créé.",
           sectionsLater: "Vous écrirez ses sections une fois le personnage créé.",
           edit: "Modifier le personnage",
+          actions: "Actions pour {name}",
           editTitle: "Modifier {name}",
           editHelp: "Nom, portrait, visibilité, dates et lien du wiki.",
           saved: "{name} a été enregistré.",
@@ -2927,7 +2930,8 @@ export default defineI18nConfig(() => ({
             },
             private: "Personnage privé",
             see: "Voir le personnage",
-            goToBirth: "Aller à la naissance"
+            goToBirth: "Aller à la naissance",
+            goToDeath: "Aller au décès"
           },
           mention: {
             add: "Lier un personnage",
