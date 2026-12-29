@@ -1015,6 +1015,13 @@ export default defineI18nConfig(() => ({
             see: "See the character",
             goToBirth: "Go to the birth"
           },
+          mention: {
+            add: "Link a character",
+            loading: "Loading the characters.",
+            found: "{count} character | {count} characters",
+            loadError: "the characters could not be loaded.",
+            privateNote: "Visitors read the name, without a link to the page."
+          },
           ages: {
             on: "Ages on",
             search: "Find a character",
@@ -2917,6 +2924,13 @@ export default defineI18nConfig(() => ({
             private: "Personnage privé",
             see: "Voir le personnage",
             goToBirth: "Aller à la naissance"
+          },
+          mention: {
+            add: "Lier un personnage",
+            loading: "Chargement des personnages.",
+            found: "{count} personnage | {count} personnages",
+            loadError: "les personnages n'ont pas pu être chargés.",
+            privateNote: "Les visiteurs lisent son nom, sans lien vers sa page."
           },
           ages: {
             on: "Âges à cette date",

@@ -51,6 +51,13 @@ export const kitMentioned = {
   }
 } satisfies Record<string, CalendarCharacter>
 
+export const kitPeople: CalendarCharacter[] = [
+  ...Object.values(kitMentioned),
+  ...["Maëlle d'Orsenne", "Aldith Mervane", "Aldren Voss", "Œrik", "Nene Adair"].map(
+    (name, index) => ({ id: 21 + index, shortId: `kit-person${index}`, name, hidden: false })
+  )
+]
+
 export type KitMentioned = keyof typeof kitMentioned
 
 export const kitMention = (key: KitMentioned) =>
@@ -59,8 +66,6 @@ export const kitMention = (key: KitMentioned) =>
 export const kitDeletedMention = '<span data-character="kit-deleted">Nene Reed</span>'
 
 export const findKitMention: FindMention = (shortId) => {
-  const character: CalendarCharacter | undefined = Object.values(kitMentioned).find(
-    (character) => character.shortId === shortId
-  )
+  const character = kitPeople.find((character) => character.shortId === shortId)
   return character && { name: character.name, to: "#events", portrait: character.portraitPath }
 }

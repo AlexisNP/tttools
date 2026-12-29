@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-import { useEditor, EditorContent, type Content } from "@tiptap/vue-3"
+import { useEditor, EditorContent, type Content, type Editor, type Extensions } from "@tiptap/vue-3"
 import {
   PhArrowUDownRight,
   PhArrowUUpLeft,
@@ -27,7 +27,11 @@ const props = defineProps<{
   labelledby?: string
   describedby?: string
   invalid?: boolean
+  extensions?: Extensions
+  textAttributes?: Record<string, string>
 }>()
+
+defineSlots<{ tools?(props: { editor: Editor }): unknown }>()
 
 const model = defineModel<Content>()
 
@@ -39,13 +43,14 @@ const attributes = computed(() => {
     ...(named ? { role: "textbox", "aria-multiline": String(!props.singleParagraph) } : {}),
     ...(props.labelledby ? { "aria-labelledby": props.labelledby } : {}),
     ...(props.describedby ? { "aria-describedby": props.describedby } : {}),
-    ...(props.invalid ? { "aria-invalid": "true" } : {})
+    ...(props.invalid ? { "aria-invalid": "true" } : {}),
+    ...props.textAttributes
   }
 })
 
 const editor = useEditor({
   content: model.value as Content,
-  extensions: editorExtensions(props),
+  extensions: [...editorExtensions(props), ...(props.extensions ?? [])],
   editorProps: { attributes: attributes.value },
 
   onUpdate: ({ editor }) => {
@@ -212,6 +217,8 @@ function clearFormatting() {
 
         <InputEditorLink v-if="props.links" :editor />
       </div>
+
+      <slot name="tools" :editor />
 
       <!-- Block styles -->
       <div v-if="!props.disableBlocks && !props.singleParagraph" class="flex">

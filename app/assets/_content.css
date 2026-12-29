@@ -138,6 +138,19 @@
     }
   }
 
+  .tiptap span[data-character] {
+    border-radius: var(--radius-sm);
+    background-color: var(--muted);
+    padding: 1px 5px;
+    font-weight: 500;
+    cursor: pointer;
+
+    &.ProseMirror-selectednode {
+      background-color: var(--foreground);
+      color: var(--background);
+    }
+  }
+
   /* The editor's text area: a few lines tall, then it scrolls */
   .tiptap {
     min-height: 7rem;
