@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest"
 import { z } from "zod"
-import { schemaIssues, writeError } from "@@/server/utils/apiErrors"
+import { schemaIssues, writeError } from "@@/server/utils/request/apiErrors"
 
 describe("schemaIssues", () => {
   const schema = z.object({

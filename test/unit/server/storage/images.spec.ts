@@ -1,7 +1,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
-import { unknownError } from "@@/server/utils/apiErrors"
-import { removeImages, replaceImage } from "@@/server/utils/images"
+import { unknownError } from "@@/server/utils/request/apiErrors"
+import { removeImages, replaceImage } from "@@/server/utils/storage/images"
 
 const failure = { message: "refused" }
 

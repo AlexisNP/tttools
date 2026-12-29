@@ -42,6 +42,9 @@ codes one step at a time, and reports.
   several. Those three never import from a feature folder. No `common/` or `misc/`. Every folder is
   auto-imported (`imports.dirs` in `nuxt.config.ts`), so an exported name must be unique across all
   of them. Specs follow the same folders in `test/unit/utils/`.
+- **Server utils** (`server/utils/`): the same rule, with `account`, `calendar`, `character`, `site`
+  and `world` for features, `request` and `storage` for what several use. Nitro auto-imports every
+  folder. Specs follow the same folders in `test/unit/server/`.
 - **Forms:** helpers in `app/utils/<feature>/<thing>Form.ts` (`toForm*`, `to*`, `isValidForm*`,
   `areValidForm*`). List inputs (eras, seasons, moons, categories) use
   `CalendarInputAccordionList`: it owns the "New …" field, the items' keys, headers and open
@@ -49,7 +52,7 @@ codes one step at a time, and reports.
   options in the slot.
 - **Calendar edit form:** a field the calendar was loaded without has no tab and is left out of
   the body, so the API keeps the stored value.
-- **API errors:** build them with the helpers in `server/utils/apiErrors.ts`, never with
+- **API errors:** build them with the helpers in `server/utils/request/apiErrors.ts`, never with
   `createError` in a handler. Validation errors are 401 with `data.errors[{ path, code, message }]`,
   in French: `invalidBodyError` for a body that fails its schema, `validParams` for route params
   (with `idParamsSchema` for a numeric id), `schemaIssues` passed to `validationError` for a bad

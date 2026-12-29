@@ -1,8 +1,8 @@
 import type { H3Event } from "h3"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { z } from "zod"
-import { schemaIssues, validationError } from "@@/server/utils/apiErrors"
-import { idParamsSchema, validParams } from "@@/server/utils/routeParams"
+import { schemaIssues, validationError } from "@@/server/utils/request/apiErrors"
+import { idParamsSchema, validParams } from "@@/server/utils/request/routeParams"
 
 describe("validParams", () => {
   let params: Record<string, string>

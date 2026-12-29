@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest"
-import { allRows } from "@@/server/utils/allRows"
+import { allRows } from "@@/server/utils/storage/allRows"
 
 describe("allRows", () => {
   afterEach(() => vi.unstubAllGlobals())

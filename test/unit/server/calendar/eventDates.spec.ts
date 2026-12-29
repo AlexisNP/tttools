@@ -1,7 +1,7 @@
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest"
 import { calendarFrame } from "#shared/utils/calendar"
-import { validationError } from "@@/server/utils/apiErrors"
-import { assertValidCalendarEventDates } from "@@/server/utils/eventDates"
+import { validationError } from "@@/server/utils/request/apiErrors"
+import { assertValidCalendarEventDates } from "@@/server/utils/calendar/eventDates"
 
 describe("assertValidCalendarEventDates", () => {
   beforeAll(() => {

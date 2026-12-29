@@ -35,7 +35,7 @@ import {
   randomTemplate,
   seededRandom
 } from "#shared/utils/calendar/templates/random"
-import { calendarMonthsIssues } from "@@/server/utils/calendarMonths"
+import { calendarMonthsIssues } from "@@/server/utils/calendar/calendarMonths"
 
 /** Noon where the tests run: local days are the ones templates read */
 const at = (year: number, month: number, day: number) => {

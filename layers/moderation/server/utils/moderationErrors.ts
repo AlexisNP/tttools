@@ -6,7 +6,7 @@ import {
   type ReportIssue,
   type ReportTarget
 } from "@@/models/Moderation"
-import { issuesByCode, type RequestIssue } from "@@/server/utils/apiErrors"
+import { issuesByCode, type RequestIssue } from "@@/server/utils/request/apiErrors"
 
 const INVALID_REPORT = "Le signalement n'est pas valide."
 const INVALID_REVIEW_REQUEST = "La demande de vérification n'est pas valide."

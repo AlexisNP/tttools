@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest"
 import { calendarFrame } from "#shared/utils/calendar"
 import type { RPGDate } from "@@/models/Date"
-import { orphanChanges, type StoredEventDates } from "@@/server/utils/orphanedEvents"
+import { orphanChanges, type StoredEventDates } from "@@/server/utils/calendar/orphanedEvents"
 
 const date = (day: number, month: number): RPGDate => ({ day, month, year: 1 })
 const event = (id: number, startDate: RPGDate, extra = {}): StoredEventDates => ({
