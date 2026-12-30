@@ -77,6 +77,20 @@ describe("a character's page for its GM", () => {
     expect(byTestId("moderation-notice-character")).toBeNull()
   })
 
+  it("says a public character is private when its category is, and offers no link", async () => {
+    await mountPage({ categories: [{ id: 4, name: "traitors", hidden: true }] })
+    expect(text(byTestId("character-status"))).toBe(
+      "Private, because one of its categories is private"
+    )
+    expect(byTestId("character-copy-link")).toBeNull()
+  })
+
+  it("says a private character is private, whatever its category", async () => {
+    await mountPage({ hidden: true, categories: [{ id: 4, name: "traitors", hidden: true }] })
+    expect(text(byTestId("character-status"))).toBe("Private")
+    expect(byTestId("character-copy-link")).toBeNull()
+  })
+
   it("opens the form when the address asks for it, once, then focuses the Edit button", async () => {
     const id = await mountPage({}, "?edit=1")
     const form = () => byTestId("character-name")

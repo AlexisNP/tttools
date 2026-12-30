@@ -14,7 +14,8 @@ const CALENDAR_CHARACTER_FIELDS = `
   hidden,
   birth,
   death,
-  portraitPath:portrait_path
+  portraitPath:portrait_path,
+  ${CHARACTER_CATEGORIES}
 `
 
 type StoredCalendarCharacter = CalendarCharacter & Pick<StoredCharacter, "hiddenDates">
@@ -51,7 +52,7 @@ export async function calendarCharacters(
       .range(from, to)
       .overrideTypes<StoredCalendarCharacter[], { merge: false }>()
   )
-  return characters.map(withHiddenDates).filter(({ birth, death }) => birth || death)
+  return characters.map(toSentCharacter).filter(({ birth, death }) => birth || death)
 }
 
 const MENTIONS_PER_REQUEST = 100
@@ -79,7 +80,7 @@ export async function withMentionedCharacters<
   const pages = await Promise.all(requests)
   if (pages.some(({ error }) => error)) throw unknownError()
 
-  const mentionedCharacters = pages.flatMap(({ data }) => data ?? []).map(withHiddenDates)
+  const mentionedCharacters = pages.flatMap(({ data }) => data ?? []).map(toSentCharacter)
   if (isGm) return { ...calendar, mentionedCharacters }
 
   for (const { shortId } of mentionedCharacters) known.add(shortId)

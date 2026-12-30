@@ -61,6 +61,29 @@ describe("a character's public page", () => {
     }
   })
 
+  it("shows the category before the other facts, or alone", async () => {
+    const facts = () =>
+      [...document.querySelectorAll("dl > div")].map((fact) => fact.getAttribute("data-testid"))
+    const category = { id: 3, name: "sailors", color: "blue" as const }
+    await mountPage({ categories: [category], pronouns: "she/her" })
+    expect(facts().slice(0, 3)).toEqual(
+      ["category", "pronouns", "born"].map((f) => `character-${f}`)
+    )
+    expect(text(byTestId("character-category"))).toBe("CategorySailors")
+    mounted!.unmount()
+
+    await mountPage({ categories: [category], birth: null })
+    expect(facts()).toEqual(["character-category"])
+    mounted!.unmount()
+
+    await mountPage({ categories: [{ id: 4, name: "admirals" }, category] })
+    expect(text(byTestId("character-category")!.querySelector("dt"))).toBe("Categories")
+    expect([...byTestId("character-category")!.querySelectorAll("dd")].map(text)).toEqual([
+      "Admirals",
+      "Sailors"
+    ])
+  })
+
   it("lets everyone but its GM report it", async () => {
     await mountPage({}, OTHER_USER_ID)
     const button = byTestId("report-character")!

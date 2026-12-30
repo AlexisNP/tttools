@@ -68,12 +68,25 @@ const calendarId = computed({
   }
 })
 
+const { categories, hasFailed: hasCategoriesFailed } = useCharacterCategories(world.id!)
+const categoryChoices = computed(() => categories.value ?? character?.categories ?? [])
+const chosenCategories = computed(() =>
+  categoryChoices.value.filter(({ id }) => id !== undefined && form.value.categoryIds.includes(id))
+)
+const hasPrivateCategory = computed(() => chosenCategories.value.some(({ hidden }) => hidden))
+
 const visibility = computed({
   get: () => (form.value.hidden ? "private" : "public"),
   set: (value) => {
     if (value) form.value.hidden = value === "private"
   }
 })
+
+const visibilityHelp = computed(() =>
+  visibility.value === "public" && hasPrivateCategory.value
+    ? t("entity.character.privateByCategory")
+    : t(`entity.character.${visibility.value}Help`, { world: world.name })
+)
 
 const nameField = useTemplateRef<ComponentPublicInstance>("nameField")
 onMounted(async () => {
@@ -90,7 +103,10 @@ async function submit() {
   isLoading.value = true
   hasError.value = false
 
-  const details = toCharacter(form.value)
+  const { categoryIds: _, ...fields } = toCharacter(form.value)
+  const details = categories.value
+    ? { ...fields, categoryIds: chosenCategories.value.map(({ id }) => id!) }
+    : fields
   const { data: saved, error } = await tryCatch(
     character
       ? $fetch<{ id: number }>(`/api/characters/${character.id}`, {
@@ -175,6 +191,30 @@ async function submit() {
       </p>
     </div>
 
+    <div class="grid grid-cols-1 gap-2">
+      <span :id="`${id}-categories`" class="text-sm leading-none font-medium">
+        {{ $t("entity.category.namePlural") }}
+      </span>
+      <CharacterInputCategories
+        v-model="form.categoryIds"
+        :categories="categoryChoices"
+        :disabled="!categories"
+        :aria-labelledby="`${id}-categories`"
+        :aria-describedby="`${id}-category-help`"
+      />
+      <div :id="`${id}-category-help`">
+        <FieldError v-if="hasCategoriesFailed" data-testid="character-category-error">
+          {{ $t("entity.character.category.loadError") }}
+        </FieldError>
+        <p v-else class="text-caption text-muted-foreground">
+          {{ $t("entity.character.category.help") }}
+        </p>
+      </div>
+      <WarningNote v-if="hasPrivateCategory" data-testid="character-category-private">
+        {{ $t("entity.character.category.makesPrivate") }}
+      </WarningNote>
+    </div>
+
     <div class="grid justify-items-start gap-2">
       <span :id="`${id}-visibility`" class="text-sm leading-none font-medium">
         {{ $t("ui.contentState.label") }}
@@ -197,7 +237,7 @@ async function submit() {
         </UiToggleGroupItem>
       </UiToggleGroup>
       <p :id="`${id}-visibility-help`" class="text-caption wrap-anywhere text-muted-foreground">
-        {{ $t(`entity.character.${visibility}Help`, { world: world.name }) }}
+        {{ visibilityHelp }}
       </p>
     </div>
 

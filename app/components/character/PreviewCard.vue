@@ -1,11 +1,13 @@
 <script lang="ts" setup>
 import { PhEyeClosed } from "@phosphor-icons/vue"
-import type { Character } from "@@/models/Characters"
+import { isPrivateCharacter, type Character } from "@@/models/Characters"
 
 const { character, gmId } = defineProps<{
   character: Character
   gmId?: string
 }>()
+
+const SHOWN_CATEGORIES = 2
 
 const user = useSupabaseUser()
 const link = computed(() =>
@@ -13,7 +15,10 @@ const link = computed(() =>
     ? `/my/characters/${character.id}`
     : characterPath(character.shortId)
 )
+const categories = computed(() => character.categories ?? [])
+const otherCategories = computed(() => categories.value.slice(SHOWN_CATEGORIES))
 const dates = computed(() => cardDates(character))
+const isPrivate = computed(() => isPrivateCharacter(character))
 </script>
 
 <template>
@@ -31,11 +36,26 @@ const dates = computed(() => cardDates(character))
         {{ character.description }}
       </p>
       <p
-        v-if="character.hidden || dates"
+        v-if="categories.length || isPrivate || dates"
         class="flex flex-wrap items-center gap-x-3 gap-y-0.5 text-caption text-muted-foreground"
         data-testid="character-card-meta"
       >
-        <span v-if="character.hidden" class="inline-flex items-center gap-1.5">
+        <span
+          v-for="category in categories.slice(0, SHOWN_CATEGORIES)"
+          :key="category.id"
+          class="bgc wrap-anywhere before:shrink-0"
+          :class="`element-${category.color ?? 'none'}`"
+          data-testid="character-card-category"
+        >
+          {{ capitalize(category.name) }}
+        </span>
+        <span v-if="otherCategories.length" data-testid="character-card-more">
+          <span aria-hidden="true">+{{ otherCategories.length }}</span>
+          <span class="sr-only">
+            {{ otherCategories.map(({ name }) => capitalize(name)).join(", ") }}
+          </span>
+        </span>
+        <span v-if="isPrivate" class="inline-flex items-center gap-1.5">
           <PhEyeClosed size="16" />
           {{ $t("entity.character.private") }}
         </span>

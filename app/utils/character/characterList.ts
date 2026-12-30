@@ -1,25 +1,38 @@
-import type { Character } from "@@/models/Characters"
+import type { Category } from "@@/models/Category"
+import { isPrivateCharacter, type Character } from "@@/models/Characters"
+import { groupByCategory, type CategoryGroup } from "~/utils/calendar/categoryGroups"
 import { toSearchText } from "~/utils/text/search"
 
-export const CHARACTERS_PER_PAGE = 24
+export const CHARACTERS_PER_PAGE = 50
 
-export type CharacterListOrder = "name" | "edit"
+export type CharacterListOrder = "category" | "name" | "edit"
 
 export interface CharacterListFilters {
   query: string
+  category: "all" | "none" | number
   visibility: "all" | "public" | "private"
+}
+
+export interface CharacterGroup extends Omit<CategoryGroup<Character>, "key"> {
+  key: "all" | CategoryGroup<Character>["key"]
 }
 
 export function filterCharacters(
   characters: Character[],
-  { query, visibility }: CharacterListFilters
+  { query, category, visibility }: CharacterListFilters
 ): Character[] {
   const searched = toSearchText(query)
 
   return characters.filter(
-    ({ name, description, hidden }) =>
-      [name, description ?? ""].some((text) => toSearchText(text).includes(searched)) &&
-      (visibility === "all" || hidden === (visibility === "private"))
+    (character) =>
+      [character.name, character.description ?? ""].some((text) =>
+        toSearchText(text).includes(searched)
+      ) &&
+      (category === "all" ||
+        (category === "none"
+          ? !character.categories?.length
+          : character.categories?.some(({ id }) => id === category))) &&
+      (visibility === "all" || isPrivateCharacter(character) === (visibility === "private"))
   )
 }
 
@@ -37,4 +50,14 @@ export function sortCharacters<T extends Pick<Character, "id" | "name" | "update
       byName.compare(a.name, b.name) ||
       a.id - b.id
   )
+}
+
+export function groupCharacters(
+  characters: Character[],
+  categories: Category[],
+  order: CharacterListOrder
+): CharacterGroup[] {
+  if (order === "category") return groupByCategory(characters, categories)
+  if (!characters.length) return []
+  return [{ key: "all", category: null, total: characters.length, items: characters }]
 }

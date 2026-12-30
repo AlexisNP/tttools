@@ -25,6 +25,7 @@ export interface FormCharacter {
   name: string
   pronouns: string
   description: string
+  categoryIds: number[]
   hidden: boolean
   calendarId: number | null
   birth: FormCharacterDate
@@ -53,6 +54,7 @@ export function toFormCharacter(
     name: character?.name ?? "",
     pronouns: character?.pronouns ?? "",
     description: character?.description ?? "",
+    categoryIds: (character?.categories ?? []).flatMap(({ id }) => id ?? []),
     hidden: character?.hidden ?? true,
     calendarId: shown?.id ?? null,
     birth: toDate(character?.birth, character?.hiddenBirth),
@@ -67,6 +69,7 @@ export function toCharacter(form: FormCharacter): CharacterRequest {
     name: form.name.trim(),
     pronouns: form.pronouns.trim() || null,
     description: form.description.trim() || null,
+    categoryIds: form.categoryIds,
     hidden: form.hidden,
     calendarId: form.calendarId,
     birth: form.birth.date,

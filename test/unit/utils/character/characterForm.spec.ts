@@ -38,8 +38,19 @@ describe("toFormCharacter", () => {
       hiddenDeath: true,
       wiki: "https://example.com"
     }
-    expect(toCharacter(form(stored))).toEqual({
+    expect(
+      toCharacter(
+        form({
+          ...stored,
+          categories: [
+            { id: 5, name: "merchants" },
+            { id: 3, name: "sailors", color: "blue" }
+          ]
+        })
+      )
+    ).toEqual({
       name: "Ilse",
+      categoryIds: [5, 3],
       hidden: true,
       calendarId: 1,
       hiddenBirth: false,
@@ -54,6 +65,7 @@ describe("toFormCharacter", () => {
       name: "",
       pronouns: null,
       description: null,
+      categoryIds: [],
       hidden: true,
       calendarId: 2,
       birth: null,

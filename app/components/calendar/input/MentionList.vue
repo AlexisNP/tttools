@@ -1,6 +1,6 @@
 <script lang="ts" setup>
 import { PhEyeClosed } from "@phosphor-icons/vue"
-import type { CalendarCharacter } from "@@/models/Characters"
+import { isPrivateCharacter, type CalendarCharacter } from "@@/models/Characters"
 
 export type MentionListStatus = "loading" | "ready" | "error"
 
@@ -31,6 +31,10 @@ const rows = computed(() =>
     return { character, before, match, after }
   })
 )
+const isActivePrivate = computed(() => {
+  const active = characters[activeIndex]
+  return !!active && isPrivateCharacter(active)
+})
 
 watch(
   () => activeIndex,
@@ -83,7 +87,7 @@ watch(
             </span>
           </span>
           <span
-            v-if="character.hidden"
+            v-if="isPrivateCharacter(character)"
             class="flex shrink-0 items-center gap-1 text-xs text-muted-foreground"
           >
             <PhEyeClosed size="14" aria-hidden="true" />
@@ -92,7 +96,7 @@ watch(
         </li>
       </ul>
       <p
-        v-if="characters[activeIndex]?.hidden"
+        v-if="isActivePrivate"
         class="mt-1 border-t p-2 text-xs text-muted-foreground"
         data-testid="mention-list-note"
       >

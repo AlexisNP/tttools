@@ -13,7 +13,19 @@ const paramsSchema = z.object({ id: z.uuid() })
 const LATEST_REPORTS = 200
 const LATEST_ACTIONS = 50
 
-type StoredWorld = Omit<AccountWorld, "characterNb"> & { characterNb: { count: number }[] }
+type AccountCharacter = AccountWorld["characters"][number]
+type StoredCharacter = AccountCharacter & {
+  categoryLinks: { category: { hidden: boolean } | null }[]
+}
+type StoredWorld = Omit<AccountWorld, "characters" | "characterNb"> & {
+  characters: StoredCharacter[]
+  characterNb: { count: number }[]
+}
+
+function toAccountCharacter({ categoryLinks, ...character }: StoredCharacter): AccountCharacter {
+  const hasPrivateCategory = categoryLinks.some(({ category }) => category?.hidden ?? true)
+  return { ...character, hidden: character.hidden || hasPrivateCategory }
+}
 
 export default defineEventHandler(async (event): Promise<AccountDetail> => {
   await requireModerator(event)
@@ -39,7 +51,8 @@ export default defineEventHandler(async (event): Promise<AccountDetail> => {
       .select(
         `id, name, state, moderation,
         calendars (id, shortId:short_id, name, state, moderation),
-        characters (id, shortId:short_id, name, hidden, moderation),
+        characters (id, shortId:short_id, name, hidden, moderation,
+          categoryLinks:character_categories_links (category:character_categories (hidden))),
         characterNb:characters (count)`
       )
       .eq("gm_id", params.id)
@@ -91,8 +104,9 @@ export default defineEventHandler(async (event): Promise<AccountDetail> => {
 
   return {
     account: account.data,
-    worlds: worlds.data.map(({ characterNb, ...world }) => ({
+    worlds: worlds.data.map(({ characters, characterNb, ...world }) => ({
       ...world,
+      characters: characters.map(toAccountCharacter),
       characterNb: characterNb[0]?.count ?? 0
     })),
     reports: reports.data,

@@ -23,6 +23,7 @@ const calendarLink = computed(() =>
   readOnly ? calendarPath(calendar.value?.shortId) : `/my/calendars/${calendar.value?.id}`
 )
 
+const categories = computed(() => character.categories ?? [])
 const age = computed(() => {
   const count = calendar.value ? characterAge(character, calendar.value.today) : null
   if (count === null) return null
@@ -46,9 +47,25 @@ const facts = computed(() => {
 </script>
 
 <template>
-  <div v-if="facts.length || $slots.default" class="grid content-start gap-4 lg:gap-5">
+  <div
+    v-if="categories.length || facts.length || $slots.default"
+    class="grid content-start gap-4 lg:gap-5"
+  >
     <slot />
-    <dl v-if="facts.length" class="grid gap-3">
+    <dl v-if="categories.length || facts.length" class="grid gap-3">
+      <div v-if="categories.length" data-testid="character-category">
+        <dt class="text-caption text-muted-foreground">
+          {{ $t(`entity.category.${categories.length > 1 ? "namePlural" : "nameSingular"}`) }}
+        </dt>
+        <dd
+          v-for="category in categories"
+          :key="category.id"
+          class="bgc wrap-anywhere before:shrink-0"
+          :class="`element-${category.color ?? 'none'}`"
+        >
+          {{ capitalize(category.name) }}
+        </dd>
+      </div>
       <div v-for="fact in facts" :key="fact.key" :data-testid="`character-${fact.key}`">
         <dt class="text-caption text-muted-foreground">{{ $t(`entity.character.${fact.key}`) }}</dt>
         <dd class="wrap-anywhere">{{ fact.text }}</dd>

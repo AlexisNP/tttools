@@ -170,6 +170,16 @@ describe("moons input", () => {
     expect(state.moons[0]!.color).toBe("#a1b2c3")
   })
 
+  it("marks each moon with its two colours", async () => {
+    const { wrapper, state } = await mountMoons(formMoons())
+    const style = () => wrapper.findAll<HTMLElement>('[data-testid="moon-mark"]')[0]!.element.style
+    Object.assign(state.moons[0]!, { color: "#a1b2c3", shadowColor: "#010203" })
+    await flushPromises()
+    expect(wrapper.findAll('[data-testid="moon-mark"]')).toHaveLength(2)
+    expect(style().backgroundColor).toBe("#a1b2c3")
+    expect(style().borderColor).toBe("#010203")
+  })
+
   it("flags names used twice", async () => {
     const { wrapper, messages } = await mountMoons(formMoons())
     const names = () => wrapper.findAll<HTMLInputElement>('[data-testid="moon-name"]')

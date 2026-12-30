@@ -1,6 +1,6 @@
 <script lang="ts" setup>
 import { PhEyeClosed, PhEyeSlash, PhUser } from "@phosphor-icons/vue"
-import type { CalendarCharacter } from "@@/models/Characters"
+import { isPrivateCharacter, type CalendarCharacter } from "@@/models/Characters"
 
 const {
   character,
@@ -42,7 +42,7 @@ const isModerated = computed(() => Boolean(character.moderation?.hiddenAt))
           {{ $t(`entity.character.${dates.key}`, dates.years) }}
         </p>
         <p
-          v-if="character.hidden"
+          v-if="isPrivateCharacter(character)"
           class="flex items-center gap-1.5 text-caption text-muted-foreground"
         >
           <PhEyeClosed size="16" class="shrink-0" />

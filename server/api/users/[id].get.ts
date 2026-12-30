@@ -55,7 +55,11 @@ export default defineEventHandler(async (event): Promise<PublicProfile> => {
     id: params.id,
     name: profile.data.name,
     worlds: worlds.data
-      .map((world) => ({ ...world, characterNb: world.characterNb[0]?.count ?? 0 }))
+      .map((world) => ({
+        ...world,
+        characters: world.characters.map(toSentCharacter),
+        characterNb: world.characterNb[0]?.count ?? 0
+      }))
       .filter(({ calendars, characterNb }) => calendars.length || characterNb)
   }
 })

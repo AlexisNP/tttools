@@ -1,6 +1,5 @@
 import { z } from "zod"
 import { serverSupabaseClient, serverSupabaseUser } from "#supabase/server"
-import type { Character } from "@@/models/Characters"
 
 const LATEST_MAX = 100
 
@@ -27,9 +26,9 @@ export default defineEventHandler(async (event) => {
       .eq("short_id", shortId)
       .order("position", { referencedTable: "sections" })
       .order("id", { referencedTable: "sections" })
-      .maybeSingle<Character>()
+      .maybeSingle<StoredCharacter>()
     if (error) throw unknownError()
-    return { data }
+    return { data: data && toSentCharacter(data) }
   }
 
   const client = asVisitor ? visitorSupabaseClient(event) : await serverSupabaseClient(event)
@@ -46,7 +45,7 @@ export default defineEventHandler(async (event) => {
       .eq("id", id)
       .maybeSingle<StoredCharacter>()
     if (error) throw unknownError()
-    return { data: data && withHiddenDates(data) }
+    return { data: data && toSentCharacter(data) }
   }
 
   if (latest) {

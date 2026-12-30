@@ -4,7 +4,7 @@ import type { Category } from "@@/models/Category"
 import {
   filterEvents,
   groupEvents,
-  pageOfGroups,
+  pageOfEventGroups as pageOfGroups,
   searchableEvents,
   type EventListFilters
 } from "~/utils/events/eventList"

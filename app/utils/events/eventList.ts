@@ -1,5 +1,6 @@
 import type { CalendarEvent } from "@@/models/CalendarEvent"
-import { isPrivateEvent, sortCategories, type Category } from "@@/models/Category"
+import { isPrivateEvent, type Category } from "@@/models/Category"
+import { groupByCategory, pageOfGroups } from "~/utils/calendar/categoryGroups"
 import { htmlToSearchText, toSearchText } from "~/utils/text/search"
 
 export const EVENTS_PER_PAGE = 50
@@ -60,30 +61,16 @@ export function groupEvents(
     return events.length ? [{ key: "date", category: null, total: events.length, events }] : []
   }
 
-  const byCategory = Map.groupBy(events, (event) => event.category?.id ?? "none")
-  const groups = [
-    { key: "none" as const, category: null },
-    ...sortCategories(categories).flatMap((category) =>
-      category.id === undefined ? [] : [{ key: category.id, category }]
-    )
-  ]
-
-  return groups.flatMap(({ key, category }) => {
-    const grouped = byCategory.get(key)
-    return grouped ? [{ key, category, total: grouped.length, events: grouped }] : []
-  })
+  return groupByCategory(events, categories).map(({ items, ...group }) => ({
+    ...group,
+    events: items
+  }))
 }
 
-export function pageOfGroups(groups: EventGroup[], page: number, size: number): EventGroup[] {
-  const from = (page - 1) * size
-  let position = 0
-
-  return groups.flatMap((group) => {
-    const start = Math.max(from - position, 0)
-    const end = from + size - position
-    position += group.events.length
-
-    const events = end > 0 ? group.events.slice(start, end) : []
-    return events.length ? [{ ...group, events }] : []
-  })
+export function pageOfEventGroups(groups: EventGroup[], page: number, size: number): EventGroup[] {
+  return pageOfGroups(
+    groups.map(({ events, ...group }) => ({ ...group, items: events })),
+    page,
+    size
+  ).map(({ items, ...group }) => ({ ...group, events: items }))
 }

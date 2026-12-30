@@ -167,8 +167,8 @@ describe("long names on a phone", async () => {
     await worldPage.close()
 
     const charactersPage = await open(`/my/worlds/${worldId}/characters`)
-    const card = charactersPage.getByTestId("character-card")
-    expect.soft(await overflows(card.getByRole("heading")), "card title").toBeLessThanOrEqual(0)
+    const name = charactersPage.getByTestId("character-row-name")
+    expect.soft(await overflows(name), "name in its line").toBeLessThanOrEqual(0)
     await charactersPage.getByTestId("character-new").click()
     await charactersPage.getByTestId("character-public").click()
     await expectTitleClear(await expectFits(charactersPage))
