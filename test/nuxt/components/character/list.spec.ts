@@ -313,7 +313,8 @@ describe("the list of a world's characters", () => {
       )
     }
 
-    it("keeps the pronouns, the wiki link and the hidden dates", async () => {
+    it("keeps the pronouns, the wiki link, the hidden dates and categories", async () => {
+      found = () => ({ ...whole(), categories: [{ ...sailors, secret: true }, unused] })
       const { reload } = await mountList(cast(), all)
       await openForm()
       byTestId("character-form")!.dispatchEvent(new Event("submit", { cancelable: true }))
@@ -325,7 +326,8 @@ describe("the list of a world's characters", () => {
           pronouns: "en:she/her",
           wiki: "https://example.com/ysolde",
           hidden: false,
-          categoryIds: [3],
+          categoryIds: [3, 5],
+          secretCategoryIds: [3],
           calendarId: 42,
           birth: { day: 3, month: 1, year: 1 },
           death: null,

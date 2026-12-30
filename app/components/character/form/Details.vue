@@ -103,9 +103,14 @@ async function submit() {
   isLoading.value = true
   hasError.value = false
 
-  const { categoryIds: _, ...fields } = toCharacter(form.value)
+  const { categoryIds: _, secretCategoryIds, ...fields } = toCharacter(form.value)
+  const categoryIds = chosenCategories.value.map(({ id }) => id!)
   const details = categories.value
-    ? { ...fields, categoryIds: chosenCategories.value.map(({ id }) => id!) }
+    ? {
+        ...fields,
+        categoryIds,
+        secretCategoryIds: categoryIds.filter((id) => secretCategoryIds?.includes(id))
+      }
     : fields
   const { data: saved, error } = await tryCatch(
     character
@@ -197,6 +202,7 @@ async function submit() {
       </span>
       <CharacterInputCategories
         v-model="form.categoryIds"
+        v-model:secret-ids="form.secretCategoryIds"
         :categories="categoryChoices"
         :disabled="!categories"
         :aria-labelledby="`${id}-categories`"

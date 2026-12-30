@@ -44,13 +44,14 @@ describe("toFormCharacter", () => {
           ...stored,
           categories: [
             { id: 5, name: "merchants" },
-            { id: 3, name: "sailors", color: "blue" }
+            { id: 3, name: "sailors", color: "blue", secret: true }
           ]
         })
       )
     ).toEqual({
       name: "Ilse",
       categoryIds: [5, 3],
+      secretCategoryIds: [3],
       hidden: true,
       calendarId: 1,
       hiddenBirth: false,
@@ -66,6 +67,7 @@ describe("toFormCharacter", () => {
       pronouns: null,
       description: null,
       categoryIds: [],
+      secretCategoryIds: [],
       hidden: true,
       calendarId: 2,
       birth: null,
