@@ -61,7 +61,11 @@ const characters: Character[] = [
     hidden: false,
     portraitPath: kitPortraits.captain,
     birth: inYear(1418),
-    categories: [{ id: -1, name: "sailors", color: "blue", hidden: false }]
+    categories: [
+      { id: -3, name: "crew of the Grey Heron", color: "sky", hidden: false },
+      { id: -4, name: "house Marrow", color: "amber", hidden: false },
+      { id: -1, name: "sailors", color: "blue", hidden: false }
+    ]
   },
   {
     id: -2,

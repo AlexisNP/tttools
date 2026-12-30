@@ -107,6 +107,17 @@ describe("character card", () => {
     expect(hidden.get(CATEGORY).classes()).toContain("element-none")
   })
 
+  it("shows two categories, and how many more there are", async () => {
+    const categories = ["heron", "marrow", "port", "smiths"].map((name, id) => ({ id, name }))
+    const wrapper = await mountCard({ categories })
+    expect(wrapper.findAll(CATEGORY).map((one) => one.text())).toEqual(["Heron", "Marrow"])
+    const more = wrapper.get('[data-testid="character-card-more"]')
+    expect(more.get('[aria-hidden="true"]').text()).toBe("+2")
+    expect(more.get(".sr-only").text()).toBe("Port, Smiths")
+    const two = await mountCard({ categories: categories.slice(0, 2) })
+    expect(two.find('[data-testid="character-card-more"]').exists()).toBe(false)
+  })
+
   it("leaves out what the character does not have", async () => {
     const wrapper = await mountCard()
     expect(wrapper.find(META).exists()).toBe(false)

@@ -14,6 +14,7 @@ import {
   filterCharacters,
   groupCharacters,
   sortCharacters,
+  type CharacterGroup,
   type CharacterListFilters,
   type CharacterListOrder
 } from "~/utils/character/characterList"
@@ -80,13 +81,20 @@ const listed = computed(() =>
     locale.value
   )
 )
-const page = useListPage(() => listed.value.length, CHARACTERS_PER_PAGE)
-const groups = computed(() =>
-  pageOfGroups(
-    groupCharacters(listed.value, knownCategories.value, order.value),
-    page.value,
-    CHARACTERS_PER_PAGE
-  )
+const allGroups = computed(() => {
+  const shown =
+    category.value === "all"
+      ? knownCategories.value
+      : knownCategories.value.filter(({ id }) => String(id) === category.value)
+  return groupCharacters(listed.value, shown, order.value)
+})
+const lineCount = computed(() => allGroups.value.reduce((sum, { total }) => sum + total, 0))
+const page = useListPage(() => lineCount.value, CHARACTERS_PER_PAGE)
+const groups = computed(() => pageOfGroups(allGroups.value, page.value, CHARACTERS_PER_PAGE))
+const showCategories = computed(() =>
+  order.value === "category"
+    ? listed.value.some((character) => (character.categories?.length ?? 0) > 1)
+    : hasCategories.value
 )
 const {
   isSelected,
@@ -123,18 +131,24 @@ function focusListStart() {
   else (searchField.value?.$el as HTMLElement | undefined)?.focus()
 }
 
-function focusRow(id: number | undefined, action: "edit" | "delete") {
-  const row = rows.value?.find((other) => other.id === id)
+function focusRow(
+  id: number | undefined,
+  group: CharacterGroup["key"] | undefined,
+  action: "edit" | "delete"
+) {
+  const lines = rows.value?.filter((other) => other.id === id)
+  const row = lines?.find((other) => other.group === group) ?? lines?.[0]
   if (row) row.focus(action)
   else focusListStart()
 }
 
 const edited = shallowRef<Character>()
+const openedFrom = ref<CharacterGroup["key"]>()
 const loadingId = ref<number>()
 const isEditing = ref(false)
 const hasOpenedEdit = useOpenedOnce(isEditing)
 
-async function edit({ id }: Character) {
+async function edit({ id }: Character, group: CharacterGroup["key"]) {
   if (loadingId.value !== undefined) return
   loadingId.value = id
   const { data } = await tryCatch(
@@ -150,6 +164,7 @@ async function edit({ id }: Character) {
     return
   }
   edited.value = data.data
+  openedFrom.value = group
   isEditing.value = true
 }
 
@@ -160,7 +175,7 @@ async function handleSaved() {
 
 function handleEditClosed(event: Event) {
   event.preventDefault()
-  focusRow(edited.value?.id, "edit")
+  focusRow(edited.value?.id, openedFrom.value, "edit")
 }
 
 const isBulkEditing = ref(false)
@@ -188,9 +203,10 @@ const isDeleting = ref(false)
 const hasOpenedDelete = useOpenedOnce(isDeleting)
 let isGone = false
 
-function confirmDelete(character: Character) {
+function confirmDelete(character: Character, group: CharacterGroup["key"]) {
   isGone = false
   deleted.value = character
+  openedFrom.value = group
   isDeleting.value = true
 }
 
@@ -209,7 +225,7 @@ async function handleDeleteClosed() {
     await reload()
     await nextTick()
   }
-  focusRow(deleted.value?.id, "delete")
+  focusRow(deleted.value?.id, openedFrom.value, "delete")
 }
 </script>
 
@@ -373,19 +389,20 @@ async function handleDeleteClosed() {
           ref="rows"
           :character
           :selected="isSelected(character)"
-          :show-category="hasCategories && group.key === 'all'"
+          :group="group.key"
+          :show-categories="showCategories"
           :editable="!!calendars"
           :loading="loadingId === character.id"
           @update:selected="select(character, $event)"
-          @edit="edit(character)"
-          @delete="confirmDelete(character)"
+          @edit="edit(character, group.key)"
+          @delete="confirmDelete(character, group.key)"
         />
       </ul>
     </section>
 
     <ListPagination
       :page
-      :total="listed.length"
+      :total="lineCount"
       :page-size="CHARACTERS_PER_PAGE"
       class="mt-6 max-md:justify-center"
       data-testid="characters-pagination"

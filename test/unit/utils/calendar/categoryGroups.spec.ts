@@ -24,6 +24,29 @@ describe("groupByCategory", () => {
     expect(groups.map(({ category }) => category)).toEqual([null, secrets, wars])
     expect(groupByCategory([], [wars])).toEqual([])
   })
+
+  it("puts what has several categories in each of their groups, those given alone", () => {
+    const several = [
+      { id: 1, categories: [secrets, wars] },
+      { id: 2, categories: [] },
+      { id: 3, categories: [wars] }
+    ]
+    const ids = (categories: Category[]) =>
+      groupByCategory(several, categories).map(({ key, total, items }) => [
+        key,
+        total,
+        items.map(({ id }) => id)
+      ])
+    expect(ids([wars, secrets])).toEqual([
+      ["none", 1, [2]],
+      [2, 1, [1]],
+      [1, 2, [1, 3]]
+    ])
+    expect(ids([secrets])).toEqual([
+      ["none", 1, [2]],
+      [2, 1, [1]]
+    ])
+  })
 })
 
 describe("pageOfGroups", () => {

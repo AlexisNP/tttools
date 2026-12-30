@@ -11,10 +11,11 @@ export function groupByCategory<T extends { category?: Category | null; categori
   items: T[],
   categories: Category[]
 ): CategoryGroup<T>[] {
-  const byCategory = Map.groupBy(
-    items,
-    (item) => (item.categories?.[0] ?? item.category)?.id ?? "none"
-  )
+  const lines = items.flatMap((item) => {
+    const ids = (item.categories ?? [item.category]).flatMap((category) => category?.id ?? [])
+    return (ids.length ? ids : (["none"] as const)).map((key) => ({ key, item }))
+  })
+  const byCategory = Map.groupBy(lines, ({ key }) => key)
   const groups = [
     { key: "none" as const, category: null },
     ...sortCategories(categories).flatMap((category) =>
@@ -23,7 +24,7 @@ export function groupByCategory<T extends { category?: Category | null; categori
   ]
 
   return groups.flatMap(({ key, category }) => {
-    const grouped = byCategory.get(key)
+    const grouped = byCategory.get(key)?.map(({ item }) => item)
     return grouped ? [{ key, category, total: grouped.length, items: grouped }] : []
   })
 }

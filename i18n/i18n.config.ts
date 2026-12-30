@@ -922,7 +922,7 @@ export default defineI18nConfig(() => ({
           nameSingular: "Character",
           namePlural: "Characters",
           private: "Private",
-          privateByCategory: "Private, because its category is private",
+          privateByCategory: "Private, because one of its categories is private",
           public: "Public",
           publicLater: "Public once {world} is public",
           publicHelp: "Anyone with the link can see this character, as long as {world} is public.",
@@ -941,7 +941,7 @@ export default defineI18nConfig(() => ({
             saved: "The categories were saved.",
             saveError: "The categories could not be saved. Try again.",
             loadError: "The categories could not be loaded.",
-            lost: "These deleted categories have characters, which will have no category:",
+            lost: "These deleted categories will be removed from their characters:",
             lostCount: "{category}: {count} character | {category}: {count} characters",
             form: {
               description:
@@ -2886,7 +2886,7 @@ export default defineI18nConfig(() => ({
           nameSingular: "Personnage",
           namePlural: "Personnages",
           private: "Privé",
-          privateByCategory: "Privé, car sa catégorie est privée",
+          privateByCategory: "Privé, car une de ses catégories est privée",
           public: "Public",
           publicLater: "Public dès que {world} le sera",
           publicHelp:
@@ -2907,7 +2907,7 @@ export default defineI18nConfig(() => ({
             saved: "Les catégories ont été enregistrées.",
             saveError: "Les catégories n'ont pas pu être enregistrées. Réessayez.",
             loadError: "Les catégories n'ont pas pu être chargées.",
-            lost: "Ces catégories supprimées ont des personnages, qui n'auront plus de catégorie\u00a0:",
+            lost: "Ces catégories supprimées seront retirées de leurs personnages\u00a0:",
             lostCount:
               "{category}\u00a0: {count} personnage | {category}\u00a0: {count} personnages",
             form: {

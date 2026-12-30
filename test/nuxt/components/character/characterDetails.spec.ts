@@ -206,7 +206,7 @@ describe("character details form", () => {
       "This category is private. Only you will see this character."
     )
     expect(form.text()).not.toContain("Anyone with the link")
-    expect(form.text()).toContain("Private, because its category is private")
+    expect(form.text()).toContain("Private, because one of its categories is private")
   })
 
   it("leaves the category alone when the categories cannot be loaded", async () => {

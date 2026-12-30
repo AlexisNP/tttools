@@ -4,15 +4,18 @@ import { PhEyeClosed, PhPencilSimple, PhTrash } from "@phosphor-icons/vue"
 import { focusRing, ghostHover } from "@/lib/interactive"
 import { cn } from "@/lib/utils"
 import { isPrivateCharacter, type Character } from "@@/models/Characters"
+import type { CharacterGroup } from "~/utils/character/characterList"
 
 const {
   character,
-  showCategory = false,
+  group = "all",
+  showCategories = false,
   editable = false,
   loading = false
 } = defineProps<{
   character: Character
-  showCategory?: boolean
+  group?: CharacterGroup["key"]
+  showCategories?: boolean
   editable?: boolean
   loading?: boolean
 }>()
@@ -23,7 +26,13 @@ const emit = defineEmits<{ edit: []; delete: [] }>()
 
 const { t } = useI18n()
 
-const category = computed(() => character.categories?.[0])
+const isGrouped = computed(() => group !== "all")
+const categories = computed(() => (character.categories ?? []).filter(({ id }) => id !== group))
+const categoryNames = computed(() =>
+  categories.value.length > 1
+    ? categories.value.map(({ name }) => capitalize(name)).join(", ")
+    : undefined
+)
 const dates = computed(() => cardDates(character))
 
 const editButton = useTemplateRef<ComponentPublicInstance>("editButton")
@@ -34,7 +43,7 @@ function focus(action: "edit" | "delete") {
   ;(button?.$el as HTMLElement | undefined)?.focus()
 }
 
-defineExpose({ id: character.id, focus })
+defineExpose({ id: character.id, group, focus })
 </script>
 
 <template>
@@ -84,7 +93,7 @@ defineExpose({ id: character.id, focus })
               cn(
                 'min-w-0 truncate text-sm text-muted-foreground lg:flex-1',
                 selected && 'group-hover:text-foreground',
-                showCategory && 'max-lg:hidden'
+                showCategories && !isGrouped && 'max-lg:hidden'
               )
             "
             data-testid="character-row-summary"
@@ -93,13 +102,42 @@ defineExpose({ id: character.id, focus })
           </span>
         </span>
         <span
-          v-if="showCategory"
-          class="bgc min-w-0 text-sm before:shrink-0 lg:w-44 lg:shrink-0 xl:w-52"
-          :class="`element-${category?.color ?? 'none'}`"
-          data-testid="character-row-category"
+          v-if="showCategories"
+          :class="
+            cn(
+              'relative flex min-w-0 flex-wrap gap-x-3.5 text-sm lg:w-44 lg:shrink-0 lg:flex-nowrap lg:gap-x-2 xl:w-52',
+              isGrouped && (categories.length ? 'max-md:hidden' : 'max-lg:hidden')
+            )
+          "
+          :title="categoryNames"
+          data-testid="character-row-categories"
         >
-          <span class="truncate">
-            {{ category ? capitalize(category.name) : t("entity.character.category.none") }}
+          <span
+            v-for="(category, index) in categories"
+            :key="category.id"
+            :class="
+              cn(
+                'bgc min-w-0 before:shrink-0',
+                `element-${category.color ?? 'none'}`,
+                index > 0 && 'lg:sr-only'
+              )
+            "
+          >
+            <span class="truncate">{{ capitalize(category.name) }}</span>
+          </span>
+          <span
+            v-if="categories.length > 1"
+            class="shrink-0 text-muted-foreground max-lg:hidden"
+            aria-hidden="true"
+            data-testid="character-row-more"
+          >
+            +{{ categories.length - 1 }}
+          </span>
+          <span
+            v-if="!categories.length && !isGrouped"
+            class="bgc element-none min-w-0 before:shrink-0"
+          >
+            <span class="truncate">{{ t("entity.character.category.none") }}</span>
           </span>
         </span>
       </span>
@@ -116,7 +154,7 @@ defineExpose({ id: character.id, focus })
       >
         {{ t(`entity.character.${dates.key}`, dates.years) }}
       </span>
-      <span v-else-if="showCategory" class="min-w-28 max-md:hidden" aria-hidden="true" />
+      <span v-else-if="showCategories" class="min-w-28 max-md:hidden" aria-hidden="true" />
       <span class="flex w-4.5 shrink-0 max-md:empty:hidden">
         <PhEyeClosed
           v-if="isPrivateCharacter(character)"

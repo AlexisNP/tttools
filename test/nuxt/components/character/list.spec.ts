@@ -116,7 +116,7 @@ describe("the list of a world's characters", () => {
     const [, sailing, plotting] = allByTestId("characters-group")
     expect(text(sailing!.querySelector("header"))).toBe("Sailors2 characters")
     expect(text(plotting!.querySelector("header"))).toContain("Private category")
-    expect(inRow("Ana", "category")).toBeNull()
+    expect(inRow("Ana", "categories")).toBeNull()
   })
 
   it("leads to each character's page, with its summary, its years and a closed eye", async () => {
@@ -134,9 +134,10 @@ describe("the list of a world's characters", () => {
     expect(pressed()).toEqual(["By category"])
     await click(byTestId("characters-order-name"))
     expect(groups()).toEqual([["By name", "Ana, Hask, Tobin, Ysolde"]])
-    expect(text(inRow("Ana", "category"))).toBe("Sailors")
-    expect(inRow("Ana", "category")!.classList).toContain("element-blue")
-    expect(text(inRow("Tobin", "category"))).toBe("No category")
+    expect(text(inRow("Ana", "categories"))).toBe("Sailors")
+    expect(inRow("Ana", "categories")!.querySelector(".element-blue")).not.toBeNull()
+    expect(inRow("Ana", "more")).toBeNull()
+    expect(text(inRow("Tobin", "categories"))).toBe("No category")
 
     await click(byTestId("characters-order-edit"))
     expect(groups()).toEqual([["Last edited", "Tobin, Ana, Hask, Ysolde"]])
@@ -161,13 +162,72 @@ describe("the list of a world's characters", () => {
     expect(text(byTestId("characters-no-match"))).toBe("No character matches these filters.")
   })
 
+  describe("with characters in several categories", () => {
+    const both = () => {
+      const [ysolde, ...others] = cast()
+      return [{ ...ysolde!, categories: [unused, sailors] }, ...others]
+    }
+    const lines = (name: string) =>
+      allByTestId("character-row").filter((element) => text(element).includes(name))
+    const others = (name: string) =>
+      lines(name).map((line) =>
+        text(line.querySelector('[data-testid="character-row-categories"]'))
+      )
+
+    it("lists them under each one, with the others on the line, and counts them once", async () => {
+      await mountList(both(), all)
+      expect(groups()).toEqual([
+        ["No category", "Tobin"],
+        ["Merchants", "Ysolde"],
+        ["Sailors", "Ana, Ysolde"],
+        ["Traitors", "Hask"]
+      ])
+      expect(count()).toBe("4 characters")
+      expect(others("Ysolde")).toEqual(["Sailors", "Merchants"])
+      expect(others("Hask")).toEqual([""])
+    })
+
+    it("shows how many more there are when the list goes by name", async () => {
+      await mountList(both(), all)
+      await click(byTestId("characters-order-name"))
+      expect(lines("Ysolde")).toHaveLength(1)
+      expect(text(inRow("Ysolde", "more"))).toBe("+1")
+      expect(inRow("Ysolde", "categories")!.title).toBe("Merchants, Sailors")
+    })
+
+    it("lists only the group of the category chosen", async () => {
+      const { list } = await mountList(both(), all)
+      await choose(list, 0, "5")
+      expect(groups()).toEqual([["Merchants", "Ysolde"]])
+      expect(count()).toBe("1 of 4 characters")
+    })
+
+    it("ticks every line of a character at once", async () => {
+      await mountList(both(), all)
+      await click(inRow("Ysolde", "select"))
+      expect(lines("Ysolde").map((line) => line.dataset.selected)).toEqual(["true", "true"])
+      expect(text(byTestId("characters-bulk-bar"))).toContain("1 character selected")
+    })
+
+    it("has 50 lines a page", async () => {
+      await mountList(
+        many(30).map((item) => ({ ...item, categories: [unused, sailors] })),
+        all
+      )
+      expect(names()).toHaveLength(50)
+      expect(groups().map(([name]) => name)).toEqual(["Merchants", "Sailors"])
+      expect(count()).toBe("30 characters")
+      expect(byTestId("characters-pagination")).not.toBeNull()
+    })
+  })
+
   it("goes by name in a world without categories, and says what they are for", async () => {
     await mountList([character(10), character(2)], { categories: [] })
     expect(groups()).toEqual([["By name", "Guard 2, Guard 10"]])
     expect(text(byTestId("characters-first-category"))).toMatch(/^Create categories/)
     expect(byTestId("characters-category")).toBeNull()
     expect(byTestId("characters-order-category")).toBeNull()
-    expect(inRow("Guard 2", "category")).toBeNull()
+    expect(inRow("Guard 2", "categories")).toBeNull()
   })
 
   it("forgets the category it filters by when that one is deleted", async () => {
@@ -288,6 +348,22 @@ describe("the list of a world's characters", () => {
       await vi.waitFor(() => expect(byTestId("character-form")).toBeNull())
       expect(groups().at(-1)).toEqual(["Traitors", "Hask, Ysolde"])
       await vi.waitFor(() => expect(document.activeElement).toBe(inRow("Ysolde", "edit")))
+    })
+
+    it("gives the focus back to the line it came from, not to the character's first one", async () => {
+      const [ysolde, ...others] = cast()
+      await mountList([{ ...ysolde!, categories: [unused, sailors] }, ...others], all)
+      const buttons = () =>
+        allByTestId("character-row-delete").filter((button) =>
+          button.getAttribute("aria-label")!.includes("Ysolde")
+        )
+      await click(buttons()[1]!)
+      await vi.waitFor(() => expect(byTestId("character-delete-dialog")).not.toBeNull())
+      ;[...document.querySelectorAll<HTMLElement>('[role="alertdialog"] button')]
+        .find((button) => text(button) === "Cancel")!
+        .click()
+      await vi.waitFor(() => expect(byTestId("character-delete-dialog")).toBeNull())
+      await vi.waitFor(() => expect(document.activeElement).toBe(buttons()[1]))
     })
 
     it("says when the character cannot be loaded, and opens no form", async () => {
