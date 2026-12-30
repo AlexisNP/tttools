@@ -26,9 +26,10 @@ export default defineEventHandler(async (event) => {
       .eq("short_id", shortId)
       .order("position", { referencedTable: "sections" })
       .order("id", { referencedTable: "sections" })
-      .maybeSingle<StoredCharacter>()
+      .order("id", { referencedTable: "relationships" })
+      .maybeSingle<StoredCharacterPage>()
     if (error) throw unknownError()
-    return { data: data && toSentCharacter(data) }
+    return { data: data && toCharacterPage(data) }
   }
 
   const client = asVisitor ? visitorSupabaseClient(event) : await serverSupabaseClient(event)
@@ -42,10 +43,11 @@ export default defineEventHandler(async (event) => {
       .select(CHARACTER_FIELDS + hiddenDates)
       .order("position", { referencedTable: "sections" })
       .order("id", { referencedTable: "sections" })
+      .order("id", { referencedTable: "relationships" })
       .eq("id", id)
-      .maybeSingle<StoredCharacter>()
+      .maybeSingle<StoredCharacterPage>()
     if (error) throw unknownError()
-    return { data: data && toSentCharacter(data) }
+    return { data: data && toCharacterPage(data) }
   }
 
   if (latest) {

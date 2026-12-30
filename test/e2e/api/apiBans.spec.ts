@@ -10,6 +10,7 @@ import {
   createCharacter,
   createCharacterCategory,
   createEvent,
+  createRelationship,
   createSection,
   createUser,
   createWorld,
@@ -24,6 +25,7 @@ const ALLOWED = [
   "DELETE /api/calendars/[id]",
   "DELETE /api/calendars/events/[id]",
   "DELETE /api/characters/[id]",
+  "DELETE /api/characters/relationships/[id]",
   "DELETE /api/characters/sections/[id]",
   "DELETE /api/worlds/[id]",
   "POST /api/account/deletion"
@@ -61,6 +63,8 @@ describe("banned accounts in the API", async () => {
   let monthId: number
   let characterId: number
   let sectionId: number
+  let categoryId: number
+  let relationshipId: number
 
   const visibleCalendar = async (user: TestUser | null) =>
     (await call(user, "GET", `/api/calendars/query?shortId=${calendar.short_id}`)).body.data?.id
@@ -78,6 +82,11 @@ describe("banned accounts in the API", async () => {
     wiki: null
   })
   const section = () => ({ title: "New section", content: "", hidden: false })
+  const relationship = () => ({
+    target: { type: "category", id: categoryId },
+    name: "New relationship",
+    hidden: false
+  })
   const newWorld = (user: TestUser) => ({ name: "New world", gmId: user.id })
 
   function writes(): [route: string, body?: unknown, id?: number][] {
@@ -112,6 +121,8 @@ describe("banned accounts in the API", async () => {
       ["POST /api/characters/[id]/sections", section(), characterId],
       ["PATCH /api/characters/[id]/sections/order", { ids: [sectionId] }, characterId],
       ["PATCH /api/characters/sections/[id]", section(), sectionId],
+      ["POST /api/characters/[id]/relationships", relationship(), characterId],
+      ["PATCH /api/characters/relationships/[id]", relationship(), relationshipId],
       ["PATCH /api/account/profile", { name: "New name" }],
       ["POST /api/reports/create", { target: "world", targetId: world.id, reason: "spam" }],
       ["POST /api/moderation/request-review", { target: "world", targetId: world.id }]
@@ -134,10 +145,11 @@ describe("banned accounts in the API", async () => {
     ;[banned, other] = await Promise.all([createUser("Banned"), createUser("Other")])
     world = await createWorld(banned)
     calendar = await createCalendar(world.id)
-    await createCharacterCategory(world.id, "Old crew")
+    categoryId = (await createCharacterCategory(world.id, "Old crew")).id
     eventId = (await createEvent(calendar.id, "Old event")).id
     characterId = (await createCharacter(world.id, "Old character")).id
     sectionId = (await createSection(characterId, "Old section")).id
+    relationshipId = (await createRelationship(characterId, { categoryId }, "Old relationship")).id
     const { data } = await admin
       .from("calendar_months")
       .select("id")
@@ -189,7 +201,7 @@ describe("banned accounts in the API", async () => {
     const { data } = await admin
       .from("worlds")
       .select(
-        "name, calendars (name, calendar_months (name), calendar_events (title)), characters (name, hidden, character_sections (title)), character_categories (name)"
+        "name, calendars (name, calendar_months (name), calendar_events (title)), characters (name, hidden, character_sections (title), character_relationships!character_id (name)), character_categories (name)"
       )
       .eq("gm_id", banned.id)
     expect(data).toEqual([
@@ -203,7 +215,12 @@ describe("banned accounts in the API", async () => {
           }
         ],
         characters: [
-          { name: "Old character", hidden: false, character_sections: [{ title: "Old section" }] }
+          {
+            name: "Old character",
+            hidden: false,
+            character_sections: [{ title: "Old section" }],
+            character_relationships: [{ name: "Old relationship" }]
+          }
         ],
         character_categories: [{ name: "Old crew" }]
       }
@@ -244,10 +261,16 @@ describe("banned accounts in the API", async () => {
     const doomedEvent = await createEvent(doomedCalendar.id, "Doomed")
     const doomedCharacter = await createCharacter(doomedWorld.id, "Doomed")
     const doomedSection = await createSection(doomedCharacter.id, "Doomed")
+    const doomedRelationship = await createRelationship(
+      doomedCharacter.id,
+      { characterId },
+      "Doomed"
+    )
     for (const [path, table, id] of [
       ["/api/calendars/events", "calendar_events", doomedEvent.id],
       ["/api/calendars", "calendars", doomedCalendar.id],
       ["/api/characters/sections", "character_sections", doomedSection.id],
+      ["/api/characters/relationships", "character_relationships", doomedRelationship.id],
       ["/api/characters", "characters", doomedCharacter.id],
       ["/api/worlds", "worlds", doomedWorld.id]
     ] as const) {

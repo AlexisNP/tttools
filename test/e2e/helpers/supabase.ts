@@ -206,6 +206,22 @@ export async function createSection(
   })
 }
 
+export async function createRelationship(
+  characterId: number,
+  target: { characterId: number } | { categoryId: number },
+  name: string,
+  extra: Record<string, unknown> = {}
+) {
+  return insert<{ id: number; name: string }>("character_relationships", {
+    name,
+    character_id: characterId,
+    ...("characterId" in target
+      ? { target_character_id: target.characterId }
+      : { target_category_id: target.categoryId }),
+    ...extra
+  })
+}
+
 export async function reportContent(user: TestUser, target: ContentTarget, targetId: number) {
   const client = anonClient()
   const { error: sessionError } = await client.auth.setSession(user.session)

@@ -38,6 +38,7 @@ export const CHARACTER_FIELDS = `
   moderation,
   worldId:world_id,
   sections:character_sections (${SECTION_FIELDS}),
+  relationships:character_relationships!character_id (${RELATIONSHIP_FIELDS}),
   world:worlds (
     id,
     name,
@@ -73,7 +74,8 @@ interface StoredCharacterParts {
 }
 
 export type Stored<T extends CalendarCharacter> = Omit<T, "categories"> & StoredCharacterParts
-export type StoredCharacter = Stored<Character>
+export type StoredCharacter = Stored<Omit<Character, "relationships">>
+export type StoredCharacterPage = StoredCharacter & { relationships: StoredRelationship[] }
 
 export function toSentCharacter<T extends Omit<CalendarCharacter, "categories">>({
   hiddenDates,
@@ -89,6 +91,10 @@ export function toSentCharacter<T extends Omit<CalendarCharacter, "categories">>
     hiddenBirth: Boolean(hiddenDates.birth),
     hiddenDeath: Boolean(hiddenDates.death)
   }
+}
+
+export function toCharacterPage({ relationships, ...character }: StoredCharacterPage): Character {
+  return { ...toSentCharacter(character), relationships: toSentRelationships(relationships) }
 }
 
 export function toCharacterCard(character: StoredCharacter): Character {
