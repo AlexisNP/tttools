@@ -4,6 +4,7 @@ import {
   CHARACTER_SECTIONS_MAX,
   type CalendarCharacter,
   type Character,
+  type CharacterMap,
   type CharacterIssue
 } from "@@/models/Characters"
 import type { RPGDate } from "@@/models/Date"
@@ -31,6 +32,16 @@ export const CHARACTER_CARD_FIELDS = `
   ${CHARACTER_CATEGORIES}
 `
 
+export const PAGE_WORLD_FIELDS = `
+  id,
+  name,
+  gmId:gm_id,
+  authorName:author_name,
+  scene,
+  state,
+  moderation
+`
+
 export const CHARACTER_FIELDS = `
   ${CHARACTER_CARD_FIELDS},
   pronouns,
@@ -39,15 +50,8 @@ export const CHARACTER_FIELDS = `
   worldId:world_id,
   sections:character_sections (${SECTION_FIELDS}),
   relationships:character_relationships!character_id (${RELATIONSHIP_FIELDS}),
-  world:worlds (
-    id,
-    name,
-    gmId:gm_id,
-    authorName:author_name,
-    scene,
-    state,
-    moderation
-  )
+  maps:relationship_map_items (map:relationship_maps (id, shortId:short_id, name, hidden)),
+  world:worlds (${PAGE_WORLD_FIELDS})
 `
 
 export const PUBLIC_CHARACTER_FIELDS = `
@@ -74,8 +78,11 @@ interface StoredCharacterParts {
 }
 
 export type Stored<T extends CalendarCharacter> = Omit<T, "categories"> & StoredCharacterParts
-export type StoredCharacter = Stored<Omit<Character, "relationships">>
-export type StoredCharacterPage = StoredCharacter & { relationships: StoredRelationship[] }
+export type StoredCharacter = Stored<Omit<Character, "relationships" | "maps">>
+export type StoredCharacterPage = StoredCharacter & {
+  relationships: StoredRelationship[]
+  maps: { map: CharacterMap | null }[]
+}
 
 export function toSentCharacter<T extends Omit<CalendarCharacter, "categories">>({
   hiddenDates,
@@ -93,8 +100,20 @@ export function toSentCharacter<T extends Omit<CalendarCharacter, "categories">>
   }
 }
 
-export function toCharacterPage({ relationships, ...character }: StoredCharacterPage): Character {
-  return { ...toSentCharacter(character), relationships: toSentRelationships(relationships) }
+export function sortMaps<T extends CharacterMap>(maps: T[]): T[] {
+  return maps.toSorted((a, b) => a.name.localeCompare(b.name, "fr", { numeric: true }))
+}
+
+export function toCharacterPage({
+  relationships,
+  maps,
+  ...character
+}: StoredCharacterPage): Character {
+  return {
+    ...toSentCharacter(character),
+    relationships: toSentRelationships(relationships),
+    maps: sortMaps(maps.flatMap(({ map }) => map ?? []))
+  }
 }
 
 export function toCharacterCard(character: StoredCharacter): Character {

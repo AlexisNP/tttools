@@ -6,19 +6,28 @@ import {
   type RelationshipTarget
 } from "@@/models/Relationships"
 
+export const TARGET_CHARACTER_FIELDS = `
+  id,
+  shortId:short_id,
+  name,
+  hidden,
+  portraitPath:portrait_path,
+  categoryLinks:character_categories_links (category:character_categories (hidden))
+`
+
+export const TARGET_CATEGORY_FIELDS = `
+  id,
+  name,
+  color,
+  hidden
+`
+
 export const RELATIONSHIP_FIELDS = `
   id,
   name,
   hidden,
-  character:characters!target_character_id (
-    id,
-    shortId:short_id,
-    name,
-    hidden,
-    portraitPath:portrait_path,
-    categoryLinks:character_categories_links (category:character_categories (hidden))
-  ),
-  category:character_categories (id, name, color, hidden)
+  character:characters!target_character_id (${TARGET_CHARACTER_FIELDS}),
+  category:character_categories (${TARGET_CATEGORY_FIELDS})
 `
 
 interface StoredTargetCharacter {
@@ -34,15 +43,14 @@ interface StoredTargetCategory extends Pick<RelationshipTarget, "id" | "name" | 
   hidden: boolean
 }
 
-export interface StoredRelationship extends Pick<Relationship, "id" | "name" | "hidden"> {
+export interface StoredTargets {
   character: StoredTargetCharacter | null
   category: StoredTargetCategory | null
 }
 
-function toSentTarget({
-  character,
-  category
-}: Pick<StoredRelationship, "character" | "category">): RelationshipTarget | null {
+export type StoredRelationship = Pick<Relationship, "id" | "name" | "hidden"> & StoredTargets
+
+export function toSentTarget({ character, category }: StoredTargets): RelationshipTarget | null {
   if (character) {
     const { hidden, categoryLinks, ...shown } = character
     const categories = categoryLinks.flatMap((link) =>
