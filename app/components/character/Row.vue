@@ -3,7 +3,7 @@ import type { ComponentPublicInstance } from "vue"
 import { PhEyeClosed, PhPencilSimple, PhTrash } from "@phosphor-icons/vue"
 import { focusRing, ghostHover } from "@/lib/interactive"
 import { cn } from "@/lib/utils"
-import { isPrivateCharacter, type Character } from "@@/models/Characters"
+import { isPrivateCharacter, isSecretCategory, type Character } from "@@/models/Characters"
 import type { CharacterGroup } from "~/utils/character/characterList"
 
 const {
@@ -28,6 +28,9 @@ const { t } = useI18n()
 
 const isGrouped = computed(() => group !== "all")
 const categories = computed(() => (character.categories ?? []).filter(({ id }) => id !== group))
+const isSecretHere = computed(() =>
+  character.categories?.some((category) => category.id === group && isSecretCategory(category))
+)
 const categoryNames = computed(() =>
   categories.value.length > 1
     ? categories.value.map(({ name }) => capitalize(name)).join(", ")
@@ -88,6 +91,16 @@ defineExpose({ id: character.id, group, focus })
             {{ character.name }}
           </span>
           <span
+            v-if="isSecretHere"
+            class="flex items-center gap-1 text-caption text-muted-foreground max-lg:order-last lg:shrink-0"
+            :class="{ 'group-hover:text-foreground': selected }"
+            :title="t('entity.character.category.hiddenHere')"
+            data-testid="character-row-secret"
+          >
+            <PhEyeClosed size="16" class="shrink-0" aria-hidden="true" />
+            <span class="lg:max-xl:sr-only">{{ t("entity.character.category.hiddenHere") }}</span>
+          </span>
+          <span
             v-if="character.description"
             :class="
               cn(
@@ -124,6 +137,19 @@ defineExpose({ id: character.id, group, focus })
             "
           >
             <span class="truncate">{{ capitalize(category.name) }}</span>
+            <PhEyeClosed
+              v-if="isSecretCategory(category)"
+              size="16"
+              :class="
+                cn(
+                  'ml-1.5 shrink-0 text-muted-foreground',
+                  selected && 'group-hover:text-foreground'
+                )
+              "
+              role="img"
+              :aria-label="t('entity.character.category.hidden')"
+              data-testid="character-row-category-secret"
+            />
           </span>
           <span
             v-if="categories.length > 1"

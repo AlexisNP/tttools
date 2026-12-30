@@ -85,6 +85,24 @@ describe("a character's page for its GM", () => {
     expect(byTestId("character-copy-link")).toBeNull()
   })
 
+  it("says which category is hidden from visitors, on a character who stays public", async () => {
+    await mountPage({
+      categories: [
+        { id: 3, name: "merchants" },
+        { id: 4, name: "rebels", secret: true },
+        { id: 5, name: "sailors" }
+      ]
+    })
+    expect([...byTestId("character-category")!.querySelectorAll("dd")].map(text)).toEqual([
+      "Merchants",
+      "Rebels",
+      "Hidden from visitors",
+      "Sailors"
+    ])
+    expect(text(byTestId("character-status"))).toBe("Public")
+    expect(byTestId("character-copy-link")).not.toBeNull()
+  })
+
   it("says a private character is private, whatever its category", async () => {
     await mountPage({ hidden: true, categories: [{ id: 4, name: "traitors", hidden: true }] })
     expect(text(byTestId("character-status"))).toBe("Private")

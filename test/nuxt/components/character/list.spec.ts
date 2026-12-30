@@ -187,6 +187,36 @@ describe("the list of a world's characters", () => {
       expect(others("Hask")).toEqual([""])
     })
 
+    it("marks a category hidden for one character, and not for the others of its group", async () => {
+      const [ysolde, ...rest] = cast()
+      const secretly = { ...sailors, secret: true }
+      await mountList([{ ...ysolde!, categories: [unused, secretly] }, ...rest], all)
+      const marks = (name: string, id: string) =>
+        lines(name).map((line) => line.querySelector(`[data-testid="character-row-${id}"]`))
+      const isMarked = (name: string, id: string) => marks(name, id).map((mark) => mark !== null)
+
+      expect(groups()).toContainEqual(["Merchants", "Ysolde"])
+      expect(isMarked("Ysolde", "category-secret")).toEqual([true, false])
+      expect(isMarked("Ysolde", "secret")).toEqual([false, true])
+      expect(text(marks("Ysolde", "secret")[1]! as HTMLElement)).toBe("Hidden category")
+      expect(isMarked("Ana", "secret")).toEqual([false])
+      expect(inRow("Ysolde", "private")).toBeNull()
+
+      await click(byTestId("characters-order-name"))
+      expect(isMarked("Ysolde", "secret")).toEqual([false])
+      const mark = marks("Ysolde", "category-secret")[0]!
+      expect(mark.getAttribute("aria-label")).toBe("Hidden from visitors")
+      expect(mark.closest(".bgc")!.classList).toContain("element-blue")
+      expect(isMarked("Ana", "category-secret")).toEqual([false])
+    })
+
+    it("marks the only category of a character, without the categories column", async () => {
+      const [ysolde, ...rest] = cast()
+      await mountList([{ ...ysolde!, categories: [{ ...sailors, secret: true }] }, ...rest], all)
+      expect(inRow("Ysolde", "categories")).toBeNull()
+      expect(text(inRow("Ysolde", "secret"))).toBe("Hidden category")
+    })
+
     it("shows how many more there are when the list goes by name", async () => {
       await mountList(both(), all)
       await click(byTestId("characters-order-name"))

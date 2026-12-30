@@ -18,6 +18,7 @@ import {
   characterSectionPatchSchema,
   characterSectionSchema,
   isPrivateCharacter,
+  isSecretCategory,
   isYearOnly,
   patchCharactersSchema
 } from "@@/models/Characters"
@@ -311,5 +312,15 @@ describe("characterPortraitIssues", () => {
 
   it.each(["image/webp", "image/jpeg", "image/png"])("accepts %s up to the limit", (type) => {
     expect(characterPortraitIssues({ type, size: CHARACTER_PORTRAIT_MAX_BYTES })).toEqual([])
+  })
+})
+
+describe("isSecretCategory", () => {
+  it("is a public category hidden for one character", () => {
+    const isSecret = (extra: object) => isSecretCategory({ name: "Rebels", ...extra })
+    expect(isSecret({ secret: true })).toBe(true)
+    expect(isSecret({})).toBe(false)
+    expect(isSecret({ hidden: true })).toBe(false)
+    expect(isSecret({ hidden: true, secret: true })).toBe(false)
   })
 })

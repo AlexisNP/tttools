@@ -1,6 +1,6 @@
 <script lang="ts" setup>
 import { PhEyeClosed } from "@phosphor-icons/vue"
-import { isPrivateCharacter, type Character } from "@@/models/Characters"
+import { isPrivateCharacter, isSecretCategory, type Character } from "@@/models/Characters"
 
 const { character, gmId } = defineProps<{
   character: Character
@@ -48,6 +48,14 @@ const isPrivate = computed(() => isPrivateCharacter(character))
           data-testid="character-card-category"
         >
           {{ capitalize(category.name) }}
+          <PhEyeClosed
+            v-if="isSecretCategory(category)"
+            size="16"
+            class="ml-1.5 shrink-0"
+            role="img"
+            :aria-label="$t('entity.character.category.hidden')"
+            data-testid="character-card-secret"
+          />
         </span>
         <span v-if="otherCategories.length" data-testid="character-card-more">
           <span aria-hidden="true">+{{ otherCategories.length }}</span>

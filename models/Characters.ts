@@ -171,6 +171,10 @@ export function isPrivateCharacter({
   return hidden || !!categories?.some((category) => category.hidden)
 }
 
+export function isSecretCategory({ hidden, secret }: CharacterCategory): boolean {
+  return !!secret && !hidden
+}
+
 export function isYearOnly(date: RPGDate): boolean {
   return Number(date.month) === NO_MONTH
 }

@@ -1,7 +1,7 @@
 <script lang="ts" setup>
 import { PhArrowSquareOut, PhEyeClosed } from "@phosphor-icons/vue"
 import { isWebLink } from "@@/models/CalendarEvent"
-import type { Character } from "@@/models/Characters"
+import { isSecretCategory, type Character } from "@@/models/Characters"
 
 const { character, readOnly = false } = defineProps<{
   character: Character
@@ -57,14 +57,22 @@ const facts = computed(() => {
         <dt class="text-caption text-muted-foreground">
           {{ $t(`entity.category.${categories.length > 1 ? "namePlural" : "nameSingular"}`) }}
         </dt>
-        <dd
-          v-for="category in categories"
-          :key="category.id"
-          class="bgc wrap-anywhere before:shrink-0"
-          :class="`element-${category.color ?? 'none'}`"
-        >
-          {{ capitalize(category.name) }}
-        </dd>
+        <template v-for="category in categories" :key="category.id">
+          <dd
+            class="bgc wrap-anywhere before:shrink-0"
+            :class="`element-${category.color ?? 'none'}`"
+          >
+            {{ capitalize(category.name) }}
+          </dd>
+          <dd
+            v-if="isSecretCategory(category)"
+            class="flex items-center gap-1.5 pl-5 text-caption text-muted-foreground"
+            data-testid="character-category-hidden"
+          >
+            <PhEyeClosed size="16" class="shrink-0" />
+            {{ $t("entity.character.category.hidden") }}
+          </dd>
+        </template>
       </div>
       <div v-for="fact in facts" :key="fact.key" :data-testid="`character-${fact.key}`">
         <dt class="text-caption text-muted-foreground">{{ $t(`entity.character.${fact.key}`) }}</dt>

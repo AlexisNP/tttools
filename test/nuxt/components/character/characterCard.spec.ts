@@ -107,6 +107,21 @@ describe("character card", () => {
     expect(hidden.get(CATEGORY).classes()).toContain("element-none")
   })
 
+  it("marks a category hidden for the character, who stays public", async () => {
+    const wrapper = await mountCard({
+      categories: [
+        { id: 3, name: "merchants" },
+        { id: 4, name: "rebels", secret: true }
+      ]
+    })
+    const marks = wrapper
+      .findAll(CATEGORY)
+      .map((one) => one.find('[data-testid="character-card-secret"]'))
+    expect(marks.map((mark) => mark.exists())).toEqual([false, true])
+    expect(marks[1]!.attributes("aria-label")).toBe("Hidden from visitors")
+    expect(wrapper.text()).not.toContain("Private")
+  })
+
   it("shows two categories, and how many more there are", async () => {
     const categories = ["heron", "marrow", "port", "smiths"].map((name, id) => ({ id, name }))
     const wrapper = await mountCard({ categories })
