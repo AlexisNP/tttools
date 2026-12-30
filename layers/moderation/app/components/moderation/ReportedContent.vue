@@ -19,6 +19,7 @@ const version = ref<Version>(first.value ? "first" : "now")
 
 interface Shown {
   title?: string
+  pronouns?: string | null
   summary?: string | null
   description?: string | null
   location?: string | null
@@ -36,6 +37,7 @@ const shownFirst = computed<Shown | null>(() => {
   if (!snapshot) return null
   return {
     title: snapshot.title ?? snapshot.name,
+    pronouns: snapshot.pronouns,
     ...(detail.target === "character"
       ? { summary: snapshot.description, sections: snapshot.sections }
       : { description: snapshot.description }),
@@ -75,6 +77,7 @@ const shownNow = computed<Shown | null>(() => {
     const { birth, death, calendar } = character
     return {
       title: character.name,
+      pronouns: character.pronouns,
       summary: character.description,
       wiki: character.wiki,
       world: character.world?.name,
@@ -159,6 +162,13 @@ const copiedLine = computed(() => {
             </div>
             <p class="font-display text-card-title" data-testid="reported-title">
               {{ shown.title }}
+            </p>
+            <p
+              v-if="shown.pronouns"
+              class="text-caption wrap-anywhere text-muted-foreground"
+              data-testid="reported-pronouns"
+            >
+              {{ t("admin.detail.pronouns", { pronouns: shown.pronouns }) }}
             </p>
             <p v-if="shown.world" class="text-muted-foreground">
               {{ t("admin.detail.inWorld", { world: shown.world }) }}

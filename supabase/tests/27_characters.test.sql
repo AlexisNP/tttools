@@ -121,11 +121,21 @@ select lives_ok($$ select public.save_character('{"name":"Hask","hidden":true}',
 select is(pg_temp.dates(id), '', 'a character may have no date') from added;
 select is((select concat(description, calendar_id, wiki) from public.characters where id = (select id from added)), '',
   'a field left out is emptied');
+select lives_ok($$ select public.save_character('{"name":"Hask","hidden":true,"pronouns":"en:he/him, fr:il/lui"}', (select id from added)) $$,
+  'the GM writes pronouns');
+select is((select pronouns from public.characters where id = (select id from added)), 'en:he/him, fr:il/lui', 'which are kept as typed');
+select lives_ok($$ select public.save_character('{"name":"Hask","hidden":true}', (select id from added)) $$,
+  'a version of the app without the field saves');
+select is((select pronouns from public.characters where id = (select id from added)), 'en:he/him, fr:il/lui', 'and leaves them alone');
+select lives_ok($$ select public.save_character('{"name":"Hask","hidden":true,"pronouns":null}', (select id from added)) $$,
+  'the GM removes them');
+select is((select pronouns from public.characters where id = (select id from added)), null, 'and they are gone');
 
 select throws_ok(format('select public.save_character(%L, %s, %s)', details, target, world), code, message, 'refused: ' || case_name)
 from (values
   ('a blank name', '{"name":"  ","hidden":true}', 'null', '92701', '23514', null),
   ('a long name', jsonb_build_object('name', repeat('x', 121), 'hidden', true)::text, 'null', '92701', '23514', null),
+  ('long pronouns', jsonb_build_object('name', 'X', 'hidden', true, 'pronouns', repeat('x', 121))::text, 'null', '92701', '23514', null),
   ('a date that is not one', '{"name":"X","hidden":true,"birth":{"day":1}}', 'null', '92701', '23514', null),
   ('a hidden date that is not one', '{"name":"X","hidden":true,"birth":{"day":1},"hiddenBirth":true}', 'null', '92701', '23514', null),
   ('a link that is not a web address', '{"name":"X","hidden":true,"wiki":"javascript:alert(1)"}', 'null', '92701', '23514', null),

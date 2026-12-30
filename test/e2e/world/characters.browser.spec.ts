@@ -261,6 +261,7 @@ describe("a character's page", async () => {
   it("saves the details and a portrait from the dialog", async () => {
     const page = await open(gm)
     await page.getByTestId("character-add-portrait").click()
+    await page.getByTestId("character-pronouns-field").fill("en:he/him, fr:il/lui")
     await page.getByTestId("character-description").fill("Harbour captain")
     await page
       .getByTestId("character-portrait-file")
@@ -272,6 +273,18 @@ describe("a character's page", async () => {
     await expect
       .poll(() => page.getByTestId("character-summary").textContent())
       .toContain("Harbour captain")
+    expect(await page.getByTestId("character-pronouns").locator("dd").innerText()).toBe("he/him")
+    for (const [lang, shown] of [
+      ["en", "he/him</dd>"],
+      ["fr", "il/lui</dd>"]
+    ] as const) {
+      const html = await (
+        await fetch(url(`/characters/${character.short_id}`), {
+          headers: { cookie: `tttools_lang=${lang}` }
+        })
+      ).text()
+      expect(html).toContain(shown)
+    }
     expect(await portraitFiles(character.id)).toHaveLength(1)
     expect(
       await page.getByTestId("character-portrait").locator("img").getAttribute("src")

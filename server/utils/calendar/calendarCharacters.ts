@@ -9,6 +9,7 @@ const CALENDAR_CHARACTER_FIELDS = `
   id,
   shortId:short_id,
   name,
+  pronouns,
   description,
   hidden,
   birth,

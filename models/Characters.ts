@@ -9,6 +9,7 @@ import type { World } from "./World"
 
 export const CHARACTER_NAME_MAX = 120
 export const CHARACTER_SUMMARY_MAX = 160
+export const CHARACTER_PRONOUNS_MAX = 120
 export const CHARACTER_SECTIONS_MAX = 20
 export const SECTION_TITLE_MAX = 120
 export const SECTION_CONTENT_MAX = 20_000
@@ -30,6 +31,7 @@ export interface Character {
   id: number
   shortId: string
   name: string
+  pronouns?: string | null
   description?: string | null
   hidden: boolean
   calendarId?: number | null
@@ -55,6 +57,7 @@ export type CalendarCharacter = Pick<
   | "id"
   | "shortId"
   | "name"
+  | "pronouns"
   | "description"
   | "hidden"
   | "birth"
@@ -67,6 +70,7 @@ export type CalendarCharacter = Pick<
 
 export const characterSchema = z.object({
   name: z.string().trim().min(1).max(CHARACTER_NAME_MAX),
+  pronouns: z.string().trim().max(CHARACTER_PRONOUNS_MAX).nullable().optional(),
   description: z.string().trim().max(CHARACTER_SUMMARY_MAX).nullable(),
   hidden: z.boolean(),
   calendarId: z.number().int().positive().nullable(),

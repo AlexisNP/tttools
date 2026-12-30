@@ -396,6 +396,7 @@ describe("admin API", async () => {
   it("moderates a character, without its secrets", async () => {
     const birth = { day: 3, month: 1, year: 1180 }
     const { id, short_id } = await createCharacter(worldId, "Ilse Varn", {
+      pronouns: "en:she/her, fr:elle",
       calendar_id: calendarId,
       birth
     })
@@ -443,6 +444,7 @@ describe("admin API", async () => {
       item: {
         shortId: short_id,
         name: "Ilse Varn",
+        pronouns: "en:she/her, fr:elle",
         birth,
         death: null,
         sections: [{ id: story.id, title: "Story", content: "<p>Born at sea.</p>" }],
@@ -450,7 +452,15 @@ describe("admin API", async () => {
         world: { id: worldId, owner: { username: gm.email } },
         moderation: null
       },
-      reports: [{ snapshot: { name: "Ilse Varn", sections: [{ title: "Story" }] } }],
+      reports: [
+        {
+          snapshot: {
+            name: "Ilse Varn",
+            pronouns: "en:she/her, fr:elle",
+            sections: [{ title: "Story" }]
+          }
+        }
+      ],
       history: []
     })
 

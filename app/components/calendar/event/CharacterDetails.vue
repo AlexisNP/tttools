@@ -18,7 +18,7 @@ const { character, date } = defineProps<{
 }>()
 const emit = defineEmits<{ "query:close-popover": [] }>()
 
-const { t } = useI18n()
+const { t, locale } = useI18n()
 const { getFormattedDateTitle, getRelativeString, jumpToDate, characterLink } = useCalendar()
 const { defaultDate } = storeToRefs(useCalendar())
 
@@ -30,6 +30,7 @@ const kind = computed(() => {
     ? t(`entity.character.onCalendar.kind.${date.kind}`)
     : t(`entity.character.onCalendar.kind.${date.kind}Age`, { count }, count)
 })
+const pronouns = computed(() => shownPronouns(character.pronouns, locale.value))
 const isModerated = computed(() => Boolean(character.moderation?.hiddenAt))
 const link = computed(() => characterLink(character))
 
@@ -54,6 +55,14 @@ function goToBirth() {
           <h2 class="text-lg leading-snug font-semibold wrap-anywhere">
             {{ character.name }}
           </h2>
+          <p
+            v-if="pronouns"
+            class="text-caption wrap-anywhere text-muted-foreground"
+            data-testid="character-card-pronouns"
+          >
+            <span class="sr-only">{{ $t("entity.character.pronouns") }}</span>
+            {{ pronouns }}
+          </p>
           <p class="flex items-center gap-1.5 text-sm font-medium">
             <component :is="icons[date.kind]" size="16" weight="fill" class="shrink-0" />
             {{ kind }}

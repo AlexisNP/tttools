@@ -10,7 +10,7 @@ const { character, readOnly = false } = defineProps<{
 
 defineSlots<{ default?: () => unknown }>()
 
-const { t } = useI18n()
+const { t, locale } = useI18n()
 const store = useCalendar()
 const { activeCalendar } = storeToRefs(store)
 
@@ -33,6 +33,11 @@ const facts = computed(() => {
   const write = (date: Character["birth"]) =>
     date ? characterDate(date, calendar.value ? store : null) : null
   return [
+    {
+      key: "pronouns",
+      text: shownPronouns(character.pronouns, locale.value) || null,
+      hidden: false
+    },
     { key: "born", text: write(character.birth), hidden: character.hiddenBirth },
     { key: "died", text: write(character.death), hidden: character.hiddenDeath },
     { key: "age", text: age.value, hidden: false }
