@@ -287,6 +287,20 @@ describe("seasons input", () => {
     expect(toggle.attributes("aria-expanded")).toBe("false")
   })
 
+  it("marks each season with its colour, or a grey one", async () => {
+    const { wrapper, state } = await mountSeasons((list) => [
+      { name: "Hiver", month: list[3]! },
+      { name: "Été", month: list[1]!, color: "amber" }
+    ])
+    const marks = () => wrapper.findAll('[data-testid="season-mark"]').map((mark) => mark.classes())
+    expect(marks()[0]).toContain("element-none")
+    expect(marks()[1]).toContain("element-amber")
+
+    state.seasons[0]!.color = "sky"
+    await flushPromises()
+    expect(marks()[0]).toContain("element-sky")
+  })
+
   it("previews each season's dates, in the order they start", async () => {
     const { wrapper } = await mountSeasons((list) => [
       { name: "Hiver", month: list[3]!, day: 21 },

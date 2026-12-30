@@ -38,10 +38,10 @@ const unit = computed<DateShiftUnit>(() =>
   units.value.includes(operation.value.unit) ? operation.value.unit : "days"
 )
 
-/** A toggle group lets its item be turned off: one direction is always on */
-function setDirection(value: AcceptableValue) {
-  if (value === "add" || value === "subtract") operation.value.direction = value
-}
+const directions = computed(() => [
+  { value: "add" as const, label: t("entity.calendar.sidebar.add") },
+  { value: "subtract" as const, label: t("entity.calendar.sidebar.subtract") }
+])
 
 function setAmount(value: string | number) {
   operation.value.amount = String(value)
@@ -104,23 +104,13 @@ const max = computed(() => new Intl.NumberFormat(locale.value).format(DATE_SHIFT
     </dl>
 
     <div class="grid gap-2">
-      <UiToggleGroup
-        :model-value="operation.direction"
-        type="single"
-        variant="outline"
+      <ChoiceToggle
+        v-model="operation.direction"
+        :options="directions"
+        item-test-id="sidebar-math"
         class="grid grid-cols-2"
         :aria-label="t('entity.calendar.sidebar.operation')"
-        @update:model-value="setDirection"
-      >
-        <UiToggleGroupItem
-          v-for="direction in ['add', 'subtract'] as const"
-          :key="direction"
-          :value="direction"
-          :data-testid="`sidebar-math-${direction}`"
-        >
-          {{ t(`entity.calendar.sidebar.${direction}`) }}
-        </UiToggleGroupItem>
-      </UiToggleGroup>
+      />
 
       <div class="grid grid-cols-2 gap-2">
         <UiInput

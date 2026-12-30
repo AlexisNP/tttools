@@ -182,10 +182,25 @@ describe("characterForVisitors", () => {
 
   it("leaves out private characters and those moderators hid", () => {
     expect(characterForVisitors({ ...character, hidden: true })).toBeNull()
+    const category = { id: 4, name: "traitors", hidden: true }
+    expect(characterForVisitors({ ...character, categories: [category] })).toBeNull()
+    expect(
+      characterForVisitors({ ...character, categories: [{ ...category, hidden: false }] })
+    ).not.toBeNull()
     expect(
       characterForVisitors({ ...character, moderation: { hiddenAt: "2026-12-27T00:00:00Z" } })
     ).toBeNull()
     expect(characterForVisitors({ ...character, moderation: { hiddenAt: null } })).not.toBeNull()
+  })
+
+  it("removes the categories hidden for the character, and keeps the others", () => {
+    const merchants = { id: 5, name: "merchants" }
+    const rebels = { id: 6, name: "rebels", secret: true }
+    expect(characterForVisitors({ ...character, categories: [merchants, rebels] })).toEqual({
+      ...character,
+      categories: [merchants]
+    })
+    expect(characterForVisitors({ ...character, categories: [rebels] })?.categories).toEqual([])
   })
 
   it("removes hidden dates, and any sign of them", () => {
@@ -217,6 +232,7 @@ describe("isPrivateCharacterDate", () => {
   it("follows the character, then the date itself", () => {
     expect(privateKinds({})).toEqual([])
     expect(privateKinds({ hidden: true })).toEqual(kinds)
+    expect(privateKinds({ categories: [{ id: 4, name: "traitors", hidden: true }] })).toEqual(kinds)
     expect(privateKinds({ hiddenBirth: true })).toEqual(["birth", "birthday"])
     expect(privateKinds({ hiddenDeath: true })).toEqual(["death"])
   })

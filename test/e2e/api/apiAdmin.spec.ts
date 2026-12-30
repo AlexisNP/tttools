@@ -4,10 +4,12 @@ import { ANNOUNCEMENT_ROLES } from "@@/models/Announcement"
 import { DEFINITIVE_BAN_ROLES, MODERATOR_ROLES } from "@@/models/Moderation"
 import { call } from "../helpers/api"
 import {
+  addCharacterCategories,
   admin,
   clearModeration,
   createCalendar,
   createCharacter,
+  createCharacterCategory,
   createEvent,
   createSection,
   createUser,
@@ -396,6 +398,7 @@ describe("admin API", async () => {
   it("moderates a character, without its secrets", async () => {
     const birth = { day: 3, month: 1, year: 1180 }
     const { id, short_id } = await createCharacter(worldId, "Ilse Varn", {
+      pronouns: "en:she/her, fr:elle",
       calendar_id: calendarId,
       birth
     })
@@ -443,6 +446,7 @@ describe("admin API", async () => {
       item: {
         shortId: short_id,
         name: "Ilse Varn",
+        pronouns: "en:she/her, fr:elle",
         birth,
         death: null,
         sections: [{ id: story.id, title: "Story", content: "<p>Born at sea.</p>" }],
@@ -450,7 +454,15 @@ describe("admin API", async () => {
         world: { id: worldId, owner: { username: gm.email } },
         moderation: null
       },
-      reports: [{ snapshot: { name: "Ilse Varn", sections: [{ title: "Story" }] } }],
+      reports: [
+        {
+          snapshot: {
+            name: "Ilse Varn",
+            pronouns: "en:she/her, fr:elle",
+            sections: [{ title: "Story" }]
+          }
+        }
+      ],
       history: []
     })
 
@@ -495,6 +507,66 @@ describe("admin API", async () => {
       action: "restore",
       character: { id, name: "Ilse Varn" }
     })
+  })
+
+  it("lists a reported character of a private category as private, without the category", async () => {
+    const [open, unseen, secret] = await Promise.all([
+      createCharacterCategory(worldId, "Sailors"),
+      createCharacterCategory(worldId, "Rebels"),
+      createCharacterCategory(worldId, "Traitors", { hidden: true })
+    ])
+    const { id } = await createCharacter(worldId, "Hask", { categoryIds: [open.id] })
+    const report = { target: "character", targetId: id, reason: "spam" }
+    expect((await call(reporter, "POST", "/api/reports/create", report)).status).toBe(200)
+    const listed = async () => {
+      const { worlds } = (await call(moderator, "GET", `/api/admin/accounts/${gm.id}`)).body
+      return worlds
+        .find((world: { id: number }) => world.id === worldId)
+        .characters.find((character: { id: number }) => character.id === id)
+    }
+    const hask = { id, shortId: expect.any(String), name: "Hask", moderation: null }
+    expect(await listed()).toEqual({ ...hask, hidden: false })
+
+    await addCharacterCategories(id, [unseen.id], [unseen.id])
+    expect(await listed()).toEqual({ ...hask, hidden: false })
+
+    await addCharacterCategories(id, [secret.id])
+    expect(await listed()).toEqual({ ...hask, hidden: true })
+    const read = await call(moderator, "GET", `/api/characters/query?id=${id}`)
+    expect(read.body.data.categories.map(({ name }: { name: string }) => name)).toEqual(["Sailors"])
+    await admin.from("characters").delete().eq("id", id)
+  })
+
+  it("lists a reported character of a public category as public, even in a world made private", async () => {
+    const world = await createWorld(gm)
+    const [open, unseen] = await Promise.all([
+      createCharacterCategory(world.id, "Sailors"),
+      createCharacterCategory(world.id, "Traitors", { hidden: true })
+    ])
+    const [sailor, traitor] = await Promise.all([
+      createCharacter(world.id, "Hask", { categoryIds: [open.id] }),
+      createCharacter(world.id, "Orla", { categoryIds: [open.id] })
+    ])
+    for (const [target, targetId] of [
+      ["world", world.id],
+      ["character", sailor.id],
+      ["character", traitor.id]
+    ]) {
+      const report = { target, targetId, reason: "spam" }
+      expect((await call(reporter, "POST", "/api/reports/create", report)).status).toBe(200)
+    }
+    await addCharacterCategories(traitor.id, [unseen.id])
+    await admin.from("worlds").update({ state: "draft" }).eq("id", world.id)
+
+    const { worlds } = (await call(moderator, "GET", `/api/admin/accounts/${gm.id}`)).body
+    const { characters } = worlds.find(({ id }: { id: number }) => id === world.id)
+    const shown = characters.map(({ name, hidden }: { name: string; hidden: boolean }) => [
+      name,
+      hidden
+    ])
+    expect(Object.fromEntries(shown)).toEqual({ Hask: false, Orla: true })
+    await clearModeration(world.id)
+    await admin.from("worlds").delete().eq("id", world.id)
   })
 
   it("lets no moderator edit someone's character", async () => {

@@ -1,4 +1,4 @@
-import type { CalendarCharacter } from "@@/models/Characters"
+import { isPrivateCharacter, type CalendarCharacter } from "@@/models/Characters"
 import type { RPGDate } from "@@/models/Date"
 import { isCalendarDate } from "./dateIssues"
 import { rpgDateToDays } from "./days"
@@ -65,17 +65,21 @@ export function nearestCharacterDateOutside(
 }
 
 export function isPrivateCharacterDate(
-  { hidden, hiddenBirth, hiddenDeath }: CalendarCharacter,
+  character: CalendarCharacter,
   kind: CharacterDate["kind"]
 ): boolean {
-  return hidden || Boolean(kind === "death" ? hiddenDeath : hiddenBirth)
+  return (
+    isPrivateCharacter(character) ||
+    Boolean(kind === "death" ? character.hiddenDeath : character.hiddenBirth)
+  )
 }
 
 export function characterForVisitors(character: CalendarCharacter): CalendarCharacter | null {
-  if (character.hidden || character.moderation?.hiddenAt) return null
-  const { hiddenBirth, hiddenDeath, ...shown } = character
+  if (isPrivateCharacter(character) || character.moderation?.hiddenAt) return null
+  const { hiddenBirth, hiddenDeath, categories, ...shown } = character
   return {
     ...shown,
+    ...(categories && { categories: categories.filter(({ secret }) => !secret) }),
     birth: hiddenBirth ? null : character.birth,
     death: hiddenDeath ? null : character.death
   }

@@ -35,13 +35,7 @@ import type { World } from "./World"
 import type { Moderation } from "./Moderation"
 import type { ContentState } from "./Entity"
 import type { RPGColor } from "./Color"
-import {
-  CATEGORY_MAX,
-  calendarCategorySchema,
-  categoryIssues,
-  type Category,
-  type CategoryIssue
-} from "./Category"
+import { CATEGORY_MAX, addCategoryIssues, calendarCategorySchema, type Category } from "./Category"
 import { MOON_MAX, moonIssues, moonSchema, type Moon, type MoonIssue } from "./Moon"
 
 export interface CalendarConfig {
@@ -119,11 +113,6 @@ const ERA_ISSUE_MESSAGES: Record<EraIssue["code"], string> = {
   ends_year_without_end: "An era ending its year early needs an end",
   in_removed_days: "An era starts on a day removed by an era ending its year early",
   same_acronym: "Two eras have the same acronym"
-}
-
-const CATEGORY_ISSUE_MESSAGES: Record<CategoryIssue["code"], string> = {
-  same_name: "Two categories have the same name",
-  same_id: "A category is sent twice"
 }
 
 const MOON_ISSUE_MESSAGES: Record<MoonIssue["code"], string> = {
@@ -247,15 +236,7 @@ export const postCalendarSchema = z
       })
     }
   })
-  .superRefine((calendar, context) => {
-    for (const issue of categoryIssues(calendar.categories ?? [])) {
-      context.addIssue({
-        code: "custom",
-        message: CATEGORY_ISSUE_MESSAGES[issue.code],
-        path: ["categories", issue.category, issue.field]
-      })
-    }
-  })
+  .superRefine((calendar, context) => addCategoryIssues(calendar.categories ?? [], context))
   .superRefine((calendar, context) => {
     for (const issue of moonIssues(calendar.moons ?? [])) {
       context.addIssue({

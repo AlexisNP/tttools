@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-import type { Character } from "@@/models/Characters"
+import { isCharacter, type Character } from "@@/models/Characters"
 import type { RPGDateOrder } from "@@/models/Date"
 import type { CalendarEvent } from "@@/models/CalendarEvent"
 import { capitalize } from "~/utils/text/strings"
@@ -79,7 +79,10 @@ const searchableEvents = computed(() =>
 )
 
 function hasSelectedCategories(item: Character | CalendarEvent) {
-  const names = [item.category, ...(item.secondaryCategories ?? [])].map((c) => c?.name)
+  const categories = isCharacter(item)
+    ? item.categories
+    : [item.category, ...(item.secondaryCategories ?? [])]
+  const names = (categories ?? []).map((category) => category?.name)
   return selectedCategories.value.every((selected) => names.includes(selected.name))
 }
 

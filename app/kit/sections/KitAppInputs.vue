@@ -5,6 +5,8 @@ import {
   CalendarInputMentionList,
   CalendarInputRPGDate,
   CalendarInputVisibility,
+  CharacterInputCategories,
+  CharacterInputCategoryOptions,
   ClientOnly,
   InputColor,
   InputContentState,
@@ -14,16 +16,26 @@ import {
   UiLabel,
   WorldInputScene
 } from "#components"
+import type { Category } from "@@/models/Category"
 import type { CalendarCharacter } from "@@/models/Characters"
 import type { RPGColor } from "@@/models/Color"
 import type { RPGDate } from "@@/models/Date"
 import type { ContentState } from "@@/models/Entity"
 import type { WorldScene } from "@@/models/World"
-import { toFormCategories, type FormCategory } from "~/utils/calendar/categoryForm"
+import { toFormCategories, type FormCategory } from "~/utils/category/categoryForm"
 import KitSection from "../components/KitSection.vue"
 import KitSpecimen from "../components/KitSpecimen.vue"
 import KitThemed from "../components/KitThemed.vue"
 import { findKitMention, kitMention, kitMentioned, kitPeople } from "../kitMentions"
+
+const characterCategories: Category[] = [
+  { id: 1, name: "crew of the Grey Heron", color: "sky", hidden: false },
+  { id: 2, name: "forgers", color: "violet", hidden: true },
+  { id: 3, name: "house Marrow", color: "amber", hidden: false },
+  { id: 4, name: "port merchants", color: "emerald", hidden: false }
+]
+
+const shareOfSeveral = ({ id }: Category) => (id === 1 ? "indeterminate" : id === 3)
 
 const { defaultDate } = storeToRefs(useCalendar())
 
@@ -79,6 +91,9 @@ function sampleValues() {
     html: sampleHtml,
     line: sampleLine,
     mentions: sampleMentions,
+    characterCategories: [1, 2, 3],
+    secretCategories: [3],
+    noCategories: [] as number[],
     // Two with the same name, so that the list shows its issue
     categories: toFormCategories([
       { name: "Feasts", color: "amber", hidden: false },
@@ -94,7 +109,7 @@ const values = reactive({ page: sampleValues(), dark: sampleValues() })
   <KitSection
     id="app-inputs"
     title="App inputs"
-    description="The app's own inputs: colours, visibility, world landscape, rich text, calendar dates and event categories."
+    description="The app's own inputs: colours, visibility, world landscape, rich text, calendar dates, event categories and a character's categories."
   >
     <div class="space-y-2">
       <h3 class="text-sm font-semibold">Colour and hex colour</h3>
@@ -283,6 +298,45 @@ const values = reactive({ page: sampleValues(), dark: sampleValues() })
           <KitSpecimen>
             <CalendarInputCategories v-model="values[theme].categories" class="w-full" />
           </KitSpecimen>
+        </template>
+      </KitThemed>
+    </div>
+
+    <div class="space-y-2">
+      <h3 class="text-sm font-semibold">
+        A character's categories (shown, private, hidden for this character; none; not loaded yet),
+        then those of several characters
+      </h3>
+      <KitThemed>
+        <template #default="{ theme }">
+          <div class="grid gap-4" :data-testid="`kit-character-categories-${theme}`">
+            <CharacterInputCategories
+              v-model="values[theme].characterCategories"
+              v-model:secret-ids="values[theme].secretCategories"
+              :categories="characterCategories"
+              :aria-label="`Categories (${theme})`"
+            />
+            <CharacterInputCategories
+              v-model="values[theme].noCategories"
+              :categories="characterCategories"
+              :aria-label="`No category (${theme})`"
+            />
+            <CharacterInputCategories
+              :model-value="[1, 3]"
+              :secret-ids="[3]"
+              :categories="characterCategories"
+              disabled
+              :aria-label="`Not loaded (${theme})`"
+            />
+            <CharacterInputCategoryOptions
+              :categories="characterCategories"
+              :checked="shareOfSeveral"
+              divided
+              class="overflow-hidden rounded-md border border-input bg-field"
+              role="group"
+              :aria-label="`Several characters (${theme})`"
+            />
+          </div>
         </template>
       </KitThemed>
     </div>

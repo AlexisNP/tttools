@@ -1,6 +1,6 @@
 import type { H3Event } from "h3"
 import type { SupabaseClient } from "@supabase/supabase-js"
-import { serverSupabaseUser } from "#supabase/server"
+import { serverSupabaseClient, serverSupabaseUser } from "#supabase/server"
 
 const BANNED_MESSAGE = "Votre compte est banni. Vous ne pouvez rien publier ni modifier."
 
@@ -17,4 +17,11 @@ export async function assertCanPost(client: SupabaseClient) {
       { path: [], code: "account_banned", message: BANNED_MESSAGE }
     ])
   }
+}
+
+export async function postingClient(event: H3Event) {
+  await assertSignedIn(event)
+  const client = await serverSupabaseClient(event)
+  await assertCanPost(client)
+  return client
 }

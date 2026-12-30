@@ -1,6 +1,6 @@
 <script lang="ts" setup>
 import { PhEyeClosed, PhEyeSlash, PhUser } from "@phosphor-icons/vue"
-import type { CalendarCharacter } from "@@/models/Characters"
+import { isPrivateCharacter, type CalendarCharacter } from "@@/models/Characters"
 
 const {
   character,
@@ -13,6 +13,8 @@ const {
 }>()
 const emit = defineEmits<{ see: [] }>()
 
+const { locale } = useI18n()
+const pronouns = computed(() => shownPronouns(character.pronouns, locale.value))
 const dates = computed(() => cardDates(character))
 const isModerated = computed(() => Boolean(character.moderation?.hiddenAt))
 </script>
@@ -25,6 +27,14 @@ const isModerated = computed(() => Boolean(character.moderation?.hiddenAt))
       </div>
       <div class="grid min-w-0 content-start gap-1">
         <p class="leading-snug font-bold wrap-anywhere">{{ character.name }}</p>
+        <p
+          v-if="pronouns"
+          class="text-caption wrap-anywhere text-muted-foreground"
+          data-testid="character-card-pronouns"
+        >
+          <span class="sr-only">{{ $t("entity.character.pronouns") }}</span>
+          {{ pronouns }}
+        </p>
         <p v-if="character.description" class="text-caption wrap-anywhere">
           {{ character.description }}
         </p>
@@ -32,7 +42,7 @@ const isModerated = computed(() => Boolean(character.moderation?.hiddenAt))
           {{ $t(`entity.character.${dates.key}`, dates.years) }}
         </p>
         <p
-          v-if="character.hidden"
+          v-if="isPrivateCharacter(character)"
           class="flex items-center gap-1.5 text-caption text-muted-foreground"
         >
           <PhEyeClosed size="16" class="shrink-0" />

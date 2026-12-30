@@ -172,6 +172,7 @@ export interface ModerationHistoryEntry extends ModerationHistoryLine {
 export interface ReportSnapshot {
   name?: string
   title?: string
+  pronouns?: string | null
   description?: string | null
   location?: string | null
   wiki?: string | null
@@ -224,6 +225,7 @@ export interface ReportDetailCharacter {
   id: number
   shortId: string
   name: string
+  pronouns?: string | null
   description?: string | null
   wiki?: string | null
   hidden: boolean

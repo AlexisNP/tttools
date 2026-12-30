@@ -117,7 +117,6 @@ function takenBy(index: number) {
 <template>
   <div class="grid gap-4">
     <CalendarInputAccordionList
-      v-slot="{ item: season, index, id }"
       v-model="seasons"
       kind="season"
       i18n-prefix="entity.calendar.seasons"
@@ -127,23 +126,33 @@ function takenBy(index: number) {
       :name-invalid="isInvalidName"
       :errors-id="errorsId"
     >
-      <UiLabel :for="`${id}-start`">
-        {{ t("entity.calendar.seasons.startsOn") }}
-      </UiLabel>
-      <CalendarInputSeasonStart
-        :id="`${id}-start`"
-        v-model:month="season.month"
-        v-model:day="season.day"
-        :months
-        :longest-days="longestDays"
-        :taken="takenBy(index)"
-        :invalid="invalidStarts.has(index)"
-      />
+      <template #mark="{ item: season }">
+        <span
+          class="bgc shrink-0 before:mr-0!"
+          :class="`element-${season.color ?? 'none'}`"
+          aria-hidden="true"
+          data-testid="season-mark"
+        />
+      </template>
+      <template #default="{ item: season, index, id }">
+        <UiLabel :for="`${id}-start`">
+          {{ t("entity.calendar.seasons.startsOn") }}
+        </UiLabel>
+        <CalendarInputSeasonStart
+          :id="`${id}-start`"
+          v-model:month="season.month"
+          v-model:day="season.day"
+          :months
+          :longest-days="longestDays"
+          :taken="takenBy(index)"
+          :invalid="invalidStarts.has(index)"
+        />
 
-      <UiLabel :for="`${id}-color`">
-        {{ t("ui.colors.label") }}
-      </UiLabel>
-      <InputColor :id="`${id}-color`" v-model="season.color" theme="subtle" clearable />
+        <UiLabel :for="`${id}-color`">
+          {{ t("ui.colors.label") }}
+        </UiLabel>
+        <InputColor :id="`${id}-color`" v-model="season.color" theme="subtle" clearable />
+      </template>
     </CalendarInputAccordionList>
 
     <!-- Every wrong name points here: the messages say which rule it breaks -->

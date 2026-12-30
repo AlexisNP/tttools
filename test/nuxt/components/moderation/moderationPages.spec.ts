@@ -474,6 +474,7 @@ describe("report page of a character", () => {
     id: 31,
     shortId: "ysolde",
     name: "Ysolde Marrow",
+    pronouns: "en:she/her, fr:elle",
     description: "Harbour master <b>since</b> the flood",
     wiki: null,
     hidden: false,
@@ -505,6 +506,7 @@ describe("report page of a character", () => {
         targetId: 31,
         snapshot: {
           name: "Ysolde",
+          pronouns: "fr:buy keys",
           description: "Smuggler",
           wiki: null,
           sections: [
@@ -537,6 +539,7 @@ describe("report page of a character", () => {
       "A character of the world Vel, owned by velmaster. Reported once, first 2 days ago."
     )
     expect(text(byTestId("reported-title"))).toBe("Ysolde")
+    expect(text(byTestId("reported-pronouns"))).toBe("Pronouns: fr:buy keys")
     expect(text(byTestId("reported-summary"))).toBe("Smuggler")
     expect(allByTestId("reported-section").map((section) => text(section))).toEqual([
       "StoryBuy keys",
@@ -551,6 +554,7 @@ describe("report page of a character", () => {
     expect(byTestId("review-calendar")).toBeNull()
 
     await showNow()
+    expect(text(byTestId("reported-pronouns"))).toBe("Pronouns: en:she/her, fr:elle")
     expect(text(byTestId("reported-summary"))).toBe("Harbour master <b>since</b> the flood")
     expect(text(byTestId("reported-dates"))).toBe("Born: 4 Verlys 1418Died: 1452")
     expect(byTestId("character-portrait")).not.toBeNull()

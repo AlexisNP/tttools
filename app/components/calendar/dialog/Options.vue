@@ -62,10 +62,12 @@ const { exporting, exportCalendar } = useCalendarExport()
 
 const activeTab = ref<"display" | "export">("display")
 
-/** The view shown, as the toggle group sets it (it can be emptied: the view then stays) */
+const viewTypes = computed(() =>
+  [...viewTypeOptions].map((value) => ({ value, label: getViewTypeTitle(value) }))
+)
 const viewType = computed({
   get: () => currentConfig.value.viewType,
-  set: (value: CalendarViewType | undefined) => value && setViewType(value)
+  set: (value: CalendarViewType) => setViewType(value)
 })
 
 const moonsHidden = computed({
@@ -73,9 +75,15 @@ const moonsHidden = computed({
   set: (hide: boolean) => setHideMoons(hide)
 })
 
+const characterDatesOptions = computed(() =>
+  characterDatesChoices.map((value) => ({
+    value,
+    label: t(`entity.calendar.optionsDialog.characterDates.${value}`)
+  }))
+)
 const characterDates = computed({
   get: () => characterDatesChoice.value,
-  set: (value: CharacterDatesChoice | undefined) => value && setCharacterDatesChoice(value)
+  set: (value: CharacterDatesChoice) => setCharacterDatesChoice(value)
 })
 
 const eventAges = computed({
@@ -163,23 +171,14 @@ async function exportAs(format: CalendarExportFormat) {
             <UiLabel id="options-view-label" class="font-normal">
               {{ $t("entity.calendar.optionsDialog.viewType") }}
             </UiLabel>
-            <UiToggleGroup
+            <ChoiceToggle
               v-model="viewType"
-              type="single"
-              variant="outline"
+              :options="viewTypes"
+              item-test-id="options-view"
+              item-class="px-4"
               class="justify-start"
               aria-labelledby="options-view-label"
-            >
-              <UiToggleGroupItem
-                v-for="option in viewTypeOptions"
-                :key="option"
-                :value="option"
-                class="px-4"
-                :data-testid="`options-view-${option}`"
-              >
-                {{ getViewTypeTitle(option) }}
-              </UiToggleGroupItem>
-            </UiToggleGroup>
+            />
           </div>
 
           <div v-if="hasCharacterDates" class="grid gap-2">
@@ -191,24 +190,15 @@ async function exportAs(format: CalendarExportFormat) {
                 {{ $t("entity.calendar.optionsDialog.characterDates.hint") }}
               </p>
             </div>
-            <UiToggleGroup
+            <ChoiceToggle
               v-model="characterDates"
-              type="single"
-              variant="outline"
+              :options="characterDatesOptions"
+              item-test-id="options-character-dates"
+              item-class="px-2.5 sm:px-4"
               class="flex-wrap justify-start"
               aria-labelledby="options-character-dates-label"
               aria-describedby="options-character-dates-hint"
-            >
-              <UiToggleGroupItem
-                v-for="choice in characterDatesChoices"
-                :key="choice"
-                :value="choice"
-                class="px-2.5 sm:px-4"
-                :data-testid="`options-character-dates-${choice}`"
-              >
-                {{ $t(`entity.calendar.optionsDialog.characterDates.${choice}`) }}
-              </UiToggleGroupItem>
-            </UiToggleGroup>
+            />
           </div>
 
           <div v-if="hasCharacterAges" class="flex items-center gap-3">

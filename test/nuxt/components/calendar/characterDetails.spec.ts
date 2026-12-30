@@ -12,6 +12,7 @@ const { user } = await vi.hoisted(async () => {
 mockNuxtImport("useSupabaseUser", () => () => user)
 
 const CARD = '[data-testid="character-date-details"]'
+const PRONOUNS = '[data-testid="character-card-pronouns"]'
 const PRIVATE = '[data-testid="character-date-private"]'
 let mounted: { unmount: () => void }[] = []
 
@@ -58,6 +59,7 @@ describe("a character's date, opened", () => {
       expect(card.textContent).toContain(text)
     }
     expect(link(card)).toBe("/my/characters/7")
+    expect(card.querySelector(PRONOUNS)).toBeNull()
     expect(card.querySelector(PRIVATE)).toBeNull()
     expect(card.textContent).not.toContain("Event actions")
     expect(button.attributes("aria-expanded")).toBe("true")
@@ -110,13 +112,22 @@ describe("a character's date, opened", () => {
 
   it("says it in French", async () => {
     await useNuxtApp().$i18n.setLocale("fr")
-    const { card } = await open()
+    const { card } = await open(birthday, ysolde({ pronouns: "en:she/her, fr:elle" }))
+    expect(card.querySelector(PRONOUNS)!.textContent).toMatch(/^\s*Pronoms\s*elle\s*$/)
     expect(card.textContent).toContain("Anniversaire, 34 ans")
     expect(card.textContent).toContain("Voir le personnage")
   })
 
   it("tells the GM what visitors do not see", async () => {
     const { card } = await open(birthday, ysolde({ hidden: true }))
+    expect(card.querySelector(PRIVATE)!.textContent).toContain("Private character")
+  })
+
+  it("says the character is private when its category is", async () => {
+    const { card } = await open(
+      birthday,
+      ysolde({ categories: [{ id: 4, name: "traitors", hidden: true }], hiddenBirth: true })
+    )
     expect(card.querySelector(PRIVATE)!.textContent).toContain("Private character")
   })
 

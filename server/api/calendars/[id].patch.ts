@@ -1,23 +1,15 @@
-import { serverSupabaseClient } from "#supabase/server"
 import type { Calendar } from "@@/models/CalendarConfig"
 import { postCalendarSchema } from "@@/models/CalendarConfig"
 
 export default defineEventHandler(async (event) => {
-  await assertSignedIn(event)
-
-  const client = await serverSupabaseClient(event)
-  await assertCanPost(client)
+  const client = await postingClient(event)
 
   const params = validParams(
     event,
     idParamsSchema,
     "L'identifiant du calendrier est manquant ou mal renseigné."
   )
-  const { data: bodyData, error: bodyError } = await readValidatedBody(event, (body) =>
-    postCalendarSchema.safeParse(body)
-  )
-
-  if (bodyError) throw invalidBodyError(bodyError)
+  const bodyData = await validBody(event, postCalendarSchema)
 
   await saveCalendar(client, params.id, bodyData.months, {
     leapRules: bodyData.leapRules,

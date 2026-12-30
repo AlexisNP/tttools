@@ -1,7 +1,10 @@
 import { z } from "zod"
 import { PROFILE_CHARACTERS, type ProfileWorld, type PublicProfile } from "@@/models/Profile"
 
-type StoredWorld = Omit<ProfileWorld, "characterNb"> & { characterNb: { count: number }[] }
+type StoredWorld = Omit<ProfileWorld, "characters" | "characterNb"> & {
+  characters: StoredCharacter[]
+  characterNb: { count: number }[]
+}
 
 const paramsSchema = z.object({ id: z.uuid() })
 
@@ -55,7 +58,11 @@ export default defineEventHandler(async (event): Promise<PublicProfile> => {
     id: params.id,
     name: profile.data.name,
     worlds: worlds.data
-      .map((world) => ({ ...world, characterNb: world.characterNb[0]?.count ?? 0 }))
+      .map((world) => ({
+        ...world,
+        characters: world.characters.map(toSentCharacter),
+        characterNb: world.characterNb[0]?.count ?? 0
+      }))
       .filter(({ calendars, characterNb }) => calendars.length || characterNb)
   }
 })

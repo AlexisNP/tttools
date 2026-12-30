@@ -1,17 +1,9 @@
-import { serverSupabaseClient } from "#supabase/server"
 import type { CalendarEvent } from "@@/models/CalendarEvent"
 import { postEventBodySchema } from "@@/models/CalendarEvent"
 
 export default defineEventHandler(async (event) => {
-  await assertSignedIn(event)
-
-  const client = await serverSupabaseClient(event)
-  await assertCanPost(client)
-  const { data: bodyData, error: schemaError } = await readValidatedBody(event, (body) =>
-    postEventBodySchema.safeParse(body)
-  )
-
-  if (schemaError) throw invalidBodyError(schemaError)
+  const client = await postingClient(event)
+  const bodyData = await validBody(event, postEventBodySchema)
 
   await assertValidEventDates(client, bodyData.calendarId, bodyData.event)
 

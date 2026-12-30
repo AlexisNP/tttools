@@ -7,10 +7,7 @@ import {
 
 export default defineEventHandler(async (event) => {
   await requireModerator(event)
-  const { data: body, error: bodyError } = await readValidatedBody(event, (body) =>
-    moderationSchema.safeParse(body)
-  )
-  if (bodyError) throw invalidBodyError(bodyError)
+  const body = await validBody(event, moderationSchema)
 
   const issues = moderationIssues(body)
   if (issues.length) throw moderationIssuesError(issues)

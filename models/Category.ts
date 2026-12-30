@@ -62,6 +62,24 @@ export function categoryIssues(categories: Pick<Category, "id" | "name">[]): Cat
   return issues
 }
 
+const CATEGORY_ISSUE_MESSAGES: Record<CategoryIssue["code"], string> = {
+  same_name: "Two categories have the same name",
+  same_id: "A category is sent twice"
+}
+
+export function addCategoryIssues(
+  categories: Pick<Category, "id" | "name">[],
+  context: z.RefinementCtx
+) {
+  for (const issue of categoryIssues(categories)) {
+    context.addIssue({
+      code: "custom",
+      message: CATEGORY_ISSUE_MESSAGES[issue.code],
+      path: ["categories", issue.category, issue.field]
+    })
+  }
+}
+
 /** Categories sorted by name, ignoring case and accents */
 export function sortCategories<T extends Pick<Category, "name">>(categories: T[]): T[] {
   return categories.toSorted((a, b) =>

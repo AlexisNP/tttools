@@ -1,19 +1,28 @@
 import { describe, expect, it } from "vitest"
 import {
+  CHARACTERS_MAX,
+  CHARACTER_CATEGORIES_MAX,
   CHARACTER_NAME_MAX,
   CHARACTER_PORTRAIT_MAX_BYTES,
+  CHARACTER_PRONOUNS_MAX,
   CHARACTER_SECTIONS_MAX,
   CHARACTER_SUMMARY_MAX,
   SECTION_CONTENT_MAX,
   SECTION_TITLE_MAX,
+  characterCategoriesSchema,
+  characterChangesSchema,
   characterIssues,
   characterPortraitIssues,
   characterSchema,
   characterSectionOrderSchema,
   characterSectionPatchSchema,
   characterSectionSchema,
-  isYearOnly
+  isPrivateCharacter,
+  isSecretCategory,
+  isYearOnly,
+  patchCharactersSchema
 } from "@@/models/Characters"
+import { CATEGORY_MAX, CATEGORY_NAME_MAX } from "@@/models/Category"
 import type { RPGDate } from "@@/models/Date"
 
 const date = (year: number, month = 0, day = 1): RPGDate => ({ day, month, year })
@@ -21,6 +30,7 @@ const yearOnly = (year: number) => date(year, -1)
 
 const character = {
   name: "Ysolde Marrow",
+  pronouns: "en:she/her, fr:elle",
   description: "Harbour captain.",
   hidden: false,
   calendarId: 11,
@@ -42,14 +52,53 @@ describe("characterSchema", () => {
     ).toBe(true)
   })
 
-  it("trims the name and the summary", () => {
-    const parsed = characterSchema.parse({ ...character, name: " Hask ", description: " Priest " })
-    expect(parsed).toMatchObject({ name: "Hask", description: "Priest" })
+  it("trims the name, the pronouns and the summary", () => {
+    const parsed = characterSchema.parse({
+      ...character,
+      name: " Hask ",
+      pronouns: " il/lui ",
+      description: " Priest "
+    })
+    expect(parsed).toMatchObject({ name: "Hask", pronouns: "il/lui", description: "Priest" })
+  })
+
+  it("takes empty pronouns, and tells them from pronouns left out", () => {
+    expect(characterSchema.parse({ ...character, pronouns: null }).pronouns).toBeNull()
+    const { pronouns: _, ...without } = character
+    expect(characterSchema.parse(without)).not.toHaveProperty("pronouns")
+    expect(accepts({ pronouns: "x".repeat(CHARACTER_PRONOUNS_MAX) })).toBe(true)
+  })
+
+  it("takes up to 10 categories or none, and tells none from categories left out", () => {
+    const parse = (categoryIds: number[]) =>
+      characterSchema.parse({ ...character, categoryIds }).categoryIds
+    const ids = Array.from({ length: CHARACTER_CATEGORIES_MAX }, (_, index) => index + 1)
+    expect(parse(ids)).toEqual(ids)
+    expect(parse([])).toEqual([])
+    expect(characterSchema.parse(character)).not.toHaveProperty("categoryIds")
+  })
+
+  it("takes the categories hidden for the character, and tells none from left out", () => {
+    const parse = (secretCategoryIds: number[]) =>
+      characterSchema.parse({ ...character, categoryIds: [21, 22], secretCategoryIds })
+        .secretCategoryIds
+    expect(parse([22])).toEqual([22])
+    expect(parse([])).toEqual([])
+    expect(characterSchema.parse(character)).not.toHaveProperty("secretCategoryIds")
   })
 
   it.each([
+    ["a category that is not an id", { categoryIds: [0] }],
+    ["the same category twice", { categoryIds: [21, 21] }],
+    ["a hidden category that is not an id", { secretCategoryIds: ["21"] }],
+    ["the same hidden category twice", { secretCategoryIds: [21, 21] }],
+    [
+      "too many categories",
+      { categoryIds: Array.from({ length: CHARACTER_CATEGORIES_MAX + 1 }, (_, index) => index + 1) }
+    ],
     ["a blank name", { name: "  " }],
     ["a long name", { name: "x".repeat(CHARACTER_NAME_MAX + 1) }],
+    ["long pronouns", { pronouns: "x".repeat(CHARACTER_PRONOUNS_MAX + 1) }],
     ["a long summary", { description: "x".repeat(CHARACTER_SUMMARY_MAX + 1) }],
     ["a missing visibility", { hidden: undefined }],
     ["a missing date switch", { hiddenDeath: undefined }],
@@ -58,6 +107,107 @@ describe("characterSchema", () => {
     ["an empty link", { wiki: "" }]
   ])("refuses %s", (_, change) => {
     expect(accepts(change)).toBe(false)
+  })
+})
+
+describe("characterCategoriesSchema", () => {
+  const parse = (categories: object[]) => characterCategoriesSchema.safeParse({ categories })
+
+  it("trims names, and fills the colour and the visibility", () => {
+    expect(
+      parse([{ id: 1, name: " Crew ", color: "sky", hidden: true }, { name: "Gods" }])
+    ).toEqual({
+      success: true,
+      data: {
+        categories: [
+          { id: 1, name: "Crew", color: "sky", hidden: true },
+          { name: "Gods", color: "black", hidden: false }
+        ]
+      }
+    })
+  })
+
+  it("takes from none to the limit", () => {
+    const named = (count: number) => Array.from({ length: count }, (_, i) => ({ name: `C${i}` }))
+    expect(parse([]).success).toBe(true)
+    expect(parse(named(CATEGORY_MAX)).success).toBe(true)
+    expect(parse(named(CATEGORY_MAX + 1)).success).toBe(false)
+  })
+
+  it.each([
+    ["a blank name", [{ name: " " }], ["categories", 0, "name"]],
+    ["a long name", [{ name: "x".repeat(CATEGORY_NAME_MAX + 1) }], ["categories", 0, "name"]],
+    ["the same name twice", [{ name: "Crew" }, { name: " crew" }], ["categories", 1, "name"]],
+    [
+      "the same id twice",
+      [
+        { id: 1, name: "Crew" },
+        { id: 1, name: "Gods" }
+      ],
+      ["categories", 1, "id"]
+    ]
+  ])("refuses %s", (_, categories, path) => {
+    expect(parse(categories).error?.issues.map((issue) => issue.path)).toEqual([path])
+  })
+})
+
+describe("patchCharactersSchema", () => {
+  const accepts = (ids: number[], changes: object = { hidden: true }) =>
+    patchCharactersSchema.safeParse({ ids, changes }).success
+
+  it("adds and removes categories, changes the visibility, or both", () => {
+    for (const changes of [
+      { addCategoryIds: [21] },
+      { removeCategoryIds: [21] },
+      { hidden: false }
+    ]) {
+      expect(characterChangesSchema.parse(changes)).toEqual(changes)
+    }
+    expect(accepts([1, 2], { addCategoryIds: [21], removeCategoryIds: [22], hidden: true })).toBe(
+      true
+    )
+  })
+
+  it.each([
+    ["nothing to change", {}],
+    ["an unknown field", { hidden: true, name: "Hask" }],
+    ["a category that is not an id", { addCategoryIds: ["21"] }],
+    ["empty lists alone", { addCategoryIds: [], removeCategoryIds: [] }],
+    ["a category both added and removed", { addCategoryIds: [21], removeCategoryIds: [22, 21] }],
+    [
+      "too many added categories",
+      {
+        addCategoryIds: Array.from(
+          { length: CHARACTER_CATEGORIES_MAX + 1 },
+          (_, index) => index + 1
+        )
+      }
+    ]
+  ])("refuses %s", (_, changes) => {
+    expect(accepts([1], changes)).toBe(false)
+  })
+
+  it("takes one character at least, a whole world at most", () => {
+    const ids = (count: number) => Array.from({ length: count }, (_, i) => i + 1)
+    expect(accepts(ids(0))).toBe(false)
+    expect(accepts(ids(CHARACTERS_MAX))).toBe(true)
+    expect(accepts(ids(CHARACTERS_MAX + 1))).toBe(false)
+  })
+})
+
+describe("isPrivateCharacter", () => {
+  const category = (hidden: boolean) => ({ name: "Crew", hidden })
+
+  it.each([
+    ["public", false, [], false],
+    ["in a public category", false, [category(false)], false],
+    ["in a category hidden for them", false, [{ ...category(false), secret: true }], false],
+    ["in a private category", false, [category(true)], true],
+    ["in a public and a private category", false, [category(false), category(true)], true],
+    ["hidden", true, [], true],
+    ["hidden, in a public category", true, [category(false)], true]
+  ])("%s", (_, hidden, categories, expected) => {
+    expect(isPrivateCharacter({ hidden, categories })).toBe(expected)
   })
 })
 
@@ -162,5 +312,15 @@ describe("characterPortraitIssues", () => {
 
   it.each(["image/webp", "image/jpeg", "image/png"])("accepts %s up to the limit", (type) => {
     expect(characterPortraitIssues({ type, size: CHARACTER_PORTRAIT_MAX_BYTES })).toEqual([])
+  })
+})
+
+describe("isSecretCategory", () => {
+  it("is a public category hidden for one character", () => {
+    const isSecret = (extra: object) => isSecretCategory({ name: "Rebels", ...extra })
+    expect(isSecret({ secret: true })).toBe(true)
+    expect(isSecret({})).toBe(false)
+    expect(isSecret({ hidden: true })).toBe(false)
+    expect(isSecret({ hidden: true, secret: true })).toBe(false)
   })
 })

@@ -1,6 +1,6 @@
 <script lang="ts" setup>
 import { PhEyeClosed, PhEyeSlash } from "@phosphor-icons/vue"
-import type { CalendarCharacter } from "@@/models/Characters"
+import { isPrivateCharacter, type CalendarCharacter } from "@@/models/Characters"
 import type { CharacterAge } from "#shared/utils/calendar"
 
 const { character, ages } = defineProps<{
@@ -19,7 +19,7 @@ const text = computed(() => describeAges(character, ages))
 const isModerated = computed(() => Boolean(character.moderation?.hiddenAt))
 const secret = computed(() => {
   if (isModerated.value) return t("moderationNotice.hidden.character")
-  if (character.hidden) return t("entity.character.onCalendar.private")
+  if (isPrivateCharacter(character)) return t("entity.character.onCalendar.private")
   if (character.hiddenBirth) return t("entity.character.ages.hiddenBirth")
   const isDeathShown = ages.some(({ state }) => state === "dead" || state === "deathYear")
   return character.hiddenDeath && isDeathShown ? t("entity.character.ages.hiddenDeath") : null

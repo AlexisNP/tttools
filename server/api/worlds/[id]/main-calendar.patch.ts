@@ -1,22 +1,14 @@
-import { serverSupabaseClient } from "#supabase/server"
 import { mainCalendarSchema, type World } from "@@/models/World"
 
 export default defineEventHandler(async (event) => {
-  await assertSignedIn(event)
-
-  const client = await serverSupabaseClient(event)
-  await assertCanPost(client)
+  const client = await postingClient(event)
 
   const params = validParams(
     event,
     idParamsSchema,
     "L'identifiant du monde est manquant ou mal renseigné."
   )
-  const { data: bodyData, error: bodyError } = await readValidatedBody(event, (body) =>
-    mainCalendarSchema.safeParse(body)
-  )
-
-  if (bodyError) throw invalidBodyError(bodyError)
+  const bodyData = await validBody(event, mainCalendarSchema)
 
   const { data: calendar, error: calendarError } = await client
     .from("calendars")

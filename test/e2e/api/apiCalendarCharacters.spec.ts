@@ -8,6 +8,7 @@ import {
   clearModeration,
   createCalendar,
   createCharacter,
+  createCharacterCategory,
   createEvent,
   createUser,
   createWorld,
@@ -66,10 +67,13 @@ describe("a calendar's characters in the API", async () => {
 
   it("gives those with a date in this calendar, and what their card needs", async () => {
     const elsewhere = await createCalendar(world.id)
+    const crew = await createCharacterCategory(world.id, "Crew", { color: "sky" })
     const [shown] = await Promise.all([
       character("Ilse", {
+        pronouns: "en:she/her, fr:elle",
         description: "Harbour master",
-        wiki: "https://example.com/ilse"
+        wiki: "https://example.com/ilse",
+        categoryIds: [crew.id]
       }),
       character("Undated", { birth: null, death: null }),
       character("Elsewhere", { calendar_id: elsewhere.id })
@@ -88,11 +92,13 @@ describe("a calendar's characters in the API", async () => {
         id: shown.id,
         shortId: shown.short_id,
         name: "Ilse",
+        pronouns: "en:she/her, fr:elle",
         description: "Harbour master",
         hidden: false,
         birth,
         death,
-        portraitPath
+        portraitPath,
+        categories: [{ id: crew.id, name: "Crew", color: "sky", hidden: false }]
       }
     ])
     expect((await read(gm))?.characters.map(({ name }) => name)).toEqual(["Ilse"])
@@ -144,6 +150,28 @@ describe("a calendar's characters in the API", async () => {
       expect(JSON.stringify(answer?.characters)).not.toMatch(
         /Secret|777[12]|hidden_?(birth|death|dates)|moderation/i
       )
+    }
+  })
+
+  it("tells the GM alone about a category hidden for a character", async () => {
+    const secrets = await createCalendar(world.id)
+    const [open, unseen] = await Promise.all([
+      createCharacterCategory(world.id, "Merchants"),
+      createCharacterCategory(world.id, "Unseen")
+    ])
+    await character("Joss", {
+      calendar_id: secrets.id,
+      categoryIds: [open.id, unseen.id],
+      secretCategoryIds: [unseen.id]
+    })
+    const merchants = { id: open.id, name: "Merchants", color: "white", hidden: false }
+
+    expect((await read(gm, secrets))?.characters[0]?.categories).toEqual([
+      merchants,
+      { id: unseen.id, name: "Unseen", color: "white", hidden: false, secret: true }
+    ])
+    for (const user of [null, other, moderator]) {
+      expect((await read(user, secrets))?.characters[0]?.categories).toEqual([merchants])
     }
   })
 

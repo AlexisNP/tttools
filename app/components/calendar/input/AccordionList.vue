@@ -21,6 +21,7 @@ const props = defineProps<{
    * `{max}`)
    */
   i18nPrefix: string
+  i18nValues?: Record<string, unknown>
   max: number
   nameMax: number
   /** The item to add, from its trimmed name; none when it cannot be added */
@@ -36,6 +37,7 @@ const props = defineProps<{
 defineSlots<{
   /** An item's options. `id` is unique to the item and stays the same when items before it go. */
   default(props: { item: T; index: number; id: string }): unknown
+  mark?(props: { item: T }): unknown
 }>()
 
 const { t } = useI18n()
@@ -82,8 +84,8 @@ function nameOf(item: T): string {
 
 <template>
   <div class="grid gap-4">
-    <p class="text-sm text-muted-foreground">
-      {{ label("description") }}
+    <p class="text-sm wrap-anywhere text-muted-foreground">
+      {{ label("description", i18nValues) }}
     </p>
 
     <div class="grid gap-2">
@@ -136,6 +138,7 @@ function nameOf(item: T): string {
           <UiAccordionTrigger :data-testid="`${kind}-toggle`">
             <span class="sr-only">{{ label("toggle", { name: nameOf(item) }) }}</span>
           </UiAccordionTrigger>
+          <slot name="mark" :item />
           <div class="relative min-w-0 flex-1">
             <UiInput
               v-model="item.name"

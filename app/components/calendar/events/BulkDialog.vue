@@ -23,16 +23,16 @@ const { tellIfBanned } = useAccountBan()
 const { updateEvents } = useCalendar()
 const { categories, isUpdatingEvent } = storeToRefs(useCalendar())
 
-const visibilities = [
-  { value: "keep", label: "entity.calendar.events.bulk.keep" },
-  { value: "public", label: "entity.calendar.event.isPublic" },
-  { value: "hidden", label: "entity.calendar.event.isHidden" }
-] as const
-const places = [
-  { value: "keep", label: "entity.calendar.events.bulk.keep" },
-  { value: "change", label: "entity.calendar.events.bulk.change" },
-  { value: "remove", label: "entity.calendar.events.bulk.remove" }
-] as const
+const visibilities = computed(() => [
+  { value: "keep" as const, label: t("entity.calendar.events.bulk.keep") },
+  { value: "public" as const, label: t("entity.calendar.event.isPublic") },
+  { value: "hidden" as const, label: t("entity.calendar.event.isHidden") }
+])
+const places = computed(() => [
+  { value: "keep" as const, label: t("entity.calendar.events.bulk.keep") },
+  { value: "change" as const, label: t("entity.calendar.events.bulk.change") },
+  { value: "remove" as const, label: t("entity.calendar.events.bulk.remove") }
+])
 
 const edited = shallowRef<CalendarEvent[]>([])
 const form = ref<FormEventChanges>(toFormEventChanges())
@@ -60,16 +60,6 @@ const stayingHiddenCount = computed(() => {
   }
   return newCategory.value?.hidden ? edited.value.length : 0
 })
-
-function setVisibility(value: unknown) {
-  const chosen = visibilities.find((option) => option.value === value)
-  if (chosen) form.value.visibility = chosen.value
-}
-
-function setPlace(value: unknown) {
-  const chosen = places.find((option) => option.value === value)
-  if (chosen) form.value.place = chosen.value
-}
 
 function setOpen(value: boolean) {
   if (!isUpdatingEvent.value) open.value = value
@@ -158,25 +148,15 @@ async function save() {
           <span id="bulk-visibility-label" class="text-sm font-medium">
             {{ t("entity.calendar.events.visibility") }}
           </span>
-          <UiToggleGroup
-            type="single"
-            variant="outline"
+          <ChoiceToggle
+            v-model="form.visibility"
+            :options="visibilities"
+            item-test-id="bulk-visibility"
+            item-class="h-9 whitespace-nowrap max-md:flex-1 max-md:px-2"
             class="md:justify-self-start"
-            :model-value="form.visibility"
             aria-labelledby="bulk-visibility-label"
             data-testid="bulk-visibility"
-            @update:model-value="setVisibility"
-          >
-            <UiToggleGroupItem
-              v-for="option in visibilities"
-              :key="option.value"
-              :value="option.value"
-              class="h-9 whitespace-nowrap max-md:flex-1 max-md:px-2"
-              :data-testid="`bulk-visibility-${option.value}`"
-            >
-              {{ t(option.label) }}
-            </UiToggleGroupItem>
-          </UiToggleGroup>
+          />
           <WarningNote v-if="stayingHiddenCount" data-testid="bulk-stays-hidden">
             {{
               t(
@@ -192,25 +172,15 @@ async function save() {
           <span id="bulk-place-label" class="text-sm font-medium">
             {{ t("entity.calendar.events.bulk.place") }}
           </span>
-          <UiToggleGroup
-            type="single"
-            variant="outline"
+          <ChoiceToggle
+            v-model="form.place"
+            :options="places"
+            item-test-id="bulk-place"
+            item-class="h-9 whitespace-nowrap max-md:flex-1 max-md:px-2"
             class="md:justify-self-start"
-            :model-value="form.place"
             aria-labelledby="bulk-place-label"
             data-testid="bulk-place"
-            @update:model-value="setPlace"
-          >
-            <UiToggleGroupItem
-              v-for="option in places"
-              :key="option.value"
-              :value="option.value"
-              class="h-9 whitespace-nowrap max-md:flex-1 max-md:px-2"
-              :data-testid="`bulk-place-${option.value}`"
-            >
-              {{ t(option.label) }}
-            </UiToggleGroupItem>
-          </UiToggleGroup>
+          />
           <UiInput
             v-if="form.place === 'change'"
             v-model="form.newPlace"
