@@ -11,7 +11,7 @@ import {
   EVENTS_PER_PAGE,
   filterEvents,
   groupEvents,
-  pageOfGroups,
+  pageOfEventGroups,
   searchableEvents,
   type EventListFilters,
   type EventListOrder
@@ -20,8 +20,6 @@ import {
 const emit = defineEmits<{ selecting: [isSelecting: boolean] }>()
 
 const { t } = useI18n()
-const route = useRoute()
-const router = useRouter()
 const { revealEditEventModal, deleteListedEvent } = useCalendar()
 const { keptEvents, categories, lastActiveEvent } = storeToRefs(useCalendar())
 
@@ -31,7 +29,6 @@ const visibility = ref<EventListFilters["visibility"]>("all")
 const order = ref<EventListOrder>("category")
 const openIds = ref<string[]>([])
 
-const selectedIds = ref(new Set<number>())
 const isBulkDialogOpen = ref(false)
 
 const listStart = useTemplateRef<HTMLElement>("listStart")
@@ -50,10 +47,9 @@ const listed = computed(() =>
     visibility: visibility.value
   })
 )
-const lastPage = computed(() => Math.max(1, Math.ceil(listed.value.length / EVENTS_PER_PAGE)))
-const page = ref(pageInAddress())
+const page = useListPage(() => listed.value.length, EVENTS_PER_PAGE)
 const groups = computed(() =>
-  pageOfGroups(
+  pageOfEventGroups(
     groupEvents(listed.value, categories.value, order.value),
     page.value,
     EVENTS_PER_PAGE
@@ -65,11 +61,13 @@ const openCount = computed(() => {
   return listed.value.filter((event) => open.has(String(event.id))).length
 })
 
-const selectedEvents = computed(() => listed.value.filter(isSelected))
-const allSelected = computed(() => {
-  if (!selectedEvents.value.length) return false
-  return selectedEvents.value.length === listed.value.length || "indeterminate"
-})
+const {
+  isSelected,
+  select,
+  setAllSelected,
+  selectedItems: selectedEvents,
+  allSelected
+} = useListSelection(listed)
 
 const countText = computed(() => {
   const count = listed.value.length
@@ -82,41 +80,12 @@ const countText = computed(() => {
 watch([query, category, visibility, order], () => {
   page.value = 1
 })
-watch(lastPage, (last) => {
-  if (page.value > last) page.value = last
-})
-watch(page, showPageInAddress)
-onMounted(showPageInAddress)
 
 watch(
   () => selectedEvents.value.length > 0,
   (isSelecting) => emit("selecting", isSelecting),
   { immediate: true }
 )
-
-function pageInAddress() {
-  const value = Number(route.query.page)
-  return Number.isInteger(value) && value > 0 ? Math.min(value, lastPage.value) : 1
-}
-
-function showPageInAddress() {
-  const shown = page.value > 1 ? String(page.value) : undefined
-  if (route.query.page !== shown) router.replace({ query: { ...route.query, page: shown } })
-}
-
-function isSelected({ id }: CalendarEvent) {
-  return id !== undefined && selectedIds.value.has(id)
-}
-
-function select({ id }: CalendarEvent, isChosen: boolean) {
-  if (id === undefined) return
-  if (isChosen) selectedIds.value.add(id)
-  else selectedIds.value.delete(id)
-}
-
-function setAllSelected(value: boolean | "indeterminate") {
-  selectedIds.value = new Set(value ? listed.value.flatMap(({ id }) => id ?? []) : [])
-}
 
 function focusListStart() {
   if (listed.value.length) selectAllLabel.value?.querySelector("button")?.focus()

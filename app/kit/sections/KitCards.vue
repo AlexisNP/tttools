@@ -252,7 +252,8 @@ const exploreCards = WORLD_SCENES.map((scene, index) => ({
       <p class="max-w-prose text-xs text-muted-foreground">
         On a character's page, 260px wide, and 132px on phones. The box is always 4:5. In order: a
         portrait, none, a wide image cut on both sides, a file that no longer exists. Then the
-        thumbnail of the lists, 32px wide, with a portrait and without.
+        square of the Characters page, 40px wide, and the thumbnail of the other lists, 32px wide,
+        each with a portrait and without.
       </p>
       <KitThemed>
         <div class="flex flex-wrap items-start gap-4" data-testid="kit-portraits">
@@ -270,6 +271,8 @@ const exploreCards = WORLD_SCENES.map((scene, index) => ({
             />
           </div>
           <div class="w-33"><CharacterPortrait :image="kitPortraits.missing" /></div>
+          <CharacterPortrait :image="kitPortraits.captain" variant="row" />
+          <CharacterPortrait variant="row" />
           <CharacterPortrait :image="kitPortraits.captain" variant="thumbnail" />
           <CharacterPortrait variant="thumbnail" />
         </div>

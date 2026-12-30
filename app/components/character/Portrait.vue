@@ -15,6 +15,7 @@ const {
 const frames = {
   page: "aspect-4/5 w-full rounded-lg border",
   card: "h-full border-r rounded-l-[calc(var(--radius)-1px)]",
+  row: "size-10 shrink-0 rounded-sm border",
   thumbnail: "size-8 shrink-0 rounded-sm border"
 }
 
@@ -56,7 +57,7 @@ watch(src, () => {
     />
     <PhUser
       v-else
-      :class="variant === 'thumbnail' ? 'size-4' : 'h-auto w-3/8'"
+      :class="variant === 'thumbnail' ? 'size-4' : variant === 'row' ? 'size-5' : 'h-auto w-3/8'"
       data-testid="character-portrait-empty"
     />
   </span>

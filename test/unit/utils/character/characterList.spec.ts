@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest"
 import type { Character } from "@@/models/Characters"
-import { filterCharacters, sortCharacters } from "~/utils/character/characterList"
+import { filterCharacters, groupCharacters, sortCharacters } from "~/utils/character/characterList"
 
 const character = (id: number, name: string, extra: Partial<Character> = {}): Character => ({
   id,
@@ -18,7 +18,7 @@ describe("filterCharacters", () => {
     character(3, "Tobin", { description: null })
   ]
   const filter = (query: string, visibility: "all" | "public" | "private" = "all") =>
-    names(filterCharacters(characters, { query, visibility }))
+    names(filterCharacters(characters, { query, visibility, category: "all" }))
 
   it("searches the name and the summary, without accents or capitals", () => {
     expect(filter("elise brule")).toEqual(["Élise Brûlefer"])
@@ -43,9 +43,23 @@ describe("filterCharacters", () => {
       character(2, "Hask", { category: { id: 2, name: "traitors", hidden: true } })
     ]
     const kept = (visibility: "public" | "private") =>
-      names(filterCharacters(sorted, { query: "", visibility }))
+      names(filterCharacters(sorted, { query: "", visibility, category: "all" }))
     expect(kept("public")).toEqual(["Ilse"])
     expect(kept("private")).toEqual(["Hask"])
+  })
+
+  it("keeps one category, or the characters without one", () => {
+    const sorted = [
+      character(1, "Ilse", { category: { id: 1, name: "sailors" } }),
+      character(2, "Hask", { category: null }),
+      character(3, "Tobin")
+    ]
+    const kept = (category: "all" | "none" | number) =>
+      names(filterCharacters(sorted, { query: "", visibility: "all", category }))
+    expect(kept("all")).toHaveLength(3)
+    expect(kept("none")).toEqual(["Hask", "Tobin"])
+    expect(kept(1)).toEqual(["Ilse"])
+    expect(kept(2)).toEqual([])
   })
 })
 
@@ -79,5 +93,22 @@ describe("sortCharacters", () => {
     const twins = [character(9, "Ana"), character(8, "ana")]
     expect(sortCharacters(twins, "name", "en").map(({ id }) => id)).toEqual([8, 9])
     expect(twins[0]!.id).toBe(9)
+  })
+})
+
+describe("groupCharacters", () => {
+  const sailors = { id: 1, name: "sailors" }
+  const characters = [character(1, "Ilse", { category: sailors }), character(2, "Hask")]
+
+  it("groups by category, or makes a single group in the other orders", () => {
+    const keys = (order: "category" | "name" | "edit") =>
+      groupCharacters(characters, [sailors], order).map(({ key, items }) => [key, names(items)])
+    expect(keys("category")).toEqual([
+      ["none", ["Hask"]],
+      [1, ["Ilse"]]
+    ])
+    expect(keys("name")).toEqual([["all", ["Ilse", "Hask"]]])
+    expect(keys("edit")).toEqual([["all", ["Ilse", "Hask"]]])
+    expect(groupCharacters([], [sailors], "name")).toEqual([])
   })
 })

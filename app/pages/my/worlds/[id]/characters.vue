@@ -91,7 +91,14 @@ async function handleCategoriesSaved() {
       <CardEmpty v-else-if="!characters?.data.length" class="max-w-xl">
         <p>{{ $t("entity.character.list.empty") }}</p>
       </CardEmpty>
-      <CharacterList v-else :characters="characters.data" :gm-id="world.gmId" />
+      <CharacterList
+        v-else
+        :characters="characters.data"
+        :categories
+        :world
+        :calendars="calendars?.data"
+        :reload="refreshCharacters"
+      />
 
       <LazyCharacterDialogCategories
         v-if="hasOpenedCategories"

@@ -122,7 +122,8 @@ describe("the categories of a world's characters", () => {
     save().click()
     await closed()
     expect(saves).toEqual([[]])
-    expect(byTestId("character-card-category")).toBeNull()
+    expect(allByTestId("characters-group")).toHaveLength(1)
+    expect(byTestId("characters-first-category")).not.toBeNull()
   })
 
   it("are not saved with a name used twice, nor kept when cancelled", async () => {
