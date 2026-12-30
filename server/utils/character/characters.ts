@@ -32,6 +32,7 @@ export const CHARACTER_CARD_FIELDS = `
 
 export const CHARACTER_FIELDS = `
   ${CHARACTER_CARD_FIELDS},
+  pronouns,
   wiki,
   moderation,
   worldId:world_id,

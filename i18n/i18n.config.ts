@@ -1612,6 +1612,7 @@ export default defineI18nConfig(() => ({
             world: "The world no longer exists. Its owner deleted it."
           },
           inWorld: "In the world {world}",
+          pronouns: "Pronouns: {pronouns}",
           born: "Born: {date}",
           died: "Died: {date}",
           portraitNow: 'Reports do not keep the portrait. The one shown today is under "Now".',
@@ -3540,6 +3541,7 @@ export default defineI18nConfig(() => ({
             world: "Le monde n'existe plus. Son propriétaire l'a supprimé."
           },
           inWorld: "Dans le monde {world}",
+          pronouns: "Pronoms\u00a0: {pronouns}",
           born: "Naissance\u00a0: {date}",
           died: "Décès\u00a0: {date}",
           portraitNow:

@@ -68,6 +68,7 @@ describe("a calendar's characters in the API", async () => {
     const elsewhere = await createCalendar(world.id)
     const [shown] = await Promise.all([
       character("Ilse", {
+        pronouns: "en:she/her, fr:elle",
         description: "Harbour master",
         wiki: "https://example.com/ilse"
       }),
@@ -88,6 +89,7 @@ describe("a calendar's characters in the API", async () => {
         id: shown.id,
         shortId: shown.short_id,
         name: "Ilse",
+        pronouns: "en:she/her, fr:elle",
         description: "Harbour master",
         hidden: false,
         birth,

@@ -119,6 +119,7 @@ describe("characters in the API", async () => {
   describe("reading", () => {
     it("gives one character with its sections, world and author", async () => {
       const { id, short_id } = await character(world.id, {
+        pronouns: "en:she/her, fr:elle",
         description: "Harbour master",
         calendar_id: calendar.id,
         birth,
@@ -134,6 +135,7 @@ describe("characters in the API", async () => {
         id,
         shortId: short_id,
         name: "Ilse Varn",
+        pronouns: "en:she/her, fr:elle",
         description: "Harbour master",
         hidden: false,
         calendarId: calendar.id,
@@ -277,6 +279,23 @@ describe("characters in the API", async () => {
       })
     })
 
+    it("saves the pronouns as typed, and keeps them when a save leaves them out", async () => {
+      const { body } = await create(gm, { pronouns: "  en:he/him,fr:il/lui " })
+      const pronouns = async () => (await read(null, body.id))?.pronouns
+      const save = async (extra: object) =>
+        expect((await call(gm, "PATCH", `/api/characters/${body.id}`, details(extra))).status).toBe(
+          200
+        )
+      expect(await pronouns()).toBe("en:he/him,fr:il/lui")
+
+      await save({ name: "Ilse" })
+      expect(await pronouns()).toBe("en:he/him,fr:il/lui")
+      await save({ pronouns: "iel" })
+      expect(await pronouns()).toBe("iel")
+      await save({ pronouns: null })
+      expect(await pronouns()).toBeNull()
+    })
+
     it("never tells anyone but the GM about a hidden date", async () => {
       const { body } = await create(gm, { birth, death, hiddenDeath: true })
       const { shortId } = (await read(gm, body.id))!
@@ -324,6 +343,7 @@ describe("characters in the API", async () => {
         ])
         for (const extra of [
           { name: " " },
+          { pronouns: "a".repeat(121) },
           { description: "a".repeat(161) },
           { wiki: "javascript:alert(1)" },
           { hidden: undefined }

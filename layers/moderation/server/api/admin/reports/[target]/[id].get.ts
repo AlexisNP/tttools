@@ -39,6 +39,7 @@ const ITEM_FIELDS = {
     id,
     shortId:short_id,
     name,
+    pronouns,
     description,
     wiki,
     hidden,
