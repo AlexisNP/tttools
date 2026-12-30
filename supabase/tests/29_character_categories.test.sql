@@ -89,6 +89,12 @@ select throws_ok($$ select public.update_characters(92901, '{92921}', '{"hidden"
 select pg_temp.as_user('00000000-0000-0000-0000-00000000f901');
 select is(pg_temp.seen(), 'categories 1 2 3 4 5 | characters 1 2 3 4 5 6 | links 1:1 1:3 2:1 2:2 3:1 5:4 6:5 | sections 1 2 4', 'the GM sees everything of their worlds');
 
+select throws_ok(format('insert into public.character_categories (name, world_id) values (%L, 92901)', name), '23514', null, case_name)
+from (values
+  ('x' || repeat(' ', 64), 'spaces around a name count in its 64 characters'),
+  (E'\t\n', 'tabs and line breaks do not make a name')
+) refused (name, case_name);
+
 select throws_ok(statement, code, message, format('a category of another world is refused: %s', case_name))
 from (values
   ('link', $$ insert into public.character_categories_links values (92921, 92915) $$, '42501', null),

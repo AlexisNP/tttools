@@ -46,6 +46,12 @@ select throws_ok(
 select throws_ok(
   $$ insert into public.calendar_event_categories (name, calendar_id) values (repeat('x', 65), 9991) $$,
   '23514', null, 'category names are limited to 64 characters');
+select throws_ok(
+  $$ insert into public.calendar_event_categories (name, calendar_id) values ('x' || repeat(' ', 64), 9991) $$,
+  '23514', null, 'spaces around a category name count');
+select throws_ok(
+  $$ insert into public.calendar_event_categories (name, calendar_id) values (E'\t\n', 9991) $$,
+  '23514', null, 'tabs and line breaks do not make a category name');
 select lives_ok(
   $$ insert into public.calendar_event_categories (id, name, calendar_id) values (99104, repeat('x', 64), 9991) $$,
   'a category name can have 64 characters');

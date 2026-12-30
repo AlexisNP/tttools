@@ -108,5 +108,35 @@ insert into public.content_reports (target, target_id, reason, reporter_id, worl
 select pg_temp.as_user('00000000-0000-0000-0000-00000000fa03', 'moderator');
 select is(pg_temp.links(93027), '8', 'a private category does not show moderators the secret ones beside it');
 
+select pg_temp.as_admin();
+insert into public.worlds (id, name, gm_id, state) values
+  (93003, 'World of the unseen', '00000000-0000-0000-0000-00000000fa01', 'published');
+insert into public.character_categories (id, name, hidden, world_id) values
+  (93031, 'Secret and unseen', false, 93003), (93032, 'Secret and private', false, 93003),
+  (93033, 'Unseen', false, 93003), (93034, 'Private', true, 93003), (93035, 'Moderated', false, 93003);
+insert into public.characters (id, name, world_id, hidden, moderation_hidden_at) values
+  (93041, 'Seen', 93003, false, null), (93042, 'Hidden', 93003, true, null),
+  (93043, 'In a private category', 93003, false, null), (93044, 'Hidden by a moderator', 93003, false, now());
+insert into public.character_categories_links (character_id, character_category_id, secret) values
+  (93041, 93031, true), (93042, 93031, false), (93041, 93032, true), (93043, 93032, false), (93043, 93034, false),
+  (93042, 93033, false), (93044, 93035, false);
+create function pg_temp.unseen_names() returns text language sql as $$
+  select string_agg(name, ', ' order by id) from public.character_categories where world_id = 93003
+$$;
+select pg_temp.as_anon();
+select is(pg_temp.unseen_names(), 'Moderated', 'visitors do not read the name of a category whose open characters are all private');
+select pg_temp.as_user('00000000-0000-0000-0000-00000000fa02');
+select is(pg_temp.unseen_names(), 'Moderated', 'nor do other people');
+select pg_temp.as_user('00000000-0000-0000-0000-00000000fa03', 'moderator');
+select is(pg_temp.unseen_names(), 'Secret and unseen, Secret and private, Unseen, Moderated',
+  'moderators still read those of the characters reported to them, but no private one');
+select is(pg_temp.names(), 'Empty, Mixed', 'nor one that is only secret');
+select pg_temp.as_admin();
+update public.characters set hidden = false where id = 93042;
+select pg_temp.as_anon();
+select is(pg_temp.unseen_names(), 'Secret and unseen, Unseen, Moderated', 'a name shows once one of its open characters does');
+select pg_temp.as_user('00000000-0000-0000-0000-00000000fa01');
+select is(pg_temp.unseen_names(), 'Secret and unseen, Secret and private, Unseen, Private, Moderated', 'the GM reads them all');
+
 select * from finish();
 rollback;

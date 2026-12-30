@@ -66,6 +66,12 @@ select throws_ok(
 select throws_ok(
   $$ insert into public.calendar_moons (name, cycle, calendar_id) values (repeat('x', 65), 10, 9993) $$,
   '23514', null, 'moon names are limited to 64 characters');
+select throws_ok(
+  $$ insert into public.calendar_moons (name, cycle, calendar_id) values ('x' || repeat(' ', 64), 10, 9993) $$,
+  '23514', null, 'spaces around a moon name count');
+select throws_ok(
+  $$ insert into public.calendar_moons (name, cycle, calendar_id) values (E'\t\n', 10, 9993) $$,
+  '23514', null, 'tabs and line breaks do not make a moon name');
 select lives_ok(
   $$ insert into public.calendar_moons (id, name, cycle, calendar_id) values (99405, repeat('x', 64), 10, 9993) $$,
   'a moon name can have 64 characters');
