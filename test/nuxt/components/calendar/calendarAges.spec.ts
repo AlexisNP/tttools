@@ -235,14 +235,16 @@ describe("ages tab", () => {
       character(1, "A", { ...life, hidden: true, hiddenBirth: true }),
       character(2, "B", { ...life, hiddenBirth: true, hiddenDeath: true }),
       character(3, "C", { ...life, hiddenDeath: true }),
-      character(4, "D", { ...life, moderation: { hiddenAt: "2026-12-27" } })
+      character(4, "D", { ...life, moderation: { hiddenAt: "2026-12-27" } }),
+      character(5, "E", { ...life, category: { id: 4, name: "traitors", hidden: true } })
     ])
     const marks = () => rowElements().map((row) => text(row.querySelector("p:last-of-type")))
     expect(marks()).toEqual([
       "Private character",
       "Birth hidden from visitors",
       "Death hidden from visitors",
-      "This character is hidden by moderation"
+      "This character is hidden by moderation",
+      "Private character"
     ])
     useCalendar().selectDate(day(1, 1, 4))
     await flushPromises()

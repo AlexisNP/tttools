@@ -36,6 +36,17 @@ describe("filterCharacters", () => {
     expect(filter("", "private")).toEqual(["Orsel"])
     expect(filter("tobin", "private")).toEqual([])
   })
+
+  it("counts the characters of a private category as private", () => {
+    const sorted = [
+      character(1, "Ilse", { category: { id: 1, name: "sailors", hidden: false } }),
+      character(2, "Hask", { category: { id: 2, name: "traitors", hidden: true } })
+    ]
+    const kept = (visibility: "public" | "private") =>
+      names(filterCharacters(sorted, { query: "", visibility }))
+    expect(kept("public")).toEqual(["Ilse"])
+    expect(kept("private")).toEqual(["Hask"])
+  })
 })
 
 describe("sortCharacters", () => {

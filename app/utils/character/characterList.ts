@@ -1,4 +1,4 @@
-import type { Character } from "@@/models/Characters"
+import { isPrivateCharacter, type Character } from "@@/models/Characters"
 import { toSearchText } from "~/utils/text/search"
 
 export const CHARACTERS_PER_PAGE = 24
@@ -17,9 +17,11 @@ export function filterCharacters(
   const searched = toSearchText(query)
 
   return characters.filter(
-    ({ name, description, hidden }) =>
-      [name, description ?? ""].some((text) => toSearchText(text).includes(searched)) &&
-      (visibility === "all" || hidden === (visibility === "private"))
+    (character) =>
+      [character.name, character.description ?? ""].some((text) =>
+        toSearchText(text).includes(searched)
+      ) &&
+      (visibility === "all" || isPrivateCharacter(character) === (visibility === "private"))
   )
 }
 

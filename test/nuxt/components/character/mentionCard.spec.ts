@@ -47,6 +47,13 @@ describe("the character's card", () => {
     expect(card.text()).toContain("This character is hidden by moderation")
   })
 
+  it("tells the GM the character is private when its category is", async () => {
+    const card = await mountSuspended(MentionCard, {
+      props: { character: { ...hask, category: { id: 4, name: "traitors", hidden: true } }, to }
+    })
+    expect(card.text()).toContain("Private character")
+  })
+
   it("links to the character's page when it has its button", async () => {
     const card = await mountSuspended(MentionCard, {
       props: { character: hask, to, withButton: true }

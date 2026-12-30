@@ -926,6 +926,7 @@ export default defineI18nConfig(() => ({
           nameSingular: "Character",
           namePlural: "Characters",
           private: "Private",
+          privateByCategory: "Private, because its category is private",
           public: "Public",
           publicLater: "Public once {world} is public",
           publicHelp: "Anyone with the link can see this character, as long as {world} is public.",
@@ -2843,6 +2844,7 @@ export default defineI18nConfig(() => ({
           nameSingular: "Personnage",
           namePlural: "Personnages",
           private: "Privé",
+          privateByCategory: "Privé, car sa catégorie est privée",
           public: "Public",
           publicLater: "Public dès que {world} le sera",
           publicHelp:

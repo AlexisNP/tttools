@@ -8,7 +8,7 @@ import {
   PhSkull,
   PhUser
 } from "@phosphor-icons/vue"
-import type { CalendarCharacter } from "@@/models/Characters"
+import { isPrivateCharacter, type CalendarCharacter } from "@@/models/Characters"
 import { isPrivateCharacterDate, type CharacterDate } from "#shared/utils/calendar"
 
 const { character, date } = defineProps<{
@@ -99,7 +99,7 @@ function goToBirth() {
       <UiBadge class="absolute -top-2 right-2 flex gap-1" data-testid="character-date-private">
         <PhEyeClosed size="16" weight="bold" />
         {{
-          character.hidden
+          isPrivateCharacter(character)
             ? $t("entity.character.onCalendar.private")
             : $t("entity.character.dates.hidden")
         }}

@@ -46,9 +46,23 @@ const facts = computed(() => {
 </script>
 
 <template>
-  <div v-if="facts.length || $slots.default" class="grid content-start gap-4 lg:gap-5">
+  <div
+    v-if="character.category || facts.length || $slots.default"
+    class="grid content-start gap-4 lg:gap-5"
+  >
     <slot />
-    <dl v-if="facts.length" class="grid gap-3">
+    <dl v-if="character.category || facts.length" class="grid gap-3">
+      <div v-if="character.category" data-testid="character-category">
+        <dt class="text-caption text-muted-foreground">
+          {{ $t("entity.category.nameSingular") }}
+        </dt>
+        <dd
+          class="bgc wrap-anywhere before:shrink-0"
+          :class="`element-${character.category.color ?? 'none'}`"
+        >
+          {{ capitalize(character.category.name) }}
+        </dd>
+      </div>
       <div v-for="fact in facts" :key="fact.key" :data-testid="`character-${fact.key}`">
         <dt class="text-caption text-muted-foreground">{{ $t(`entity.character.${fact.key}`) }}</dt>
         <dd class="wrap-anywhere">{{ fact.text }}</dd>

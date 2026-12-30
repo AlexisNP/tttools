@@ -60,7 +60,8 @@ const characters: Character[] = [
     description: "Harbour captain of Gullhaven. She owes her ship to nobody.",
     hidden: false,
     portraitPath: kitPortraits.captain,
-    birth: inYear(1418)
+    birth: inYear(1418),
+    category: { id: -1, name: "sailors", color: "blue", hidden: false }
   },
   {
     id: -2,
@@ -78,6 +79,7 @@ const characters: Character[] = [
     name: "The keeper of the third bridge of Gullhaven",
     description: "Asks for a true story as a toll.",
     hidden: false,
+    category: { id: -2, name: "traitors", color: "red", hidden: true },
     death: inYear(1450)
   },
   { id: -4, shortId: "kit-4", name: "Tobin", hidden: true },
@@ -229,8 +231,9 @@ const exploreCards = WORLD_SCENES.map((scene, index) => ({
       <h3 class="text-sm font-semibold">Character preview card</h3>
       <p class="max-w-prose text-xs text-muted-foreground">
         The portrait keeps the top of its image. Only the character's GM receives private
-        characters, so only they see "Private". Without a portrait, a summary or dates, the card
-        leaves them out.
+        characters, so only they see "Private". The keeper of the third bridge is private because
+        its category is. Without a portrait, a summary, a category or dates, the card leaves them
+        out.
       </p>
       <KitThemed>
         <div class="grid gap-2 lg:grid-cols-2" data-testid="kit-characters">

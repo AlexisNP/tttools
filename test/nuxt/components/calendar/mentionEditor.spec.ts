@@ -107,6 +107,18 @@ describe("linking a character in the editor", () => {
     await vi.waitFor(() => expect(area.hasAttribute("aria-activedescendant")).toBe(false))
   })
 
+  it("marks a character of a private category as private", async () => {
+    const category = { id: 4, name: "traitors", hidden: true }
+    await mount(
+      undefined,
+      vi.fn(async () => [person(4, "Hask", { category })])
+    )
+    type("@hask")
+    await listed("Hask")
+    expect(text(document.querySelector('[role="option"]'))).toContain("Private")
+    expect(byTestId("mention-list-note")).not.toBeNull()
+  })
+
   it("chooses with a click", async () => {
     await mount()
     type("@vo")

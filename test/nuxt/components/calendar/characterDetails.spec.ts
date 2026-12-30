@@ -123,6 +123,14 @@ describe("a character's date, opened", () => {
     expect(card.querySelector(PRIVATE)!.textContent).toContain("Private character")
   })
 
+  it("says the character is private when its category is", async () => {
+    const { card } = await open(
+      birthday,
+      ysolde({ category: { id: 4, name: "traitors", hidden: true }, hiddenBirth: true })
+    )
+    expect(card.querySelector(PRIVATE)!.textContent).toContain("Private character")
+  })
+
   it("tells a hidden date from a private character", async () => {
     const { card } = await open(birthday, ysolde({ hiddenBirth: true }))
     expect(card.querySelector(PRIVATE)!.textContent).toContain("Hidden from visitors")

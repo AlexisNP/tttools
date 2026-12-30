@@ -1,6 +1,6 @@
 <script lang="ts" setup>
 import { PhEyeClosed } from "@phosphor-icons/vue"
-import type { Character } from "@@/models/Characters"
+import { isPrivateCharacter, type Character } from "@@/models/Characters"
 
 const { character, gmId } = defineProps<{
   character: Character
@@ -14,6 +14,7 @@ const link = computed(() =>
     : characterPath(character.shortId)
 )
 const dates = computed(() => cardDates(character))
+const isPrivate = computed(() => isPrivateCharacter(character))
 </script>
 
 <template>
@@ -31,11 +32,19 @@ const dates = computed(() => cardDates(character))
         {{ character.description }}
       </p>
       <p
-        v-if="character.hidden || dates"
+        v-if="character.category || isPrivate || dates"
         class="flex flex-wrap items-center gap-x-3 gap-y-0.5 text-caption text-muted-foreground"
         data-testid="character-card-meta"
       >
-        <span v-if="character.hidden" class="inline-flex items-center gap-1.5">
+        <span
+          v-if="character.category"
+          class="bgc wrap-anywhere before:shrink-0"
+          :class="`element-${character.category.color ?? 'none'}`"
+          data-testid="character-card-category"
+        >
+          {{ capitalize(character.category.name) }}
+        </span>
+        <span v-if="isPrivate" class="inline-flex items-center gap-1.5">
           <PhEyeClosed size="16" />
           {{ $t("entity.character.private") }}
         </span>
