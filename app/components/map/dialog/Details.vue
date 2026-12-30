@@ -2,29 +2,36 @@
 import { PhCircleNotch } from "@phosphor-icons/vue"
 import {
   MAP_NAME_MAX,
+  MAPS_MAX,
   relationshipMapSchema,
   type RelationshipMap
 } from "@@/models/RelationshipMaps"
+import { isLimitReached } from "~/utils/errors/errorIssues"
 
-const { open, map } = defineProps<{ open: boolean; map: RelationshipMap }>()
+const { open, worldId, map } = defineProps<{
+  open: boolean
+  worldId: number
+  map?: RelationshipMap
+}>()
 
 const emit = defineEmits<{
-  saved: [map: Pick<RelationshipMap, "name" | "hidden">]
+  saved: [map: RelationshipMap]
   close: []
   closed: []
 }>()
 
 const id = useId()
+const { t } = useI18n()
 const { tellIfBanned } = useAccountBan()
 
 const form = ref({ name: "", hidden: true })
 const isSaving = ref(false)
-const hasError = ref(false)
+const error = ref<string>()
 watch(
   () => open,
   () => {
-    form.value = { name: map.name, hidden: map.hidden }
-    hasError.value = false
+    form.value = { name: map?.name ?? "", hidden: map?.hidden ?? true }
+    error.value = undefined
   },
   { immediate: true }
 )
@@ -39,13 +46,21 @@ function close() {
 async function submit() {
   if (!canSave.value) return
   isSaving.value = true
-  hasError.value = false
-  const { data, error } = await tryCatch(
-    $fetch<RelationshipMap>(`/api/maps/${map.id}`, { method: "PATCH", body: form.value })
+  error.value = undefined
+  const { data, error: failure } = await tryCatch(
+    map
+      ? $fetch<RelationshipMap>(`/api/maps/${map.id}`, { method: "PATCH", body: form.value })
+      : $fetch<RelationshipMap>("/api/maps/create", {
+          method: "POST",
+          body: { ...form.value, worldId }
+        })
   )
   isSaving.value = false
-  if (!error) return emit("saved", { name: data.name, hidden: data.hidden })
-  hasError.value = !tellIfBanned(error)
+  if (!failure) return emit("saved", data)
+  if (tellIfBanned(failure)) return
+  error.value = isLimitReached(failure)
+    ? t("entity.map.tooMany", { max: MAPS_MAX })
+    : t("entity.map.detailsError")
 }
 
 function handleClosed(event: Event) {
@@ -62,7 +77,9 @@ function handleClosed(event: Event) {
       @escape-key-down="close"
       @close-auto-focus="handleClosed"
     >
-      <UiAlertDialogTitle>{{ $t("entity.map.details") }}</UiAlertDialogTitle>
+      <UiAlertDialogTitle>
+        {{ $t(`entity.map.${map ? "details" : "new"}`) }}
+      </UiAlertDialogTitle>
 
       <form class="grid grid-cols-1 gap-5" data-testid="map-form" @submit.prevent="submit">
         <div class="grid grid-cols-1 gap-2">
@@ -83,8 +100,8 @@ function handleClosed(event: Event) {
           }}</UiLabel>
         </div>
 
-        <FieldError v-if="hasError" role="alert" data-testid="map-form-error">
-          {{ $t("entity.map.detailsError") }}
+        <FieldError v-if="error" role="alert" data-testid="map-form-error">
+          {{ error }}
         </FieldError>
 
         <footer class="flex justify-end gap-2">
@@ -100,7 +117,7 @@ function handleClosed(event: Event) {
           </UiButton>
           <UiButton size="sm" :disabled="!canSave" data-testid="map-form-save">
             <PhCircleNotch v-if="isSaving" size="18" class="animate-spin" />
-            {{ $t("ui.action.save") }}
+            {{ map ? $t("ui.action.save") : $t("entity.map.create") }}
           </UiButton>
         </footer>
       </form>

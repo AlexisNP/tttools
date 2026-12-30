@@ -9,10 +9,12 @@ import {
   CharacterPreviewCard,
   CharacterRelationshipRow,
   LazyMapCanvas,
+  MapPreviewCard,
   WorldPreviewCard
 } from "#components"
 import type { Calendar } from "@@/models/CalendarConfig"
 import type { Character } from "@@/models/Characters"
+import type { RelationshipMap } from "@@/models/RelationshipMaps"
 import type { Relationship, RelationshipTarget } from "@@/models/Relationships"
 import { WORLD_SCENES, type World } from "@@/models/World"
 import { itemKey } from "~/utils/character/relationshipMap"
@@ -166,6 +168,11 @@ const relationships: Relationship[] = [
     hidden: false,
     target: { type: "character", id: -5, shortId: "kit-5", name: longName, isPrivate: true }
   }
+]
+
+const mapCards: RelationshipMap[] = [
+  { id: 1, shortId: "kit-map-1", name: "Crew and rivals", hidden: false, itemNb: 7 },
+  { id: 2, shortId: "kit-map-2", name: "What Port-Bas hides", hidden: true, itemNb: 1 }
 ]
 
 const sampleMap = () => ({
@@ -391,6 +398,19 @@ const exploreCards = WORLD_SCENES.map((scene, index) => ({
               read-only
             />
           </div>
+        </div>
+      </KitThemed>
+    </div>
+
+    <div class="space-y-2">
+      <h3 class="text-sm font-semibold">Relationship map card</h3>
+      <p class="max-w-prose text-xs text-muted-foreground">
+        On the world's page, for its GM. The card says whether visitors can open the map, and how
+        many characters and categories are on it.
+      </p>
+      <KitThemed>
+        <div class="grid gap-2 lg:grid-cols-2" data-testid="kit-map-cards">
+          <MapPreviewCard v-for="map in mapCards" :key="map.id" :map />
         </div>
       </KitThemed>
     </div>

@@ -68,10 +68,10 @@ registerEndpoint("/api/worlds/3/character-categories", () => ({
 }))
 
 let wrapper: Awaited<ReturnType<typeof mountList>>
-async function mountList(relationships = stored(), readOnly = false) {
+async function mountList(relationships = stored(), readOnly = false, maps?: Character["maps"]) {
   const mounted = await mountSuspended(CharacterRelationships, {
     props: {
-      character: mira,
+      character: { ...mira, maps },
       readOnly,
       modelValue: relationships,
       "onUpdate:modelValue": (value: Relationship[]) => void mounted.setProps({ modelValue: value })
@@ -161,6 +161,25 @@ describe("the relationships of a character", () => {
       "Who matters to Mira Voss? Add a character or a category."
     )
     expect(byTestId("character-relationship-add")).not.toBeNull()
+  })
+
+  it("leads to the maps the character is on, even without a relationship", async () => {
+    const maps = [
+      { id: 5, shortId: "crew", name: "Crew", hidden: false },
+      { id: 6, shortId: "port", name: "Port-Bas", hidden: true }
+    ]
+    const links = () =>
+      [...byTestId("character-maps")!.querySelectorAll("a")].map((a) => a.getAttribute("href"))
+    await mountList([], false, maps)
+    expect(text(byTestId("character-maps"))).toBe("On the maps Crew, Port-Bas")
+    expect(links()).toEqual(["/my/maps/5", "/my/maps/6"])
+    expect(byTestId("character-maps")!.querySelectorAll('[aria-label="Private"]')).toHaveLength(1)
+    wrapper.unmount()
+
+    await mountList([], true, maps.slice(0, 1))
+    expect(text(byTestId("character-maps"))).toBe("On the map Crew")
+    expect(byTestId("character-relationships")!.querySelector("ul")).toBeNull()
+    expect(links()).toEqual(["/maps/crew"])
   })
 
   it("adds one towards a character, found by name", async () => {

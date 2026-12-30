@@ -476,5 +476,7 @@ async function handleWorldSaved() {
         </ul>
       </Spacing>
     </section>
+
+    <MapWorldMaps v-if="isOwner && world?.data" class="mt-10" :world-id="world.data.id!" />
   </div>
 </template>

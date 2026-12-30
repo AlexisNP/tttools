@@ -183,8 +183,8 @@ function handleAdded(added: MapItem[]) {
 
 const isEditing = ref(false)
 const hasOpenedDetails = useOpenedOnce(isEditing)
-function handleDetailsSaved(details: Pick<RelationshipMap, "name" | "hidden">) {
-  change(details)
+function handleDetailsSaved({ name, hidden }: RelationshipMap) {
+  change({ name, hidden })
   isEditing.value = false
 }
 
@@ -457,8 +457,9 @@ async function copyLink() {
       @closed="focusItem(link.from)"
     />
     <LazyMapDialogDetails
-      v-if="hasOpenedDetails"
+      v-if="hasOpenedDetails && map.world"
       :open="isEditing"
+      :world-id="map.world.id!"
       :map
       @saved="handleDetailsSaved"
       @close="isEditing = false"
