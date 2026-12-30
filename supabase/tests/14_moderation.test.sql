@@ -387,6 +387,7 @@ insert into public.characters (id, name, description, wiki, world_id, hidden) va
   (9883, 'In a hidden world', null, null, 9872, false),
   (9884, 'In a private world', null, null, 9873, false),
   (9885, 'Deleted after its report', null, null, 9871, false);
+update public.characters set pronouns = 'fr:elle' where id = 9881;
 insert into public.character_hidden_dates (character_id, death) values (9881, '{"day":1,"month":0,"year":1}');
 insert into public.character_sections (character_id, title, content, position, hidden) values
   (9881, 'Second', '', 1, false), (9881, 'First', '<p>Buy now</p>', 0, false), (9881, 'Secret', '<p>Plot</p>', 2, true),
@@ -412,7 +413,7 @@ select lives_ok($$ insert into public.content_reports (target, target_id, reason
 select results_eq(
   $$ select world_id, calendar_id, event_id, character_id, snapshot from public.content_reports where target = 'character' and target_id = 9881 $$,
   $$ values (9871::bigint, null::bigint, null::bigint, 9881::bigint,
-    '{"name": "Reported", "description": "Summary", "wiki": "https://example.com", "sections":
+    '{"name": "Reported", "pronouns": "fr:elle", "description": "Summary", "wiki": "https://example.com", "sections":
       [{"title": "First", "content": "<p>Buy now</p>"}, {"title": "Second", "content": ""}]}'::jsonb) $$,
   'the report keeps what the reporter saw, its sections in order');
 select throws_ok($$ insert into public.content_reports (target, target_id, reason) values ('character', 9882, 'spam') $$,

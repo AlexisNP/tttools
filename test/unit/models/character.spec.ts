@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest"
 import {
   CHARACTER_NAME_MAX,
   CHARACTER_PORTRAIT_MAX_BYTES,
+  CHARACTER_PRONOUNS_MAX,
   CHARACTER_SECTIONS_MAX,
   CHARACTER_SUMMARY_MAX,
   SECTION_CONTENT_MAX,
@@ -21,6 +22,7 @@ const yearOnly = (year: number) => date(year, -1)
 
 const character = {
   name: "Ysolde Marrow",
+  pronouns: "en:she/her, fr:elle",
   description: "Harbour captain.",
   hidden: false,
   calendarId: 11,
@@ -42,14 +44,27 @@ describe("characterSchema", () => {
     ).toBe(true)
   })
 
-  it("trims the name and the summary", () => {
-    const parsed = characterSchema.parse({ ...character, name: " Hask ", description: " Priest " })
-    expect(parsed).toMatchObject({ name: "Hask", description: "Priest" })
+  it("trims the name, the pronouns and the summary", () => {
+    const parsed = characterSchema.parse({
+      ...character,
+      name: " Hask ",
+      pronouns: " il/lui ",
+      description: " Priest "
+    })
+    expect(parsed).toMatchObject({ name: "Hask", pronouns: "il/lui", description: "Priest" })
+  })
+
+  it("takes empty pronouns, and tells them from pronouns left out", () => {
+    expect(characterSchema.parse({ ...character, pronouns: null }).pronouns).toBeNull()
+    const { pronouns: _, ...without } = character
+    expect(characterSchema.parse(without)).not.toHaveProperty("pronouns")
+    expect(accepts({ pronouns: "x".repeat(CHARACTER_PRONOUNS_MAX) })).toBe(true)
   })
 
   it.each([
     ["a blank name", { name: "  " }],
     ["a long name", { name: "x".repeat(CHARACTER_NAME_MAX + 1) }],
+    ["long pronouns", { pronouns: "x".repeat(CHARACTER_PRONOUNS_MAX + 1) }],
     ["a long summary", { description: "x".repeat(CHARACTER_SUMMARY_MAX + 1) }],
     ["a missing visibility", { hidden: undefined }],
     ["a missing date switch", { hiddenDeath: undefined }],
