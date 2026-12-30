@@ -1,6 +1,6 @@
 <script lang="ts" setup>
 import { PhEyeClosed, PhPlus } from "@phosphor-icons/vue"
-import { Handle, Position, useVueFlow } from "@xyflow/vue"
+import { Handle, Position } from "@xyflow/vue"
 import type { RelationshipTarget } from "@@/models/Relationships"
 import { clickable, focusRing } from "@/lib/interactive"
 import { NuxtLink } from "#components"
@@ -37,20 +37,6 @@ const attributes = computed(() => {
   return target.shortId ? { to: characterPath(target.shortId), draggable: false } : {}
 })
 
-const { screenToFlowPosition, setCenter, getViewport } = useVueFlow()
-
-function handleFocus({ currentTarget }: FocusEvent) {
-  const item = currentTarget as HTMLElement
-  const frame = item.closest(".vue-flow")?.getBoundingClientRect()
-  if (!frame || !item.matches(":focus-visible")) return
-  const { left, right, top, bottom } = item.getBoundingClientRect()
-  const isInside =
-    left >= frame.left && right <= frame.right && top >= frame.top && bottom <= frame.bottom
-  if (isInside) return
-  const { x, y } = screenToFlowPosition({ x: (left + right) / 2, y: (top + bottom) / 2 })
-  setCenter(x, y, { zoom: getViewport().zoom })
-}
-
 function handleKeydown(event: KeyboardEvent) {
   const step = STEPS[event.key]
   if (readOnly || !step) return
@@ -79,7 +65,6 @@ function handleKeydown(event: KeyboardEvent) {
       ]"
       data-testid="map-item"
       @click="readOnly || emit('select')"
-      @focus="handleFocus"
       @keydown="handleKeydown"
     >
       <CharacterPortrait v-if="isCharacter" :image="target.portraitPath" variant="map" />

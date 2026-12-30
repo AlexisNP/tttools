@@ -2,6 +2,7 @@ import type { Category } from "@@/models/Category"
 import { isPrivateCharacter, type Character } from "@@/models/Characters"
 import {
   RELATIONSHIP_NAME_MAX,
+  RELATIONSHIP_TARGETS,
   type Relationship,
   type RelationshipRequest,
   type RelationshipTarget
@@ -15,9 +16,12 @@ export interface FormRelationship {
   hidden: boolean
 }
 
-export function toFormRelationship(relationship?: Relationship | null): FormRelationship {
+export function toFormRelationship(
+  relationship?: Relationship | null,
+  target: RelationshipTarget | null = null
+): FormRelationship {
   return {
-    target: relationship?.target ?? null,
+    target: relationship?.target ?? target,
     name: relationship?.name ?? "",
     hidden: relationship?.hidden ?? false
   }
@@ -45,30 +49,33 @@ export function isSameTarget(
   return a.type === b.type && a.id === b.id
 }
 
+export function sortTargets(targets: RelationshipTarget[], locale?: string): RelationshipTarget[] {
+  const collator = new Intl.Collator(locale, { sensitivity: "base", numeric: true })
+  const rank = ({ type }: RelationshipTarget) => RELATIONSHIP_TARGETS.indexOf(type)
+  return targets.toSorted((a, b) => rank(a) - rank(b) || collator.compare(a.name, b.name))
+}
+
 export function toRelationshipTargets(
   characters: Character[],
   categories: Category[],
   locale?: string
 ): RelationshipTarget[] {
-  const collator = new Intl.Collator(locale, { sensitivity: "base", numeric: true })
-  const byName = (a: RelationshipTarget, b: RelationshipTarget) => collator.compare(a.name, b.name)
-  return [
-    ...characters
-      .map((character): RelationshipTarget => ({
+  return sortTargets(
+    [
+      ...characters.map((character): RelationshipTarget => ({
         type: "character",
         id: character.id,
         shortId: character.shortId,
         name: character.name,
         portraitPath: character.portraitPath,
         isPrivate: isPrivateCharacter(character)
-      }))
-      .sort(byName),
-    ...categories
-      .flatMap(({ id, name, color, hidden }): RelationshipTarget[] =>
+      })),
+      ...categories.flatMap(({ id, name, color, hidden }): RelationshipTarget[] =>
         id === undefined ? [] : [{ type: "category", id, name, color, isPrivate: !!hidden }]
       )
-      .sort(byName)
-  ]
+    ],
+    locale
+  )
 }
 
 export function findTargets(targets: RelationshipTarget[], query: string): RelationshipTarget[] {

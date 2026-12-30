@@ -1,4 +1,5 @@
 <script lang="ts" setup>
+import type { ComponentPublicInstance } from "vue"
 import {
   ConnectionLineType,
   MarkerType,
@@ -8,7 +9,8 @@ import {
   type EdgeProps,
   type Node,
   type NodeDragEvent,
-  type NodeProps
+  type NodeProps,
+  type VueFlowInstance
 } from "@xyflow/vue"
 import "@xyflow/vue/base.css"
 import { MAP_REACH, type MapItem, type MapRelationship } from "@@/models/RelationshipMaps"
@@ -47,6 +49,39 @@ const emit = defineEmits<{
 
 const id = useId()
 
+const canvas = useTemplateRef<ComponentPublicInstance>("canvas")
+const element = computed(() => canvas.value?.$el as HTMLElement | undefined)
+let flow: VueFlowInstance | undefined
+function handleInit(instance: VueFlowInstance) {
+  flow = instance
+}
+
+function reveal(item: Element | null | undefined) {
+  if (!flow || !element.value || !item) return
+  const frame = element.value.getBoundingClientRect()
+  const { left, right, top, bottom } = item.getBoundingClientRect()
+  const isInside =
+    left >= frame.left && right <= frame.right && top >= frame.top && bottom <= frame.bottom
+  if (isInside) return
+  const { x, y } = flow.screenToFlowPosition({ x: (left + right) / 2, y: (top + bottom) / 2 })
+  void flow.setCenter(x, y, { zoom: flow.getViewport().zoom })
+}
+
+function findItem(key: string | undefined) {
+  return element.value?.querySelector(`[data-id="${key}"] [data-testid="map-item"]`)
+}
+
+function handleFocus({ target }: FocusEvent) {
+  const item = (target as Element).closest('[data-testid="map-item"]:focus-visible')
+  if (item) reveal(item)
+}
+
+let hadSize = false
+useResizeObserver(element, () => {
+  if (hadSize && selected) requestAnimationFrame(() => reveal(findItem(selected)))
+  hadSize = true
+})
+
 const nodes = shallowRef<ItemNode[]>([])
 watch(
   () => items,
@@ -60,6 +95,14 @@ watch(
     }))
   },
   { immediate: true }
+)
+watch(
+  () => items.length,
+  async (count, previous) => {
+    if (count <= previous) return
+    await nextTick()
+    void flow?.fitView(FIRST_VIEW)
+  }
 )
 
 const targets = computed(() => new Map(items.map(({ target }) => [itemKey(target), target])))
@@ -103,8 +146,10 @@ function handleDragStop({ node }: NodeDragEvent<ItemNode>) {
   place(node.id, () => node.position)
 }
 
-function handleMove(key: string, dx: number, dy: number) {
+async function handleMove(key: string, dx: number, dy: number) {
   place(key, ({ x, y }) => ({ x: x + dx, y: y + dy }))
+  await nextTick()
+  reveal(findItem(key))
 }
 
 function isValidConnection({ source, target }: { source: string; target: string }) {
@@ -141,6 +186,7 @@ const edgeTypes = { arrow: ArrowType }
 <template>
   <VueFlow
     :id
+    ref="canvas"
     v-model:nodes="nodes"
     :edges
     :node-types
@@ -169,6 +215,9 @@ const edgeTypes = { arrow: ArrowType }
     :fit-view-options="FIRST_VIEW"
     :zoom-on-scroll="!readOnly"
     :prevent-scrolling="!readOnly"
+    :pro-options="{ hideAttribution: true }"
+    @init="handleInit"
+    @focusin="handleFocus"
     @connect="handleConnect"
     @node-drag-stop="handleDragStop"
     @pane-click="emit('select', undefined)"
@@ -185,10 +234,5 @@ const edgeTypes = { arrow: ArrowType }
   --xy-edge-stroke-width: 1.5;
   --xy-connectionline-stroke: var(--primary);
   --xy-connectionline-stroke-width: 2;
-  --xy-attribution-background-color: transparent;
-}
-
-.map-canvas :deep(.vue-flow__attribution a) {
-  color: var(--muted-foreground);
 }
 </style>

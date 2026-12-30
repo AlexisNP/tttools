@@ -16,9 +16,10 @@ import {
 } from "~/utils/character/relationshipForm"
 import { isLimitReached } from "~/utils/errors/errorIssues"
 
-const { source, relationship, targets } = defineProps<{
+const { source, relationship, target, targets } = defineProps<{
   source: { id: number; name: string }
   relationship: Relationship | null
+  target?: RelationshipTarget | null
   targets?: RelationshipTarget[]
   hasFailed?: boolean
 }>()
@@ -35,7 +36,7 @@ const id = useId()
 const { t } = useI18n()
 const { tellIfBanned } = useAccountBan()
 
-const form = ref(toFormRelationship(relationship))
+const form = ref(toFormRelationship(relationship, target))
 const otherTargets = computed(() =>
   targets?.filter((target) => !isSameTarget(target, { type: "character", id: source.id }))
 )

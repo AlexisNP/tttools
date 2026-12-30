@@ -42,6 +42,13 @@ describe("a relationship's form", () => {
     })
   })
 
+  it("starts with the target already chosen, unless a relationship has its own", () => {
+    expect(toFormRelationship(null, rebels).target).toBe(rebels)
+    expect(
+      toFormRelationship({ id: 1, name: "sister", hidden: true, target: ilse }, rebels).target
+    ).toBe(ilse)
+  })
+
   it("needs a target and a name that is not too long", () => {
     const valid = (target: RelationshipTarget | null, name: string) =>
       isValidFormRelationship({ target, name, hidden: false })

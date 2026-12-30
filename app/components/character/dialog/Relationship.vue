@@ -6,6 +6,7 @@ defineProps<{
   open: boolean
   source: { id: number; name: string }
   relationship: Relationship | null
+  target?: RelationshipTarget | null
   targets?: RelationshipTarget[]
   hasFailed?: boolean
 }>()
@@ -59,6 +60,7 @@ function handleClosed(event: Event) {
         v-model:is-saving="isSaving"
         :source
         :relationship
+        :target
         :targets
         :has-failed
         @saved="(saved) => emit('saved', saved)"

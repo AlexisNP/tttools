@@ -1,6 +1,15 @@
 import { describe, expect, it } from "vitest"
-import type { MapRelationship } from "@@/models/RelationshipMaps"
-import { groupRelationships, itemKey, placeNew } from "~/utils/character/relationshipMap"
+import type { MapItem, MapRelationship } from "@@/models/RelationshipMaps"
+import type { RelationshipTarget } from "@@/models/Relationships"
+import {
+  groupRelationships,
+  itemKey,
+  placeNew,
+  relationshipsOf,
+  replaceRelationships,
+  toMapRelationship,
+  toSourceAndTarget
+} from "~/utils/character/relationshipMap"
 
 const ILSE = 1
 const MIRA = 2
@@ -101,5 +110,79 @@ describe("placeNew", () => {
 
   it("places nothing when nothing is new", () => {
     expect(placeNew([], 0)).toEqual([])
+  })
+})
+
+describe("toSourceAndTarget", () => {
+  const target = (type: RelationshipTarget["type"], id: number): RelationshipTarget => ({
+    type,
+    id,
+    name: `${type} ${id}`,
+    isPrivate: false
+  })
+  const [ilse, mira, rebels] = [
+    target("character", ILSE),
+    target("character", MIRA),
+    target("category", REBELS)
+  ]
+
+  it("saves an arrow on the page of the character it points at", () => {
+    expect(toSourceAndTarget({ start: ilse, end: mira })).toEqual({ source: mira, target: ilse })
+  })
+
+  it("saves an arrow towards a category on the character's page", () => {
+    expect(toSourceAndTarget({ start: ilse, end: rebels })).toEqual({
+      source: ilse,
+      target: rebels
+    })
+  })
+
+  it("draws again the arrow it was made from", () => {
+    for (const link of [
+      { start: ilse, end: mira },
+      { start: ilse, end: rebels }
+    ]) {
+      const { source, target: chosen } = toSourceAndTarget(link)
+      const saved = toMapRelationship(source.id, {
+        id: 1,
+        name: "x",
+        hidden: false,
+        target: chosen
+      })
+      expect(groupRelationships([saved])).toMatchObject([
+        { start: itemKey(link.start), end: itemKey(link.end) }
+      ])
+    }
+  })
+})
+
+describe("the relationships of one character on a map", () => {
+  const items: MapItem[] = [
+    { target: { ...character(ILSE), name: "Ilse", isPrivate: false }, x: 0, y: 0 },
+    { target: { ...category(REBELS), name: "rebels", isPrivate: true }, x: 0, y: 0 }
+  ]
+  const sister = { ...onPage(MIRA, character(ILSE), "sister"), id: 3 }
+  const supporter = { ...onPage(MIRA, category(REBELS), "supporter", true), id: 5 }
+  const other = { ...onPage(ILSE, character(MIRA), "sister"), id: 4 }
+  const away = { ...onPage(MIRA, character(99), "rival"), id: 6 }
+  const all = [sister, other, supporter, away]
+
+  it("keeps its own, towards what is on the map, with the whole target", () => {
+    expect(relationshipsOf(MIRA, items, all)).toEqual([
+      { id: 3, name: "sister", hidden: false, target: items[0]!.target },
+      { id: 5, name: "supporter", hidden: true, target: items[1]!.target }
+    ])
+  })
+
+  it("replaces those shown and leaves the others, in order", () => {
+    const shown = relationshipsOf(MIRA, items, all)
+    const renamed = { ...supporter, name: "treasurer" }
+    const added = { ...onPage(MIRA, character(ILSE), "friend"), id: 9 }
+    expect(replaceRelationships(all, shown, [added, renamed])).toEqual([
+      other,
+      renamed,
+      away,
+      added
+    ])
   })
 })

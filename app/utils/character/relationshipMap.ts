@@ -32,9 +32,49 @@ export function groupRelationships(relationships: MapRelationship[]): Relationsh
   }))
 }
 
-const COLUMNS = 5
-const COLUMN_WIDTH = 200
-const ROW_HEIGHT = 160
+export function toSourceAndTarget({
+  start,
+  end
+}: {
+  start: RelationshipTarget
+  end: RelationshipTarget
+}): { source: RelationshipTarget; target: RelationshipTarget } {
+  return end.type === "category" ? { source: start, target: end } : { source: end, target: start }
+}
+
+export function toMapRelationship(
+  sourceId: number,
+  { id, name, hidden, target }: Relationship
+): MapRelationship {
+  return { id, name, hidden, sourceId, target: { type: target.type, id: target.id } }
+}
+
+export function relationshipsOf(
+  sourceId: number,
+  items: MapItem[],
+  relationships: MapRelationship[]
+): Relationship[] {
+  const targets = new Map(items.map(({ target }) => [itemKey(target), target]))
+  return relationships.flatMap((relationship) => {
+    const target = targets.get(itemKey(relationship.target))
+    if (relationship.sourceId !== sourceId || !target) return []
+    const { id, name, hidden } = relationship
+    return [{ id, name, hidden, target }]
+  })
+}
+
+export function replaceRelationships(
+  relationships: MapRelationship[],
+  removed: Relationship[],
+  added: MapRelationship[]
+): MapRelationship[] {
+  const ids = new Set([...removed, ...added].map(({ id }) => id))
+  return [...relationships.filter(({ id }) => !ids.has(id)), ...added].sort((a, b) => a.id - b.id)
+}
+
+const COLUMNS = 4
+const COLUMN_WIDTH = 320
+const ROW_HEIGHT = 220
 
 export function placeNew(items: Pick<MapItem, "x" | "y">[], count: number): Point[] {
   const left = items.length ? Math.min(...items.map(({ x }) => x)) : 0
