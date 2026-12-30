@@ -76,6 +76,16 @@ select policies_are(
   ],
   'characters have exactly the expected policies'
 );
+select policies_are(
+  'public', 'character_categories',
+  array[
+    'Allow GMs to manage their character categories',
+    'Allow public access to character categories of published worlds',
+    'Banned accounts cannot post'
+  ],
+  'character categories have exactly the expected policies'
+);
+select policies_are('public', 'character_categories_links', array[]::text[], 'secondary character categories are closed');
 
 select pg_temp.as_anon();
 select results_eq('select id from public.characters where id between 9700 and 9799 order by id', array[9701::bigint],

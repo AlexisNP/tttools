@@ -1,12 +1,19 @@
 import { z } from "zod"
 import type { Calendar } from "./CalendarConfig"
 import { eventWikiSchema } from "./CalendarEvent"
-import type { Category } from "./Category"
+import {
+  CATEGORY_MAX,
+  calendarCategorySchema,
+  categoryIssues,
+  type Category,
+  type CategoryIssue
+} from "./Category"
 import { dateSchema, type RPGDate } from "./Date"
 import { imageIssues, type ImageFile } from "./Image"
 import type { Moderation } from "./Moderation"
 import type { World } from "./World"
 
+export const CHARACTERS_MAX = 2000
 export const CHARACTER_NAME_MAX = 120
 export const CHARACTER_SUMMARY_MAX = 160
 export const CHARACTER_PRONOUNS_MAX = 120
@@ -45,7 +52,7 @@ export interface Character {
   worldId?: number
   world?: World
   sections?: CharacterSection[]
-  category?: Category
+  category?: Category | null
   secondaryCategories?: Category[]
   moderation?: Moderation | null
   createdAt?: string
@@ -65,6 +72,7 @@ export type CalendarCharacter = Pick<
   | "hiddenBirth"
   | "hiddenDeath"
   | "portraitPath"
+  | "category"
   | "moderation"
 >
 
@@ -72,6 +80,7 @@ export const characterSchema = z.object({
   name: z.string().trim().min(1).max(CHARACTER_NAME_MAX),
   pronouns: z.string().trim().max(CHARACTER_PRONOUNS_MAX).nullable().optional(),
   description: z.string().trim().max(CHARACTER_SUMMARY_MAX).nullable(),
+  categoryId: z.number().int().positive().nullable().optional(),
   hidden: z.boolean(),
   calendarId: z.number().int().positive().nullable(),
   birth: dateSchema.nullable(),
@@ -84,6 +93,38 @@ export type CharacterRequest = z.infer<typeof characterSchema>
 
 export const postCharacterSchema = characterSchema.extend({
   worldId: z.number().int().positive()
+})
+
+const CATEGORY_ISSUE_MESSAGES: Record<CategoryIssue["code"], string> = {
+  same_name: "Two categories have the same name",
+  same_id: "A category is sent twice"
+}
+
+export const characterCategoriesSchema = z
+  .object({ categories: z.array(calendarCategorySchema).max(CATEGORY_MAX) })
+  .superRefine(({ categories }, context) => {
+    for (const issue of categoryIssues(categories)) {
+      context.addIssue({
+        code: "custom",
+        message: CATEGORY_ISSUE_MESSAGES[issue.code],
+        path: ["categories", issue.category, issue.field]
+      })
+    }
+  })
+
+export const characterChangesSchema = z
+  .strictObject({
+    categoryId: z.number().int().positive().nullable().optional(),
+    hidden: z.boolean().optional()
+  })
+  .refine((changes) => Object.values(changes).some((value) => value !== undefined), {
+    message: "At least one field must change"
+  })
+export type CharacterChanges = z.infer<typeof characterChangesSchema>
+
+export const patchCharactersSchema = z.object({
+  ids: z.array(z.number().int().positive()).min(1).max(CHARACTERS_MAX),
+  changes: characterChangesSchema
 })
 
 export const characterSectionSchema = z.object({
@@ -104,6 +145,13 @@ export const characterSectionOrderSchema = z.object({
 export interface CharacterIssue {
   code: "death_before_birth"
   field: "death"
+}
+
+export function isPrivateCharacter({
+  hidden,
+  category
+}: Pick<Character, "hidden" | "category">): boolean {
+  return hidden || !!category?.hidden
 }
 
 export function isYearOnly(date: RPGDate): boolean {

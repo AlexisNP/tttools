@@ -27,6 +27,7 @@ insert into public.calendar_event_categories (id, name, calendar_id, updated_at)
   (9714, 'Category', 9711, null);
 insert into public.calendar_events (id, title, start_date, calendar_id, created_at) values
   (9715, 'Event', '{"day":1,"month":0,"year":1}', 9711, now() - interval '2 hours');
+insert into public.character_categories (id, name, world_id) values (9716, 'Crew', 9701);
 create function pg_temp.edited() returns boolean language sql as $$
   select public.edited_since_review(c) from public.calendars c where id = 9711
 $$;
@@ -38,6 +39,9 @@ select throws_ok(q, '42501', null, 'refused: ' || q) from unnest(array[
   $$ insert into public.calendars (id, name, world_id, today) values (1, 'C', 9701, '{"day":1,"month":0,"year":1}') $$,
   $$ insert into public.calendar_months (id, name, days, position, calendar_id) values (1, 'M', 30, 1, 9711) $$,
   $$ insert into public.calendar_events (title, start_date, calendar_id, created_at) values ('E', '{"day":1,"month":0,"year":1}', 9711, '2000-01-01') $$,
+  $$ insert into public.character_categories (id, name, world_id) values (1, 'C', 9701) $$,
+  $$ update public.character_categories set world_id = 9702 where id = 9716 $$,
+  $$ update public.character_categories set updated_at = null where id = 9716 $$,
   $$ update public.worlds set id = 1 where id = 9701 $$,
   $$ update public.calendars set short_id = 'mine' where id = 9711 $$,
   $$ update public.calendars set updated_at = '2000-01-01' where id = 9711 $$,

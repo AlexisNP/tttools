@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest"
 import {
+  CHARACTERS_MAX,
   CHARACTER_NAME_MAX,
   CHARACTER_PORTRAIT_MAX_BYTES,
   CHARACTER_PRONOUNS_MAX,
@@ -7,14 +8,19 @@ import {
   CHARACTER_SUMMARY_MAX,
   SECTION_CONTENT_MAX,
   SECTION_TITLE_MAX,
+  characterCategoriesSchema,
+  characterChangesSchema,
   characterIssues,
   characterPortraitIssues,
   characterSchema,
   characterSectionOrderSchema,
   characterSectionPatchSchema,
   characterSectionSchema,
-  isYearOnly
+  isPrivateCharacter,
+  isYearOnly,
+  patchCharactersSchema
 } from "@@/models/Characters"
+import { CATEGORY_MAX, CATEGORY_NAME_MAX } from "@@/models/Category"
 import type { RPGDate } from "@@/models/Date"
 
 const date = (year: number, month = 0, day = 1): RPGDate => ({ day, month, year })
@@ -61,7 +67,14 @@ describe("characterSchema", () => {
     expect(accepts({ pronouns: "x".repeat(CHARACTER_PRONOUNS_MAX) })).toBe(true)
   })
 
+  it("takes a category or none, and tells none from a category left out", () => {
+    expect(characterSchema.parse({ ...character, categoryId: 21 }).categoryId).toBe(21)
+    expect(characterSchema.parse({ ...character, categoryId: null }).categoryId).toBeNull()
+    expect(characterSchema.parse(character)).not.toHaveProperty("categoryId")
+  })
+
   it.each([
+    ["a category that is not an id", { categoryId: 0 }],
     ["a blank name", { name: "  " }],
     ["a long name", { name: "x".repeat(CHARACTER_NAME_MAX + 1) }],
     ["long pronouns", { pronouns: "x".repeat(CHARACTER_PRONOUNS_MAX + 1) }],
@@ -73,6 +86,88 @@ describe("characterSchema", () => {
     ["an empty link", { wiki: "" }]
   ])("refuses %s", (_, change) => {
     expect(accepts(change)).toBe(false)
+  })
+})
+
+describe("characterCategoriesSchema", () => {
+  const parse = (categories: object[]) => characterCategoriesSchema.safeParse({ categories })
+
+  it("trims names, and fills the colour and the visibility", () => {
+    expect(
+      parse([{ id: 1, name: " Crew ", color: "sky", hidden: true }, { name: "Gods" }])
+    ).toEqual({
+      success: true,
+      data: {
+        categories: [
+          { id: 1, name: "Crew", color: "sky", hidden: true },
+          { name: "Gods", color: "black", hidden: false }
+        ]
+      }
+    })
+  })
+
+  it("takes from none to the limit", () => {
+    const named = (count: number) => Array.from({ length: count }, (_, i) => ({ name: `C${i}` }))
+    expect(parse([]).success).toBe(true)
+    expect(parse(named(CATEGORY_MAX)).success).toBe(true)
+    expect(parse(named(CATEGORY_MAX + 1)).success).toBe(false)
+  })
+
+  it.each([
+    ["a blank name", [{ name: " " }], ["categories", 0, "name"]],
+    ["a long name", [{ name: "x".repeat(CATEGORY_NAME_MAX + 1) }], ["categories", 0, "name"]],
+    ["the same name twice", [{ name: "Crew" }, { name: " crew" }], ["categories", 1, "name"]],
+    [
+      "the same id twice",
+      [
+        { id: 1, name: "Crew" },
+        { id: 1, name: "Gods" }
+      ],
+      ["categories", 1, "id"]
+    ]
+  ])("refuses %s", (_, categories, path) => {
+    expect(parse(categories).error?.issues.map((issue) => issue.path)).toEqual([path])
+  })
+})
+
+describe("patchCharactersSchema", () => {
+  const accepts = (ids: number[], changes: object = { hidden: true }) =>
+    patchCharactersSchema.safeParse({ ids, changes }).success
+
+  it("changes the category, the visibility or both", () => {
+    for (const changes of [{ categoryId: 21 }, { categoryId: null }, { hidden: false }]) {
+      expect(characterChangesSchema.parse(changes)).toEqual(changes)
+    }
+    expect(accepts([1, 2], { categoryId: 21, hidden: true })).toBe(true)
+  })
+
+  it.each([
+    ["nothing to change", {}],
+    ["an unknown field", { hidden: true, name: "Hask" }],
+    ["a category that is not an id", { categoryId: "21" }]
+  ])("refuses %s", (_, changes) => {
+    expect(accepts([1], changes)).toBe(false)
+  })
+
+  it("takes one character at least, a whole world at most", () => {
+    const ids = (count: number) => Array.from({ length: count }, (_, i) => i + 1)
+    expect(accepts(ids(0))).toBe(false)
+    expect(accepts(ids(CHARACTERS_MAX))).toBe(true)
+    expect(accepts(ids(CHARACTERS_MAX + 1))).toBe(false)
+  })
+})
+
+describe("isPrivateCharacter", () => {
+  const category = (hidden: boolean) => ({ name: "Crew", hidden })
+
+  it.each([
+    ["public", false, null, false],
+    ["in a public category", false, category(false), false],
+    ["in a private category", false, category(true), true],
+    ["hidden", true, null, true],
+    ["hidden, in a public category", true, category(false), true]
+  ])("%s", (_, hidden, itsCategory, expected) => {
+    expect(isPrivateCharacter({ hidden, category: itsCategory })).toBe(expected)
   })
 })
 
