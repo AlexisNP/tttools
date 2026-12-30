@@ -168,7 +168,6 @@ export default defineI18nConfig(() => ({
           chosen: "Category: {category}",
           addPrimary: "Add a primary category",
           remove: "Remove the category",
-          addSecondaries: "Add secondary categories",
           form: {
             description:
               "Categories sort the calendar's events by colour. Only game masters see the events of a hidden category.",
@@ -277,14 +276,12 @@ export default defineI18nConfig(() => ({
         calendar: {
           nameSingular: "Calendar",
           namePlural: "Calendars",
-          namePublicSingular: "Public Calendar",
           namePublicPlural: "Calendars",
           addSingle: "Add a calendar",
           addSingleFirst: "Add your first calendar",
           notFound: "Calendar not found",
           notFoundDescription:
             "The link is not valid, or the calendar has been deleted or archived.",
-          notFoundForWorld: "This world has no calendar yet.",
           backToList: "Go back to calendars",
           isLoading: "Loading the calendar…",
           hasXEvent: "{count} available event",
@@ -733,7 +730,6 @@ export default defineI18nConfig(() => ({
             daysNb: "Number of days",
             add: "Add this month",
             daysNameSingular: "Day",
-            daysNamePlural: "Days",
             daysMaybePlural: "day(s)",
             available: "Months available",
             none: "No months for now",
@@ -2120,7 +2116,6 @@ export default defineI18nConfig(() => ({
           chosen: "Catégorie : {category}",
           addPrimary: "Ajouter une catégorie principale",
           remove: "Retirer la catégorie",
-          addSecondaries: "Ajouter des catégories secondaires",
           form: {
             description:
               "Les catégories classent les évènements du calendrier par couleur. Seuls les maîtres du jeu voient les évènements d'une catégorie privée.",
@@ -2228,14 +2223,12 @@ export default defineI18nConfig(() => ({
         calendar: {
           nameSingular: "Calendrier",
           namePlural: "Calendriers",
-          namePublicSingular: "Calendrier Public",
           namePublicPlural: "Calendriers",
           addSingle: "Ajouter un calendrier",
           addSingleFirst: "Ajouter votre premier calendrier",
           notFound: "Aucun calendrier trouvé",
           notFoundDescription:
             "Le lien n'est pas valide, ou le calendrier a été supprimé ou archivé.",
-          notFoundForWorld: "Ce monde n'a pas encore de calendrier.",
           backToList: "Retourner aux calendriers",
           isLoading: "Chargement du calendrier…",
           hasXEvent: "{count} évènement disponible",
@@ -2697,7 +2690,6 @@ export default defineI18nConfig(() => ({
             daysNb: "Nombre de jours",
             add: "Ajouter ce mois",
             daysNameSingular: "Jour",
-            daysNamePlural: "Jours",
             daysMaybePlural: "jour(s)",
             available: "Mois disponibles",
             none: "Aucun mois pour l'instant",
