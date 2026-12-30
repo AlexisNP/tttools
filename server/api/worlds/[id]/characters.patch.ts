@@ -1,21 +1,15 @@
 import { CHARACTER_CATEGORIES_MAX, patchCharactersSchema } from "@@/models/Characters"
 
-const CHARACTERS_ERRORS: Record<string, RequestIssue> = {
-  unknown_category: {
-    path: ["changes"],
-    code: "unknown_category",
-    message: "Une de ces catégories n'est pas dans ce monde."
-  },
-  too_many_rows: {
-    path: ["changes", "addCategoryIds"],
-    code: "too_many_rows",
-    message: `Un personnage a au plus ${CHARACTER_CATEGORIES_MAX} catégories.`
-  },
-  unknown_character: {
-    path: ["ids"],
-    code: "unknown_character",
-    message: "Un de ces personnages n'est plus dans ce monde."
-  }
+const CHARACTERS_ERRORS = {
+  ...issuesByCode("changes", {
+    unknown_category: "Une de ces catégories n'est pas dans ce monde."
+  }),
+  ...issuesByCode(["changes", "addCategoryIds"], {
+    too_many_rows: `Un personnage a au plus ${CHARACTER_CATEGORIES_MAX} catégories.`
+  }),
+  ...issuesByCode("ids", {
+    unknown_character: "Un de ces personnages n'est plus dans ce monde."
+  })
 }
 
 export default defineEventHandler(async (event) => {

@@ -11,7 +11,7 @@ import {
   toCategories,
   toFormCategories,
   type FormCategory
-} from "~/utils/calendar/categoryForm"
+} from "~/utils/category/categoryForm"
 
 const { open, world, characters, categories, hasFailed } = defineProps<{
   open: boolean

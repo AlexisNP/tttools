@@ -5,7 +5,7 @@ import {
   isValidFormCategory,
   newCategoryColor,
   type FormCategory
-} from "~/utils/calendar/categoryForm"
+} from "~/utils/category/categoryForm"
 
 /**
  * A calendar's event categories: a name, a colour, and whether the category is hidden (its

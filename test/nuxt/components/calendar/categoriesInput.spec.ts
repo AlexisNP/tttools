@@ -13,7 +13,7 @@ import {
   toCategories,
   toFormCategories,
   type FormCategory
-} from "~/utils/calendar/categoryForm"
+} from "~/utils/category/categoryForm"
 
 const mounted: { unmount(): void }[] = []
 

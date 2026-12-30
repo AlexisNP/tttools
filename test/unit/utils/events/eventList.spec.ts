@@ -1,10 +1,10 @@
 import { describe, expect, it } from "vitest"
 import type { CalendarEvent } from "@@/models/CalendarEvent"
 import type { Category } from "@@/models/Category"
+import { pageOfGroups } from "~/utils/category/categoryGroups"
 import {
   filterEvents,
   groupEvents,
-  pageOfEventGroups as pageOfGroups,
   searchableEvents,
   type EventListFilters
 } from "~/utils/events/eventList"
@@ -73,11 +73,11 @@ describe("filterEvents", () => {
 describe("groupEvents", () => {
   it("puts events without a category first, then each category by name", () => {
     expect(
-      groupEvents(events, categories, "category").map(({ key, category, total, events }) => [
+      groupEvents(events, categories, "category").map(({ key, category, total, items }) => [
         key,
         category?.name,
         total,
-        ids(events)
+        ids(items)
       ])
     ).toEqual([
       ["none", undefined, 2, [2, 4]],
@@ -91,7 +91,7 @@ describe("groupEvents", () => {
 
     expect(groups).toHaveLength(1)
     expect(groups[0]).toMatchObject({ key: "date", category: null, total: 5 })
-    expect(ids(groups[0]!.events)).toEqual([1, 2, 3, 4, 5])
+    expect(ids(groups[0]!.items)).toEqual([1, 2, 3, 4, 5])
   })
 
   it("makes no group without events", () => {
@@ -103,7 +103,7 @@ describe("groupEvents", () => {
 describe("pageOfGroups", () => {
   const page = (number: number, order: "category" | "date" = "category", size = 2) =>
     pageOfGroups(groupEvents(events, categories, order), number, size).map(
-      ({ key, total, events }) => [key, total, ids(events)]
+      ({ key, total, items }) => [key, total, ids(items)]
     )
 
   it("cuts the groups into pages, a group cut in two keeping its total", () => {

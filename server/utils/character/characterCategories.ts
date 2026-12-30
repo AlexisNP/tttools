@@ -1,5 +1,5 @@
 import type { SupabaseClient } from "@supabase/supabase-js"
-import { sortCategories, type Category } from "@@/models/Category"
+import { CATEGORY_MAX, sortCategories, type Category } from "@@/models/Category"
 import type { CharacterCategory } from "@@/models/Characters"
 
 export const CHARACTER_CATEGORIES = `categoryLinks:character_categories_links (secret, category:character_categories (${CATEGORY_FIELDS}))`
@@ -17,14 +17,14 @@ export function toSentCategories(links: StoredCategoryLink[]): CharacterCategory
   )
 }
 
-const CATEGORIES_ERRORS = {
+const CATEGORIES_ERRORS: Record<string, RequestIssue> = {
+  ...SAME_CATEGORY_NAME,
   ...issuesByCode("id", {
     world_not_found: "Ce monde n'existe pas ou ne vous appartient pas."
   }),
   ...issuesByCode("categories", {
-    same_category_name: "Deux catégories ont le même nom.",
     unknown_category: "Une catégorie n'appartient pas à ce monde, ou apparaît deux fois.",
-    too_many_categories: "Un monde a au plus 50 catégories de personnages."
+    too_many_categories: `Un monde a au plus ${CATEGORY_MAX} catégories de personnages.`
   })
 }
 

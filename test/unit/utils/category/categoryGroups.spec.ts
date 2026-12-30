@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest"
 import type { Category } from "@@/models/Category"
-import { groupByCategory, pageOfGroups } from "~/utils/calendar/categoryGroups"
+import { groupByCategory, pageOfGroups } from "~/utils/category/categoryGroups"
 
 const wars: Category = { id: 1, name: "Wars" }
 const secrets: Category = { id: 2, name: "secrets", hidden: true }

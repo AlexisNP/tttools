@@ -38,12 +38,12 @@ codes one step at a time, and reports.
   Inside the layer, `~/` and `@/` point at the root app: import the layer's own files
   relatively or with `#layers/moderation`.
 - **App utils** (`app/utils/`): a file goes in the folder of the feature it serves (`account`,
-  `calendar`, `character`, `events`, `site`), or in `text`, `errors` or `browser` when it serves
+  `calendar`, `category`, `character`, `events`, `site`), or in `text`, `errors` or `browser` when it serves
   several. Those three never import from a feature folder. No `common/` or `misc/`. Every folder is
   auto-imported (`imports.dirs` in `nuxt.config.ts`), so an exported name must be unique across all
   of them. Specs follow the same folders in `test/unit/utils/`.
-- **Server utils** (`server/utils/`): the same rule, with `account`, `calendar`, `character`, `site`
-  and `world` for features, `request` and `storage` for what several use. Nitro auto-imports every
+- **Server utils** (`server/utils/`): the same rule, with `account`, `calendar`, `category`,
+  `character`, `site` and `world` for features, `request` and `storage` for what several use. Nitro auto-imports every
   folder. Specs follow the same folders in `test/unit/server/`.
 - **Forms:** helpers in `app/utils/<feature>/<thing>Form.ts` (`toForm*`, `to*`, `isValidForm*`,
   `areValidForm*`). List inputs (eras, seasons, moons, categories) use

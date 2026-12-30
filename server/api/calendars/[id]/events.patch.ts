@@ -1,16 +1,12 @@
 import { patchEventsSchema } from "@@/models/CalendarEvent"
 
-const EVENTS_ERRORS: Record<string, RequestIssue> = {
-  unknown_category: {
-    path: ["changes", "category"],
-    code: "unknown_category",
-    message: "Cette catégorie n'est pas dans ce calendrier."
-  },
-  unknown_event: {
-    path: ["ids"],
-    code: "unknown_event",
-    message: "Un de ces évènements n'est plus dans ce calendrier."
-  }
+const EVENTS_ERRORS = {
+  ...issuesByCode(["changes", "category"], {
+    unknown_category: "Cette catégorie n'est pas dans ce calendrier."
+  }),
+  ...issuesByCode("ids", {
+    unknown_event: "Un de ces évènements n'est plus dans ce calendrier."
+  })
 }
 
 export default defineEventHandler(async (event) => {

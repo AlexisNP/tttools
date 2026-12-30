@@ -1,6 +1,6 @@
 import type { CalendarEvent } from "@@/models/CalendarEvent"
 import { isPrivateEvent, type Category } from "@@/models/Category"
-import { groupByCategory, pageOfGroups } from "~/utils/calendar/categoryGroups"
+import { groupByCategory, type CategoryGroup } from "~/utils/category/categoryGroups"
 import { htmlToSearchText, toSearchText } from "~/utils/text/search"
 
 export const EVENTS_PER_PAGE = 50
@@ -18,11 +18,8 @@ export interface SearchableEvent {
   text: string
 }
 
-export interface EventGroup {
-  key: "date" | "none" | number
-  category: Category | null
-  total: number
-  events: CalendarEvent[]
+export interface EventGroup extends Omit<CategoryGroup<CalendarEvent>, "key"> {
+  key: "date" | CategoryGroup<CalendarEvent>["key"]
 }
 
 export function searchableEvents(events: CalendarEvent[]): SearchableEvent[] {
@@ -57,20 +54,7 @@ export function groupEvents(
   categories: Category[],
   order: EventListOrder
 ): EventGroup[] {
-  if (order === "date") {
-    return events.length ? [{ key: "date", category: null, total: events.length, events }] : []
-  }
-
-  return groupByCategory(events, categories).map(({ items, ...group }) => ({
-    ...group,
-    events: items
-  }))
-}
-
-export function pageOfEventGroups(groups: EventGroup[], page: number, size: number): EventGroup[] {
-  return pageOfGroups(
-    groups.map(({ events, ...group }) => ({ ...group, items: events })),
-    page,
-    size
-  ).map(({ items, ...group }) => ({ ...group, events: items }))
+  if (order === "category") return groupByCategory(events, categories)
+  if (!events.length) return []
+  return [{ key: "date", category: null, total: events.length, items: events }]
 }

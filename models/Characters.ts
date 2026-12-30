@@ -1,13 +1,7 @@
 import { z } from "zod"
 import type { Calendar } from "./CalendarConfig"
 import { eventWikiSchema } from "./CalendarEvent"
-import {
-  CATEGORY_MAX,
-  calendarCategorySchema,
-  categoryIssues,
-  type Category,
-  type CategoryIssue
-} from "./Category"
+import { CATEGORY_MAX, addCategoryIssues, calendarCategorySchema, type Category } from "./Category"
 import { dateSchema, type RPGDate } from "./Date"
 import { imageIssues, type ImageFile } from "./Image"
 import type { Moderation } from "./Moderation"
@@ -104,22 +98,9 @@ export const postCharacterSchema = characterSchema.extend({
   worldId: z.number().int().positive()
 })
 
-const CATEGORY_ISSUE_MESSAGES: Record<CategoryIssue["code"], string> = {
-  same_name: "Two categories have the same name",
-  same_id: "A category is sent twice"
-}
-
 export const characterCategoriesSchema = z
   .object({ categories: z.array(calendarCategorySchema).max(CATEGORY_MAX) })
-  .superRefine(({ categories }, context) => {
-    for (const issue of categoryIssues(categories)) {
-      context.addIssue({
-        code: "custom",
-        message: CATEGORY_ISSUE_MESSAGES[issue.code],
-        path: ["categories", issue.category, issue.field]
-      })
-    }
-  })
+  .superRefine(({ categories }, context) => addCategoryIssues(categories, context))
 
 export const characterChangesSchema = z
   .strictObject({

@@ -8,7 +8,7 @@ import type { World } from "@@/models/World"
 import type { CharacterRow } from "#components"
 import { useToast } from "~/components/ui/toast"
 import { ToastLifetime } from "~/components/ui/toast/use-toast"
-import { pageOfGroups } from "~/utils/calendar/categoryGroups"
+import { pageOfGroups } from "~/utils/category/categoryGroups"
 import {
   CHARACTERS_PER_PAGE,
   filterCharacters,

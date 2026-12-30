@@ -1,6 +1,6 @@
 import type { Category } from "@@/models/Category"
 import { isPrivateCharacter, type Character } from "@@/models/Characters"
-import { groupByCategory, type CategoryGroup } from "~/utils/calendar/categoryGroups"
+import { groupByCategory, type CategoryGroup } from "~/utils/category/categoryGroups"
 import { toSearchText } from "~/utils/text/search"
 
 export const CHARACTERS_PER_PAGE = 50

@@ -7,11 +7,11 @@ import {
 } from "@phosphor-icons/vue"
 import type { CalendarEvent } from "@@/models/CalendarEvent"
 import { sortCategories } from "@@/models/Category"
+import { pageOfGroups } from "~/utils/category/categoryGroups"
 import {
   EVENTS_PER_PAGE,
   filterEvents,
   groupEvents,
-  pageOfEventGroups,
   searchableEvents,
   type EventListFilters,
   type EventListOrder
@@ -49,7 +49,7 @@ const listed = computed(() =>
 )
 const page = useListPage(() => listed.value.length, EVENTS_PER_PAGE)
 const groups = computed(() =>
-  pageOfEventGroups(
+  pageOfGroups(
     groupEvents(listed.value, categories.value, order.value),
     page.value,
     EVENTS_PER_PAGE
@@ -294,7 +294,7 @@ function edit(event: CalendarEvent) {
         class="divide-y divide-border rounded-md border border-border bg-card"
       >
         <CalendarEventsRow
-          v-for="event in group.events"
+          v-for="event in group.items"
           :key="event.id"
           :event
           :selected="isSelected(event)"

@@ -51,7 +51,7 @@ import {
   toCategories,
   toFormCategories,
   type FormCategory
-} from "~/utils/calendar/categoryForm"
+} from "~/utils/category/categoryForm"
 import { areValidFormMoons, toFormMoons, toMoons, type FormMoon } from "~/utils/calendar/moonForm"
 
 const props = defineProps<{
