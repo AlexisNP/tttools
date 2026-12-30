@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { mountSuspended, registerEndpoint } from "@nuxt/test-utils/runtime"
-import { flushPromises } from "@vue/test-utils"
+import { flushPromises, type VueWrapper } from "@vue/test-utils"
 import { createError, getMethod, readBody, readMultipartFormData } from "h3"
 import { CharacterFacts, CharacterFormDetails, CharacterInputDate } from "#components"
 import type { Calendar } from "@@/models/CalendarConfig"
@@ -16,6 +16,14 @@ vi.mock("~/utils/browser/imageForm", async (importOriginal) => ({
   ...(await importOriginal<typeof import("~/utils/browser/imageForm")>()),
   prepareImage
 }))
+
+const sailors = { id: 3, name: "sailors", color: "blue" as const, hidden: false }
+const traitors = { id: 4, name: "traitors", color: "red" as const, hidden: true }
+let categoriesFail = false
+registerEndpoint("/api/worlds/7/character-categories", () => {
+  if (categoriesFail) throw createError({ statusCode: 500 })
+  return { data: [sailors, traitors] }
+})
 
 const saves: unknown[] = []
 const portraits: string[] = []
@@ -72,22 +80,39 @@ beforeEach(() => {
   portraits.length = 0
   failure = null
   portraitFails = false
+  categoriesFail = false
   vi.spyOn(URL, "createObjectURL").mockReturnValue("blob:test/preview")
   vi.spyOn(URL, "revokeObjectURL").mockImplementation(() => {})
   vi.spyOn(HTMLImageElement.prototype, "naturalWidth", "get").mockReturnValue(800)
 })
 afterEach(() => {
+  mounted.splice(0).forEach((form) => form.unmount())
   vi.restoreAllMocks()
   useToast().dismiss()
   document.body.innerHTML = ""
 })
 
+const mounted: { unmount: () => void }[] = []
+
 describe("character details form", () => {
-  const mountForm = (overrides: Partial<Character> = {}, list = calendars) =>
-    mountSuspended(CharacterFormDetails, {
-      props: { character: character(overrides), world, calendars: list },
+  async function mountForm(overrides: Partial<Character> | null = {}, list = calendars) {
+    const form = await mountSuspended(CharacterFormDetails, {
+      props: { character: overrides ? character(overrides) : undefined, world, calendars: list },
       attachTo: document.body
     })
+    mounted.push(form)
+    const isSettled = () =>
+      categoriesFail
+        ? form.find('[data-testid="character-category-error"]').exists()
+        : !isCategoryDisabled(form)
+    await vi.waitFor(async () => {
+      await flushPromises()
+      expect(isSettled()).toBe(true)
+    })
+    return form
+  }
+  const isCategoryDisabled = (form: VueWrapper) =>
+    form.get('[data-testid="character-category-select"]').attributes("disabled") !== undefined
   type Form = Awaited<ReturnType<typeof mountForm>>
   const field = (form: Form, id: string) => form.get(`[data-testid="character-${id}"]`)
   const isDisabled = (form: Form) => field(form, "save").attributes("disabled") !== undefined
@@ -118,6 +143,7 @@ describe("character details form", () => {
         name: "Ilse",
         pronouns: "en:she/her, fr:elle",
         description: null,
+        categoryId: null,
         hidden: true,
         calendarId: 42,
         birth,
@@ -136,7 +162,7 @@ describe("character details form", () => {
     const form = await mountForm({ birth })
     expect(form.find('[data-testid="character-only-years"]').exists()).toBe(false)
 
-    form.getComponent(Select).vm.$emit("update:modelValue", "43")
+    form.findAllComponents(Select)[1]!.vm.$emit("update:modelValue", "43")
     await flushPromises()
 
     expect(form.get('[data-testid="character-only-years"]').text()).toMatch(/^Only the years/)
@@ -147,6 +173,51 @@ describe("character details form", () => {
       birth: { day: 1, month: -1, year: -28 },
       death: null
     })
+  })
+
+  const chooseCategory = async (form: Form, value: string) => {
+    form.findAllComponents(Select)[0]!.vm.$emit("update:modelValue", value)
+    await flushPromises()
+  }
+
+  it("saves the category chosen, or none", async () => {
+    const form = await mountForm()
+    expect(field(form, "category-select").text()).toBe("No category")
+    await chooseCategory(form, "3")
+    expect(field(form, "category-select").text()).toBe("Sailors")
+    expect(field(form, "category-select").find(".element-blue").exists()).toBe(true)
+    await submit(form)
+    expect(saves[0]).toMatchObject({ categoryId: 3 })
+
+    const other = await mountForm({ category: sailors })
+    expect(field(other, "category-select").text()).toBe("Sailors")
+    await chooseCategory(other, "none")
+    await submit(other)
+    expect(saves[1]).toMatchObject({ categoryId: null })
+  })
+
+  it("says a private category makes the character private", async () => {
+    const form = await mountForm()
+    expect(form.find('[data-testid="character-category-private"]').exists()).toBe(false)
+    expect(form.text()).toContain("Anyone with the link can see this character")
+
+    await chooseCategory(form, "4")
+    expect(field(form, "category-private").text()).toBe(
+      "This category is private. Only you will see this character."
+    )
+    expect(form.text()).not.toContain("Anyone with the link")
+    expect(form.text()).toContain("Private, because its category is private")
+  })
+
+  it("leaves the category alone when the categories cannot be loaded", async () => {
+    categoriesFail = true
+    const form = await mountForm({ category: sailors })
+    expect(isCategoryDisabled(form)).toBe(true)
+    expect(field(form, "category-select").text()).toBe("Sailors")
+    expect(field(form, "category-error").text()).toBe("Error: The categories could not be loaded.")
+    await submit(form)
+    expect(saves).toHaveLength(1)
+    expect(saves[0]).not.toHaveProperty("categoryId")
   })
 
   it("asks for years in a world without a calendar", async () => {
@@ -232,10 +303,7 @@ describe("character details form", () => {
 
   it("creates a private character in the main calendar, then sends its portrait", async () => {
     prepareImage.mockResolvedValue(new Blob(["small"], { type: "image/webp" }))
-    const form = await mountSuspended(CharacterFormDetails, {
-      props: { world, calendars: calendars.toReversed() },
-      attachTo: document.body
-    })
+    const form = await mountForm(null, calendars.toReversed())
     expect(form.text()).toContain("You can write their sections once the character is created.")
     expect(field(form, "save").text()).toBe("Create the character")
     expect(isDisabled(form)).toBe(true)
@@ -249,6 +317,7 @@ describe("character details form", () => {
         name: "Tobin",
         pronouns: null,
         description: null,
+        categoryId: null,
         hidden: true,
         calendarId: 42,
         birth: null,

@@ -68,12 +68,30 @@ const calendarId = computed({
   }
 })
 
+const { categories, hasFailed: hasCategoriesFailed } = useCharacterCategories(world.id!)
+const chosenCategory = computed(() => {
+  const choices = categories.value ?? (character?.category ? [character.category] : [])
+  return choices.find((category) => category.id === form.value.categoryId)
+})
+const categoryId = computed({
+  get: () => String(chosenCategory.value?.id ?? "none"),
+  set: (value) => {
+    form.value.categoryId = value === "none" ? null : Number(value)
+  }
+})
+
 const visibility = computed({
   get: () => (form.value.hidden ? "private" : "public"),
   set: (value) => {
     if (value) form.value.hidden = value === "private"
   }
 })
+
+const visibilityHelp = computed(() =>
+  visibility.value === "public" && chosenCategory.value?.hidden
+    ? t("entity.character.privateByCategory")
+    : t(`entity.character.${visibility.value}Help`, { world: world.name })
+)
 
 const nameField = useTemplateRef<ComponentPublicInstance>("nameField")
 onMounted(async () => {
@@ -90,7 +108,10 @@ async function submit() {
   isLoading.value = true
   hasError.value = false
 
-  const details = toCharacter(form.value)
+  const { categoryId: _, ...fields } = toCharacter(form.value)
+  const details = categories.value
+    ? { ...fields, categoryId: chosenCategory.value?.id ?? null }
+    : fields
   const { data: saved, error } = await tryCatch(
     character
       ? $fetch<{ id: number }>(`/api/characters/${character.id}`, {
@@ -175,6 +196,55 @@ async function submit() {
       </p>
     </div>
 
+    <div class="grid grid-cols-1 gap-2">
+      <UiLabel :for="`${id}-category`">{{ $t("entity.category.nameSingular") }}</UiLabel>
+      <UiSelect v-model="categoryId" :disabled="!categories">
+        <UiSelectTrigger
+          :id="`${id}-category`"
+          class="min-w-0"
+          :aria-describedby="`${id}-category-help`"
+          data-testid="character-category-select"
+        >
+          <UiSelectValue as-child>
+            <span
+              v-if="chosenCategory"
+              class="bgc min-w-0 before:shrink-0"
+              :class="`element-${chosenCategory.color ?? 'none'}`"
+            >
+              <span class="truncate">{{ capitalize(chosenCategory.name) }}</span>
+            </span>
+            <span v-else class="truncate">{{ $t("entity.character.category.none") }}</span>
+          </UiSelectValue>
+        </UiSelectTrigger>
+        <UiSelectContent>
+          <UiSelectItem value="none">{{ $t("entity.character.category.none") }}</UiSelectItem>
+          <UiSelectItem
+            v-for="category in categories"
+            :key="category.id"
+            :value="String(category.id)"
+          >
+            <span
+              class="bgc wrap-anywhere before:shrink-0"
+              :class="`element-${category.color ?? 'none'}`"
+            >
+              {{ capitalize(category.name) }}
+            </span>
+          </UiSelectItem>
+        </UiSelectContent>
+      </UiSelect>
+      <div :id="`${id}-category-help`">
+        <FieldError v-if="hasCategoriesFailed" data-testid="character-category-error">
+          {{ $t("entity.character.category.loadError") }}
+        </FieldError>
+        <p v-else class="text-caption text-muted-foreground">
+          {{ $t("entity.character.category.help") }}
+        </p>
+      </div>
+      <WarningNote v-if="chosenCategory?.hidden" data-testid="character-category-private">
+        {{ $t("entity.character.category.makesPrivate") }}
+      </WarningNote>
+    </div>
+
     <div class="grid justify-items-start gap-2">
       <span :id="`${id}-visibility`" class="text-sm leading-none font-medium">
         {{ $t("ui.contentState.label") }}
@@ -197,7 +267,7 @@ async function submit() {
         </UiToggleGroupItem>
       </UiToggleGroup>
       <p :id="`${id}-visibility-help`" class="text-caption wrap-anywhere text-muted-foreground">
-        {{ $t(`entity.character.${visibility}Help`, { world: world.name }) }}
+        {{ visibilityHelp }}
       </p>
     </div>
 

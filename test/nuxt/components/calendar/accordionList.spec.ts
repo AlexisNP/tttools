@@ -17,7 +17,11 @@ afterEach(() => {
 })
 
 /** The list with the categories' labels; its slot shows each item's index and id */
-async function mountList(items: Item[] = [], props: Record<string, unknown> = {}) {
+async function mountList(
+  items: Item[] = [],
+  props: Record<string, unknown> = {},
+  slots: Record<string, unknown> = {}
+) {
   const state = reactive({ items })
   const wrapper = await mountSuspended(CalendarInputAccordionList, {
     props: {
@@ -37,7 +41,8 @@ async function mountList(items: Item[] = [], props: Record<string, unknown> = {}
     },
     slots: {
       default: ({ index, id }: { index: number; id: string }) =>
-        h("p", { "data-testid": "options", id }, `Options ${index}`)
+        h("p", { "data-testid": "options", id }, `Options ${index}`),
+      ...slots
     },
     attachTo: document.body
   })
@@ -106,6 +111,30 @@ describe("accordion list", () => {
     await disabled.type("D")
     expect(disabled.byTestId("add-category")[0]!.attributes("disabled")).toBeDefined()
     expect(disabled.byTestId("category-list-full").length).toBe(0)
+  })
+
+  it("puts a mark before the name, and nothing without the slot", async () => {
+    const nextToToggle = (list: Awaited<ReturnType<typeof mountList>>) =>
+      list.byTestId("category-toggle")[0]!.element.nextElementSibling!
+    const plain = nextToToggle(await mountList([{ name: "Fête" }]))
+    expect(plain.querySelector("input")).not.toBeNull()
+
+    const marked = await mountList(
+      [{ name: "Fête" }],
+      {},
+      {
+        mark: ({ item }: { item: Item }) => h("i", `Mark of ${item.name}`)
+      }
+    )
+    expect(nextToToggle(marked).textContent).toBe("Mark of Fête")
+  })
+
+  it("fills its description with the values it is given", async () => {
+    const { wrapper } = await mountList([], {
+      i18nPrefix: "entity.character.category.form",
+      i18nValues: { world: "Léïm" }
+    })
+    expect(wrapper.text()).toContain("Each character of Léïm can have one category.")
   })
 
   it("names each item's toggle and delete button after it, or as unnamed", async () => {

@@ -936,6 +936,37 @@ export default defineI18nConfig(() => ({
           pronounsHelp: "In several languages: en:she/her, fr:elle.",
           summary: "Summary",
           summaryHelp: "One line, shown under the name and on the cards.",
+          category: {
+            none: "No category",
+            help: "Categories are created and edited on the Characters page.",
+            makesPrivate: "This category is private. Only you will see this character.",
+            saved: "The categories were saved.",
+            saveError: "The categories could not be saved. Try again.",
+            loadError: "The categories could not be loaded.",
+            lost: "These deleted categories have characters, which will have no category:",
+            lostCount: "{category}: {count} character | {category}: {count} characters",
+            form: {
+              description:
+                "Each character of {world} can have one category. Only you see the characters of a private category.",
+              newLabel: "New category",
+              namePlaceholder: "Category name",
+              name: "Category name",
+              add: "Add a category",
+              deleteOne: "Delete {name}",
+              toggle: "Show or hide the options of {name}",
+              unnamed: "Unnamed category",
+              isHidden: "Private",
+              hiddenLabel: "Make the category private",
+              hiddenHint: "Visitors see neither the category nor its characters.",
+              empty: "No categories.",
+              full: "A world has at most {max} categories.",
+              invalidFields: "Each category needs a name of {max} characters at most.",
+              issues: {
+                same_name: "{category} has the same name as another category.",
+                same_id: "{category} appears twice."
+              }
+            }
+          },
           new: "New character",
           create: "Create the character",
           created: "{name} was created.",
@@ -943,7 +974,7 @@ export default defineI18nConfig(() => ({
           edit: "Edit the character",
           actions: "Actions for {name}",
           editTitle: "Edit {name}",
-          editHelp: "Name, portrait, pronouns, visibility, dates and wiki link.",
+          editHelp: "Name, portrait, pronouns, category, visibility, dates and wiki link.",
           saved: "{name} was saved.",
           saveError: "The character could not be saved. Try again.",
           delete: "Delete the character",
@@ -2855,6 +2886,38 @@ export default defineI18nConfig(() => ({
           pronounsHelp: "En plusieurs langues\u00a0: en:she/her, fr:elle.",
           summary: "Résumé",
           summaryHelp: "Une ligne, affichée sous le nom et sur les cartes.",
+          category: {
+            none: "Sans catégorie",
+            help: "Les catégories se créent et se modifient sur la page Personnages.",
+            makesPrivate: "Cette catégorie est privée. Vous seul verrez ce personnage.",
+            saved: "Les catégories ont été enregistrées.",
+            saveError: "Les catégories n'ont pas pu être enregistrées. Réessayez.",
+            loadError: "Les catégories n'ont pas pu être chargées.",
+            lost: "Ces catégories supprimées ont des personnages, qui n'auront plus de catégorie\u00a0:",
+            lostCount:
+              "{category}\u00a0: {count} personnage | {category}\u00a0: {count} personnages",
+            form: {
+              description:
+                "Chaque personnage de {world} peut avoir une catégorie. Vous seul voyez les personnages d'une catégorie privée.",
+              newLabel: "Nouvelle catégorie",
+              namePlaceholder: "Nom de la catégorie",
+              name: "Nom de la catégorie",
+              add: "Ajouter une catégorie",
+              deleteOne: "Supprimer {name}",
+              toggle: "Afficher ou masquer les options de {name}",
+              unnamed: "Catégorie sans nom",
+              isHidden: "Privée",
+              hiddenLabel: "Rendre la catégorie privée",
+              hiddenHint: "Les visiteurs ne voient ni la catégorie ni ses personnages.",
+              empty: "Aucune catégorie.",
+              full: "Un monde a au plus {max} catégories.",
+              invalidFields: "Chaque catégorie a besoin d'un nom de {max} caractères au plus.",
+              issues: {
+                same_name: "{category} a le même nom qu'une autre catégorie.",
+                same_id: "{category} apparaît deux fois."
+              }
+            }
+          },
           new: "Nouveau personnage",
           create: "Créer le personnage",
           created: "{name} a été créé.",
@@ -2862,7 +2925,7 @@ export default defineI18nConfig(() => ({
           edit: "Modifier le personnage",
           actions: "Actions pour {name}",
           editTitle: "Modifier {name}",
-          editHelp: "Nom, portrait, pronoms, visibilité, dates et lien du wiki.",
+          editHelp: "Nom, portrait, pronoms, catégorie, visibilité, dates et lien du wiki.",
           saved: "{name} a été enregistré.",
           saveError: "Le personnage n'a pas pu être enregistré. Réessayez.",
           delete: "Supprimer le personnage",
