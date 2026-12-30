@@ -362,6 +362,58 @@ describe("a character's page", async () => {
     await Promise.all([page.close(), visitor.close()])
   })
 
+  it("hides a category for one character, and leaves it on another", async () => {
+    const isle = await createWorld(gm)
+    const [traders, rebels] = await Promise.all(
+      ["Traders", "Rebels"].map((name) => createCharacterCategory(isle.id, name))
+    )
+    const [joss, mira] = await Promise.all([
+      createCharacter(isle.id, "Joss", { categoryIds: [traders!.id, rebels!.id] }),
+      createCharacter(isle.id, "Mira", { categoryIds: [rebels!.id] })
+    ])
+    const [page, onJoss, onMira] = await Promise.all([
+      open(gm, 1440, `/my/worlds/${isle.id}/characters`),
+      open(null, 1440, `/characters/${joss!.short_id}`),
+      open(null, 1440, `/characters/${mira!.short_id}`)
+    ])
+    const inRebels = (name: string) =>
+      page
+        .getByTestId("characters-group")
+        .filter({ has: page.getByRole("heading", { name: "Rebels" }) })
+        .getByTestId("character-row")
+        .filter({ hasText: name })
+    const eye = (action: string) => page.getByRole("button", { name: action })
+    const openForm = async () => {
+      await inRebels("Joss").getByTestId("character-row-edit").click()
+      await page.getByTestId("character-form").waitFor()
+    }
+    const categories = (visitor: typeof page) =>
+      visitor.getByTestId("character-category").innerText()
+
+    expect(await categories(onJoss)).toContain("Rebels")
+    await openForm()
+    await eye("Hide Rebels from visitors").click()
+    await page.getByTestId("character-save").click()
+    await page.getByTestId("character-form").waitFor({ state: "detached" })
+
+    await inRebels("Joss").getByTestId("character-row-secret").waitFor()
+    expect(await inRebels("Mira").getByTestId("character-row-secret").count()).toBe(0)
+    await Promise.all([onJoss.reload(), onMira.reload()])
+    expect(await categories(onJoss)).toContain("Traders")
+    expect(await onJoss.content()).not.toContain("Rebels")
+    expect(await onJoss.content()).not.toContain("Hidden from visitors")
+    expect(await categories(onMira)).toContain("Rebels")
+
+    await openForm()
+    await eye("Show Rebels to visitors").waitFor()
+    await page.keyboard.press("Escape")
+    await page.goto(url(`/my/characters/${joss!.id}`), { waitUntil: "hydration" })
+    expect(await page.getByTestId("character-category-hidden").allInnerTexts()).toEqual([
+      "Hidden from visitors"
+    ])
+    await Promise.all([page, onJoss, onMira].map((one) => one.close()))
+  })
+
   it.each([1440, 375])("passes axe with a selection and its dialog at %ipx", async (width) => {
     const isle = await createWorld(gm)
     const secret = await createCharacterCategory(isle.id, "traitors", { hidden: true })

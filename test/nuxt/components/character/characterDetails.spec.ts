@@ -20,6 +20,7 @@ vi.mock("~/utils/browser/imageForm", async (importOriginal) => ({
 }))
 
 const sailors = { id: 3, name: "sailors", color: "blue" as const, hidden: false }
+const smiths = { id: 5, name: "smiths", color: "red" as const, hidden: false }
 const traitors = { id: 4, name: "traitors", color: "red" as const, hidden: true }
 let categoriesFail = false
 let stored: Category[] = [sailors, traitors]
@@ -146,6 +147,7 @@ describe("character details form", () => {
         pronouns: "en:she/her, fr:elle",
         description: null,
         categoryIds: [],
+        secretCategoryIds: [],
         hidden: true,
         calendarId: 42,
         birth,
@@ -224,6 +226,48 @@ describe("character details form", () => {
     expect(saves[0]).toMatchObject({ categoryIds: [] })
   })
 
+  const eyes = (form: Form) => form.findAll('[data-testid="character-category-secret"]')
+  const eyeLabels = (form: Form) => eyes(form).map((one) => one.attributes("aria-label"))
+
+  it("hides a category for this character, and shows it again", async () => {
+    stored = [sailors, smiths]
+    const form = await mountForm({ categories: [sailors, { ...smiths, secret: true }] })
+    expect(eyeLabels(form)).toEqual(["Hide Sailors from visitors", "Show Smiths to visitors"])
+
+    const [first, second] = eyes(form)
+    ;(first!.element as HTMLElement).focus()
+    await first!.trigger("click")
+    expect(document.activeElement).toBe(eyes(form)[0]!.element)
+    await second!.trigger("click")
+    expect(eyeLabels(form)).toEqual(["Show Sailors to visitors", "Hide Smiths from visitors"])
+    await submit(form)
+    expect(saves[0]).toMatchObject({ categoryIds: [3, 5], secretCategoryIds: [3] })
+  })
+
+  it("shows a category added again after it was hidden and removed", async () => {
+    stored = [sailors, smiths]
+    const form = await mountForm({ categories: [{ ...sailors, secret: true }] })
+    await field(form, "category-remove").trigger("click")
+    await openCategories(form)
+    await tick("Sailors")
+    expect(eyeLabels(form)).toEqual(["Hide Sailors from visitors"])
+    await submit(form)
+    expect(saves[0]).toMatchObject({ categoryIds: [3], secretCategoryIds: [] })
+  })
+
+  it("has no eye for a private category, and keeps what was hidden before", async () => {
+    const form = await mountForm({ categories: [sailors, { ...traitors, secret: true }] })
+    expect(eyeLabels(form)).toEqual(["Hide Sailors from visitors"])
+    await submit(form)
+    expect(saves[0]).toMatchObject({ categoryIds: [3, 4], secretCategoryIds: [4] })
+  })
+
+  it("forgets a hidden category deleted meanwhile", async () => {
+    const form = await mountForm({ categories: [{ id: 99, name: "gone", secret: true }, sailors] })
+    await submit(form)
+    expect(saves[0]).toMatchObject({ categoryIds: [3], secretCategoryIds: [] })
+  })
+
   it("forgets a category deleted meanwhile", async () => {
     const form = await mountForm({ categories: [{ id: 99, name: "gone" }, sailors] })
     expect(chosen(form)).toEqual(["Sailors"])
@@ -278,14 +322,17 @@ describe("character details form", () => {
 
   it("leaves the categories alone when they cannot be loaded", async () => {
     categoriesFail = true
-    const form = await mountForm({ categories: [sailors] })
+    const form = await mountForm({ categories: [{ ...sailors, secret: true }] })
     expect(field(form, "category-add").attributes("disabled")).toBeDefined()
+    expect(eyes(form)).toHaveLength(0)
+    expect(field(form, "category-is-secret").attributes("aria-label")).toBe("Hidden from visitors")
     expect(chosen(form)).toEqual(["Sailors"])
     expect(form.find('[data-testid="character-category-remove"]').exists()).toBe(false)
     expect(field(form, "category-error").text()).toBe("Error: The categories could not be loaded.")
     await submit(form)
     expect(saves).toHaveLength(1)
     expect(saves[0]).not.toHaveProperty("categoryIds")
+    expect(saves[0]).not.toHaveProperty("secretCategoryIds")
   })
 
   it("asks for years in a world without a calendar", async () => {
@@ -386,6 +433,7 @@ describe("character details form", () => {
         pronouns: null,
         description: null,
         categoryIds: [],
+        secretCategoryIds: [],
         hidden: true,
         calendarId: 42,
         birth: null,

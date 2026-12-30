@@ -6,7 +6,6 @@ import {
   type Character,
   type CharacterIssue
 } from "@@/models/Characters"
-import { sortCategories } from "@@/models/Category"
 import type { RPGDate } from "@@/models/Date"
 import type { ImageIssue } from "@@/models/Image"
 
@@ -68,15 +67,20 @@ export const PUBLIC_CHARACTER_FIELDS = `
 
 export const HIDDEN_DATES_FIELDS = "hiddenDates:character_hidden_dates (birth, death)"
 
-export type StoredCharacter = Character & {
+interface StoredCharacterParts {
+  categoryLinks: StoredCategoryLink[]
   hiddenDates?: { birth: RPGDate | null; death: RPGDate | null } | null
 }
 
-export function toSentCharacter<T extends CalendarCharacter>({
+export type Stored<T extends CalendarCharacter> = Omit<T, "categories"> & StoredCharacterParts
+export type StoredCharacter = Stored<Character>
+
+export function toSentCharacter<T extends Omit<CalendarCharacter, "categories">>({
   hiddenDates,
+  categoryLinks,
   ...stored
-}: T & Pick<StoredCharacter, "hiddenDates">) {
-  const character = { ...stored, categories: sortCategories(stored.categories ?? []) }
+}: T & StoredCharacterParts) {
+  const character = { ...stored, categories: toSentCategories(categoryLinks) }
   if (!hiddenDates) return character
   return {
     ...character,

@@ -187,6 +187,36 @@ describe("the list of a world's characters", () => {
       expect(others("Hask")).toEqual([""])
     })
 
+    it("marks a category hidden for one character, and not for the others of its group", async () => {
+      const [ysolde, ...rest] = cast()
+      const secretly = { ...sailors, secret: true }
+      await mountList([{ ...ysolde!, categories: [unused, secretly] }, ...rest], all)
+      const marks = (name: string, id: string) =>
+        lines(name).map((line) => line.querySelector(`[data-testid="character-row-${id}"]`))
+      const isMarked = (name: string, id: string) => marks(name, id).map((mark) => mark !== null)
+
+      expect(groups()).toContainEqual(["Merchants", "Ysolde"])
+      expect(isMarked("Ysolde", "category-secret")).toEqual([true, false])
+      expect(isMarked("Ysolde", "secret")).toEqual([false, true])
+      expect(text(marks("Ysolde", "secret")[1]! as HTMLElement)).toBe("Hidden category")
+      expect(isMarked("Ana", "secret")).toEqual([false])
+      expect(inRow("Ysolde", "private")).toBeNull()
+
+      await click(byTestId("characters-order-name"))
+      expect(isMarked("Ysolde", "secret")).toEqual([false])
+      const mark = marks("Ysolde", "category-secret")[0]!
+      expect(mark.getAttribute("aria-label")).toBe("Hidden from visitors")
+      expect(mark.closest(".bgc")!.classList).toContain("element-blue")
+      expect(isMarked("Ana", "category-secret")).toEqual([false])
+    })
+
+    it("marks the only category of a character, without the categories column", async () => {
+      const [ysolde, ...rest] = cast()
+      await mountList([{ ...ysolde!, categories: [{ ...sailors, secret: true }] }, ...rest], all)
+      expect(inRow("Ysolde", "categories")).toBeNull()
+      expect(text(inRow("Ysolde", "secret"))).toBe("Hidden category")
+    })
+
     it("shows how many more there are when the list goes by name", async () => {
       await mountList(both(), all)
       await click(byTestId("characters-order-name"))
@@ -313,7 +343,8 @@ describe("the list of a world's characters", () => {
       )
     }
 
-    it("keeps the pronouns, the wiki link and the hidden dates", async () => {
+    it("keeps the pronouns, the wiki link, the hidden dates and categories", async () => {
+      found = () => ({ ...whole(), categories: [{ ...sailors, secret: true }, unused] })
       const { reload } = await mountList(cast(), all)
       await openForm()
       byTestId("character-form")!.dispatchEvent(new Event("submit", { cancelable: true }))
@@ -325,7 +356,8 @@ describe("the list of a world's characters", () => {
           pronouns: "en:she/her",
           wiki: "https://example.com/ysolde",
           hidden: false,
-          categoryIds: [3],
+          categoryIds: [3, 5],
+          secretCategoryIds: [3],
           calendarId: 42,
           birth: { day: 3, month: 1, year: 1 },
           death: null,

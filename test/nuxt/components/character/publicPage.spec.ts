@@ -82,6 +82,7 @@ describe("a character's public page", () => {
       "Admirals",
       "Sailors"
     ])
+    expect(byTestId("character-category-hidden")).toBeNull()
   })
 
   it("lets everyone but its GM report it", async () => {

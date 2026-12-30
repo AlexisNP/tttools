@@ -286,4 +286,80 @@ describe("character categories in the API", async () => {
     expect(full.characters).toHaveLength(2)
     expect(full.mentionedCharacters[0]).toMatchObject({ categories: [{ hidden: true }] })
   })
+
+  it("tells nobody but the GM that a character has a category hidden for them", async () => {
+    const world = await createWorld(gm)
+    const calendar = await createCalendar(world.id)
+    const [traders, rebels, spies] = await Promise.all(
+      ["Traders", "Rebels", "Spies"].map((name) => createCharacterCategory(world.id, name))
+    )
+    const dates = { calendar_id: calendar.id, birth: { day: 3, month: 1, year: 1180 } }
+    const [joss, mira, tobin] = await Promise.all([
+      createCharacter(world.id, "Joss", {
+        ...dates,
+        categoryIds: [traders!.id, rebels!.id, spies!.id],
+        secretCategoryIds: [rebels!.id, spies!.id]
+      }),
+      createCharacter(world.id, "Mira", { ...dates, categoryIds: [rebels!.id] }),
+      createCharacter(world.id, "Tobin", {
+        categoryIds: [traders!.id, spies!.id],
+        secretCategoryIds: [spies!.id]
+      })
+    ])
+    await createEvent(calendar.id, "Gathering", undefined, {
+      description: `<p><span data-character="${tobin!.short_id}">Someone</span></p>`
+    })
+
+    const single = [`id=${joss!.id}`, `shortId=${joss!.short_id}`]
+    const lists = [
+      `/api/characters/query?worldId=${world.id}`,
+      `/api/characters/query?worldId=${world.id}&latest=5`,
+      `/api/characters/query?worldId=${world.id}&asVisitor=true`,
+      `/api/calendars/query?full=true&id=${calendar.id}`,
+      `/api/users/${gm.id}`
+    ]
+    const routes = [...single.map((query) => `/api/characters/query?${query}`), ...lists]
+    for (const user of [null, other]) {
+      const answers = await Promise.all(routes.map((route) => call(user, "GET", route)))
+      for (const [index, { status, body }] of answers.entries()) {
+        expect(status, routes[index]).toBe(200)
+        const text = JSON.stringify(body)
+        expect(text, routes[index]).toContain('"Joss"')
+        expect(text, routes[index]).toContain('"Traders"')
+        expect(text, routes[index]).not.toContain("Spies")
+        expect(text, routes[index]).not.toContain('"secret"')
+        expect(text, routes[index]).not.toContain("categoryLinks")
+        if (index < single.length) expect(text, routes[index]).not.toContain("Rebels")
+      }
+      const shown = answers[single.length]!.body.data as Character[]
+      const names = (id: number) =>
+        shown.find((one) => one.id === id)?.categories?.map(({ name }) => name)
+      expect(names(joss!.id)).toEqual(["Traders"])
+      expect(names(mira!.id)).toEqual(["Rebels"])
+    }
+
+    const own = (await cards(gm, world.id)).find(({ id }) => id === joss!.id)
+    expect(own?.categories).toEqual([
+      { id: rebels!.id, name: "Rebels", color: "white", hidden: false, secret: true },
+      { id: spies!.id, name: "Spies", color: "white", hidden: false, secret: true },
+      { id: traders!.id, name: "Traders", color: "white", hidden: false }
+    ])
+    const asVisitor = (await call(gm, "GET", lists[2]!)).body.data as Character[]
+    expect(JSON.stringify(asVisitor)).not.toContain("Spies")
+
+    expect(
+      (
+        await change(gm, world.id, [joss!.id, mira!.id], {
+          addCategoryIds: [traders!.id, rebels!.id]
+        })
+      ).status
+    ).toBe(200)
+    const after = await cards(gm, world.id)
+    const hiddenOnes = (id: number) =>
+      after
+        .find((one) => one.id === id)
+        ?.categories?.flatMap(({ name, secret }) => (secret ? name : []))
+    expect(hiddenOnes(joss!.id)).toEqual(["Rebels", "Spies"])
+    expect(hiddenOnes(mira!.id)).toEqual([])
+  })
 })

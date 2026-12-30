@@ -98,7 +98,16 @@ const characters: Character[] = [
     birth: inYear(-120),
     death: inYear(1449)
   },
-  { id: -6, shortId: "kit-6", name: "Nene Adair", hidden: false }
+  {
+    id: -6,
+    shortId: "kit-6",
+    name: "Nene Adair",
+    hidden: false,
+    categories: [
+      { id: -5, name: "port merchants", color: "emerald", hidden: false },
+      { id: -6, name: "rebels", color: "violet", hidden: false, secret: true }
+    ]
+  }
 ]
 
 const [, withPortrait, , withoutPortrait] = kitCalendar("en").characters!
@@ -236,8 +245,8 @@ const exploreCards = WORLD_SCENES.map((scene, index) => ({
       <p class="max-w-prose text-xs text-muted-foreground">
         The portrait keeps the top of its image. Only the character's GM receives private
         characters, so only they see "Private". The keeper of the third bridge is private because
-        its category is. Without a portrait, a summary, a category or dates, the card leaves them
-        out.
+        its category is. Nene Adair is public, and the closed eye marks a category that only her GM
+        sees. Without a portrait, a summary, a category or dates, the card leaves them out.
       </p>
       <KitThemed>
         <div class="grid gap-2 lg:grid-cols-2" data-testid="kit-characters">

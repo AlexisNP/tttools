@@ -35,6 +35,10 @@ export interface CharacterSection {
   hidden: boolean
 }
 
+export interface CharacterCategory extends Category {
+  secret?: boolean
+}
+
 export interface Character {
   id: number
   shortId: string
@@ -53,7 +57,7 @@ export interface Character {
   worldId?: number
   world?: World
   sections?: CharacterSection[]
-  categories?: Category[]
+  categories?: CharacterCategory[]
   moderation?: Moderation | null
   createdAt?: string
   updatedAt?: string | null
@@ -85,6 +89,7 @@ export const characterSchema = z.object({
   pronouns: z.string().trim().max(CHARACTER_PRONOUNS_MAX).nullable().optional(),
   description: z.string().trim().max(CHARACTER_SUMMARY_MAX).nullable(),
   categoryIds: categoryIdsSchema.max(CHARACTER_CATEGORIES_MAX).optional(),
+  secretCategoryIds: categoryIdsSchema.max(CHARACTER_CATEGORIES_MAX).optional(),
   hidden: z.boolean(),
   calendarId: z.number().int().positive().nullable(),
   birth: dateSchema.nullable(),
@@ -164,6 +169,10 @@ export function isPrivateCharacter({
   categories
 }: Pick<Character, "hidden" | "categories">): boolean {
   return hidden || !!categories?.some((category) => category.hidden)
+}
+
+export function isSecretCategory({ hidden, secret }: CharacterCategory): boolean {
+  return !!secret && !hidden
 }
 
 export function isYearOnly(date: RPGDate): boolean {

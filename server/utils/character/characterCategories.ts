@@ -1,7 +1,21 @@
 import type { SupabaseClient } from "@supabase/supabase-js"
 import { sortCategories, type Category } from "@@/models/Category"
+import type { CharacterCategory } from "@@/models/Characters"
 
-export const CHARACTER_CATEGORIES = `categories:character_categories!character_categories_links (${CATEGORY_FIELDS})`
+export const CHARACTER_CATEGORIES = `categoryLinks:character_categories_links (secret, category:character_categories (${CATEGORY_FIELDS}))`
+
+export interface StoredCategoryLink {
+  secret: boolean
+  category: Category | null
+}
+
+export function toSentCategories(links: StoredCategoryLink[]): CharacterCategory[] {
+  return sortCategories(
+    links.flatMap(({ secret, category }) =>
+      category ? [secret ? { ...category, secret } : category] : []
+    )
+  )
+}
 
 const CATEGORIES_ERRORS = {
   ...issuesByCode("id", {

@@ -76,9 +76,10 @@ export function isPrivateCharacterDate(
 
 export function characterForVisitors(character: CalendarCharacter): CalendarCharacter | null {
   if (isPrivateCharacter(character) || character.moderation?.hiddenAt) return null
-  const { hiddenBirth, hiddenDeath, ...shown } = character
+  const { hiddenBirth, hiddenDeath, categories, ...shown } = character
   return {
     ...shown,
+    ...(categories && { categories: categories.filter(({ secret }) => !secret) }),
     birth: hiddenBirth ? null : character.birth,
     death: hiddenDeath ? null : character.death
   }

@@ -91,7 +91,8 @@ function sampleValues() {
     html: sampleHtml,
     line: sampleLine,
     mentions: sampleMentions,
-    characterCategories: [1, 3],
+    characterCategories: [1, 2, 3],
+    secretCategories: [3],
     noCategories: [] as number[],
     // Two with the same name, so that the list shows its issue
     categories: toFormCategories([
@@ -303,13 +304,15 @@ const values = reactive({ page: sampleValues(), dark: sampleValues() })
 
     <div class="space-y-2">
       <h3 class="text-sm font-semibold">
-        A character's categories (two, none, not loaded yet), then those of several characters
+        A character's categories (shown, private, hidden for this character; none; not loaded yet),
+        then those of several characters
       </h3>
       <KitThemed>
         <template #default="{ theme }">
           <div class="grid gap-4" :data-testid="`kit-character-categories-${theme}`">
             <CharacterInputCategories
               v-model="values[theme].characterCategories"
+              v-model:secret-ids="values[theme].secretCategories"
               :categories="characterCategories"
               :aria-label="`Categories (${theme})`"
             />
@@ -319,7 +322,8 @@ const values = reactive({ page: sampleValues(), dark: sampleValues() })
               :aria-label="`No category (${theme})`"
             />
             <CharacterInputCategories
-              :model-value="[1]"
+              :model-value="[1, 3]"
+              :secret-ids="[3]"
               :categories="characterCategories"
               disabled
               :aria-label="`Not loaded (${theme})`"

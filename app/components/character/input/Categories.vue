@@ -1,6 +1,6 @@
 <script lang="ts" setup>
 import type { ComponentPublicInstance } from "vue"
-import { PhPlus, PhX } from "@phosphor-icons/vue"
+import { PhEye, PhEyeClosed, PhPlus, PhX } from "@phosphor-icons/vue"
 import type { Category } from "@@/models/Category"
 import { CHARACTER_CATEGORIES_MAX } from "@@/models/Characters"
 
@@ -10,12 +10,14 @@ const { categories, disabled = false } = defineProps<{
 }>()
 
 const ids = defineModel<number[]>({ required: true })
+const secretIds = defineModel<number[]>("secretIds", { default: () => [] })
 
 const isOpen = ref(false)
 const list = useTemplateRef<HTMLElement>("list")
 const addButton = useTemplateRef<ComponentPublicInstance>("addButton")
 
 const isChosen = ({ id }: Category) => id !== undefined && ids.value.includes(id)
+const isSecret = ({ id }: Category) => id !== undefined && secretIds.value.includes(id)
 const chosen = computed(() => categories.filter(isChosen))
 const isFull = computed(() => chosen.value.length >= CHARACTER_CATEGORIES_MAX)
 
@@ -23,6 +25,13 @@ function toggle(category: Category) {
   const kept = chosen.value.filter(({ id }) => id !== category.id)
   const next = isChosen(category) ? kept : [...kept, category]
   ids.value = next.flatMap(({ id }) => id ?? [])
+  if (isSecret(category)) toggleSecret(category)
+}
+
+function toggleSecret(category: Category) {
+  secretIds.value = isSecret(category)
+    ? secretIds.value.filter((id) => id !== category.id)
+    : [...secretIds.value, category.id!]
 }
 
 async function remove(category: Category, index: number) {
@@ -48,6 +57,36 @@ async function remove(category: Category, index: number) {
           <span class="bgc min-w-0 before:shrink-0" :class="`element-${category.color ?? 'none'}`">
             <span class="min-w-0 wrap-anywhere">{{ capitalize(category.name) }}</span>
           </span>
+          <template v-if="!category.hidden">
+            <UiButton
+              v-if="!disabled"
+              type="button"
+              variant="ghost"
+              size="icon-xs"
+              class="shrink-0"
+              :aria-label="
+                $t(`entity.character.category.${isSecret(category) ? 'showOne' : 'hideOne'}`, {
+                  category: capitalize(category.name)
+                })
+              "
+              data-testid="character-category-secret"
+              @click="toggleSecret(category)"
+            >
+              <component
+                :is="isSecret(category) ? PhEyeClosed : PhEye"
+                size="16"
+                aria-hidden="true"
+              />
+            </UiButton>
+            <PhEyeClosed
+              v-else-if="isSecret(category)"
+              size="16"
+              class="shrink-0"
+              role="img"
+              :aria-label="$t('entity.character.category.hidden')"
+              data-testid="character-category-is-secret"
+            />
+          </template>
           <UiButton
             v-if="!disabled"
             type="button"
