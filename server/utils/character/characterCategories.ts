@@ -1,7 +1,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js"
 import { sortCategories, type Category } from "@@/models/Category"
 
-export const CHARACTER_CATEGORY = `category:character_categories!characters_category_fkey (${CATEGORY_FIELDS})`
+export const CHARACTER_CATEGORIES = `categories:character_categories!character_categories_links (${CATEGORY_FIELDS})`
 
 const CATEGORIES_ERRORS = {
   ...issuesByCode("id", {

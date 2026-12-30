@@ -39,8 +39,8 @@ describe("filterCharacters", () => {
 
   it("counts the characters of a private category as private", () => {
     const sorted = [
-      character(1, "Ilse", { category: { id: 1, name: "sailors", hidden: false } }),
-      character(2, "Hask", { category: { id: 2, name: "traitors", hidden: true } })
+      character(1, "Ilse", { categories: [{ id: 1, name: "sailors", hidden: false }] }),
+      character(2, "Hask", { categories: [{ id: 2, name: "traitors", hidden: true }] })
     ]
     const kept = (visibility: "public" | "private") =>
       names(filterCharacters(sorted, { query: "", visibility, category: "all" }))
@@ -50,8 +50,13 @@ describe("filterCharacters", () => {
 
   it("keeps one category, or the characters without one", () => {
     const sorted = [
-      character(1, "Ilse", { category: { id: 1, name: "sailors" } }),
-      character(2, "Hask", { category: null }),
+      character(1, "Ilse", {
+        categories: [
+          { id: 1, name: "sailors" },
+          { id: 3, name: "smiths" }
+        ]
+      }),
+      character(2, "Hask", { categories: [] }),
       character(3, "Tobin")
     ]
     const kept = (category: "all" | "none" | number) =>
@@ -59,6 +64,7 @@ describe("filterCharacters", () => {
     expect(kept("all")).toHaveLength(3)
     expect(kept("none")).toEqual(["Hask", "Tobin"])
     expect(kept(1)).toEqual(["Ilse"])
+    expect(kept(3)).toEqual(["Ilse"])
     expect(kept(2)).toEqual([])
   })
 })
@@ -98,7 +104,7 @@ describe("sortCharacters", () => {
 
 describe("groupCharacters", () => {
   const sailors = { id: 1, name: "sailors" }
-  const characters = [character(1, "Ilse", { category: sailors }), character(2, "Hask")]
+  const characters = [character(1, "Ilse", { categories: [sailors] }), character(2, "Hask")]
 
   it("groups by category, or makes a single group in the other orders", () => {
     const keys = (order: "category" | "name" | "edit") =>

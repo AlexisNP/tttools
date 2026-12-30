@@ -21,8 +21,8 @@ const character = (id: number, name: string, extra: Partial<Character> = {}): Ch
   ...extra
 })
 const cast = () => [
-  character(1, "Ysolde", { category: sailors }),
-  character(2, "Hask", { category: traitors }),
+  character(1, "Ysolde", { categories: [sailors] }),
+  character(2, "Hask", { categories: [traitors] }),
   character(3, "Tobin", { hidden: true })
 ]
 
@@ -159,7 +159,9 @@ describe("editing several characters", () => {
     await mountList()
     reload.mockImplementation(async () => {
       await mounted!.setProps({
-        characters: cast().map((item) => (item.id === 2 ? item : { ...item, category: sailors }))
+        characters: cast().map((item) =>
+          item.id === 2 ? item : { ...item, categories: [sailors] }
+        )
       })
     })
     await openDialog("Ysolde", "Tobin")
@@ -167,7 +169,9 @@ describe("editing several characters", () => {
     expect(text(byTestId("bulk-category"))).toBe("Sailors")
     await save()
 
-    expect(received).toEqual([{ ids: [3, 1], changes: { categoryId: 3 } }])
+    expect(received).toEqual([
+      { ids: [3, 1], changes: { addCategoryIds: [3], removeCategoryIds: [4] } }
+    ])
     await vi.waitFor(() => expect(byTestId("characters-bulk-form")).toBeNull())
     expect(reload).toHaveBeenCalledOnce()
     expect(selected()).toEqual([])
@@ -188,7 +192,9 @@ describe("editing several characters", () => {
     await click(byTestId("bulk-visibility-private"))
     await save()
 
-    expect(received).toEqual([{ ids: [2], changes: { categoryId: null, hidden: true } }])
+    expect(received).toEqual([
+      { ids: [2], changes: { addCategoryIds: [], removeCategoryIds: [3, 4], hidden: true } }
+    ])
   })
 
   it("focuses the search when the saved characters leave the filters", async () => {

@@ -23,6 +23,7 @@ const emit = defineEmits<{ edit: []; delete: [] }>()
 
 const { t } = useI18n()
 
+const category = computed(() => character.categories?.[0])
 const dates = computed(() => cardDates(character))
 
 const editButton = useTemplateRef<ComponentPublicInstance>("editButton")
@@ -94,15 +95,11 @@ defineExpose({ id: character.id, focus })
         <span
           v-if="showCategory"
           class="bgc min-w-0 text-sm before:shrink-0 lg:w-44 lg:shrink-0 xl:w-52"
-          :class="`element-${character.category?.color ?? 'none'}`"
+          :class="`element-${category?.color ?? 'none'}`"
           data-testid="character-row-category"
         >
           <span class="truncate">
-            {{
-              character.category
-                ? capitalize(character.category.name)
-                : t("entity.character.category.none")
-            }}
+            {{ category ? capitalize(category.name) : t("entity.character.category.none") }}
           </span>
         </span>
       </span>

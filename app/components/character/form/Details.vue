@@ -70,7 +70,7 @@ const calendarId = computed({
 
 const { categories, hasFailed: hasCategoriesFailed } = useCharacterCategories(world.id!)
 const chosenCategory = computed(() => {
-  const choices = categories.value ?? (character?.category ? [character.category] : [])
+  const choices = categories.value ?? character?.categories ?? []
   return choices.find((category) => category.id === form.value.categoryId)
 })
 const categoryId = computed({
@@ -108,9 +108,9 @@ async function submit() {
   isLoading.value = true
   hasError.value = false
 
-  const { categoryId: _, ...fields } = toCharacter(form.value)
+  const { categoryIds: _, ...fields } = toCharacter(form.value)
   const details = categories.value
-    ? { ...fields, categoryId: chosenCategory.value?.id ?? null }
+    ? { ...fields, categoryIds: chosenCategory.value ? [chosenCategory.value.id!] : [] }
     : fields
   const { data: saved, error } = await tryCatch(
     character

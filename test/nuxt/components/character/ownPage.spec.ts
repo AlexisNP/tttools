@@ -78,13 +78,13 @@ describe("a character's page for its GM", () => {
   })
 
   it("says a public character is private when its category is, and offers no link", async () => {
-    await mountPage({ category: { id: 4, name: "traitors", hidden: true } })
+    await mountPage({ categories: [{ id: 4, name: "traitors", hidden: true }] })
     expect(text(byTestId("character-status"))).toBe("Private, because its category is private")
     expect(byTestId("character-copy-link")).toBeNull()
   })
 
   it("says a private character is private, whatever its category", async () => {
-    await mountPage({ hidden: true, category: { id: 4, name: "traitors", hidden: true } })
+    await mountPage({ hidden: true, categories: [{ id: 4, name: "traitors", hidden: true }] })
     expect(text(byTestId("character-status"))).toBe("Private")
     expect(byTestId("character-copy-link")).toBeNull()
   })

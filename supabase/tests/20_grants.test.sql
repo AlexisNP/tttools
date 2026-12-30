@@ -42,6 +42,8 @@ select throws_ok(q, '42501', null, 'refused: ' || q) from unnest(array[
   $$ insert into public.character_categories (id, name, world_id) values (1, 'C', 9701) $$,
   $$ update public.character_categories set world_id = 9702 where id = 9716 $$,
   $$ update public.character_categories set updated_at = null where id = 9716 $$,
+  $$ update public.characters set category = 9716 where id = 1 $$,
+  $$ update public.character_categories_links set character_category_id = 9716 $$,
   $$ update public.worlds set id = 1 where id = 9701 $$,
   $$ update public.calendars set short_id = 'mine' where id = 9711 $$,
   $$ update public.calendars set updated_at = '2000-01-01' where id = 9711 $$,

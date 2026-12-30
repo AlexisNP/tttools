@@ -120,8 +120,9 @@ describe("characters in the API", async () => {
   describe("reading", () => {
     it("gives one character with its sections, world and author", async () => {
       const crew = await createCharacterCategory(world.id, "Crew", { color: "sky" })
+      const admirals = await createCharacterCategory(world.id, "admirals", { color: "red" })
       const { id, short_id } = await character(world.id, {
-        category: crew.id,
+        categoryIds: [crew.id, admirals.id],
         pronouns: "en:she/her, fr:elle",
         description: "Harbour master",
         calendar_id: calendar.id,
@@ -146,7 +147,10 @@ describe("characters in the API", async () => {
         death: null,
         wiki: "https://example.com/ilse",
         portraitPath: null,
-        category: { id: crew.id, name: "Crew", color: "sky", hidden: false },
+        categories: [
+          { id: admirals.id, name: "admirals", color: "red", hidden: false },
+          { id: crew.id, name: "Crew", color: "sky", hidden: false }
+        ],
         worldId: world.id,
         world: { id: world.id, name: world.name, gmId: gm.id, state: "published" },
         calendar: { id: calendar.id, today: { day: 10, month: 1, year: 5 } }
@@ -300,24 +304,27 @@ describe("characters in the API", async () => {
       expect(await pronouns()).toBeNull()
     })
 
-    it("saves the category, and keeps it when a save leaves it out", async () => {
+    it("saves the categories, and keeps them when a save leaves them out", async () => {
       const [crew, gods] = await Promise.all(
         ["Sailors", "Deities"].map((name) => createCharacterCategory(world.id, name))
       )
-      const { body } = await create(gm, { categoryId: crew!.id })
-      const category = async () => (await read(null, body.id))?.category?.name ?? null
+      const { body } = await create(gm, { categoryIds: [crew!.id] })
+      const categories = async () =>
+        (await read(null, body.id))?.categories?.map(({ name }) => name)
       const save = async (extra: object) =>
         expect((await call(gm, "PATCH", `/api/characters/${body.id}`, details(extra))).status).toBe(
           200
         )
-      expect(await category()).toBe("Sailors")
+      expect(await categories()).toEqual(["Sailors"])
 
       await save({ name: "Ilse" })
-      expect(await category()).toBe("Sailors")
-      await save({ categoryId: gods!.id })
-      expect(await category()).toBe("Deities")
-      await save({ categoryId: null })
-      expect(await category()).toBeNull()
+      expect(await categories()).toEqual(["Sailors"])
+      await save({ categoryIds: [crew!.id, gods!.id] })
+      expect(await categories()).toEqual(["Deities", "Sailors"])
+      await save({ categoryIds: [gods!.id] })
+      expect(await categories()).toEqual(["Deities"])
+      await save({ categoryIds: [] })
+      expect(await categories()).toEqual([])
     })
 
     it("never tells anyone but the GM about a hidden date", async () => {
@@ -396,7 +403,7 @@ describe("characters in the API", async () => {
       const elsewhere = await createCharacterCategory((await createWorld(gm)).id, "Elsewhere")
       const { id } = await character()
       for (const calendarId of [null, calendar.id]) {
-        const extra = { categoryId: elsewhere.id, calendarId }
+        const extra = { categoryIds: [elsewhere.id], calendarId }
         for (const res of [
           await create(gm, extra),
           await call(gm, "PATCH", `/api/characters/${id}`, details(extra))
@@ -404,9 +411,9 @@ describe("characters in the API", async () => {
           expect(res.status).toBe(401)
           expect(res.body.data.errors).toEqual([
             {
-              path: ["categoryId"],
+              path: ["categoryIds"],
               code: "unknown_category",
-              message: "Cette catégorie n'est pas dans le monde du personnage."
+              message: "Une de ces catégories n'est pas dans le monde du personnage."
             }
           ])
         }

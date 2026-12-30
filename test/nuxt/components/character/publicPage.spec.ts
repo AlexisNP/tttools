@@ -65,14 +65,14 @@ describe("a character's public page", () => {
     const facts = () =>
       [...document.querySelectorAll("dl > div")].map((fact) => fact.getAttribute("data-testid"))
     const category = { id: 3, name: "sailors", color: "blue" as const }
-    await mountPage({ category, pronouns: "she/her" })
+    await mountPage({ categories: [category], pronouns: "she/her" })
     expect(facts().slice(0, 3)).toEqual(
       ["category", "pronouns", "born"].map((f) => `character-${f}`)
     )
     expect(text(byTestId("character-category"))).toBe("CategorySailors")
     mounted!.unmount()
 
-    await mountPage({ category, birth: null })
+    await mountPage({ categories: [category], birth: null })
     expect(facts()).toEqual(["character-category"])
   })
 

@@ -23,6 +23,7 @@ const calendarLink = computed(() =>
   readOnly ? calendarPath(calendar.value?.shortId) : `/my/calendars/${calendar.value?.id}`
 )
 
+const category = computed(() => character.categories?.[0])
 const age = computed(() => {
   const count = calendar.value ? characterAge(character, calendar.value.today) : null
   if (count === null) return null
@@ -46,21 +47,18 @@ const facts = computed(() => {
 </script>
 
 <template>
-  <div
-    v-if="character.category || facts.length || $slots.default"
-    class="grid content-start gap-4 lg:gap-5"
-  >
+  <div v-if="category || facts.length || $slots.default" class="grid content-start gap-4 lg:gap-5">
     <slot />
-    <dl v-if="character.category || facts.length" class="grid gap-3">
-      <div v-if="character.category" data-testid="character-category">
+    <dl v-if="category || facts.length" class="grid gap-3">
+      <div v-if="category" data-testid="character-category">
         <dt class="text-caption text-muted-foreground">
           {{ $t("entity.category.nameSingular") }}
         </dt>
         <dd
           class="bgc wrap-anywhere before:shrink-0"
-          :class="`element-${character.category.color ?? 'none'}`"
+          :class="`element-${category.color ?? 'none'}`"
         >
-          {{ capitalize(character.category.name) }}
+          {{ capitalize(category.name) }}
         </dd>
       </div>
       <div v-for="fact in facts" :key="fact.key" :data-testid="`character-${fact.key}`">

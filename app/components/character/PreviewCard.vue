@@ -13,6 +13,7 @@ const link = computed(() =>
     ? `/my/characters/${character.id}`
     : characterPath(character.shortId)
 )
+const category = computed(() => character.categories?.[0])
 const dates = computed(() => cardDates(character))
 const isPrivate = computed(() => isPrivateCharacter(character))
 </script>
@@ -32,17 +33,17 @@ const isPrivate = computed(() => isPrivateCharacter(character))
         {{ character.description }}
       </p>
       <p
-        v-if="character.category || isPrivate || dates"
+        v-if="category || isPrivate || dates"
         class="flex flex-wrap items-center gap-x-3 gap-y-0.5 text-caption text-muted-foreground"
         data-testid="character-card-meta"
       >
         <span
-          v-if="character.category"
+          v-if="category"
           class="bgc wrap-anywhere before:shrink-0"
-          :class="`element-${character.category.color ?? 'none'}`"
+          :class="`element-${category.color ?? 'none'}`"
           data-testid="character-card-category"
         >
-          {{ capitalize(character.category.name) }}
+          {{ capitalize(category.name) }}
         </span>
         <span v-if="isPrivate" class="inline-flex items-center gap-1.5">
           <PhEyeClosed size="16" />

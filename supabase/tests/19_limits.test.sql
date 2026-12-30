@@ -86,7 +86,7 @@ select is(
   (select string_agg(c.relname || ' ' || replace(encode(t.tgargs, 'escape'), '\000', ' '), ', ' order by c.relname collate "C")
    from pg_trigger t join pg_class c on c.oid = t.tgrelid where t.tgname = name),
   'calendar_event_categories calendar_id 50 , calendar_events calendar_id 5000 , calendar_months calendar_id 50 , '
-  'calendar_moons calendar_id 12 , calendars world_id 50 , character_categories world_id 50 , character_sections character_id 20 , characters world_id 2000 , worlds gm_id 50 ',
+  'calendar_moons calendar_id 12 , calendars world_id 50 , character_categories world_id 50 , character_categories_links character_id 10 , character_sections character_id 20 , characters world_id 2000 , worlds gm_id 50 ',
   'every table people fill has its limit: ' || name)
 from unnest(array['limit_rows_insert', 'limit_rows_update']) name;
 

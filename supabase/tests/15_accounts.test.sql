@@ -52,6 +52,8 @@ insert into public.calendar_events (id, title, start_date, calendar_id, category
   (9933, 'Event of someone else', '{"day":2,"month":0,"year":1}', 9914, null, false);
 insert into public.characters (id, name, birth, world_id, hidden, portrait_path) values
   (9941, 'Asménys', '{"day":1,"month":0,"year":1}', 9901, false, '9941/00000000-0000-4000-8000-00000000000a.webp');
+insert into public.character_categories (id, name, hidden, world_id) values (9942, 'Kings', false, 9901), (9943, 'Smiths', false, 9901);
+insert into public.character_categories_links (character_id, character_category_id) values (9941, 9942), (9941, 9943);
 insert into public.character_hidden_dates (character_id, death) values (9941, '{"day":2,"month":0,"year":3}');
 insert into public.character_sections (character_id, title, position, hidden) values
   (9941, 'Secrets', 1, true), (9941, 'Story', 0, false);
@@ -187,6 +189,8 @@ select is(jsonb_path_query_array(data, '$.worlds[*].characters[*].sections[*].ti
   'and private sections, in order') from exported;
 select is(jsonb_path_query_array(data, '$.signInHistory[*].ip'), '["192.0.2.1"]',
   'the export holds the person''s own sign-ins') from exported;
+select is(jsonb_path_query_first(data, '$.worlds[*].characters[*] ? (@.id == 9941)') -> 'categories', '[9942, 9943]',
+  'the export holds the categories of a character') from exported;
 select is(jsonb_array_length(data -> 'reportsSent'), 2, 'the export holds the reports the person sent') from exported;
 select is(jsonb_path_query_array(data, '$.moderationDecisions[*].action'), '["hide", "request_review", "hide"]',
   'the export holds the decisions on the person''s content') from exported;

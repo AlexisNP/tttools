@@ -143,7 +143,7 @@ describe("character details form", () => {
         name: "Ilse",
         pronouns: "en:she/her, fr:elle",
         description: null,
-        categoryId: null,
+        categoryIds: [],
         hidden: true,
         calendarId: 42,
         birth,
@@ -187,13 +187,13 @@ describe("character details form", () => {
     expect(field(form, "category-select").text()).toBe("Sailors")
     expect(field(form, "category-select").find(".element-blue").exists()).toBe(true)
     await submit(form)
-    expect(saves[0]).toMatchObject({ categoryId: 3 })
+    expect(saves[0]).toMatchObject({ categoryIds: [3] })
 
-    const other = await mountForm({ category: sailors })
+    const other = await mountForm({ categories: [sailors] })
     expect(field(other, "category-select").text()).toBe("Sailors")
     await chooseCategory(other, "none")
     await submit(other)
-    expect(saves[1]).toMatchObject({ categoryId: null })
+    expect(saves[1]).toMatchObject({ categoryIds: [] })
   })
 
   it("says a private category makes the character private", async () => {
@@ -211,13 +211,13 @@ describe("character details form", () => {
 
   it("leaves the category alone when the categories cannot be loaded", async () => {
     categoriesFail = true
-    const form = await mountForm({ category: sailors })
+    const form = await mountForm({ categories: [sailors] })
     expect(isCategoryDisabled(form)).toBe(true)
     expect(field(form, "category-select").text()).toBe("Sailors")
     expect(field(form, "category-error").text()).toBe("Error: The categories could not be loaded.")
     await submit(form)
     expect(saves).toHaveLength(1)
-    expect(saves[0]).not.toHaveProperty("categoryId")
+    expect(saves[0]).not.toHaveProperty("categoryIds")
   })
 
   it("asks for years in a world without a calendar", async () => {
@@ -317,7 +317,7 @@ describe("character details form", () => {
         name: "Tobin",
         pronouns: null,
         description: null,
-        categoryId: null,
+        categoryIds: [],
         hidden: true,
         calendarId: 42,
         birth: null,

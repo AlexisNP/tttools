@@ -40,7 +40,7 @@ const selectAllLabel = useTemplateRef<HTMLElement>("selectAllLabel")
 const rows = useTemplateRef<InstanceType<typeof CharacterRow>[]>("rows")
 
 const knownCategories = computed(() => {
-  const used = characters.flatMap(({ category }) => category ?? [])
+  const used = characters.flatMap((character) => character.categories ?? [])
   const byId = new Map([...used, ...(categories ?? [])].map((item) => [item.id, item]))
   return sortCategories([...byId.values()])
 })

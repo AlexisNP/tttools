@@ -151,14 +151,23 @@ export async function createEvent(
 export async function createCharacter(
   worldId: number,
   name: string,
-  extra: Record<string, unknown> = {}
+  { categoryIds = [], ...extra }: Record<string, unknown> & { categoryIds?: number[] } = {}
 ) {
-  return insert<{ id: number; short_id: string; name: string }>("characters", {
+  const character = await insert<{ id: number; short_id: string; name: string }>("characters", {
     name,
     world_id: worldId,
     hidden: false,
     ...extra
   })
+  if (categoryIds.length) await addCharacterCategories(character.id, categoryIds)
+  return character
+}
+
+export async function addCharacterCategories(characterId: number, categoryIds: number[]) {
+  const { error } = await admin
+    .from("character_categories_links")
+    .insert(categoryIds.map((id) => ({ character_id: characterId, character_category_id: id })))
+  if (error) throw new Error(`character_categories_links: ${error.message}`)
 }
 
 export async function createCharacterCategory(

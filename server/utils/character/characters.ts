@@ -6,6 +6,7 @@ import {
   type Character,
   type CharacterIssue
 } from "@@/models/Characters"
+import { sortCategories } from "@@/models/Category"
 import type { RPGDate } from "@@/models/Date"
 import type { ImageIssue } from "@@/models/Image"
 
@@ -28,7 +29,7 @@ export const CHARACTER_CARD_FIELDS = `
   portraitPath:portrait_path,
   createdAt:created_at,
   updatedAt:updated_at,
-  ${CHARACTER_CATEGORY}
+  ${CHARACTER_CATEGORIES}
 `
 
 export const CHARACTER_FIELDS = `
@@ -71,10 +72,11 @@ export type StoredCharacter = Character & {
   hiddenDates?: { birth: RPGDate | null; death: RPGDate | null } | null
 }
 
-export function withHiddenDates<T extends CalendarCharacter>({
+export function toSentCharacter<T extends CalendarCharacter>({
   hiddenDates,
-  ...character
+  ...stored
 }: T & Pick<StoredCharacter, "hiddenDates">) {
+  const character = { ...stored, categories: sortCategories(stored.categories ?? []) }
   if (!hiddenDates) return character
   return {
     ...character,
@@ -86,7 +88,7 @@ export function withHiddenDates<T extends CalendarCharacter>({
 }
 
 export function toCharacterCard(character: StoredCharacter): Character {
-  return { ...withHiddenDates(character), updatedAt: character.updatedAt ?? character.createdAt }
+  return { ...toSentCharacter(character), updatedAt: character.updatedAt ?? character.createdAt }
 }
 
 const CHARACTER_ISSUE_MESSAGES: Record<CharacterIssue["code"], string> = {
@@ -106,8 +108,8 @@ const SAVE_ERRORS = {
   ...issuesByCode("calendarId", {
     unknown_calendar: "Ce calendrier n'est pas dans le monde du personnage."
   }),
-  ...issuesByCode("categoryId", {
-    unknown_category: "Cette catégorie n'est pas dans le monde du personnage."
+  ...issuesByCode("categoryIds", {
+    unknown_category: "Une de ces catégories n'est pas dans le monde du personnage."
   })
 }
 

@@ -57,8 +57,8 @@ describe("character categories in the API", async () => {
     })
     const [gods, crew, zealots] = first.body.data as Category[]
     const [sailor, priest] = await Promise.all([
-      createCharacter(id, "Sailor", { category: crew!.id }),
-      createCharacter(id, "Priest", { category: zealots!.id })
+      createCharacter(id, "Sailor", { categoryIds: [crew!.id!, gods!.id!] }),
+      createCharacter(id, "Priest", { categoryIds: [zealots!.id!] })
     ])
 
     const second = await save(gm, id, [
@@ -74,8 +74,10 @@ describe("character categories in the API", async () => {
     expect(await list(gm, id)).toEqual(second.body.data)
 
     const mine = await cards(gm, id)
-    expect(mine.find((one) => one.id === sailor.id)?.category?.name).toBe("Dieux")
-    expect(mine.find((one) => one.id === priest.id)?.category).toBeNull()
+    const namesOf = (id: number) =>
+      mine.find((one) => one.id === id)?.categories?.map(({ name }) => name)
+    expect(namesOf(sailor.id)).toEqual(["Dieux", "Équipage"])
+    expect(namesOf(priest.id)).toEqual([])
   })
 
   it("refuses a list that is not valid, and keeps the stored one", async () => {
@@ -128,7 +130,7 @@ describe("character categories in the API", async () => {
 
     expect((await list(other, id)).map((category) => category.id)).toEqual([crew.id])
     expect((await list(gm, id)).map((category) => category.id)).toEqual([crew.id, forgers.id])
-    expect((await cards(gm, id))[0]).toMatchObject({ hidden: false, category: null })
+    expect((await cards(gm, id))[0]).toMatchObject({ hidden: false, categories: [] })
   })
 
   it("refuses an id that is not a positive number", async () => {
@@ -144,41 +146,54 @@ describe("character categories in the API", async () => {
 
   it("changes several characters at once, or none", async () => {
     const [{ id }, elsewhere] = await Promise.all([createWorld(gm), createWorld(gm)])
-    const [crew, foreign] = await Promise.all([
+    const [crew, gods, foreign] = await Promise.all([
       createCharacterCategory(id, "Crew"),
+      createCharacterCategory(id, "Gods"),
       createCharacterCategory(elsewhere.id, "Elsewhere")
     ])
     const [first, second, third, stranger] = await Promise.all([
-      createCharacter(id, "First", { hidden: true }),
+      createCharacter(id, "First", { hidden: true, categoryIds: [gods.id] }),
       createCharacter(id, "Second"),
       createCharacter(id, "Third"),
       createCharacter(elsewhere.id, "Stranger")
     ])
     const state = async () =>
       Object.fromEntries(
-        (await cards(gm, id)).map(({ name, hidden, category }) => [
+        (await cards(gm, id)).map(({ name, hidden, categories }) => [
           name,
-          [category?.name ?? null, hidden]
+          [...categories!.map((category) => category.name), hidden]
         ])
       )
 
-    const given = await change(gm, id, [first.id, second.id, first.id], { categoryId: crew.id })
+    const given = await change(gm, id, [first.id, second.id, first.id], {
+      addCategoryIds: [crew.id]
+    })
     expect(given.status).toBe(200)
     expect(given.body).toEqual({ updated: 2 })
     expect(await state()).toEqual({
-      First: ["Crew", true],
+      First: ["Crew", "Gods", true],
       Second: ["Crew", false],
-      Third: [null, false]
+      Third: [false]
     })
 
-    await change(gm, id, [second.id, third.id], { categoryId: null, hidden: true })
-    const after = { First: ["Crew", true], Second: [null, true], Third: [null, true] }
+    await change(gm, id, [second.id, third.id], {
+      addCategoryIds: [gods.id],
+      removeCategoryIds: [crew.id],
+      hidden: true
+    })
+    const after = { First: ["Crew", "Gods", true], Second: ["Gods", true], Third: ["Gods", true] }
     expect(await state()).toEqual(after)
 
     for (const [ids, changes, expected] of [
       [[first.id, stranger.id], { hidden: false }, ["ids", "unknown_character"]],
       [[first.id, UNKNOWN], { hidden: false }, ["ids", "unknown_character"]],
-      [[first.id], { categoryId: foreign.id }, ["changes.categoryId", "unknown_category"]],
+      [[first.id], { addCategoryIds: [foreign.id] }, ["changes", "unknown_category"]],
+      [[first.id], { removeCategoryIds: [foreign.id] }, ["changes", "unknown_category"]],
+      [
+        [first.id],
+        { addCategoryIds: [crew.id], removeCategoryIds: [crew.id] },
+        ["changes.removeCategoryIds", "custom"]
+      ],
       [[], { hidden: false }, ["ids", "too_small"]],
       [[first.id], {}, ["changes", "custom"]],
       [[first.id], { hidden: false, name: "Mine" }, ["changes", "unrecognized_keys"]]
@@ -190,6 +205,28 @@ describe("character categories in the API", async () => {
     expect(await state()).toEqual(after)
   })
 
+  it("gives a character 10 categories at most", async () => {
+    const { id } = await createWorld(gm)
+    const categories = await Promise.all(
+      Array.from({ length: 11 }, (_, index) => createCharacterCategory(id, `C${index}`))
+    )
+    const ids = categories.map((category) => category.id)
+    const [full, empty] = await Promise.all([
+      createCharacter(id, "Full", { categoryIds: ids.slice(0, 10) }),
+      createCharacter(id, "Empty")
+    ])
+    const res = await change(gm, id, [empty.id, full.id], { addCategoryIds: ids.slice(10) })
+    expect(res.status).toBe(401)
+    expect(errors(res)).toEqual([["changes.addCategoryIds", "too_many_rows"]])
+    expect((await cards(gm, id)).map((card) => card.categories!.length).toSorted()).toEqual([0, 10])
+
+    const swapped = await change(gm, id, [empty.id, full.id], {
+      addCategoryIds: ids.slice(10),
+      removeCategoryIds: ids.slice(0, 1)
+    })
+    expect(swapped.status).toBe(200)
+  })
+
   it("tells nobody but the GM about a private category and its characters", async () => {
     const world = await createWorld(gm)
     const calendar = await createCalendar(world.id)
@@ -199,9 +236,9 @@ describe("character categories in the API", async () => {
     ])
     const dates = { calendar_id: calendar.id, birth: { day: 3, month: 1, year: 1180 } }
     const [sailor, forger, mentioned] = await Promise.all([
-      createCharacter(world.id, "Sailor", { ...dates, category: crew.id }),
-      createCharacter(world.id, "Secret Joss", { ...dates, category: forgers.id }),
-      createCharacter(world.id, "Secret Grey", { category: forgers.id })
+      createCharacter(world.id, "Sailor", { ...dates, categoryIds: [crew.id] }),
+      createCharacter(world.id, "Secret Joss", { ...dates, categoryIds: [crew.id, forgers.id] }),
+      createCharacter(world.id, "Secret Grey", { categoryIds: [forgers.id] })
     ])
     await createEvent(calendar.id, "Gathering", undefined, {
       description: `<p><span data-character="${mentioned.short_id}">Someone</span></p>`
@@ -241,12 +278,12 @@ describe("character categories in the API", async () => {
     expect(mine).toHaveLength(3)
     expect(mine.find(({ id }) => id === forger.id)).toMatchObject({
       hidden: false,
-      category: { name: "Secret forgers", hidden: true }
+      categories: [{ name: "Crew" }, { name: "Secret forgers", hidden: true }]
     })
     const asVisitor = await call(gm, "GET", routes[2]!)
     expect(asVisitor.body.data.map(({ id }: Character) => id)).toEqual([sailor.id])
     const full = (await call(gm, "GET", routes[5]!)).body.data
     expect(full.characters).toHaveLength(2)
-    expect(full.mentionedCharacters[0]).toMatchObject({ category: { hidden: true } })
+    expect(full.mentionedCharacters[0]).toMatchObject({ categories: [{ hidden: true }] })
   })
 })

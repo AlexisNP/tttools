@@ -22,7 +22,7 @@ const character = (id: number, category: Category | null = null): Character => (
   shortId: `c${id}`,
   name: `Guard ${id}`,
   hidden: false,
-  category
+  categories: category ? [category] : []
 })
 
 let mounted: { unmount: () => void } | undefined
@@ -64,7 +64,7 @@ async function open() {
       stored = categories.map((category, index) => ({ id: 10 + index, ...category }))
       characters = characters.map((item) => ({
         ...item,
-        category: stored.find((category) => category.id === item.category?.id) ?? null
+        categories: stored.filter(({ id }) => item.categories?.some((one) => one.id === id))
       }))
       return { data: stored }
     }

@@ -1,11 +1,16 @@
 import { serverSupabaseClient } from "#supabase/server"
-import { patchCharactersSchema } from "@@/models/Characters"
+import { CHARACTER_CATEGORIES_MAX, patchCharactersSchema } from "@@/models/Characters"
 
 const CHARACTERS_ERRORS: Record<string, RequestIssue> = {
   unknown_category: {
-    path: ["changes", "categoryId"],
+    path: ["changes"],
     code: "unknown_category",
-    message: "Cette catégorie n'est pas dans ce monde."
+    message: "Une de ces catégories n'est pas dans ce monde."
+  },
+  too_many_rows: {
+    path: ["changes", "addCategoryIds"],
+    code: "too_many_rows",
+    message: `Un personnage a au plus ${CHARACTER_CATEGORIES_MAX} catégories.`
   },
   unknown_character: {
     path: ["ids"],

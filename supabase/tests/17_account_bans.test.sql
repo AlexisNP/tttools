@@ -18,7 +18,7 @@ begin
   perform set_config('request.jwt.claims', '', true);
 end $$;
 create function pg_temp.visible() returns text language sql as $$
-  select format('worlds %s, calendars %s, months %s, moons %s, events %s, categories %s, characters %s, character categories %s, sections %s, profile %s',
+  select format('worlds %s, calendars %s, months %s, moons %s, events %s, categories %s, characters %s, character categories %s, given %s, sections %s, profile %s',
     (select count(*) from public.worlds where id = 97101),
     (select count(*) from public.calendars where id = 97111),
     (select count(*) from public.calendar_months where calendar_id = 97111),
@@ -27,14 +27,15 @@ create function pg_temp.visible() returns text language sql as $$
     (select count(*) from public.calendar_event_categories where calendar_id = 97111),
     (select count(*) from public.characters where world_id = 97101),
     (select count(*) from public.character_categories where world_id = 97101),
+    (select count(*) from public.character_categories_links where character_id = 97161),
     (select count(*) from public.character_sections where character_id = 97161),
     (select count(*) from public.profiles where user_id = '00000000-0000-0000-0000-00000000c001'))
 $$;
 create function pg_temp.everything() returns text language sql immutable as $$
-  select 'worlds 1, calendars 1, months 1, moons 1, events 1, categories 1, characters 1, character categories 1, sections 1, profile 1'
+  select 'worlds 1, calendars 1, months 1, moons 1, events 1, categories 1, characters 1, character categories 1, given 1, sections 1, profile 1'
 $$;
 create function pg_temp.nothing() returns text language sql immutable as $$
-  select 'worlds 0, calendars 0, months 0, moons 0, events 0, categories 0, characters 0, character categories 0, sections 0, profile 0'
+  select 'worlds 0, calendars 0, months 0, moons 0, events 0, categories 0, characters 0, character categories 0, given 0, sections 0, profile 0'
 $$;
 create function pg_temp.ban(reasons text, days int, note text default null, account text default 'c001')
 returns text language sql as $$
@@ -67,6 +68,7 @@ insert into public.characters (id, name, birth, world_id, hidden) values
   (97161, 'Asménys', '{"day":1,"month":0,"year":1}', 97101, false),
   (97162, 'To delete', null, 97104, true);
 insert into public.character_categories (id, name, world_id) values (97171, 'Crew', 97101), (97172, 'To delete', 97104);
+insert into public.character_categories_links (character_id, character_category_id) values (97161, 97171);
 insert into public.character_hidden_dates (character_id, death) values (97161, '{"day":1,"month":0,"year":2}');
 insert into public.character_sections (character_id, title) values (97161, 'Story');
 
@@ -250,6 +252,7 @@ from (values
   ('a character category', $$ insert into public.character_categories (name, world_id) values ('New', 97101) $$),
   ('editing a character category', $$ update public.character_categories set name = 'New' where id = 97171 $$),
   ('saving character categories', $$ select public.update_character_categories(97101, '[{"id":97171,"name":"New"}]') $$),
+  ('giving a category', $$ insert into public.character_categories_links values (97162, 97172) $$),
   ('several characters', $$ select public.update_characters(97101, '{97161}', '{"hidden":true}') $$),
   ('a hidden date', $$ insert into public.character_hidden_dates (character_id, birth) values (97162, '{"day":1,"month":0,"year":1}') $$),
   ('editing a hidden date', $$ update public.character_hidden_dates set death = '{"day":1,"month":0,"year":3}' where character_id = 97161 $$),

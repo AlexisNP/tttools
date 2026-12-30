@@ -98,11 +98,11 @@ describe("character card", () => {
 
   it("shows the category first, and a private one makes the character private", async () => {
     const category = { id: 3, name: "sailors", color: "blue" as const }
-    const wrapper = await mountCard({ category, birth: inYear(1418) })
+    const wrapper = await mountCard({ categories: [category], birth: inYear(1418) })
     expect(wrapper.get(META).text()).toMatch(/^Sailors\s*Born in 1418$/)
     expect(wrapper.get(CATEGORY).classes()).toContain("element-blue")
 
-    const hidden = await mountCard({ category: { id: 4, name: "traitors", hidden: true } })
+    const hidden = await mountCard({ categories: [{ id: 4, name: "traitors", hidden: true }] })
     expect(hidden.get(META).text()).toMatch(/^Traitors\s*Private$/)
     expect(hidden.get(CATEGORY).classes()).toContain("element-none")
   })

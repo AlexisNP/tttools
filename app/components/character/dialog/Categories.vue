@@ -46,7 +46,9 @@ const lost = computed(() =>
   deletedCategories(categories ?? [], form.value ?? [])
     .map((category) => ({
       category,
-      count: characters.filter((character) => character.category?.id === category.id).length
+      count: characters.filter((character) =>
+        character.categories?.some(({ id }) => id === category.id)
+      ).length
     }))
     .filter(({ count }) => count > 0)
 )

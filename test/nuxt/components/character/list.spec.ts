@@ -48,9 +48,9 @@ describe("the list of a world's characters", () => {
   const traitors: Category = { id: 4, name: "Traitors", color: "red", hidden: true }
   const unused: Category = { id: 5, name: "merchants", color: "lime", hidden: false }
   const cast = () => [
-    character(1, { name: "Ysolde", category: sailors, description: "Harbour captain" }),
-    character(2, { name: "Hask", category: traitors }),
-    character(3, { name: "Ana", category: sailors, birth: { day: 1, month: 0, year: 1418 } }),
+    character(1, { name: "Ysolde", categories: [sailors], description: "Harbour captain" }),
+    character(2, { name: "Hask", categories: [traitors] }),
+    character(3, { name: "Ana", categories: [sailors], birth: { day: 1, month: 0, year: 1418 } }),
     character(4, { name: "Tobin", hidden: true })
   ]
 
@@ -171,7 +171,7 @@ describe("the list of a world's characters", () => {
   })
 
   it("forgets the category it filters by when that one is deleted", async () => {
-    const { list } = await mountList([character(1), character(2, { category: sailors })], {
+    const { list } = await mountList([character(1), character(2, { categories: [sailors] })], {
       categories: [sailors]
     })
     await choose(list, 0, "3")
@@ -265,7 +265,7 @@ describe("the list of a world's characters", () => {
           pronouns: "en:she/her",
           wiki: "https://example.com/ysolde",
           hidden: false,
-          categoryId: 3,
+          categoryIds: [3],
           calendarId: 42,
           birth: { day: 3, month: 1, year: 1 },
           death: null,
@@ -281,7 +281,7 @@ describe("the list of a world's characters", () => {
       const { list, reload } = await mountList(cast(), all)
       reload.mockImplementation(async () => {
         const [ysolde, ...others] = cast()
-        await list.setProps({ characters: [{ ...ysolde!, category: traitors }, ...others] })
+        await list.setProps({ characters: [{ ...ysolde!, categories: [traitors] }, ...others] })
       })
       await openForm()
       byTestId("character-form")!.dispatchEvent(new Event("submit", { cancelable: true }))

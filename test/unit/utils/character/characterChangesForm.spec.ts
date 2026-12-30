@@ -6,6 +6,7 @@ import {
   type FormCharacterChanges
 } from "~/utils/character/characterChangesForm"
 
+const known = [3, 4, 5]
 const form = (changes: Partial<FormCharacterChanges> = {}) => ({
   ...toFormCharacterChanges(),
   ...changes
@@ -13,21 +14,21 @@ const form = (changes: Partial<FormCharacterChanges> = {}) => ({
 
 describe("changes to several characters, as the form holds them", () => {
   it("changes nothing when it opens, which cannot be saved", () => {
-    expect(toCharacterChanges(form())).toEqual({})
-    expect(isValidFormCharacterChanges(form())).toBe(false)
+    expect(toCharacterChanges(form(), known)).toEqual({})
+    expect(isValidFormCharacterChanges(form(), known)).toBe(false)
   })
 
   it.each([
-    [{ category: "3" }, { categoryId: 3 }],
-    [{ category: "none" }, { categoryId: null }],
+    [{ category: "3" }, { addCategoryIds: [3], removeCategoryIds: [4, 5] }],
+    [{ category: "none" }, { addCategoryIds: [], removeCategoryIds: [3, 4, 5] }],
     [{ visibility: "public" }, { hidden: false }],
     [{ visibility: "private" }, { hidden: true }],
     [
       { category: "3", visibility: "private" },
-      { categoryId: 3, hidden: true }
+      { addCategoryIds: [3], removeCategoryIds: [4, 5], hidden: true }
     ]
   ] as const)("sends only the fields that change: %o", (changes, sent) => {
-    expect(toCharacterChanges(form(changes))).toEqual(sent)
-    expect(isValidFormCharacterChanges(form(changes))).toBe(true)
+    expect(toCharacterChanges(form(changes), known)).toEqual(sent)
+    expect(isValidFormCharacterChanges(form(changes), known)).toBe(true)
   })
 })

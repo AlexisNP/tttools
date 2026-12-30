@@ -28,7 +28,10 @@ export function filterCharacters(
       [character.name, character.description ?? ""].some((text) =>
         toSearchText(text).includes(searched)
       ) &&
-      (category === "all" || (character.category?.id ?? "none") === category) &&
+      (category === "all" ||
+        (category === "none"
+          ? !character.categories?.length
+          : character.categories?.some(({ id }) => id === category))) &&
       (visibility === "all" || isPrivateCharacter(character) === (visibility === "private"))
   )
 }

@@ -7,11 +7,14 @@ export interface CategoryGroup<T> {
   items: T[]
 }
 
-export function groupByCategory<T extends { category?: Category | null }>(
+export function groupByCategory<T extends { category?: Category | null; categories?: Category[] }>(
   items: T[],
   categories: Category[]
 ): CategoryGroup<T>[] {
-  const byCategory = Map.groupBy(items, (item) => item.category?.id ?? "none")
+  const byCategory = Map.groupBy(
+    items,
+    (item) => (item.categories?.[0] ?? item.category)?.id ?? "none"
+  )
   const groups = [
     { key: "none" as const, category: null },
     ...sortCategories(categories).flatMap((category) =>

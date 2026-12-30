@@ -354,7 +354,7 @@ describe("a character's page", async () => {
     const isle = await createWorld(gm)
     const secret = await createCharacterCategory(isle.id, "traitors", { hidden: true })
     await Promise.all([
-      createCharacter(isle.id, "Hask", { category: secret.id }),
+      createCharacter(isle.id, "Hask", { categoryIds: [secret.id] }),
       createCharacter(isle.id, "Mira")
     ])
     const page = await open(gm, width, `/my/worlds/${isle.id}/characters`)

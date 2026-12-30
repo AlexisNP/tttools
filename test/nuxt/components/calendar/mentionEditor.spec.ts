@@ -111,7 +111,7 @@ describe("linking a character in the editor", () => {
     const category = { id: 4, name: "traitors", hidden: true }
     await mount(
       undefined,
-      vi.fn(async () => [person(4, "Hask", { category })])
+      vi.fn(async () => [person(4, "Hask", { categories: [category] })])
     )
     type("@hask")
     await listed("Hask")

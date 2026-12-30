@@ -4,6 +4,7 @@ import { ANNOUNCEMENT_ROLES } from "@@/models/Announcement"
 import { DEFINITIVE_BAN_ROLES, MODERATOR_ROLES } from "@@/models/Moderation"
 import { call } from "../helpers/api"
 import {
+  addCharacterCategories,
   admin,
   clearModeration,
   createCalendar,
@@ -513,7 +514,7 @@ describe("admin API", async () => {
       createCharacterCategory(worldId, "Sailors"),
       createCharacterCategory(worldId, "Traitors", { hidden: true })
     ])
-    const { id } = await createCharacter(worldId, "Hask", { category: open.id })
+    const { id } = await createCharacter(worldId, "Hask", { categoryIds: [open.id] })
     const report = { target: "character", targetId: id, reason: "spam" }
     expect((await call(reporter, "POST", "/api/reports/create", report)).status).toBe(200)
     const listed = async () => {
@@ -525,8 +526,7 @@ describe("admin API", async () => {
     const hask = { id, shortId: expect.any(String), name: "Hask", moderation: null }
     expect(await listed()).toEqual({ ...hask, hidden: false })
 
-    const { error } = await admin.from("characters").update({ category: secret.id }).eq("id", id)
-    expect(error).toBeNull()
+    await addCharacterCategories(id, [secret.id])
     expect(await listed()).toEqual({ ...hask, hidden: true })
     await admin.from("characters").delete().eq("id", id)
   })

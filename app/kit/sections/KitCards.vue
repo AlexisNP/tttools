@@ -61,7 +61,7 @@ const characters: Character[] = [
     hidden: false,
     portraitPath: kitPortraits.captain,
     birth: inYear(1418),
-    category: { id: -1, name: "sailors", color: "blue", hidden: false }
+    categories: [{ id: -1, name: "sailors", color: "blue", hidden: false }]
   },
   {
     id: -2,
@@ -79,7 +79,7 @@ const characters: Character[] = [
     name: "The keeper of the third bridge of Gullhaven",
     description: "Asks for a true story as a toll.",
     hidden: false,
-    category: { id: -2, name: "traitors", color: "red", hidden: true },
+    categories: [{ id: -2, name: "traitors", color: "red", hidden: true }],
     death: inYear(1450)
   },
   { id: -4, shortId: "kit-4", name: "Tobin", hidden: true },

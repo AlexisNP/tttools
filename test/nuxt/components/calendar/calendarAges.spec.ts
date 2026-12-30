@@ -236,7 +236,7 @@ describe("ages tab", () => {
       character(2, "B", { ...life, hiddenBirth: true, hiddenDeath: true }),
       character(3, "C", { ...life, hiddenDeath: true }),
       character(4, "D", { ...life, moderation: { hiddenAt: "2026-12-27" } }),
-      character(5, "E", { ...life, category: { id: 4, name: "traitors", hidden: true } })
+      character(5, "E", { ...life, categories: [{ id: 4, name: "traitors", hidden: true }] })
     ])
     const marks = () => rowElements().map((row) => text(row.querySelector("p:last-of-type")))
     expect(marks()).toEqual([

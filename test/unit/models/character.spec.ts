@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest"
 import {
   CHARACTERS_MAX,
+  CHARACTER_CATEGORIES_MAX,
   CHARACTER_NAME_MAX,
   CHARACTER_PORTRAIT_MAX_BYTES,
   CHARACTER_PRONOUNS_MAX,
@@ -67,14 +68,22 @@ describe("characterSchema", () => {
     expect(accepts({ pronouns: "x".repeat(CHARACTER_PRONOUNS_MAX) })).toBe(true)
   })
 
-  it("takes a category or none, and tells none from a category left out", () => {
-    expect(characterSchema.parse({ ...character, categoryId: 21 }).categoryId).toBe(21)
-    expect(characterSchema.parse({ ...character, categoryId: null }).categoryId).toBeNull()
-    expect(characterSchema.parse(character)).not.toHaveProperty("categoryId")
+  it("takes up to 10 categories or none, and tells none from categories left out", () => {
+    const parse = (categoryIds: number[]) =>
+      characterSchema.parse({ ...character, categoryIds }).categoryIds
+    const ids = Array.from({ length: CHARACTER_CATEGORIES_MAX }, (_, index) => index + 1)
+    expect(parse(ids)).toEqual(ids)
+    expect(parse([])).toEqual([])
+    expect(characterSchema.parse(character)).not.toHaveProperty("categoryIds")
   })
 
   it.each([
-    ["a category that is not an id", { categoryId: 0 }],
+    ["a category that is not an id", { categoryIds: [0] }],
+    ["the same category twice", { categoryIds: [21, 21] }],
+    [
+      "too many categories",
+      { categoryIds: Array.from({ length: CHARACTER_CATEGORIES_MAX + 1 }, (_, index) => index + 1) }
+    ],
     ["a blank name", { name: "  " }],
     ["a long name", { name: "x".repeat(CHARACTER_NAME_MAX + 1) }],
     ["long pronouns", { pronouns: "x".repeat(CHARACTER_PRONOUNS_MAX + 1) }],
@@ -134,17 +143,34 @@ describe("patchCharactersSchema", () => {
   const accepts = (ids: number[], changes: object = { hidden: true }) =>
     patchCharactersSchema.safeParse({ ids, changes }).success
 
-  it("changes the category, the visibility or both", () => {
-    for (const changes of [{ categoryId: 21 }, { categoryId: null }, { hidden: false }]) {
+  it("adds and removes categories, changes the visibility, or both", () => {
+    for (const changes of [
+      { addCategoryIds: [21] },
+      { removeCategoryIds: [21] },
+      { hidden: false }
+    ]) {
       expect(characterChangesSchema.parse(changes)).toEqual(changes)
     }
-    expect(accepts([1, 2], { categoryId: 21, hidden: true })).toBe(true)
+    expect(accepts([1, 2], { addCategoryIds: [21], removeCategoryIds: [22], hidden: true })).toBe(
+      true
+    )
   })
 
   it.each([
     ["nothing to change", {}],
     ["an unknown field", { hidden: true, name: "Hask" }],
-    ["a category that is not an id", { categoryId: "21" }]
+    ["a category that is not an id", { addCategoryIds: ["21"] }],
+    ["empty lists alone", { addCategoryIds: [], removeCategoryIds: [] }],
+    ["a category both added and removed", { addCategoryIds: [21], removeCategoryIds: [22, 21] }],
+    [
+      "too many added categories",
+      {
+        addCategoryIds: Array.from(
+          { length: CHARACTER_CATEGORIES_MAX + 1 },
+          (_, index) => index + 1
+        )
+      }
+    ]
   ])("refuses %s", (_, changes) => {
     expect(accepts([1], changes)).toBe(false)
   })
@@ -161,13 +187,14 @@ describe("isPrivateCharacter", () => {
   const category = (hidden: boolean) => ({ name: "Crew", hidden })
 
   it.each([
-    ["public", false, null, false],
-    ["in a public category", false, category(false), false],
-    ["in a private category", false, category(true), true],
-    ["hidden", true, null, true],
-    ["hidden, in a public category", true, category(false), true]
-  ])("%s", (_, hidden, itsCategory, expected) => {
-    expect(isPrivateCharacter({ hidden, category: itsCategory })).toBe(expected)
+    ["public", false, [], false],
+    ["in a public category", false, [category(false)], false],
+    ["in a private category", false, [category(true)], true],
+    ["in a public and a private category", false, [category(false), category(true)], true],
+    ["hidden", true, [], true],
+    ["hidden, in a public category", true, [category(false)], true]
+  ])("%s", (_, hidden, categories, expected) => {
+    expect(isPrivateCharacter({ hidden, categories })).toBe(expected)
   })
 })
 

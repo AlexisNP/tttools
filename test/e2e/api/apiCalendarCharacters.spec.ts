@@ -73,7 +73,7 @@ describe("a calendar's characters in the API", async () => {
         pronouns: "en:she/her, fr:elle",
         description: "Harbour master",
         wiki: "https://example.com/ilse",
-        category: crew.id
+        categoryIds: [crew.id]
       }),
       character("Undated", { birth: null, death: null }),
       character("Elsewhere", { calendar_id: elsewhere.id })
@@ -98,7 +98,7 @@ describe("a calendar's characters in the API", async () => {
         birth,
         death,
         portraitPath,
-        category: { id: crew.id, name: "Crew", color: "sky", hidden: false }
+        categories: [{ id: crew.id, name: "Crew", color: "sky", hidden: false }]
       }
     ])
     expect((await read(gm))?.characters.map(({ name }) => name)).toEqual(["Ilse"])

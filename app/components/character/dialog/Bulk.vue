@@ -1,7 +1,7 @@
 <script lang="ts" setup>
 import { PhCircleNotch } from "@phosphor-icons/vue"
 import type { Category } from "@@/models/Category"
-import type { Character } from "@@/models/Characters"
+import { isPrivateCharacter, type Character } from "@@/models/Characters"
 import type { World } from "@@/models/World"
 import { useToast } from "~/components/ui/toast"
 import { ToastLifetime } from "~/components/ui/toast/use-toast"
@@ -46,15 +46,19 @@ watch(
   { immediate: true }
 )
 
+const categoryIds = computed(() => categories.flatMap(({ id }) => id ?? []))
 const newCategory = computed(() => categories.find(({ id }) => String(id) === form.value.category))
 const stayingPrivateCount = computed(() => {
   if (form.value.visibility !== "public") return 0
   if (form.value.category === "keep") {
-    return edited.value.filter(({ category }) => category?.hidden).length
+    return edited.value.filter((character) => isPrivateCharacter({ ...character, hidden: false }))
+      .length
   }
   return newCategory.value?.hidden ? edited.value.length : 0
 })
-const canSave = computed(() => !isSaving.value && isValidFormCharacterChanges(form.value))
+const canSave = computed(
+  () => !isSaving.value && isValidFormCharacterChanges(form.value, categoryIds.value)
+)
 
 function setVisibility(value: unknown) {
   const chosen = visibilities.find((option) => option.value === value)
@@ -72,7 +76,7 @@ async function save() {
   const { error } = await tryCatch(
     $fetch<unknown>(`/api/worlds/${world.id}/characters`, {
       method: "PATCH",
-      body: { ids, changes: toCharacterChanges(form.value) }
+      body: { ids, changes: toCharacterChanges(form.value, categoryIds.value) }
     })
   )
 
