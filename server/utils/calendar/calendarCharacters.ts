@@ -18,7 +18,7 @@ const CALENDAR_CHARACTER_FIELDS = `
   ${CHARACTER_CATEGORIES}
 `
 
-type StoredCalendarCharacter = CalendarCharacter & Pick<StoredCharacter, "hiddenDates">
+type StoredCalendarCharacter = Stored<CalendarCharacter>
 
 async function characterReader(
   event: H3Event,

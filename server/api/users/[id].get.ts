@@ -1,7 +1,10 @@
 import { z } from "zod"
 import { PROFILE_CHARACTERS, type ProfileWorld, type PublicProfile } from "@@/models/Profile"
 
-type StoredWorld = Omit<ProfileWorld, "characterNb"> & { characterNb: { count: number }[] }
+type StoredWorld = Omit<ProfileWorld, "characters" | "characterNb"> & {
+  characters: StoredCharacter[]
+  characterNb: { count: number }[]
+}
 
 const paramsSchema = z.object({ id: z.uuid() })
 

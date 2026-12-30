@@ -153,6 +153,28 @@ describe("a calendar's characters in the API", async () => {
     }
   })
 
+  it("tells the GM alone about a category hidden for a character", async () => {
+    const secrets = await createCalendar(world.id)
+    const [open, unseen] = await Promise.all([
+      createCharacterCategory(world.id, "Merchants"),
+      createCharacterCategory(world.id, "Unseen")
+    ])
+    await character("Joss", {
+      calendar_id: secrets.id,
+      categoryIds: [open.id, unseen.id],
+      secretCategoryIds: [unseen.id]
+    })
+    const merchants = { id: open.id, name: "Merchants", color: "white", hidden: false }
+
+    expect((await read(gm, secrets))?.characters[0]?.categories).toEqual([
+      merchants,
+      { id: unseen.id, name: "Unseen", color: "white", hidden: false, secret: true }
+    ])
+    for (const user of [null, other, moderator]) {
+      expect((await read(user, secrets))?.characters[0]?.categories).toEqual([merchants])
+    }
+  })
+
   it("gives those its events mention, each reader only the ones they may see", async () => {
     const [tale, elsewhere, otherWorld] = await Promise.all([
       createCalendar(world.id),

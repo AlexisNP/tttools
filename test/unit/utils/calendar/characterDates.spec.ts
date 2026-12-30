@@ -193,6 +193,16 @@ describe("characterForVisitors", () => {
     expect(characterForVisitors({ ...character, moderation: { hiddenAt: null } })).not.toBeNull()
   })
 
+  it("removes the categories hidden for the character, and keeps the others", () => {
+    const merchants = { id: 5, name: "merchants" }
+    const rebels = { id: 6, name: "rebels", secret: true }
+    expect(characterForVisitors({ ...character, categories: [merchants, rebels] })).toEqual({
+      ...character,
+      categories: [merchants]
+    })
+    expect(characterForVisitors({ ...character, categories: [rebels] })?.categories).toEqual([])
+  })
+
   it("removes hidden dates, and any sign of them", () => {
     expect(characterForVisitors({ ...character, hiddenBirth: false, hiddenDeath: false })).toEqual(
       character

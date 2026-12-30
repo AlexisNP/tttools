@@ -510,8 +510,9 @@ describe("admin API", async () => {
   })
 
   it("lists a reported character of a private category as private, without the category", async () => {
-    const [open, secret] = await Promise.all([
+    const [open, unseen, secret] = await Promise.all([
       createCharacterCategory(worldId, "Sailors"),
+      createCharacterCategory(worldId, "Rebels"),
       createCharacterCategory(worldId, "Traitors", { hidden: true })
     ])
     const { id } = await createCharacter(worldId, "Hask", { categoryIds: [open.id] })
@@ -526,8 +527,13 @@ describe("admin API", async () => {
     const hask = { id, shortId: expect.any(String), name: "Hask", moderation: null }
     expect(await listed()).toEqual({ ...hask, hidden: false })
 
+    await addCharacterCategories(id, [unseen.id], [unseen.id])
+    expect(await listed()).toEqual({ ...hask, hidden: false })
+
     await addCharacterCategories(id, [secret.id])
     expect(await listed()).toEqual({ ...hask, hidden: true })
+    const read = await call(moderator, "GET", `/api/characters/query?id=${id}`)
+    expect(read.body.data.categories.map(({ name }: { name: string }) => name)).toEqual(["Sailors"])
     await admin.from("characters").delete().eq("id", id)
   })
 

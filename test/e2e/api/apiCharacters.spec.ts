@@ -327,6 +327,34 @@ describe("characters in the API", async () => {
       expect(await categories()).toEqual([])
     })
 
+    it("hides categories for one character, and keeps them hidden when a save leaves them out", async () => {
+      const [crew, rebels] = await Promise.all(
+        ["Sailors", "Rebels"].map((name) => createCharacterCategory(world.id, name))
+      )
+      const categoryIds = [crew!.id, rebels!.id]
+      const { body } = await create(gm, { categoryIds, secretCategoryIds: [rebels!.id] })
+      const categories = async (user: TestUser | null) =>
+        (await read(user, body.id))?.categories?.map(
+          ({ name, secret }) => `${name}${secret ? " (hidden)" : ""}`
+        )
+      const save = async (extra: object) =>
+        expect((await call(gm, "PATCH", `/api/characters/${body.id}`, details(extra))).status).toBe(
+          200
+        )
+      expect(await categories(gm)).toEqual(["Rebels (hidden)", "Sailors"])
+      expect(await categories(null)).toEqual(["Sailors"])
+
+      for (const extra of [{ name: "Ilse" }, { categoryIds }]) {
+        await save(extra)
+        expect(await categories(gm)).toEqual(["Rebels (hidden)", "Sailors"])
+      }
+      await save({ categoryIds, secretCategoryIds: [crew!.id] })
+      expect(await categories(gm)).toEqual(["Rebels", "Sailors (hidden)"])
+      expect(await categories(null)).toEqual(["Rebels"])
+      await save({ categoryIds, secretCategoryIds: [] })
+      expect(await categories(null)).toEqual(["Rebels", "Sailors"])
+    })
+
     it("never tells anyone but the GM about a hidden date", async () => {
       const { body } = await create(gm, { birth, death, hiddenDeath: true })
       const { shortId } = (await read(gm, body.id))!

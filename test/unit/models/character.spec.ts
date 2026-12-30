@@ -77,9 +77,20 @@ describe("characterSchema", () => {
     expect(characterSchema.parse(character)).not.toHaveProperty("categoryIds")
   })
 
+  it("takes the categories hidden for the character, and tells none from left out", () => {
+    const parse = (secretCategoryIds: number[]) =>
+      characterSchema.parse({ ...character, categoryIds: [21, 22], secretCategoryIds })
+        .secretCategoryIds
+    expect(parse([22])).toEqual([22])
+    expect(parse([])).toEqual([])
+    expect(characterSchema.parse(character)).not.toHaveProperty("secretCategoryIds")
+  })
+
   it.each([
     ["a category that is not an id", { categoryIds: [0] }],
     ["the same category twice", { categoryIds: [21, 21] }],
+    ["a hidden category that is not an id", { secretCategoryIds: ["21"] }],
+    ["the same hidden category twice", { secretCategoryIds: [21, 21] }],
     [
       "too many categories",
       { categoryIds: Array.from({ length: CHARACTER_CATEGORIES_MAX + 1 }, (_, index) => index + 1) }
@@ -189,6 +200,7 @@ describe("isPrivateCharacter", () => {
   it.each([
     ["public", false, [], false],
     ["in a public category", false, [category(false)], false],
+    ["in a category hidden for them", false, [{ ...category(false), secret: true }], false],
     ["in a private category", false, [category(true)], true],
     ["in a public and a private category", false, [category(false), category(true)], true],
     ["hidden", true, [], true],
