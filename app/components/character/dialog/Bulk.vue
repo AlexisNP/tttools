@@ -30,11 +30,11 @@ const { t } = useI18n()
 const { toast } = useToast()
 const { tellIfBanned } = useAccountBan()
 
-const visibilities = [
-  { value: "keep", label: "entity.character.list.bulk.keep" },
-  { value: "public", label: "entity.character.public" },
-  { value: "private", label: "entity.character.private" }
-] as const
+const visibilities = computed(() => [
+  { value: "keep" as const, label: t("entity.character.list.bulk.keep") },
+  { value: "public" as const, label: t("entity.character.public") },
+  { value: "private" as const, label: t("entity.character.private") }
+])
 
 const edited = shallowRef<Character[]>([])
 const form = ref<FormCharacterChanges>(toFormCharacterChanges())
@@ -71,11 +71,6 @@ const stayingPrivateCount = computed(() =>
 const canSave = computed(
   () => !isSaving.value && !hasTooMany.value && isValidFormCharacterChanges(form.value)
 )
-
-function setVisibility(value: unknown) {
-  const chosen = visibilities.find((option) => option.value === value)
-  if (chosen) form.value.visibility = chosen.value
-}
 
 function close() {
   if (!isSaving.value) emit("close")
@@ -170,25 +165,15 @@ async function save() {
           <span id="bulk-visibility-label" class="text-sm font-medium">
             {{ t("ui.contentState.label") }}
           </span>
-          <UiToggleGroup
-            type="single"
-            variant="outline"
+          <ChoiceToggle
+            v-model="form.visibility"
+            :options="visibilities"
+            item-test-id="bulk-visibility"
+            item-class="h-9 whitespace-nowrap max-md:flex-1 max-md:px-2"
             class="md:justify-self-start"
-            :model-value="form.visibility"
             aria-labelledby="bulk-visibility-label"
             data-testid="bulk-visibility"
-            @update:model-value="setVisibility"
-          >
-            <UiToggleGroupItem
-              v-for="option in visibilities"
-              :key="option.value"
-              :value="option.value"
-              class="h-9 whitespace-nowrap max-md:flex-1 max-md:px-2"
-              :data-testid="`bulk-visibility-${option.value}`"
-            >
-              {{ t(option.label) }}
-            </UiToggleGroupItem>
-          </UiToggleGroup>
+          />
           <WarningNote v-if="stayingPrivateCount" data-testid="bulk-stays-private">
             {{
               t(

@@ -75,10 +75,14 @@ const chosenCategories = computed(() =>
 )
 const hasPrivateCategory = computed(() => chosenCategories.value.some(({ hidden }) => hidden))
 
+const visibilities = computed(() => [
+  { value: "private" as const, label: t("entity.character.private") },
+  { value: "public" as const, label: t("entity.character.public") }
+])
 const visibility = computed({
   get: () => (form.value.hidden ? "private" : "public"),
   set: (value) => {
-    if (value) form.value.hidden = value === "private"
+    form.value.hidden = value === "private"
   }
 })
 
@@ -225,23 +229,14 @@ async function submit() {
       <span :id="`${id}-visibility`" class="text-sm leading-none font-medium">
         {{ $t("ui.contentState.label") }}
       </span>
-      <UiToggleGroup
+      <ChoiceToggle
         v-model="visibility"
-        type="single"
-        variant="outline"
+        :options="visibilities"
+        item-test-id="character"
         size="sm"
         :aria-labelledby="`${id}-visibility`"
         :aria-describedby="`${id}-visibility-help`"
-      >
-        <UiToggleGroupItem
-          v-for="choice in ['private', 'public']"
-          :key="choice"
-          :value="choice"
-          :data-testid="`character-${choice}`"
-        >
-          {{ $t(`entity.character.${choice}`) }}
-        </UiToggleGroupItem>
-      </UiToggleGroup>
+      />
       <p :id="`${id}-visibility-help`" class="text-caption wrap-anywhere text-muted-foreground">
         {{ visibilityHelp }}
       </p>

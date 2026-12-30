@@ -7,7 +7,14 @@ import {
   PhPlus,
   PhUsers
 } from "@phosphor-icons/vue"
-import { CountBadge, UiBadge, UiButton, UiToggleGroup, UiToggleGroupItem } from "#components"
+import {
+  ChoiceToggle,
+  CountBadge,
+  UiBadge,
+  UiButton,
+  UiToggleGroup,
+  UiToggleGroupItem
+} from "#components"
 import type { ButtonVariants } from "@/components/ui/button"
 import type { BadgeVariants } from "@/components/ui/badge"
 import { textLink } from "@/lib/interactive"
@@ -55,6 +62,12 @@ const toggleVariants = [
 ] as const
 
 const toggleSizes = ["sm", "default", "lg"] as const
+
+const visibility = ref<"public" | "private">("private")
+const visibilities = [
+  { value: "private", label: "Private" },
+  { value: "public", label: "Public" }
+] as const
 </script>
 
 <template>
@@ -173,6 +186,19 @@ const toggleSizes = ["sm", "default", "lg"] as const
         </UiToggleGroup>
       </template>
     </KitMatrix>
+
+    <div class="space-y-2">
+      <h3 class="text-sm font-semibold">Choice (one option always stays on)</h3>
+      <KitThemed v-slot="{ theme }">
+        <ChoiceToggle
+          v-model="visibility"
+          :options="visibilities"
+          item-test-id="kit-choice"
+          class="justify-self-start"
+          :aria-label="`Visibility, ${theme}`"
+        />
+      </KitThemed>
+    </div>
 
     <div class="space-y-2">
       <h3 class="text-sm font-semibold">Toggle group (live)</h3>

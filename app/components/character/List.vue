@@ -1,6 +1,4 @@
 <script lang="ts" setup>
-import type { ComponentPublicInstance } from "vue"
-import { PhEyeClosed, PhMagnifyingGlass } from "@phosphor-icons/vue"
 import type { Calendar } from "@@/models/CalendarConfig"
 import { sortCategories, type Category } from "@@/models/Category"
 import type { Character } from "@@/models/Characters"
@@ -36,8 +34,8 @@ const chosenCategory = ref("all")
 const chosenOrder = ref<CharacterListOrder>("category")
 
 const listStart = useTemplateRef<HTMLElement>("listStart")
-const searchField = useTemplateRef<ComponentPublicInstance>("searchField")
-const selectAllLabel = useTemplateRef<HTMLElement>("selectAllLabel")
+const searchField = useTemplateRef("searchField")
+const selectAll = useTemplateRef("selectAll")
 const rows = useTemplateRef<InstanceType<typeof CharacterRow>[]>("rows")
 
 const knownCategories = computed(() => {
@@ -59,13 +57,19 @@ const category = computed({
   }
 })
 const orders = computed(() => [
-  ...(hasCategories.value ? [{ value: "category", label: "byCategory" } as const] : []),
-  { value: "name", label: "byName" } as const,
-  { value: "edit", label: "byEdit" } as const
+  ...(hasCategories.value
+    ? [{ value: "category" as const, label: t("entity.character.list.byCategory") }]
+    : []),
+  { value: "name" as const, label: t("entity.character.list.byName") },
+  { value: "edit" as const, label: t("entity.character.list.byEdit") }
 ])
-const order = computed(() =>
-  chosenOrder.value === "category" && !hasCategories.value ? "name" : chosenOrder.value
-)
+const order = computed({
+  get: () =>
+    chosenOrder.value === "category" && !hasCategories.value ? "name" : chosenOrder.value,
+  set: (value) => {
+    chosenOrder.value = value
+  }
+})
 
 const listed = computed(() =>
   sortCharacters(
@@ -116,19 +120,14 @@ watch([query, category, visibility, order], () => {
   page.value = 1
 })
 
-function setOrder(value: unknown) {
-  const chosen = orders.value.find((option) => option.value === value)
-  if (chosen) chosenOrder.value = chosen.value
-}
-
 function goToPage(value: number) {
   page.value = value
   listStart.value?.scrollIntoView({ block: "start" })
 }
 
 function focusListStart() {
-  if (listed.value.length) selectAllLabel.value?.querySelector("button")?.focus()
-  else (searchField.value?.$el as HTMLElement | undefined)?.focus()
+  const start = listed.value.length ? selectAll : searchField
+  start.value?.focus()
 }
 
 function focusRow(
@@ -248,23 +247,13 @@ async function handleDeleteClosed() {
       "
       role="search"
     >
-      <div class="relative" :class="hasCategories ? 'max-lg:col-span-2' : 'max-md:col-span-2'">
-        <PhMagnifyingGlass
-          size="18"
-          class="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-muted-foreground"
-          aria-hidden="true"
-        />
-        <UiInput
-          ref="searchField"
-          v-model="query"
-          type="search"
-          autocomplete="off"
-          class="pl-9"
-          :placeholder="t('entity.character.list.search')"
-          :aria-label="t('entity.character.list.search')"
-          data-testid="characters-search"
-        />
-      </div>
+      <ListSearchField
+        ref="searchField"
+        v-model="query"
+        kind="characters"
+        :label="t('entity.character.list.search')"
+        :class="hasCategories ? 'max-lg:col-span-2' : 'max-md:col-span-2'"
+      />
 
       <UiSelect v-if="hasCategories" v-model="category">
         <UiSelectTrigger
@@ -304,42 +293,24 @@ async function handleDeleteClosed() {
       ref="listStart"
       class="mt-2 grid scroll-mt-4 gap-2 md:mt-4 md:flex md:flex-wrap md:items-center"
     >
-      <div class="flex items-center gap-x-4 max-md:order-last max-md:justify-between md:mr-auto">
-        <label
-          ref="selectAllLabel"
-          class="flex min-h-9 cursor-pointer items-center gap-2 pl-3.25 text-sm md:gap-2.5 md:pl-4.25"
-          :class="{ 'pointer-events-none opacity-50': !listed.length }"
-        >
-          <UiCheckbox
-            :model-value="allSelected"
-            :disabled="!listed.length"
-            data-testid="characters-select-all"
-            @update:model-value="setAllSelected"
-          />
-          {{ t("entity.character.list.selectAll") }}
-        </label>
-        <p class="text-sm text-muted-foreground" aria-live="polite" data-testid="characters-count">
-          {{ countText }}
-        </p>
-      </div>
-      <UiToggleGroup
-        type="single"
-        variant="outline"
-        :model-value="order"
+      <ListSelectAll
+        ref="selectAll"
+        kind="characters"
+        :label="t('entity.character.list.selectAll')"
+        :count-text="countText"
+        :disabled="!listed.length"
+        :model-value="allSelected"
+        class="max-md:order-last md:mr-auto"
+        @update:model-value="setAllSelected"
+      />
+      <ChoiceToggle
+        v-model="order"
+        :options="orders"
+        item-test-id="characters-order"
+        item-class="h-9 whitespace-nowrap max-md:flex-auto max-md:px-2 md:h-7.5"
         :aria-label="t('entity.character.list.order')"
         data-testid="characters-order"
-        @update:model-value="setOrder"
-      >
-        <UiToggleGroupItem
-          v-for="option in orders"
-          :key="option.value"
-          :value="option.value"
-          class="h-9 whitespace-nowrap max-md:flex-auto max-md:px-2 md:h-7.5"
-          :data-testid="`characters-order-${option.value}`"
-        >
-          {{ t(`entity.character.list.${option.label}`) }}
-        </UiToggleGroupItem>
-      </UiToggleGroup>
+      />
     </div>
 
     <p
@@ -359,28 +330,13 @@ async function handleDeleteClosed() {
       <h2 v-if="group.key === 'all'" class="sr-only">
         {{ t(`entity.character.list.${order === "edit" ? "byEdit" : "byName"}`) }}
       </h2>
-      <header v-else class="mb-2 flex flex-wrap items-center gap-x-2.5 gap-y-1">
-        <h2
-          class="bgc min-w-0 font-display text-card-title before:shrink-0"
-          :class="`element-${group.category?.color ?? 'none'}`"
-        >
-          <span class="min-w-0 wrap-anywhere">
-            {{
-              group.category ? capitalize(group.category.name) : t("entity.character.category.none")
-            }}
-          </span>
-        </h2>
-        <span class="text-sm text-muted-foreground">
-          {{ t("entity.character.list.count", { count: group.total }, group.total) }}
-        </span>
-        <span
-          v-if="group.category?.hidden"
-          class="flex items-center gap-1 text-sm text-muted-foreground"
-        >
-          <PhEyeClosed size="16" aria-hidden="true" />
-          {{ t("entity.character.category.private") }}
-        </span>
-      </header>
+      <ListCategoryHeader
+        v-else
+        :category="group.category"
+        :none-text="t('entity.character.category.none')"
+        :count-text="t('entity.character.list.count', { count: group.total }, group.total)"
+        :private-text="t('entity.character.category.private')"
+      />
 
       <ul class="divide-y divide-border rounded-md border border-border bg-card">
         <CharacterRow
