@@ -88,6 +88,15 @@ async function choose(testId: string, option: string) {
   await flushPromises()
 }
 
+const option = (name: string) =>
+  allByTestId("character-category-option").find((element) => text(element).startsWith(name))!
+const box = (name: string) => option(name).querySelector<HTMLElement>('[role="checkbox"]')!
+const states = () =>
+  allByTestId("character-category-option").map((element) => [
+    text(element),
+    element.querySelector('[role="checkbox"]')!.getAttribute("aria-checked")
+  ])
+
 async function openDialog(...names: string[]) {
   for (const name of names) await click(checkbox(name))
   byTestId("characters-bulk-edit")!.focus()
@@ -147,7 +156,10 @@ describe("editing several characters", () => {
     await openDialog("Ysolde", "Tobin")
 
     expect(text(document.querySelector('[role="dialog"] h2'))).toBe("Edit 2 characters")
-    expect(text(byTestId("bulk-category"))).toBe("Leave as is")
+    expect(states()).toEqual([
+      ["Sailors1 of 2", "mixed"],
+      ["Traitors", "false"]
+    ])
     expect(byTestId("bulk-visibility-keep")!.dataset.state).toBe("on")
     expect(isSaveDisabled()).toBe(true)
 
@@ -155,7 +167,7 @@ describe("editing several characters", () => {
     expect(byTestId("bulk-visibility-keep")!.dataset.state).toBe("on")
   })
 
-  it("moves them to a category, sending nothing else, then loads the list again", async () => {
+  it("adds a category to them all, sending nothing else, then loads the list again", async () => {
     await mountList()
     reload.mockImplementation(async () => {
       await mounted!.setProps({
@@ -165,13 +177,11 @@ describe("editing several characters", () => {
       })
     })
     await openDialog("Ysolde", "Tobin")
-    await choose("bulk-category", "Sailors")
-    expect(text(byTestId("bulk-category"))).toBe("Sailors")
+    await click(box("Sailors"))
+    expect(states()[0]).toEqual(["Sailors", "true"])
     await save()
 
-    expect(received).toEqual([
-      { ids: [3, 1], changes: { addCategoryIds: [3], removeCategoryIds: [4] } }
-    ])
+    expect(received).toEqual([{ ids: [3, 1], changes: { addCategoryIds: [3] } }])
     await vi.waitFor(() => expect(byTestId("characters-bulk-form")).toBeNull())
     expect(reload).toHaveBeenCalledOnce()
     expect(selected()).toEqual([])
@@ -185,15 +195,54 @@ describe("editing several characters", () => {
     expect(document.activeElement).toBe(byTestId("characters-select-all"))
   })
 
-  it("takes their category away", async () => {
+  it("adds one category and removes another in one save", async () => {
     await mountList()
     await openDialog("Hask")
-    await choose("bulk-category", "No category")
+    await click(box("Sailors"))
+    await click(box("Traitors"))
+    expect(states()).toEqual([
+      ["Sailors", "true"],
+      ["Traitors", "false"]
+    ])
     await click(byTestId("bulk-visibility-private"))
     await save()
 
     expect(received).toEqual([
-      { ids: [2], changes: { addCategoryIds: [], removeCategoryIds: [3, 4], hidden: true } }
+      { ids: [2], changes: { addCategoryIds: [3], removeCategoryIds: [4], hidden: true } }
+    ])
+  })
+
+  it("goes back to the dash, which changes nothing", async () => {
+    await mountList()
+    await openDialog("Ysolde", "Tobin")
+    const seen: (string | null)[] = []
+    for (let press = 0; press < 3; press++) {
+      await click(box("Sailors"))
+      seen.push(box("Sailors").getAttribute("aria-checked"))
+    }
+    expect(seen).toEqual(["true", "false", "mixed"])
+    expect(isSaveDisabled()).toBe(true)
+  })
+
+  it("does not save more than 10 categories for a character", async () => {
+    const many = Array.from({ length: 11 }, (_, id) => ({ id: id + 1, name: `group ${id}` }))
+    await mountList(
+      [character(1, "Ysolde", { categories: many.slice(1) }), character(2, "Hask")],
+      many
+    )
+    await openDialog("Ysolde", "Hask")
+    await click(box("Group 0"))
+    expect(text(byTestId("bulk-too-many-categories"))).toBe(
+      "Error: A character has at most 10 categories."
+    )
+    expect(isSaveDisabled()).toBe(true)
+
+    await click(box("Group 5"))
+    await click(box("Group 5"))
+    expect(byTestId("bulk-too-many-categories")).toBeNull()
+    await save()
+    expect(received).toEqual([
+      { ids: [2, 1], changes: { addCategoryIds: [1], removeCategoryIds: [6] } }
     ])
   })
 
@@ -216,27 +265,27 @@ describe("editing several characters", () => {
   it("only changes the visibility in a world without categories", async () => {
     await mountList([character(1, "Ysolde"), character(2, "Hask")], [])
     await openDialog("Ysolde", "Hask")
-    expect(byTestId("bulk-category")).toBeNull()
+    expect(byTestId("bulk-categories")).toBeNull()
 
     await click(byTestId("bulk-visibility-private"))
     await save()
     expect(received).toEqual([{ ids: [2, 1], changes: { hidden: true } }])
   })
 
-  it("says how many stay private by their category, the new one if it changes", async () => {
+  it("says how many stay private by a category once saved", async () => {
     await mountList()
     await openDialog("Ysolde", "Hask")
     expect(byTestId("bulk-stays-private")).toBeNull()
 
     await click(byTestId("bulk-visibility-public"))
     expect(text(byTestId("bulk-stays-private"))).toBe(
-      "1 character will stay private, because its category is private."
+      "1 character will stay private, because one of its categories is private."
     )
-    await choose("bulk-category", "Traitors")
+    await click(box("Traitors"))
     expect(text(byTestId("bulk-stays-private"))).toBe(
-      "2 characters will stay private, because their category is private."
+      "2 characters will stay private, because one of their categories is private."
     )
-    await choose("bulk-category", "Sailors")
+    await click(box("Traitors"))
     expect(byTestId("bulk-stays-private")).toBeNull()
   })
 

@@ -1143,9 +1143,12 @@ export default defineI18nConfig(() => ({
               region: "Edit several characters",
               title: "Edit {count} character | Edit {count} characters",
               hint: "Only the fields you change are saved. The rest of each character stays the same.",
+              categoriesHint:
+                "Tick a category to add it to all of them, untick it to remove it. A dash means only some have it, and nothing changes.",
+              part: "{count} of {total}",
               keep: "Leave as is",
               staysPrivate:
-                "{count} character will stay private, because its category is private. | {count} characters will stay private, because their category is private.",
+                "{count} character will stay private, because one of its categories is private. | {count} characters will stay private, because one of their categories is private.",
               done: "{count} character was updated. | {count} characters were updated.",
               error: "No character was changed. Reload the page and try again."
             },
@@ -3113,9 +3116,12 @@ export default defineI18nConfig(() => ({
               region: "Modifier plusieurs personnages",
               title: "Modifier {count} personnage | Modifier {count} personnages",
               hint: "Seuls les champs que vous changez sont enregistrés. Le reste de chaque personnage ne change pas.",
+              categoriesHint:
+                "Cochez pour ajouter la catégorie à tous, décochez pour la retirer. Un tiret\u00a0: seuls certains l'ont, et rien ne change.",
+              part: "{count} sur {total}",
               keep: "Ne pas changer",
               staysPrivate:
-                "{count} personnage restera privé, car sa catégorie est privée. | {count} personnages resteront privés, car leur catégorie est privée.",
+                "{count} personnage restera privé, car une de ses catégories est privée. | {count} personnages resteront privés, car une de leurs catégories est privée.",
               done: "{count} personnage a été modifié. | {count} personnages ont été modifiés.",
               error: "Aucun personnage n'a été modifié. Rechargez la page et réessayez."
             },

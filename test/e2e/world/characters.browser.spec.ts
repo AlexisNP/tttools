@@ -267,10 +267,8 @@ describe("a character's page", async () => {
     const page = await open(gm, 1440, `/my/worlds/${isle.id}/characters`)
     const visitor = await open(null, 1440, `/characters/${orsel!.short_id}`)
     const row = (name: string) => page.getByTestId("character-row").filter({ hasText: name })
-    const pick = async (testId: string, option: string) => {
-      await page.getByTestId(testId).click()
-      await page.getByRole("option", { name: option, exact: true }).click()
-    }
+    const option = (name: string) =>
+      page.getByTestId("character-category-option").filter({ hasText: name })
     const groups = () =>
       page
         .getByTestId("characters-group")
@@ -300,36 +298,49 @@ describe("a character's page", async () => {
 
     await row("Perle").getByTestId("character-row-edit").click()
     await page.getByTestId("character-category-add").click()
-    await page.getByTestId("character-category-option").filter({ hasText: "Merchants" }).click()
+    for (const name of ["Merchants", "Sailors"]) await option(name).click()
     await page.keyboard.press("Escape")
     await page.getByTestId("character-category-options").waitFor({ state: "detached" })
     await page.getByTestId("character-save").click()
     await page.getByTestId("character-form").waitFor({ state: "detached" })
     await expect.poll(groups).toEqual([
       ["No category", "Mira", "Orsel"],
-      ["Merchants", "Perle"]
+      ["Merchants", "Perle"],
+      ["Sailors", "Perle"]
     ])
 
-    for (const name of ["Mira", "Orsel"]) {
-      await row(name).getByTestId("character-row-select").click()
+    for (const name of ["Mira", "Orsel", "Perle"]) {
+      await row(name).first().getByTestId("character-row-select").click()
     }
     await page.getByTestId("characters-bulk-edit").click()
-    await pick("bulk-category", "Sailors")
+    await option("Merchants").click()
+    await option("Sailors").click()
+    await option("Sailors").click()
     await page.getByTestId("bulk-save").click()
     await page.getByTestId("characters-bulk-form").waitFor({ state: "detached" })
-    await expect.poll(groups).toEqual([
-      ["Merchants", "Perle"],
-      ["Sailors", "Mira", "Orsel"]
-    ])
+    await expect.poll(groups).toEqual([["Merchants", "Mira", "Orsel", "Perle"]])
     expect(await page.getByTestId("characters-bulk-bar").count()).toBe(0)
+
+    await row("Orsel").getByTestId("character-row-select").click()
+    await page.getByTestId("characters-bulk-edit").click()
+    await option("Sailors").click()
+    await page.getByTestId("bulk-save").click()
+    await page.getByTestId("characters-bulk-form").waitFor({ state: "detached" })
+    const both = [
+      ["Merchants", "Mira", "Orsel", "Perle"],
+      ["Sailors", "Orsel"]
+    ]
+    await expect.poll(groups).toEqual(both)
     await visitor.reload()
     await visitor.getByRole("heading", { level: 1, name: "Orsel" }).waitFor()
+    await visitor.getByText("Sailors").waitFor()
 
     await page.getByTestId("character-categories").click()
     await toggle("Sailors").click()
     await page.getByTestId("category-hidden").click()
     await saveCategories()
     await expect.poll(() => page.getByTestId("character-row-private").count()).toBe(2)
+    expect(await groups()).toEqual(both)
     await visitor.reload()
     await visitor.getByRole("heading", { name: "Character not found" }).waitFor()
 
@@ -341,12 +352,10 @@ describe("a character's page", async () => {
       .click()
     await page.getByTestId("character-categories-lost").waitFor()
     await saveCategories()
-    await expect.poll(groups).toEqual([
-      ["No category", "Mira", "Orsel"],
-      ["Merchants", "Perle"]
-    ])
+    await expect.poll(groups).toEqual([["Merchants", "Mira", "Orsel", "Perle"]])
     await visitor.reload()
     await visitor.getByRole("heading", { level: 1, name: "Orsel" }).waitFor()
+    await visitor.getByText("Merchants").waitFor()
 
     const { data } = await admin.from("characters").select("id").eq("world_id", isle.id)
     expect(data!.map(({ id }) => id).sort()).toEqual([mira!.id, orsel!.id, perle!.id].sort())

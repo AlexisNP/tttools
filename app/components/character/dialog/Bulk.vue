@@ -1,14 +1,19 @@
 <script lang="ts" setup>
 import { PhCircleNotch } from "@phosphor-icons/vue"
 import type { Category } from "@@/models/Category"
-import { isPrivateCharacter, type Character } from "@@/models/Characters"
+import { CHARACTER_CATEGORIES_MAX, type Character } from "@@/models/Characters"
 import type { World } from "@@/models/World"
 import { useToast } from "~/components/ui/toast"
 import { ToastLifetime } from "~/components/ui/toast/use-toast"
 import {
+  categoriesAfter,
+  categoryCounts,
+  categoryShare,
+  hasTooManyCategories,
   isValidFormCharacterChanges,
   toCharacterChanges,
   toFormCharacterChanges,
+  toggleCategory,
   type FormCharacterChanges
 } from "~/utils/character/characterChangesForm"
 
@@ -46,18 +51,25 @@ watch(
   { immediate: true }
 )
 
-const categoryIds = computed(() => categories.flatMap(({ id }) => id ?? []))
-const newCategory = computed(() => categories.find(({ id }) => String(id) === form.value.category))
-const stayingPrivateCount = computed(() => {
-  if (form.value.visibility !== "public") return 0
-  if (form.value.category === "keep") {
-    return edited.value.filter((character) => isPrivateCharacter({ ...character, hidden: false }))
-      .length
-  }
-  return newCategory.value?.hidden ? edited.value.length : 0
-})
+const counts = computed(() => categoryCounts(edited.value))
+const countOf = ({ id }: Category) => counts.value.get(id) ?? 0
+const storedShare = (category: Category) => categoryShare(countOf(category), edited.value.length)
+function shareOf(category: Category) {
+  const change = form.value.categories.get(category.id!)
+  return change ? change === "add" : storedShare(category)
+}
+
+const categoriesOnceSaved = computed(() =>
+  edited.value.map((character) => categoriesAfter(form.value, character, categories))
+)
+const hasTooMany = computed(() => categoriesOnceSaved.value.some(hasTooManyCategories))
+const stayingPrivateCount = computed(() =>
+  form.value.visibility === "public"
+    ? categoriesOnceSaved.value.filter((kept) => kept.some(({ hidden }) => hidden)).length
+    : 0
+)
 const canSave = computed(
-  () => !isSaving.value && isValidFormCharacterChanges(form.value, categoryIds.value)
+  () => !isSaving.value && !hasTooMany.value && isValidFormCharacterChanges(form.value)
 )
 
 function setVisibility(value: unknown) {
@@ -76,7 +88,7 @@ async function save() {
   const { error } = await tryCatch(
     $fetch<unknown>(`/api/worlds/${world.id}/characters`, {
       method: "PATCH",
-      body: { ids, changes: toCharacterChanges(form.value, categoryIds.value) }
+      body: { ids, changes: toCharacterChanges(form.value) }
     })
   )
 
@@ -114,41 +126,44 @@ async function save() {
       </UiDialogHeader>
 
       <form class="grid min-w-0 gap-5" data-testid="characters-bulk-form" @submit.prevent="save">
-        <div v-if="categories.length" class="grid gap-2">
-          <UiLabel for="bulk-category">{{ t("entity.category.nameSingular") }}</UiLabel>
-          <UiSelect v-model="form.category">
-            <UiSelectTrigger id="bulk-category" class="min-w-0" data-testid="bulk-category">
-              <UiSelectValue as-child>
-                <span
-                  v-if="newCategory"
-                  class="bgc min-w-0 before:shrink-0"
-                  :class="`element-${newCategory.color ?? 'none'}`"
-                >
-                  <span class="truncate">{{ capitalize(newCategory.name) }}</span>
-                </span>
-                <span v-else class="truncate">
-                  {{
-                    form.category === "none"
-                      ? t("entity.character.category.none")
-                      : t("entity.character.list.bulk.keep")
-                  }}
-                </span>
-              </UiSelectValue>
-            </UiSelectTrigger>
-            <UiSelectContent>
-              <UiSelectItem value="keep">{{ t("entity.character.list.bulk.keep") }}</UiSelectItem>
-              <UiSelectItem value="none">{{ t("entity.character.category.none") }}</UiSelectItem>
-              <UiSelectItem
-                v-for="category in categories"
-                :key="category.id"
-                :value="String(category.id)"
+        <div
+          v-if="categories.length"
+          class="grid grid-cols-1 gap-2"
+          role="group"
+          aria-labelledby="bulk-categories-label"
+          aria-describedby="bulk-categories-hint"
+          data-testid="bulk-categories"
+        >
+          <span id="bulk-categories-label" class="text-sm font-medium">
+            {{ t("entity.category.namePlural") }}
+          </span>
+          <CharacterInputCategoryOptions
+            :categories
+            :checked="shareOf"
+            divided
+            class="overflow-hidden rounded-md border border-input bg-field"
+            @toggle="toggleCategory(form, $event.id!, storedShare($event))"
+          >
+            <template #default="{ category }">
+              <span
+                v-if="shareOf(category) === 'indeterminate'"
+                class="shrink-0 text-caption text-muted-foreground"
               >
-                <span class="bgc before:shrink-0" :class="`element-${category.color ?? 'none'}`">
-                  {{ capitalize(category.name) }}
-                </span>
-              </UiSelectItem>
-            </UiSelectContent>
-          </UiSelect>
+                {{
+                  t("entity.character.list.bulk.part", {
+                    count: countOf(category),
+                    total: edited.length
+                  })
+                }}
+              </span>
+            </template>
+          </CharacterInputCategoryOptions>
+          <p id="bulk-categories-hint" class="text-caption text-muted-foreground">
+            {{ t("entity.character.list.bulk.categoriesHint") }}
+          </p>
+          <FieldError v-if="hasTooMany" role="alert" data-testid="bulk-too-many-categories">
+            {{ t("entity.character.category.fullCharacter", { max: CHARACTER_CATEGORIES_MAX }) }}
+          </FieldError>
         </div>
 
         <div class="grid gap-2">

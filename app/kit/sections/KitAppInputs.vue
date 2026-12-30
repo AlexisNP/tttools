@@ -6,6 +6,7 @@ import {
   CalendarInputRPGDate,
   CalendarInputVisibility,
   CharacterInputCategories,
+  CharacterInputCategoryOptions,
   ClientOnly,
   InputColor,
   InputContentState,
@@ -33,6 +34,8 @@ const characterCategories: Category[] = [
   { id: 3, name: "house Marrow", color: "amber", hidden: false },
   { id: 4, name: "port merchants", color: "emerald", hidden: false }
 ]
+
+const shareOfSeveral = ({ id }: Category) => (id === 1 ? "indeterminate" : id === 3)
 
 const { defaultDate } = storeToRefs(useCalendar())
 
@@ -300,7 +303,7 @@ const values = reactive({ page: sampleValues(), dark: sampleValues() })
 
     <div class="space-y-2">
       <h3 class="text-sm font-semibold">
-        A character's categories (two, none, then not loaded yet)
+        A character's categories (two, none, not loaded yet), then those of several characters
       </h3>
       <KitThemed>
         <template #default="{ theme }">
@@ -320,6 +323,14 @@ const values = reactive({ page: sampleValues(), dark: sampleValues() })
               :categories="characterCategories"
               disabled
               :aria-label="`Not loaded (${theme})`"
+            />
+            <CharacterInputCategoryOptions
+              :categories="characterCategories"
+              :checked="shareOfSeveral"
+              divided
+              class="overflow-hidden rounded-md border border-input bg-field"
+              role="group"
+              :aria-label="`Several characters (${theme})`"
             />
           </div>
         </template>
