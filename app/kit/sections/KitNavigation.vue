@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import { PhCaretRight } from "@phosphor-icons/vue"
 import {
+  ListBulkBar,
+  ListPagination,
   UiBreadcrumb,
   UiBreadcrumbItem,
   UiBreadcrumbLink,
@@ -28,13 +30,14 @@ const pages = [
   { page: 1, label: "First page" },
   { page: 5, label: "A middle page" }
 ]
+const listPage = ref(2)
 </script>
 
 <template>
   <KitSection
     id="navigation"
     title="Navigation"
-    description="Breadcrumbs (the page header) and pagination (the search modal)."
+    description="Breadcrumbs (the page header), pagination (the search modal, the lists) and the selection bar of a list."
   >
     <div class="space-y-2">
       <h3 class="text-sm font-semibold">Breadcrumb</h3>
@@ -99,6 +102,26 @@ const pages = [
             <UiPaginationLast />
           </UiPaginationList>
         </UiPagination>
+      </KitThemed>
+    </div>
+
+    <div class="space-y-2">
+      <h3 class="text-sm font-semibold">Pagination of a list (the events and characters pages)</h3>
+      <KitThemed stack>
+        <ListPagination v-model:page="listPage" :total="230" :page-size="50" />
+      </KitThemed>
+    </div>
+
+    <div class="space-y-2">
+      <h3 class="text-sm font-semibold">Selection bar of a list, at the bottom of the window</h3>
+      <KitThemed v-slot="{ theme }" stack>
+        <ListBulkBar
+          kind="characters"
+          :region-label="`Edit several characters, ${theme}`"
+          selected-text="3 characters selected"
+          clear-text="Clear the selection"
+          edit-text="Edit 3 characters"
+        />
       </KitThemed>
     </div>
   </KitSection>

@@ -88,7 +88,13 @@ const groups = computed(() =>
     CHARACTERS_PER_PAGE
   )
 )
-const { isSelected, select, setAllSelected, allSelected } = useListSelection(listed)
+const {
+  isSelected,
+  select,
+  setAllSelected,
+  selectedItems: selectedCharacters,
+  allSelected
+} = useListSelection(listed)
 
 const countText = computed(() => {
   const count = listed.value.length
@@ -155,6 +161,26 @@ async function handleSaved() {
 function handleEditClosed(event: Event) {
   event.preventDefault()
   focusRow(edited.value?.id, "edit")
+}
+
+const isBulkEditing = ref(false)
+const hasOpenedBulk = useOpenedOnce(isBulkEditing)
+
+function clearSelection() {
+  setAllSelected(false)
+  focusListStart()
+}
+
+async function handleBulkSaved() {
+  await reload()
+  setAllSelected(false)
+  isBulkEditing.value = false
+}
+
+function handleBulkClosed(event: Event) {
+  if (selectedCharacters.value.length) return
+  event.preventDefault()
+  focusListStart()
 }
 
 const deleted = shallowRef<Character>()
@@ -366,6 +392,40 @@ async function handleDeleteClosed() {
       @update:page="goToPage"
     />
 
+    <ListBulkBar
+      v-if="selectedCharacters.length"
+      kind="characters"
+      class="mt-6"
+      :region-label="t('entity.character.list.bulk.region')"
+      :selected-text="
+        t(
+          'entity.character.list.selected',
+          { count: selectedCharacters.length },
+          selectedCharacters.length
+        )
+      "
+      :clear-text="t('entity.character.list.clear')"
+      :edit-text="
+        t(
+          'entity.character.list.bulk.title',
+          { count: selectedCharacters.length },
+          selectedCharacters.length
+        )
+      "
+      @clear="clearSelection"
+      @edit="isBulkEditing = true"
+    />
+
+    <LazyCharacterDialogBulk
+      v-if="hasOpenedBulk"
+      :open="isBulkEditing"
+      :characters="selectedCharacters"
+      :categories="knownCategories"
+      :world
+      @saved="handleBulkSaved"
+      @close="isBulkEditing = false"
+      @closed="handleBulkClosed"
+    />
     <LazyCharacterDialogDetails
       v-if="hasOpenedEdit && calendars"
       :open="isEditing"

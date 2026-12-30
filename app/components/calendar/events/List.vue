@@ -315,9 +315,26 @@ function edit(event: CalendarEvent) {
       @update:page="goToPage"
     />
 
-    <CalendarEventsBulkBar
+    <ListBulkBar
       v-if="selectedEvents.length"
-      :count="selectedEvents.length"
+      kind="events"
+      class="mt-6"
+      :region-label="t('entity.calendar.events.bulk.region')"
+      :selected-text="
+        t(
+          'entity.calendar.events.selected',
+          { count: selectedEvents.length },
+          selectedEvents.length
+        )
+      "
+      :clear-text="t('entity.calendar.events.clear')"
+      :edit-text="
+        t(
+          'entity.calendar.events.bulk.title',
+          { count: selectedEvents.length },
+          selectedEvents.length
+        )
+      "
       @clear="clearSelection"
       @edit="isBulkDialogOpen = true"
     />

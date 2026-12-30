@@ -5,6 +5,7 @@ import {
   admin,
   createCalendar,
   createCharacter,
+  createCharacterCategory,
   createSection,
   createUser,
   createWorld,
@@ -256,6 +257,121 @@ describe("a character's page", async () => {
     await visitor.reload()
     await visitor.getByRole("heading", { name: "Character not found" }).waitFor()
     await Promise.all([page.close(), visitor.close()])
+  })
+
+  it("sorts characters by category, from the first category to its deletion", async () => {
+    const isle = await createWorld(gm)
+    const [mira, orsel, perle] = await Promise.all(
+      ["Mira", "Orsel", "Perle"].map((name) => createCharacter(isle.id, name))
+    )
+    const page = await open(gm, 1440, `/my/worlds/${isle.id}/characters`)
+    const visitor = await open(null, 1440, `/characters/${orsel!.short_id}`)
+    const row = (name: string) => page.getByTestId("character-row").filter({ hasText: name })
+    const pick = async (testId: string, option: string) => {
+      await page.getByTestId(testId).click()
+      await page.getByRole("option", { name: option, exact: true }).click()
+    }
+    const groups = () =>
+      page
+        .getByTestId("characters-group")
+        .evaluateAll((elements) =>
+          elements.map((element) => [
+            element.querySelector("h2")!.textContent!.trim(),
+            ...[...element.querySelectorAll('[data-testid="character-row-name"]')].map((name) =>
+              name.textContent!.trim()
+            )
+          ])
+        )
+    const saveCategories = async () => {
+      await page.getByTestId("character-categories-save").click()
+      await page.getByTestId("character-categories-form").waitFor({ state: "detached" })
+    }
+    const toggle = (name: string) =>
+      page.getByTestId("category-item").filter({ hasText: name }).getByTestId("category-toggle")
+
+    await visitor.getByRole("heading", { level: 1, name: "Orsel" }).waitFor()
+
+    await page.getByTestId("character-categories").click()
+    for (const name of ["Sailors", "Merchants"]) {
+      await page.getByTestId("new-category-name").fill(name)
+      await page.getByTestId("add-category").click()
+    }
+    await saveCategories()
+
+    await row("Perle").getByTestId("character-row-edit").click()
+    await pick("character-category-select", "Merchants")
+    await page.getByTestId("character-save").click()
+    await page.getByTestId("character-form").waitFor({ state: "detached" })
+    await expect.poll(groups).toEqual([
+      ["No category", "Mira", "Orsel"],
+      ["Merchants", "Perle"]
+    ])
+
+    for (const name of ["Mira", "Orsel"]) {
+      await row(name).getByTestId("character-row-select").click()
+    }
+    await page.getByTestId("characters-bulk-edit").click()
+    await pick("bulk-category", "Sailors")
+    await page.getByTestId("bulk-save").click()
+    await page.getByTestId("characters-bulk-form").waitFor({ state: "detached" })
+    await expect.poll(groups).toEqual([
+      ["Merchants", "Perle"],
+      ["Sailors", "Mira", "Orsel"]
+    ])
+    expect(await page.getByTestId("characters-bulk-bar").count()).toBe(0)
+    await visitor.reload()
+    await visitor.getByRole("heading", { level: 1, name: "Orsel" }).waitFor()
+
+    await page.getByTestId("character-categories").click()
+    await toggle("Sailors").click()
+    await page.getByTestId("category-hidden").click()
+    await saveCategories()
+    await expect.poll(() => page.getByTestId("character-row-private").count()).toBe(2)
+    await visitor.reload()
+    await visitor.getByRole("heading", { name: "Character not found" }).waitFor()
+
+    await page.getByTestId("character-categories").click()
+    await page
+      .getByTestId("category-item")
+      .filter({ hasText: "Sailors" })
+      .getByTestId("category-delete")
+      .click()
+    await page.getByTestId("character-categories-lost").waitFor()
+    await saveCategories()
+    await expect.poll(groups).toEqual([
+      ["No category", "Mira", "Orsel"],
+      ["Merchants", "Perle"]
+    ])
+    await visitor.reload()
+    await visitor.getByRole("heading", { level: 1, name: "Orsel" }).waitFor()
+
+    const { data } = await admin.from("characters").select("id").eq("world_id", isle.id)
+    expect(data!.map(({ id }) => id).sort()).toEqual([mira!.id, orsel!.id, perle!.id].sort())
+    await Promise.all([page.close(), visitor.close()])
+  })
+
+  it.each([1440, 375])("passes axe with a selection and its dialog at %ipx", async (width) => {
+    const isle = await createWorld(gm)
+    const secret = await createCharacterCategory(isle.id, "traitors", { hidden: true })
+    await Promise.all([
+      createCharacter(isle.id, "Hask", { category: secret.id }),
+      createCharacter(isle.id, "Mira")
+    ])
+    const page = await open(gm, width, `/my/worlds/${isle.id}/characters`)
+    const check = async (scope?: string) => {
+      expect(await violations(page, scope)).toEqual([])
+      expect(
+        await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)
+      ).toBeLessThanOrEqual(0)
+    }
+    await page.getByTestId("characters-select-all").click()
+    await page.getByTestId("characters-bulk-bar").waitFor()
+    await check()
+    await page.getByTestId("characters-bulk-edit").click()
+    await page.getByTestId("bulk-visibility-public").click()
+    await page.getByTestId("bulk-stays-private").waitFor()
+    await check('[role="dialog"]')
+    await page.close()
   })
 
   it("saves the details and a portrait from the dialog", async () => {

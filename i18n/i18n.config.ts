@@ -1138,6 +1138,18 @@ export default defineI18nConfig(() => ({
             allCategories: "All categories",
             selectAll: "Select all",
             selectOne: "Select {name}",
+            selected: "{count} character selected | {count} characters selected",
+            clear: "Clear the selection",
+            bulk: {
+              region: "Edit several characters",
+              title: "Edit {count} character | Edit {count} characters",
+              hint: "Only the fields you change are saved. The rest of each character stays the same.",
+              keep: "Leave as is",
+              staysPrivate:
+                "{count} character will stay private, because its category is private. | {count} characters will stay private, because their category is private.",
+              done: "{count} character was updated. | {count} characters were updated.",
+              error: "No character was changed. Reload the page and try again."
+            },
             loadOneError: "This character could not be loaded. Try again.",
             count: "{count} character | {count} characters",
             countOf: "{count} of {total} characters",
@@ -3097,6 +3109,18 @@ export default defineI18nConfig(() => ({
             allCategories: "Toutes les catégories",
             selectAll: "Tout sélectionner",
             selectOne: "Sélectionner {name}",
+            selected: "{count} personnage sélectionné | {count} personnages sélectionnés",
+            clear: "Vider la sélection",
+            bulk: {
+              region: "Modifier plusieurs personnages",
+              title: "Modifier {count} personnage | Modifier {count} personnages",
+              hint: "Seuls les champs que vous changez sont enregistrés. Le reste de chaque personnage ne change pas.",
+              keep: "Ne pas changer",
+              staysPrivate:
+                "{count} personnage restera privé, car sa catégorie est privée. | {count} personnages resteront privés, car leur catégorie est privée.",
+              done: "{count} personnage a été modifié. | {count} personnages ont été modifiés.",
+              error: "Aucun personnage n'a été modifié. Rechargez la page et réessayez."
+            },
             loadOneError: "Ce personnage n'a pas pu être chargé. Réessayez.",
             count: "{count} personnage | {count} personnages",
             countOf: "{count} personnage sur {total} | {count} personnages sur {total}",
