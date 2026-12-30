@@ -1,4 +1,4 @@
-**Last updated: December 28, 2026**
+**Last updated: December 30, 2026**
 
 TTTools stores what it needs to run your account and show your worlds. It has no ads, no analytics and no trackers, and your data is never sold.
 
@@ -29,7 +29,7 @@ No decision about you is made automatically.
 
 ## Who can see it
 
-- **Everyone** can see the worlds, calendars and characters you make public, with their events, banners and portraits, except what you hide. On a public character, you can hide the birth date, the death date and any section. The page does not tell visitors that something is hidden. The public name you choose is shown with them, and on a profile page that lists everything you make public. The name Google gives and your e-mail address are not. Banner images and portraits can be opened by anyone who has their exact address, even when the world or the character is private. Search engines can list the calendars shown on Explore, with your public name. A calendar is shown there only if you choose it and a moderator approves it. After you take one off Explore, make it private or delete it, they may show it until they visit the page again.
+- **Everyone** can see the worlds, calendars and characters you make public, with their events, banners and portraits, except what you hide. On a public character, you can hide the birth date, the death date, any section and any relationship. The page does not tell visitors that something is hidden. The public name you choose is shown with them, and on a profile page that lists everything you make public. The name Google gives and your e-mail address are not. Banner images and portraits can be opened by anyone who has their exact address, even when the world or the character is private. Search engines can list the calendars shown on Explore, with your public name. A calendar is shown there only if you choose it and a moderator approves it. After you take one off Explore, make it private or delete it, they may show it until they visit the page again.
 - **Moderators** work on pages that show them content that is public or was reported, and the public name and e-mail address of the people who made it public, reported it or were reported.
 - **The person who runs the site** can technically reach everything stored on it, private content included. This access is only used to run, repair and secure the site, or to answer a request from you.
 - **OVH SAS**, a French company, hosts the site and its database on servers in the European Union. It acts on our instructions only.

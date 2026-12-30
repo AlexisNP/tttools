@@ -169,6 +169,11 @@ export interface ModerationHistoryEntry extends ModerationHistoryLine {
   character: ItemContext | null
 }
 
+export interface ReportedRelationship {
+  name: string
+  target: string | null
+}
+
 export interface ReportSnapshot {
   name?: string
   title?: string
@@ -178,6 +183,7 @@ export interface ReportSnapshot {
   wiki?: string | null
   world?: string | null
   sections?: Pick<CharacterSection, "title" | "content">[]
+  relationships?: ReportedRelationship[]
 }
 
 export interface ReportOnItem extends ContentReport {
@@ -233,6 +239,7 @@ export interface ReportDetailCharacter {
   birth?: RPGDate | null
   death?: RPGDate | null
   sections: Pick<CharacterSection, "id" | "title" | "content">[]
+  relationships?: ReportedRelationship[]
   moderation?: Moderation | null
   updatedAt?: string | null
   calendar: Pick<ReportDetailCalendar, "id" | "shortId" | "name" | "months"> | null

@@ -1705,6 +1705,7 @@ export default defineI18nConfig(() => ({
           pronouns: "Pronouns: {pronouns}",
           born: "Born: {date}",
           died: "Died: {date}",
+          relationship: "{target}: {name}",
           portraitNow: 'Reports do not keep the portrait. The one shown today is under "Now".',
           wiki: "Wiki link: {url}",
           reports: "Reports, {count}",
@@ -3725,6 +3726,7 @@ export default defineI18nConfig(() => ({
           pronouns: "Pronoms\u00a0: {pronouns}",
           born: "Naissance\u00a0: {date}",
           died: "Décès\u00a0: {date}",
+          relationship: "{target}\u00a0: {name}",
           portraitNow:
             "Les signalements ne gardent pas le portrait. Celui d'aujourd'hui est dans «\u00a0Maintenant\u00a0».",
           wiki: "Lien wiki : {url}",
