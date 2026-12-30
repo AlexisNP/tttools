@@ -14,7 +14,8 @@ const CALENDAR_CHARACTER_FIELDS = `
   hidden,
   birth,
   death,
-  portraitPath:portrait_path
+  portraitPath:portrait_path,
+  ${CHARACTER_CATEGORY}
 `
 
 type StoredCalendarCharacter = CalendarCharacter & Pick<StoredCharacter, "hiddenDates">

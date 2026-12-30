@@ -8,6 +8,7 @@ import {
   clearModeration,
   createCalendar,
   createCharacter,
+  createCharacterCategory,
   createEvent,
   createUser,
   createWorld,
@@ -66,11 +67,13 @@ describe("a calendar's characters in the API", async () => {
 
   it("gives those with a date in this calendar, and what their card needs", async () => {
     const elsewhere = await createCalendar(world.id)
+    const crew = await createCharacterCategory(world.id, "Crew", { color: "sky" })
     const [shown] = await Promise.all([
       character("Ilse", {
         pronouns: "en:she/her, fr:elle",
         description: "Harbour master",
-        wiki: "https://example.com/ilse"
+        wiki: "https://example.com/ilse",
+        category: crew.id
       }),
       character("Undated", { birth: null, death: null }),
       character("Elsewhere", { calendar_id: elsewhere.id })
@@ -94,7 +97,8 @@ describe("a calendar's characters in the API", async () => {
         hidden: false,
         birth,
         death,
-        portraitPath
+        portraitPath,
+        category: { id: crew.id, name: "Crew", color: "sky", hidden: false }
       }
     ])
     expect((await read(gm))?.characters.map(({ name }) => name)).toEqual(["Ilse"])

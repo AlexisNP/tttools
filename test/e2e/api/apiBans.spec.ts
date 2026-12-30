@@ -8,6 +8,7 @@ import {
   admin,
   createCalendar,
   createCharacter,
+  createCharacterCategory,
   createEvent,
   createSection,
   createUser,
@@ -99,6 +100,12 @@ describe("banned accounts in the API", async () => {
       ["PATCH /api/calendars/months/[id]", month(), monthId],
       ["DELETE /api/calendars/months/[id]", undefined, monthId],
       ["POST /api/characters/create", { ...character(), worldId: world.id }],
+      ["PUT /api/worlds/[id]/character-categories", { categories: [] }, world.id],
+      [
+        "PATCH /api/worlds/[id]/characters",
+        { ids: [characterId], changes: { hidden: true } },
+        world.id
+      ],
       ["PATCH /api/characters/[id]", character(), characterId],
       ["POST /api/characters/[id]/portrait", undefined, characterId],
       ["DELETE /api/characters/[id]/portrait", undefined, characterId],
@@ -127,6 +134,7 @@ describe("banned accounts in the API", async () => {
     ;[banned, other] = await Promise.all([createUser("Banned"), createUser("Other")])
     world = await createWorld(banned)
     calendar = await createCalendar(world.id)
+    await createCharacterCategory(world.id, "Old crew")
     eventId = (await createEvent(calendar.id, "Old event")).id
     characterId = (await createCharacter(world.id, "Old character")).id
     sectionId = (await createSection(characterId, "Old section")).id
@@ -181,7 +189,7 @@ describe("banned accounts in the API", async () => {
     const { data } = await admin
       .from("worlds")
       .select(
-        "name, calendars (name, calendar_months (name), calendar_events (title)), characters (name, character_sections (title))"
+        "name, calendars (name, calendar_months (name), calendar_events (title)), characters (name, hidden, character_sections (title)), character_categories (name)"
       )
       .eq("gm_id", banned.id)
     expect(data).toEqual([
@@ -194,7 +202,10 @@ describe("banned accounts in the API", async () => {
             calendar_events: [{ title: "Old event" }]
           }
         ],
-        characters: [{ name: "Old character", character_sections: [{ title: "Old section" }] }]
+        characters: [
+          { name: "Old character", hidden: false, character_sections: [{ title: "Old section" }] }
+        ],
+        character_categories: [{ name: "Old crew" }]
       }
     ])
   })

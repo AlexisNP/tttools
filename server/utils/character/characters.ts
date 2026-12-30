@@ -27,7 +27,8 @@ export const CHARACTER_CARD_FIELDS = `
   death,
   portraitPath:portrait_path,
   createdAt:created_at,
-  updatedAt:updated_at
+  updatedAt:updated_at,
+  ${CHARACTER_CATEGORY}
 `
 
 export const CHARACTER_FIELDS = `
@@ -104,6 +105,9 @@ const SAVE_ERRORS = {
   }),
   ...issuesByCode("calendarId", {
     unknown_calendar: "Ce calendrier n'est pas dans le monde du personnage."
+  }),
+  ...issuesByCode("categoryId", {
+    unknown_category: "Cette catégorie n'est pas dans le monde du personnage."
   })
 }
 

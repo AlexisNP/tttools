@@ -161,6 +161,18 @@ export async function createCharacter(
   })
 }
 
+export async function createCharacterCategory(
+  worldId: number,
+  name: string,
+  extra: Record<string, unknown> = {}
+) {
+  return insert<{ id: number; name: string }>("character_categories", {
+    name,
+    world_id: worldId,
+    ...extra
+  })
+}
+
 export async function createSection(
   characterId: number,
   title: string,

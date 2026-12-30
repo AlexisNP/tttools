@@ -6,6 +6,7 @@ import {
   admin,
   createCalendar,
   createCharacter,
+  createCharacterCategory,
   createSection,
   createUser,
   createWorld,
@@ -118,7 +119,9 @@ describe("characters in the API", async () => {
 
   describe("reading", () => {
     it("gives one character with its sections, world and author", async () => {
+      const crew = await createCharacterCategory(world.id, "Crew", { color: "sky" })
       const { id, short_id } = await character(world.id, {
+        category: crew.id,
         pronouns: "en:she/her, fr:elle",
         description: "Harbour master",
         calendar_id: calendar.id,
@@ -143,6 +146,7 @@ describe("characters in the API", async () => {
         death: null,
         wiki: "https://example.com/ilse",
         portraitPath: null,
+        category: { id: crew.id, name: "Crew", color: "sky", hidden: false },
         worldId: world.id,
         world: { id: world.id, name: world.name, gmId: gm.id, state: "published" },
         calendar: { id: calendar.id, today: { day: 10, month: 1, year: 5 } }
@@ -296,6 +300,26 @@ describe("characters in the API", async () => {
       expect(await pronouns()).toBeNull()
     })
 
+    it("saves the category, and keeps it when a save leaves it out", async () => {
+      const [crew, gods] = await Promise.all(
+        ["Sailors", "Deities"].map((name) => createCharacterCategory(world.id, name))
+      )
+      const { body } = await create(gm, { categoryId: crew!.id })
+      const category = async () => (await read(null, body.id))?.category?.name ?? null
+      const save = async (extra: object) =>
+        expect((await call(gm, "PATCH", `/api/characters/${body.id}`, details(extra))).status).toBe(
+          200
+        )
+      expect(await category()).toBe("Sailors")
+
+      await save({ name: "Ilse" })
+      expect(await category()).toBe("Sailors")
+      await save({ categoryId: gods!.id })
+      expect(await category()).toBe("Deities")
+      await save({ categoryId: null })
+      expect(await category()).toBeNull()
+    })
+
     it("never tells anyone but the GM about a hidden date", async () => {
       const { body } = await create(gm, { birth, death, hiddenDeath: true })
       const { shortId } = (await read(gm, body.id))!
@@ -365,6 +389,27 @@ describe("characters in the API", async () => {
         expect(res.body.data.errors).toEqual([
           { path: ["calendarId"], code: "unknown_calendar", message: expect.any(String) }
         ])
+      }
+    })
+
+    it("refuses the category of another world", async () => {
+      const elsewhere = await createCharacterCategory((await createWorld(gm)).id, "Elsewhere")
+      const { id } = await character()
+      for (const calendarId of [null, calendar.id]) {
+        const extra = { categoryId: elsewhere.id, calendarId }
+        for (const res of [
+          await create(gm, extra),
+          await call(gm, "PATCH", `/api/characters/${id}`, details(extra))
+        ]) {
+          expect(res.status).toBe(401)
+          expect(res.body.data.errors).toEqual([
+            {
+              path: ["categoryId"],
+              code: "unknown_category",
+              message: "Cette catégorie n'est pas dans le monde du personnage."
+            }
+          ])
+        }
       }
     })
 
