@@ -191,9 +191,18 @@ select isnt_empty($$ select id from public.characters where id = 92922 $$, 'a mo
 select is_empty($$ select id from public.character_categories where id = 92916 $$, 'without its private category');
 select isnt_empty($$ select 1 from public.character_categories_links where character_id = 92922 and character_category_id = 92916 $$,
   'knowing only that it has one');
+select is(
+  (select jsonb_object_agg(c.id - 92920, c.has_private_category) from public.characters c where c.id in (92921, 92922)),
+  '{"1": false, "2": true}', 'and which characters one makes private');
 select throws_ok($$ select public.update_characters(92901, '{92922}', '{"hidden":true}') $$, '42501', 'moderators_cannot_edit',
   'and does not edit it');
 select lives_ok($$ select public.moderate('character', 92922, 'hide', 'Spam') $$, 'but may hide it');
+
+select pg_temp.as_user('00000000-0000-0000-0000-00000000f902');
+select is((select c.has_private_category from public.characters c where c.id = 92921), null, 'other people are told nothing');
+select is(public.has_private_category(jsonb_populate_record(null::public.characters, '{"id":92922}')), null,
+  'even when they ask about a character they cannot read');
+select ok(not has_function_privilege('anon', 'public.has_private_category(public.characters)', 'execute'), 'visitors may not even ask');
 
 select * from finish();
 rollback;

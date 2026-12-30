@@ -537,6 +537,38 @@ describe("admin API", async () => {
     await admin.from("characters").delete().eq("id", id)
   })
 
+  it("lists a reported character of a public category as public, even in a world made private", async () => {
+    const world = await createWorld(gm)
+    const [open, unseen] = await Promise.all([
+      createCharacterCategory(world.id, "Sailors"),
+      createCharacterCategory(world.id, "Traitors", { hidden: true })
+    ])
+    const [sailor, traitor] = await Promise.all([
+      createCharacter(world.id, "Hask", { categoryIds: [open.id] }),
+      createCharacter(world.id, "Orla", { categoryIds: [open.id] })
+    ])
+    for (const [target, targetId] of [
+      ["world", world.id],
+      ["character", sailor.id],
+      ["character", traitor.id]
+    ]) {
+      const report = { target, targetId, reason: "spam" }
+      expect((await call(reporter, "POST", "/api/reports/create", report)).status).toBe(200)
+    }
+    await addCharacterCategories(traitor.id, [unseen.id])
+    await admin.from("worlds").update({ state: "draft" }).eq("id", world.id)
+
+    const { worlds } = (await call(moderator, "GET", `/api/admin/accounts/${gm.id}`)).body
+    const { characters } = worlds.find(({ id }: { id: number }) => id === world.id)
+    const shown = characters.map(({ name, hidden }: { name: string; hidden: boolean }) => [
+      name,
+      hidden
+    ])
+    expect(Object.fromEntries(shown)).toEqual({ Hask: false, Orla: true })
+    await clearModeration(world.id)
+    await admin.from("worlds").delete().eq("id", world.id)
+  })
+
   it("lets no moderator edit someone's character", async () => {
     const { id } = await createCharacter(worldId, "Ilse Varn")
     const section = await createSection(id, "Story")

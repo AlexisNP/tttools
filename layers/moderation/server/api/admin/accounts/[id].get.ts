@@ -14,16 +14,16 @@ const LATEST_REPORTS = 200
 const LATEST_ACTIONS = 50
 
 type AccountCharacter = AccountWorld["characters"][number]
-type StoredCharacter = AccountCharacter & {
-  categoryLinks: { category: { hidden: boolean } | null }[]
-}
+type StoredCharacter = AccountCharacter & { hasPrivateCategory: boolean }
 type StoredWorld = Omit<AccountWorld, "characters" | "characterNb"> & {
   characters: StoredCharacter[]
   characterNb: { count: number }[]
 }
 
-function toAccountCharacter({ categoryLinks, ...character }: StoredCharacter): AccountCharacter {
-  const hasPrivateCategory = categoryLinks.some(({ category }) => category?.hidden ?? true)
+function toAccountCharacter({
+  hasPrivateCategory,
+  ...character
+}: StoredCharacter): AccountCharacter {
   return { ...character, hidden: character.hidden || hasPrivateCategory }
 }
 
@@ -52,7 +52,7 @@ export default defineEventHandler(async (event): Promise<AccountDetail> => {
         `id, name, state, moderation,
         calendars (id, shortId:short_id, name, state, moderation),
         characters (id, shortId:short_id, name, hidden, moderation,
-          categoryLinks:character_categories_links (category:character_categories (hidden))),
+          hasPrivateCategory:has_private_category),
         characterNb:characters (count)`
       )
       .eq("gm_id", params.id)
