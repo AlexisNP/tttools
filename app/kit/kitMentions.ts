@@ -8,6 +8,7 @@ export const kitMentioned = {
     id: 11,
     shortId: "kit-ysolde1",
     name: "Ysolde Marrow",
+    pronouns: "en:she/her, fr:elle",
     description: "Harbour captain of Gullhaven. She owes her ship to nobody.",
     hidden: false,
     birth: inYear(1418),

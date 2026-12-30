@@ -23,6 +23,7 @@ export interface FormCharacterDate {
 
 export interface FormCharacter {
   name: string
+  pronouns: string
   description: string
   hidden: boolean
   calendarId: number | null
@@ -50,6 +51,7 @@ export function toFormCharacter(
 
   return {
     name: character?.name ?? "",
+    pronouns: character?.pronouns ?? "",
     description: character?.description ?? "",
     hidden: character?.hidden ?? true,
     calendarId: shown?.id ?? null,
@@ -63,6 +65,7 @@ export function toFormCharacter(
 export function toCharacter(form: FormCharacter): CharacterRequest {
   return {
     name: form.name.trim(),
+    pronouns: form.pronouns.trim() || null,
     description: form.description.trim() || null,
     hidden: form.hidden,
     calendarId: form.calendarId,

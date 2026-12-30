@@ -2,7 +2,12 @@
 import type { ComponentPublicInstance } from "vue"
 import { PhCalendarDots, PhCircleNotch } from "@phosphor-icons/vue"
 import type { Calendar } from "@@/models/CalendarConfig"
-import { CHARACTER_NAME_MAX, CHARACTER_SUMMARY_MAX, type Character } from "@@/models/Characters"
+import {
+  CHARACTER_NAME_MAX,
+  CHARACTER_PRONOUNS_MAX,
+  CHARACTER_SUMMARY_MAX,
+  type Character
+} from "@@/models/Characters"
 import type { World } from "@@/models/World"
 import { useToast } from "~/components/ui/toast"
 import { ToastLifetime } from "~/components/ui/toast/use-toast"
@@ -140,6 +145,21 @@ async function submit() {
         />
       </div>
     </CharacterInputPortrait>
+
+    <div class="grid gap-2">
+      <UiLabel :for="`${id}-pronouns`">{{ $t("entity.character.pronouns") }}</UiLabel>
+      <UiInput
+        :id="`${id}-pronouns`"
+        v-model="form.pronouns"
+        autocomplete="off"
+        :maxlength="CHARACTER_PRONOUNS_MAX"
+        :aria-describedby="`${id}-pronouns-help`"
+        data-testid="character-pronouns-field"
+      />
+      <p :id="`${id}-pronouns-help`" class="text-caption text-muted-foreground">
+        {{ $t("entity.character.pronounsHelp") }}
+      </p>
+    </div>
 
     <div class="grid gap-2">
       <UiLabel :for="`${id}-summary`">{{ $t("entity.character.summary") }}</UiLabel>

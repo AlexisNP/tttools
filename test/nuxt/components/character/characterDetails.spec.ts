@@ -106,6 +106,7 @@ describe("character details form", () => {
   it("saves every detail in one request, and leaves the portrait alone", async () => {
     const form = await mountForm({ birth, portraitPath: "7/a.webp" })
     await field(form, "name").setValue("  Ilse  ")
+    await field(form, "pronouns-field").setValue(" en:she/her, fr:elle ")
     await field(form, "description").setValue("")
     await field(form, "wiki-field").setValue("https://example.com")
     await field(form, "private").trigger("click")
@@ -115,6 +116,7 @@ describe("character details form", () => {
     expect(saves).toEqual([
       {
         name: "Ilse",
+        pronouns: "en:she/her, fr:elle",
         description: null,
         hidden: true,
         calendarId: 42,
@@ -245,6 +247,7 @@ describe("character details form", () => {
       {
         worldId: 7,
         name: "Tobin",
+        pronouns: null,
         description: null,
         hidden: true,
         calendarId: 42,
@@ -316,6 +319,19 @@ describe("character facts", () => {
     expect(facts.get('[data-testid="character-calendar"] a').attributes("href")).toBe(
       "/my/calendars/42"
     )
+  })
+
+  it("gives the pronouns in the reader's language", async () => {
+    const pronouns = async (text?: string) => fact(await mountFacts({ pronouns: text }), "pronouns")
+    expect(await pronouns("en:she/her, fr:elle")).toEqual(["she/her"])
+    expect(await pronouns("elle")).toEqual(["elle"])
+    expect(await pronouns(", en:")).toBeNull()
+    expect(await pronouns()).toBeNull()
+
+    const { setLocale } = useNuxtApp().$i18n
+    await setLocale("fr")
+    expect(await pronouns("en:she/her, fr:elle")).toEqual(["elle"])
+    await setLocale("en")
   })
 
   it("marks a hidden date and gives the age at death", async () => {

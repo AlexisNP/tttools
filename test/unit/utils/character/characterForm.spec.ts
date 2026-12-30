@@ -31,6 +31,7 @@ const form = (overrides: Partial<Character> = {}, list = calendars) =>
 describe("toFormCharacter", () => {
   it("goes back and forth without changing anything", () => {
     const stored = {
+      pronouns: "en:she/her,fr:elle",
       description: "Harbour master",
       birth,
       death: { day: 1, month: -1, year: 60 },
@@ -51,6 +52,7 @@ describe("toFormCharacter", () => {
   it("starts a new character empty, private and in the main calendar", () => {
     expect(toCharacter(toFormCharacter(undefined, calendars))).toEqual({
       name: "",
+      pronouns: null,
       description: null,
       hidden: true,
       calendarId: 2,
@@ -89,8 +91,11 @@ describe("toFormCharacter", () => {
   })
 
   it("empties blank fields", () => {
-    expect(toCharacter({ ...form(), name: " Ilse ", description: "  ", wiki: " " })).toMatchObject({
+    expect(
+      toCharacter({ ...form(), name: " Ilse ", pronouns: " ", description: "  ", wiki: " " })
+    ).toMatchObject({
       name: "Ilse",
+      pronouns: null,
       description: null,
       wiki: null
     })
