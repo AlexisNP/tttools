@@ -1,4 +1,3 @@
-import { serverSupabaseClient } from "#supabase/server"
 import { WORLD_BANNER_BUCKET, type World } from "@@/models/World"
 
 /**
@@ -6,10 +5,7 @@ import { WORLD_BANNER_BUCKET, type World } from "@@/models/World"
  * the world's GM can update it (RLS), so for anyone else nothing changes and the answer is 500.
  */
 export default defineEventHandler(async (event) => {
-  await assertSignedIn(event)
-
-  const client = await serverSupabaseClient(event)
-  await assertCanPost(client)
+  const client = await postingClient(event)
 
   const params = validParams(
     event,

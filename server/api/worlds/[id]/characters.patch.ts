@@ -1,4 +1,3 @@
-import { serverSupabaseClient } from "#supabase/server"
 import { CHARACTER_CATEGORIES_MAX, patchCharactersSchema } from "@@/models/Characters"
 
 const CHARACTERS_ERRORS: Record<string, RequestIssue> = {
@@ -20,21 +19,14 @@ const CHARACTERS_ERRORS: Record<string, RequestIssue> = {
 }
 
 export default defineEventHandler(async (event) => {
-  await assertSignedIn(event)
-
-  const client = await serverSupabaseClient(event)
-  await assertCanPost(client)
+  const client = await postingClient(event)
 
   const params = validParams(
     event,
     idParamsSchema,
     "L'identifiant du monde est manquant ou mal renseigné."
   )
-  const { data: bodyData, error: bodyError } = await readValidatedBody(event, (body) =>
-    patchCharactersSchema.safeParse(body)
-  )
-
-  if (bodyError) throw invalidBodyError(bodyError)
+  const bodyData = await validBody(event, patchCharactersSchema)
 
   const { error } = await client.rpc("update_characters", {
     target_world: params.id,

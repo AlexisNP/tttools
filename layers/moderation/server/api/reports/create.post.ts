@@ -7,11 +7,7 @@ export default defineEventHandler(async (event) => {
 
   const client = await serverSupabaseClient(event)
   await assertCanPost(client)
-
-  const { data: body, error: bodyError } = await readValidatedBody(event, (body) =>
-    reportSchema.safeParse(body)
-  )
-  if (bodyError) throw invalidBodyError(bodyError)
+  const body = await validBody(event, reportSchema)
 
   const issues = reportIssues(body)
   if (issues.length) throw reportIssuesError(issues)

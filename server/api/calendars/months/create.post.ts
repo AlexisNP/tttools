@@ -1,4 +1,3 @@
-import { serverSupabaseClient } from "#supabase/server"
 import { calendarMonthSchema, type CalendarMonth } from "@@/models/CalendarMonth"
 
 /**
@@ -6,15 +5,8 @@ import { calendarMonthSchema, type CalendarMonth } from "@@/models/CalendarMonth
  * Later months move up one place: event dates and leap rules follow them.
  */
 export default defineEventHandler(async (event) => {
-  await assertSignedIn(event)
-
-  const client = await serverSupabaseClient(event)
-  await assertCanPost(client)
-  const { data: bodyData, error: schemaError } = await readValidatedBody(event, (body) =>
-    calendarMonthSchema.safeParse(body)
-  )
-
-  if (schemaError) throw invalidBodyError(schemaError)
+  const client = await postingClient(event)
+  const bodyData = await validBody(event, calendarMonthSchema)
   // The month schema leaves the calendar out, as months sent with their calendar have none
   if (!bodyData.calendar_id) {
     throw validationError(

@@ -1,4 +1,3 @@
-import { serverSupabaseClient } from "#supabase/server"
 import { patchEventsSchema } from "@@/models/CalendarEvent"
 
 const EVENTS_ERRORS: Record<string, RequestIssue> = {
@@ -15,21 +14,14 @@ const EVENTS_ERRORS: Record<string, RequestIssue> = {
 }
 
 export default defineEventHandler(async (event) => {
-  await assertSignedIn(event)
-
-  const client = await serverSupabaseClient(event)
-  await assertCanPost(client)
+  const client = await postingClient(event)
 
   const params = validParams(
     event,
     idParamsSchema,
     "L'identifiant du calendrier est manquant ou mal renseigné."
   )
-  const { data: bodyData, error: bodyError } = await readValidatedBody(event, (body) =>
-    patchEventsSchema.safeParse(body)
-  )
-
-  if (bodyError) throw invalidBodyError(bodyError)
+  const bodyData = await validBody(event, patchEventsSchema)
 
   const { error } = await client.rpc("update_calendar_events", {
     target_calendar: params.id,

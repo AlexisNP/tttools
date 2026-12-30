@@ -3,10 +3,7 @@ import { announcementIssues, announcementSchema, type Announcement } from "@@/mo
 
 export default defineEventHandler(async (event) => {
   await requireAnnouncer(event)
-  const { data: body, error: bodyError } = await readValidatedBody(event, (body) =>
-    announcementSchema.safeParse(body)
-  )
-  if (bodyError) throw invalidBodyError(bodyError)
+  const body = await validBody(event, announcementSchema)
 
   const issues = announcementIssues(body)
   if (issues.length) throw announcementIssuesError(issues)

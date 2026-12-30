@@ -1,11 +1,7 @@
-import { serverSupabaseClient } from "#supabase/server"
 import { CHARACTER_PORTRAIT_BUCKET, characterPortraitIssues } from "@@/models/Characters"
 
 export default defineEventHandler(async (event) => {
-  await assertSignedIn(event)
-
-  const client = await serverSupabaseClient(event)
-  await assertCanPost(client)
+  const client = await postingClient(event)
 
   const params = validParams(
     event,

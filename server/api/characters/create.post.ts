@@ -1,17 +1,8 @@
-import { serverSupabaseClient } from "#supabase/server"
 import { characterIssues, postCharacterSchema } from "@@/models/Characters"
 
 export default defineEventHandler(async (event) => {
-  await assertSignedIn(event)
-
-  const client = await serverSupabaseClient(event)
-  await assertCanPost(client)
-
-  const { data: bodyData, error: bodyError } = await readValidatedBody(event, (body) =>
-    postCharacterSchema.safeParse(body)
-  )
-
-  if (bodyError) throw invalidBodyError(bodyError)
+  const client = await postingClient(event)
+  const bodyData = await validBody(event, postCharacterSchema)
 
   const { worldId, ...details } = bodyData
   const issues = characterIssues(details)

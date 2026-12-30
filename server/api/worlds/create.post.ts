@@ -1,17 +1,9 @@
-import { serverSupabaseClient } from "#supabase/server"
 import type { World } from "@@/models/World"
 import { postWorldSchema } from "@@/models/World"
 
 export default defineEventHandler(async (event) => {
-  await assertSignedIn(event)
-
-  const client = await serverSupabaseClient(event)
-  await assertCanPost(client)
-  const { data: bodyData, error: schemaError } = await readValidatedBody(event, (body) =>
-    postWorldSchema.safeParse(body)
-  )
-
-  if (schemaError) throw invalidBodyError(schemaError)
+  const client = await postingClient(event)
+  const bodyData = await validBody(event, postWorldSchema)
 
   try {
     const { data, error } = await client

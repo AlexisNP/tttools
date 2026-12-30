@@ -1,22 +1,14 @@
-import { serverSupabaseClient } from "#supabase/server"
 import { characterCategoriesSchema } from "@@/models/Characters"
 
 export default defineEventHandler(async (event) => {
-  await assertSignedIn(event)
-
-  const client = await serverSupabaseClient(event)
-  await assertCanPost(client)
+  const client = await postingClient(event)
 
   const params = validParams(
     event,
     idParamsSchema,
     "L'identifiant du monde est manquant ou mal renseigné."
   )
-  const { data: bodyData, error: bodyError } = await readValidatedBody(event, (body) =>
-    characterCategoriesSchema.safeParse(body)
-  )
-
-  if (bodyError) throw invalidBodyError(bodyError)
+  const bodyData = await validBody(event, characterCategoriesSchema)
 
   const { error } = await client.rpc("update_character_categories", {
     target_world: params.id,
