@@ -4,6 +4,7 @@ import { PhEye, PhEyeClosed, PhLink, PhPencilSimple, PhTrash } from "@phosphor-i
 import type { Calendar } from "@@/models/CalendarConfig"
 import { isPrivateCharacter, type Character, type CharacterSection } from "@@/models/Characters"
 import type { ContentTarget } from "@@/models/Moderation"
+import type { Relationship } from "@@/models/Relationships"
 import { useToast } from "~/components/ui/toast"
 import { ToastLifetime } from "~/components/ui/toast/use-toast"
 
@@ -58,6 +59,13 @@ const sections = computed({
   get: () => character.value?.sections ?? [],
   set: (value: CharacterSection[]) => {
     if (character.value) loaded.value = { data: { ...character.value, sections: value } }
+  }
+})
+
+const relationships = computed({
+  get: () => character.value?.relationships ?? [],
+  set: (value: Relationship[]) => {
+    if (character.value) loaded.value = { data: { ...character.value, relationships: value } }
   }
 })
 
@@ -202,6 +210,7 @@ async function copyLink() {
 
       <CharacterProfile
         v-model:sections="sections"
+        v-model:relationships="relationships"
         v-model:unsaved="hasUnsaved"
         :character
         @add-portrait="edit"

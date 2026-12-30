@@ -7,10 +7,12 @@ import {
   CardLoading,
   CharacterPortrait,
   CharacterPreviewCard,
+  CharacterRelationshipRow,
   WorldPreviewCard
 } from "#components"
 import type { Calendar } from "@@/models/CalendarConfig"
 import type { Character } from "@@/models/Characters"
+import type { Relationship } from "@@/models/Relationships"
 import { WORLD_SCENES, type World } from "@@/models/World"
 import { kitCalendar } from "../kitCalendar"
 import KitSection from "../components/KitSection.vue"
@@ -107,6 +109,53 @@ const characters: Character[] = [
       { id: -5, name: "port merchants", color: "emerald", hidden: false },
       { id: -6, name: "rebels", color: "violet", hidden: false, secret: true }
     ]
+  }
+]
+
+const relationships: Relationship[] = [
+  {
+    id: -1,
+    name: "big sister",
+    hidden: false,
+    target: {
+      type: "character",
+      id: -1,
+      shortId: "kit-1",
+      name: "Ysolde Marrow",
+      portraitPath: kitPortraits.captain,
+      isPrivate: false
+    }
+  },
+  {
+    id: -2,
+    name: "supporter",
+    hidden: false,
+    target: { type: "category", id: -6, name: "rebels", color: "violet", isPrivate: false }
+  },
+  {
+    id: -3,
+    name: "owes her a ship",
+    hidden: true,
+    target: { type: "character", id: -6, shortId: "kit-6", name: "Nene Adair", isPrivate: false }
+  },
+  {
+    id: -4,
+    name: "sworn enemy",
+    hidden: false,
+    target: {
+      type: "character",
+      id: -2,
+      shortId: "kit-2",
+      name: "The Pale Reeve",
+      portraitPath: kitPortraits.reeve,
+      isPrivate: true
+    }
+  },
+  {
+    id: -5,
+    name: "a transmis ses pages interdites avant de quitter la capitale, puis a tout nié",
+    hidden: false,
+    target: { type: "character", id: -5, shortId: "kit-5", name: longName, isPrivate: true }
   }
 ]
 
@@ -288,6 +337,35 @@ const exploreCards = WORLD_SCENES.map((scene, index) => ({
           <CharacterPortrait variant="row" />
           <CharacterPortrait :image="kitPortraits.captain" variant="thumbnail" />
           <CharacterPortrait variant="thumbnail" />
+        </div>
+      </KitThemed>
+    </div>
+
+    <div class="space-y-2">
+      <h3 class="text-sm font-semibold">Relationships of a character</h3>
+      <p class="max-w-prose text-xs text-muted-foreground">
+        In the side column of a character's page, 260px wide. The first list is the GM's: a
+        character, a category, a relationship hidden from visitors, one with a private character,
+        then long names. Each row has one mark at most, and "hidden" comes first. The second list is
+        what visitors see.
+      </p>
+      <KitThemed>
+        <div class="flex flex-wrap items-start gap-8" data-testid="kit-relationships">
+          <div class="grid w-65 gap-3.5">
+            <CharacterRelationshipRow
+              v-for="relationship in relationships"
+              :key="relationship.id"
+              :relationship
+            />
+          </div>
+          <div class="grid w-65 gap-3.5">
+            <CharacterRelationshipRow
+              v-for="relationship in relationships.slice(0, 2)"
+              :key="relationship.id"
+              :relationship
+              read-only
+            />
+          </div>
         </div>
       </KitThemed>
     </div>

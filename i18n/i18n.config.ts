@@ -948,7 +948,7 @@ export default defineI18nConfig(() => ({
             saved: "The categories were saved.",
             saveError: "The categories could not be saved. Try again.",
             loadError: "The categories could not be loaded.",
-            lost: "These deleted categories will be removed from their characters:",
+            lost: "These deleted categories will be removed from their characters, with the relationships towards them:",
             lostCount: "{category}: {count} character | {category}: {count} characters",
             form: {
               description:
@@ -984,7 +984,7 @@ export default defineI18nConfig(() => ({
           saveError: "The character could not be saved. Try again.",
           delete: "Delete the character",
           deleteText:
-            "{name}, their portrait and their sections will be deleted. You cannot undo this.",
+            "{name}, their portrait, their sections and every relationship with them will be deleted. You cannot undo this.",
           deleted: "{name} was deleted.",
           deleteError: "The deletion did not work. Try again.",
           copyLink: "Copy link",
@@ -1115,7 +1115,6 @@ export default defineI18nConfig(() => ({
               appearance: "Appearance",
               personality: "Personality",
               story: "Story",
-              relations: "Relations",
               secrets: "Secrets"
             },
             unsaved: "You are writing in another section. Save it or cancel first.",
@@ -1128,6 +1127,38 @@ export default defineI18nConfig(() => ({
               text: "The section you are writing is not saved. Its changes will be lost.",
               stay: "Keep writing",
               leave: "Leave the page"
+            }
+          },
+          relationship: {
+            title: "Relationships",
+            empty: "Who matters to {name}? Add a character or a category.",
+            add: "Add a relationship",
+            editTitle: "Edit the relationship",
+            actions: "Actions for the relationship with {name}",
+            hidden: "Hidden from visitors",
+            hide: "Hide from visitors",
+            show: "Show to visitors",
+            targetCharacter: "Private character",
+            targetCategory: "Private category",
+            full: "A character has {max} relationships at most.",
+            delete: "Delete the relationship",
+            deleteText: '"{name}", towards {target}, will be deleted. You cannot undo this.',
+            saveError: "The relationship could not be saved. Try again.",
+            form: {
+              help: "Choose a character or a category, then say what links it to {name}.",
+              target: "Character or category",
+              search: "Search",
+              none: "Nothing has this name.",
+              loadError: "the characters could not be loaded.",
+              change: "Change",
+              privateCharacter:
+                "This character is private, so only you will see this relationship.",
+              privateCategory: "This category is private, so only you will see this relationship.",
+              isTo: "To {source}, {target} is",
+              isIn: "To {target}, {source} is",
+              exampleTo: "For example: sister, mentor, rival.",
+              exampleIn: "For example: supporter, treasurer, sworn enemy.",
+              hideHint: "Nothing tells them that a relationship is hidden."
             }
           },
           list: {
@@ -2924,7 +2955,7 @@ export default defineI18nConfig(() => ({
             saved: "Les catégories ont été enregistrées.",
             saveError: "Les catégories n'ont pas pu être enregistrées. Réessayez.",
             loadError: "Les catégories n'ont pas pu être chargées.",
-            lost: "Ces catégories supprimées seront retirées de leurs personnages\u00a0:",
+            lost: "Ces catégories supprimées seront retirées de leurs personnages, avec les relations envers elles\u00a0:",
             lostCount:
               "{category}\u00a0: {count} personnage | {category}\u00a0: {count} personnages",
             form: {
@@ -2961,7 +2992,7 @@ export default defineI18nConfig(() => ({
           saveError: "Le personnage n'a pas pu être enregistré. Réessayez.",
           delete: "Supprimer le personnage",
           deleteText:
-            "{name}, son portrait et ses sections seront supprimés. Cette action est définitive.",
+            "{name}, son portrait, ses sections et toutes ses relations, dans les deux sens, seront supprimés. Cette action est définitive.",
           deleted: "{name} a été supprimé.",
           deleteError: "La suppression n'a pas fonctionné. Réessayez.",
           copyLink: "Copier le lien",
@@ -3092,7 +3123,6 @@ export default defineI18nConfig(() => ({
               appearance: "Apparence",
               personality: "Caractère",
               story: "Histoire",
-              relations: "Relations",
               secrets: "Secrets"
             },
             unsaved: "Vous écrivez dans une autre section. Enregistrez-la ou annulez d'abord.",
@@ -3105,6 +3135,37 @@ export default defineI18nConfig(() => ({
               text: "La section que vous écrivez n'est pas enregistrée. Ses modifications seront perdues.",
               stay: "Continuer à écrire",
               leave: "Quitter la page"
+            }
+          },
+          relationship: {
+            title: "Relations",
+            empty: "Qui compte pour {name}\u00a0? Ajoutez un personnage ou une catégorie.",
+            add: "Ajouter une relation",
+            editTitle: "Modifier la relation",
+            actions: "Actions pour la relation avec {name}",
+            hidden: "Cachée aux visiteurs",
+            hide: "Cacher aux visiteurs",
+            show: "Montrer aux visiteurs",
+            targetCharacter: "Personnage privé",
+            targetCategory: "Catégorie privée",
+            full: "Un personnage a {max} relations au plus.",
+            delete: "Supprimer la relation",
+            deleteText: "« {name} », envers {target}, sera supprimée. Cette action est définitive.",
+            saveError: "La relation n'a pas pu être enregistrée. Réessayez.",
+            form: {
+              help: "Choisissez un personnage ou une catégorie, puis dites ce qui le lie à {name}.",
+              target: "Personnage ou catégorie",
+              search: "Rechercher",
+              none: "Rien ne porte ce nom.",
+              loadError: "les personnages n'ont pas pu être chargés.",
+              change: "Changer",
+              privateCharacter: "Ce personnage est privé, donc vous seul verrez cette relation.",
+              privateCategory: "Cette catégorie est privée, donc vous seul verrez cette relation.",
+              isTo: "Pour {source}, {target} est",
+              isIn: "Pour {target}, {source} est",
+              exampleTo: "Par exemple\u00a0: sœur, mentor, rivale.",
+              exampleIn: "Par exemple\u00a0: sympathisante, trésorière, ennemie jurée.",
+              hideHint: "Rien ne leur dit qu'une relation est cachée."
             }
           },
           list: {

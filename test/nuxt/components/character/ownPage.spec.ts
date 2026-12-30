@@ -77,6 +77,31 @@ describe("a character's page for its GM", () => {
     expect(byTestId("moderation-notice-character")).toBeNull()
   })
 
+  it("lists the relationships beside the facts, and keeps a change", async () => {
+    registerEndpoint("/api/characters/relationships/1", {
+      method: "PATCH",
+      handler: () => ({ ...sister, hidden: true })
+    })
+    const sister = {
+      id: 1,
+      name: "big sister",
+      hidden: false,
+      target: { type: "character" as const, id: 8, shortId: "i", name: "Ilse", isPrivate: false }
+    }
+    await mountPage({ relationships: [sister] })
+    expect(byTestId("character-relationships")!.closest("aside")).not.toBeNull()
+    expect(byTestId("character-relationship-mark")).toBeNull()
+
+    byTestId("character-relationship-menu")!.dispatchEvent(
+      new KeyboardEvent("keydown", { key: "Enter", bubbles: true })
+    )
+    await vi.waitFor(() => expect(byTestId("character-relationship-toggle")).not.toBeNull())
+    byTestId("character-relationship-toggle")!.click()
+    await vi.waitFor(() =>
+      expect(text(byTestId("character-relationship-mark"))).toBe("Hidden from visitors")
+    )
+  })
+
   it("says a public character is private when its category is, and offers no link", async () => {
     await mountPage({ categories: [{ id: 4, name: "traitors", hidden: true }] })
     expect(text(byTestId("character-status"))).toBe(
