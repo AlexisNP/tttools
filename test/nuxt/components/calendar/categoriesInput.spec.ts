@@ -157,10 +157,10 @@ describe("categories input", () => {
         { name: "sailors", color: "red", hidden: true },
         { name: "", color: "red", hidden: false }
       ],
-      { i18nPrefix: "entity.character.category.form", i18nValues: { world: "Léïm" } }
+      { i18nPrefix: "entity.character.category.form", i18nValues: { world: "Léïm", max: 10 } }
     )
     await toggle(0)
-    expect(wrapper.text()).toContain("Each character of Léïm can have one category.")
+    expect(wrapper.text()).toContain("Each character of Léïm can have up to 10 categories.")
     expect(wrapper.text()).toContain("Visitors see neither the category nor its characters.")
     expect(messages()).toEqual(["Error: sailors has the same name as another category."])
     expect(wrapper.html()).not.toContain("entity.character")

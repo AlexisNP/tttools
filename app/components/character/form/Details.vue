@@ -69,16 +69,11 @@ const calendarId = computed({
 })
 
 const { categories, hasFailed: hasCategoriesFailed } = useCharacterCategories(world.id!)
-const chosenCategory = computed(() => {
-  const choices = categories.value ?? character?.categories ?? []
-  return choices.find((category) => category.id === form.value.categoryId)
-})
-const categoryId = computed({
-  get: () => String(chosenCategory.value?.id ?? "none"),
-  set: (value) => {
-    form.value.categoryId = value === "none" ? null : Number(value)
-  }
-})
+const categoryChoices = computed(() => categories.value ?? character?.categories ?? [])
+const chosenCategories = computed(() =>
+  categoryChoices.value.filter(({ id }) => id !== undefined && form.value.categoryIds.includes(id))
+)
+const hasPrivateCategory = computed(() => chosenCategories.value.some(({ hidden }) => hidden))
 
 const visibility = computed({
   get: () => (form.value.hidden ? "private" : "public"),
@@ -88,7 +83,7 @@ const visibility = computed({
 })
 
 const visibilityHelp = computed(() =>
-  visibility.value === "public" && chosenCategory.value?.hidden
+  visibility.value === "public" && hasPrivateCategory.value
     ? t("entity.character.privateByCategory")
     : t(`entity.character.${visibility.value}Help`, { world: world.name })
 )
@@ -110,7 +105,7 @@ async function submit() {
 
   const { categoryIds: _, ...fields } = toCharacter(form.value)
   const details = categories.value
-    ? { ...fields, categoryIds: chosenCategory.value ? [chosenCategory.value.id!] : [] }
+    ? { ...fields, categoryIds: chosenCategories.value.map(({ id }) => id!) }
     : fields
   const { data: saved, error } = await tryCatch(
     character
@@ -197,41 +192,16 @@ async function submit() {
     </div>
 
     <div class="grid grid-cols-1 gap-2">
-      <UiLabel :for="`${id}-category`">{{ $t("entity.category.nameSingular") }}</UiLabel>
-      <UiSelect v-model="categoryId" :disabled="!categories">
-        <UiSelectTrigger
-          :id="`${id}-category`"
-          class="min-w-0"
-          :aria-describedby="`${id}-category-help`"
-          data-testid="character-category-select"
-        >
-          <UiSelectValue as-child>
-            <span
-              v-if="chosenCategory"
-              class="bgc min-w-0 before:shrink-0"
-              :class="`element-${chosenCategory.color ?? 'none'}`"
-            >
-              <span class="truncate">{{ capitalize(chosenCategory.name) }}</span>
-            </span>
-            <span v-else class="truncate">{{ $t("entity.character.category.none") }}</span>
-          </UiSelectValue>
-        </UiSelectTrigger>
-        <UiSelectContent>
-          <UiSelectItem value="none">{{ $t("entity.character.category.none") }}</UiSelectItem>
-          <UiSelectItem
-            v-for="category in categories"
-            :key="category.id"
-            :value="String(category.id)"
-          >
-            <span
-              class="bgc wrap-anywhere before:shrink-0"
-              :class="`element-${category.color ?? 'none'}`"
-            >
-              {{ capitalize(category.name) }}
-            </span>
-          </UiSelectItem>
-        </UiSelectContent>
-      </UiSelect>
+      <span :id="`${id}-categories`" class="text-sm leading-none font-medium">
+        {{ $t("entity.category.namePlural") }}
+      </span>
+      <CharacterInputCategories
+        v-model="form.categoryIds"
+        :categories="categoryChoices"
+        :disabled="!categories"
+        :aria-labelledby="`${id}-categories`"
+        :aria-describedby="`${id}-category-help`"
+      />
       <div :id="`${id}-category-help`">
         <FieldError v-if="hasCategoriesFailed" data-testid="character-category-error">
           {{ $t("entity.character.category.loadError") }}
@@ -240,7 +210,7 @@ async function submit() {
           {{ $t("entity.character.category.help") }}
         </p>
       </div>
-      <WarningNote v-if="chosenCategory?.hidden" data-testid="character-category-private">
+      <WarningNote v-if="hasPrivateCategory" data-testid="character-category-private">
         {{ $t("entity.character.category.makesPrivate") }}
       </WarningNote>
     </div>

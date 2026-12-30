@@ -937,7 +937,10 @@ export default defineI18nConfig(() => ({
             private: "Private category",
             first: "Create categories to group your characters, by family or by crew for example.",
             help: "Categories are created and edited on the Characters page.",
-            makesPrivate: "This category is private. Only you will see this character.",
+            add: "Add",
+            removeOne: "Remove {category}",
+            fullCharacter: "A character has at most {max} categories.",
+            makesPrivate: "One of these categories is private. Only you will see this character.",
             saved: "The categories were saved.",
             saveError: "The categories could not be saved. Try again.",
             loadError: "The categories could not be loaded.",
@@ -945,7 +948,7 @@ export default defineI18nConfig(() => ({
             lostCount: "{category}: {count} character | {category}: {count} characters",
             form: {
               description:
-                "Each character of {world} can have one category. Only you see the characters of a private category.",
+                "Each character of {world} can have up to {max} categories. Only you see the characters of a private category.",
               newLabel: "New category",
               namePlaceholder: "Category name",
               name: "Category name",
@@ -2903,7 +2906,10 @@ export default defineI18nConfig(() => ({
             first:
               "Créez des catégories pour ranger vos personnages, par famille ou par équipage par exemple.",
             help: "Les catégories se créent et se modifient sur la page Personnages.",
-            makesPrivate: "Cette catégorie est privée. Vous seul verrez ce personnage.",
+            add: "Ajouter",
+            removeOne: "Retirer {category}",
+            fullCharacter: "Un personnage a au plus {max} catégories.",
+            makesPrivate: "Une de ces catégories est privée. Vous seul verrez ce personnage.",
             saved: "Les catégories ont été enregistrées.",
             saveError: "Les catégories n'ont pas pu être enregistrées. Réessayez.",
             loadError: "Les catégories n'ont pas pu être chargées.",
@@ -2912,7 +2918,7 @@ export default defineI18nConfig(() => ({
               "{category}\u00a0: {count} personnage | {category}\u00a0: {count} personnages",
             form: {
               description:
-                "Chaque personnage de {world} peut avoir une catégorie. Vous seul voyez les personnages d'une catégorie privée.",
+                "Chaque personnage de {world} peut avoir jusqu'à {max} catégories. Vous seul voyez les personnages d'une catégorie privée.",
               newLabel: "Nouvelle catégorie",
               namePlaceholder: "Nom de la catégorie",
               name: "Nom de la catégorie",

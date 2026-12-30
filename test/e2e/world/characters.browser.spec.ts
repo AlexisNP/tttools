@@ -299,7 +299,10 @@ describe("a character's page", async () => {
     await saveCategories()
 
     await row("Perle").getByTestId("character-row-edit").click()
-    await pick("character-category-select", "Merchants")
+    await page.getByTestId("character-category-add").click()
+    await page.getByTestId("character-category-option").filter({ hasText: "Merchants" }).click()
+    await page.keyboard.press("Escape")
+    await page.getByTestId("character-category-options").waitFor({ state: "detached" })
     await page.getByTestId("character-save").click()
     await page.getByTestId("character-form").waitFor({ state: "detached" })
     await expect.poll(groups).toEqual([

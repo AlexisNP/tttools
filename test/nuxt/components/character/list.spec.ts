@@ -309,7 +309,7 @@ describe("the list of a world's characters", () => {
       await click(inRow("Ysolde", "edit"))
       await vi.waitFor(() => expect(byTestId("character-form")).not.toBeNull())
       await vi.waitFor(() =>
-        expect(byTestId<HTMLButtonElement>("character-category-select")!.disabled).toBe(false)
+        expect(byTestId<HTMLButtonElement>("character-category-add")!.disabled).toBe(false)
       )
     }
 

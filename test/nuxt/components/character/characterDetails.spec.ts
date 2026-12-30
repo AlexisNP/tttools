@@ -1,15 +1,17 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { mountSuspended, registerEndpoint } from "@nuxt/test-utils/runtime"
-import { flushPromises, type VueWrapper } from "@vue/test-utils"
+import { flushPromises } from "@vue/test-utils"
 import { createError, getMethod, readBody, readMultipartFormData } from "h3"
 import { CharacterFacts, CharacterFormDetails, CharacterInputDate } from "#components"
 import type { Calendar } from "@@/models/CalendarConfig"
+import type { Category } from "@@/models/Category"
 import type { Character } from "@@/models/Characters"
 import type { World } from "@@/models/World"
 import { Select } from "~/components/ui/select"
 import { useToast } from "~/components/ui/toast"
 import { useCalendar } from "~/stores/CalendarStore"
 import { calendar, GM_ID } from "../../fixtures"
+import { allByTestId, byTestId, text } from "../../helpers"
 
 const { prepareImage } = vi.hoisted(() => ({ prepareImage: vi.fn() }))
 vi.mock("~/utils/browser/imageForm", async (importOriginal) => ({
@@ -20,9 +22,10 @@ vi.mock("~/utils/browser/imageForm", async (importOriginal) => ({
 const sailors = { id: 3, name: "sailors", color: "blue" as const, hidden: false }
 const traitors = { id: 4, name: "traitors", color: "red" as const, hidden: true }
 let categoriesFail = false
+let stored: Category[] = [sailors, traitors]
 registerEndpoint("/api/worlds/7/character-categories", () => {
   if (categoriesFail) throw createError({ statusCode: 500 })
-  return { data: [sailors, traitors] }
+  return { data: stored }
 })
 
 const saves: unknown[] = []
@@ -81,6 +84,7 @@ beforeEach(() => {
   failure = null
   portraitFails = false
   categoriesFail = false
+  stored = [sailors, traitors]
   vi.spyOn(URL, "createObjectURL").mockReturnValue("blob:test/preview")
   vi.spyOn(URL, "revokeObjectURL").mockImplementation(() => {})
   vi.spyOn(HTMLImageElement.prototype, "naturalWidth", "get").mockReturnValue(800)
@@ -104,15 +108,13 @@ describe("character details form", () => {
     const isSettled = () =>
       categoriesFail
         ? form.find('[data-testid="character-category-error"]').exists()
-        : !isCategoryDisabled(form)
+        : !form.find('[data-testid="character-category-add"][disabled]').exists()
     await vi.waitFor(async () => {
       await flushPromises()
       expect(isSettled()).toBe(true)
     })
     return form
   }
-  const isCategoryDisabled = (form: VueWrapper) =>
-    form.get('[data-testid="character-category-select"]').attributes("disabled") !== undefined
   type Form = Awaited<ReturnType<typeof mountForm>>
   const field = (form: Form, id: string) => form.get(`[data-testid="character-${id}"]`)
   const isDisabled = (form: Form) => field(form, "save").attributes("disabled") !== undefined
@@ -162,7 +164,7 @@ describe("character details form", () => {
     const form = await mountForm({ birth })
     expect(form.find('[data-testid="character-only-years"]').exists()).toBe(false)
 
-    form.findAllComponents(Select)[1]!.vm.$emit("update:modelValue", "43")
+    form.findAllComponents(Select)[0]!.vm.$emit("update:modelValue", "43")
     await flushPromises()
 
     expect(form.get('[data-testid="character-only-years"]').text()).toMatch(/^Only the years/)
@@ -175,45 +177,111 @@ describe("character details form", () => {
     })
   })
 
-  const chooseCategory = async (form: Form, value: string) => {
-    form.findAllComponents(Select)[0]!.vm.$emit("update:modelValue", value)
+  const chosen = (form: Form) =>
+    form.findAll('[data-testid="character-category-chosen"]').map((one) => one.text())
+  const option = (name: string) =>
+    allByTestId("character-category-option").find((one) => text(one).startsWith(name))!
+  const tick = async (name: string) => {
+    option(name).querySelector("button")!.click()
     await flushPromises()
   }
+  const openCategories = async (form: Form) => {
+    await field(form, "category-add").trigger("click")
+    await vi.waitFor(() => expect(byTestId("character-category-options")).not.toBeNull())
+  }
 
-  it("saves the category chosen, or none", async () => {
+  it("saves the categories ticked, and those removed", async () => {
     const form = await mountForm()
-    expect(field(form, "category-select").text()).toBe("No category")
-    await chooseCategory(form, "3")
-    expect(field(form, "category-select").text()).toBe("Sailors")
-    expect(field(form, "category-select").find(".element-blue").exists()).toBe(true)
+    expect(chosen(form)).toEqual([])
+    await openCategories(form)
+    expect(byTestId("character-category-search")).toBeNull()
+    await tick("Traitors")
+    await tick("Sailors")
+    expect(chosen(form)).toEqual(["Sailors", "Traitors"])
+    expect(form.find('[data-testid="character-category-chosen"] .element-blue').exists()).toBe(true)
+    await tick("Traitors")
+    expect(chosen(form)).toEqual(["Sailors"])
+    await tick("Traitors")
+    await submit(form)
+    expect(saves[0]).toMatchObject({ categoryIds: [3, 4] })
+  })
+
+  it("removes a category from its own button, then goes to the next one", async () => {
+    const form = await mountForm({ categories: [sailors, traitors] })
+    const buttons = () => form.findAll('[data-testid="character-category-remove"]')
+    expect(buttons().map((one) => one.attributes("aria-label"))).toEqual([
+      "Remove Sailors",
+      "Remove Traitors"
+    ])
+    await buttons()[0]!.trigger("click")
+    await flushPromises()
+    expect(chosen(form)).toEqual(["Traitors"])
+    expect(document.activeElement).toBe(buttons()[0]!.element)
+    await buttons()[0]!.trigger("click")
+    await flushPromises()
+    expect(document.activeElement).toBe(field(form, "category-add").element)
+    await submit(form)
+    expect(saves[0]).toMatchObject({ categoryIds: [] })
+  })
+
+  it("forgets a category deleted meanwhile", async () => {
+    const form = await mountForm({ categories: [{ id: 99, name: "gone" }, sailors] })
+    expect(chosen(form)).toEqual(["Sailors"])
     await submit(form)
     expect(saves[0]).toMatchObject({ categoryIds: [3] })
+  })
 
-    const other = await mountForm({ categories: [sailors] })
-    expect(field(other, "category-select").text()).toBe("Sailors")
-    await chooseCategory(other, "none")
-    await submit(other)
-    expect(saves[1]).toMatchObject({ categoryIds: [] })
+  it("stops at 10 categories, with a search in a long list", async () => {
+    stored = Array.from({ length: 12 }, (_, index) => ({ id: index + 1, name: `group ${index}` }))
+    const form = await mountForm({ categories: stored.slice(0, 9) })
+    await openCategories(form)
+    expect(text(byTestId("character-category-full"))).toBe("")
+
+    const search = byTestId<HTMLInputElement>("character-category-search")!
+    search.value = "GROUP 11"
+    search.dispatchEvent(new Event("input"))
+    await flushPromises()
+    expect(allByTestId("character-category-option").map(text)).toEqual(["Group 11"])
+    await tick("Group 11")
+    expect(text(byTestId("character-category-full"))).toBe("A character has at most 10 categories.")
+
+    search.value = ""
+    search.dispatchEvent(new Event("input"))
+    await flushPromises()
+    const isOff = (name: string) => option(name).querySelector("button")!.disabled
+    expect([isOff("Group 10"), isOff("Group 0")]).toEqual([true, false])
+    await tick("Group 0")
+    expect(isOff("Group 10")).toBe(false)
+  })
+
+  it("offers nothing to add in a world without categories", async () => {
+    stored = []
+    const form = await mountForm()
+    expect(form.find('[data-testid="character-category-add"]').exists()).toBe(false)
+    expect(form.text()).toContain("Categories are created and edited on the Characters page.")
   })
 
   it("says a private category makes the character private", async () => {
-    const form = await mountForm()
+    const form = await mountForm({ categories: [sailors] })
     expect(form.find('[data-testid="character-category-private"]').exists()).toBe(false)
     expect(form.text()).toContain("Anyone with the link can see this character")
 
-    await chooseCategory(form, "4")
+    await openCategories(form)
+    expect(option("Traitors").querySelector('[aria-label="Private category"]')).not.toBeNull()
+    await tick("Traitors")
     expect(field(form, "category-private").text()).toBe(
-      "This category is private. Only you will see this character."
+      "One of these categories is private. Only you will see this character."
     )
     expect(form.text()).not.toContain("Anyone with the link")
     expect(form.text()).toContain("Private, because one of its categories is private")
   })
 
-  it("leaves the category alone when the categories cannot be loaded", async () => {
+  it("leaves the categories alone when they cannot be loaded", async () => {
     categoriesFail = true
     const form = await mountForm({ categories: [sailors] })
-    expect(isCategoryDisabled(form)).toBe(true)
-    expect(field(form, "category-select").text()).toBe("Sailors")
+    expect(field(form, "category-add").attributes("disabled")).toBeDefined()
+    expect(chosen(form)).toEqual(["Sailors"])
+    expect(form.find('[data-testid="character-category-remove"]').exists()).toBe(false)
     expect(field(form, "category-error").text()).toBe("Error: The categories could not be loaded.")
     await submit(form)
     expect(saves).toHaveLength(1)

@@ -1,7 +1,7 @@
 <script lang="ts" setup>
 import { PhCircleNotch, PhX } from "@phosphor-icons/vue"
 import type { Category } from "@@/models/Category"
-import type { Character } from "@@/models/Characters"
+import { CHARACTER_CATEGORIES_MAX, type Character } from "@@/models/Characters"
 import type { World } from "@@/models/World"
 import { useToast } from "~/components/ui/toast"
 import { ToastLifetime } from "~/components/ui/toast/use-toast"
@@ -27,6 +27,7 @@ const { t } = useI18n()
 const { toast } = useToast()
 const { tellIfBanned } = useAccountBan()
 
+const texts = computed(() => ({ world: world.name, max: CHARACTER_CATEGORIES_MAX }))
 const form = ref<FormCategory[]>()
 const isLoading = ref(false)
 const hasError = ref(false)
@@ -94,7 +95,7 @@ async function submit() {
         {{ $t("entity.category.namePlural") }}
       </UiAlertDialogTitle>
       <UiAlertDialogDescription class="sr-only">
-        {{ $t("entity.character.category.form.description", { world: world.name }) }}
+        {{ $t("entity.character.category.form.description", texts) }}
       </UiAlertDialogDescription>
 
       <UiButton
@@ -118,7 +119,7 @@ async function submit() {
           v-if="form"
           v-model="form"
           i18n-prefix="entity.character.category.form"
-          :i18n-values="{ world: world.name }"
+          :i18n-values="texts"
         />
         <div v-else-if="hasFailed" class="grid justify-items-start gap-2">
           <FieldError role="alert" data-testid="character-categories-load-error">

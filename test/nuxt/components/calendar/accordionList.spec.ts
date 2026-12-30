@@ -132,9 +132,9 @@ describe("accordion list", () => {
   it("fills its description with the values it is given", async () => {
     const { wrapper } = await mountList([], {
       i18nPrefix: "entity.character.category.form",
-      i18nValues: { world: "Léïm" }
+      i18nValues: { world: "Léïm", max: 10 }
     })
-    expect(wrapper.text()).toContain("Each character of Léïm can have one category.")
+    expect(wrapper.text()).toContain("Each character of Léïm can have up to 10 categories.")
   })
 
   it("names each item's toggle and delete button after it, or as unnamed", async () => {
