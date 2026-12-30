@@ -60,7 +60,12 @@ const characters: Character[] = [
     description: "Harbour captain of Gullhaven. She owes her ship to nobody.",
     hidden: false,
     portraitPath: kitPortraits.captain,
-    birth: inYear(1418)
+    birth: inYear(1418),
+    categories: [
+      { id: -3, name: "crew of the Grey Heron", color: "sky", hidden: false },
+      { id: -4, name: "house Marrow", color: "amber", hidden: false },
+      { id: -1, name: "sailors", color: "blue", hidden: false }
+    ]
   },
   {
     id: -2,
@@ -78,6 +83,7 @@ const characters: Character[] = [
     name: "The keeper of the third bridge of Gullhaven",
     description: "Asks for a true story as a toll.",
     hidden: false,
+    categories: [{ id: -2, name: "traitors", color: "red", hidden: true }],
     death: inYear(1450)
   },
   { id: -4, shortId: "kit-4", name: "Tobin", hidden: true },
@@ -92,7 +98,16 @@ const characters: Character[] = [
     birth: inYear(-120),
     death: inYear(1449)
   },
-  { id: -6, shortId: "kit-6", name: "Nene Adair", hidden: false }
+  {
+    id: -6,
+    shortId: "kit-6",
+    name: "Nene Adair",
+    hidden: false,
+    categories: [
+      { id: -5, name: "port merchants", color: "emerald", hidden: false },
+      { id: -6, name: "rebels", color: "violet", hidden: false, secret: true }
+    ]
+  }
 ]
 
 const [, withPortrait, , withoutPortrait] = kitCalendar("en").characters!
@@ -229,8 +244,9 @@ const exploreCards = WORLD_SCENES.map((scene, index) => ({
       <h3 class="text-sm font-semibold">Character preview card</h3>
       <p class="max-w-prose text-xs text-muted-foreground">
         The portrait keeps the top of its image. Only the character's GM receives private
-        characters, so only they see "Private". Without a portrait, a summary or dates, the card
-        leaves them out.
+        characters, so only they see "Private". The keeper of the third bridge is private because
+        its category is. Nene Adair is public, and the closed eye marks a category that only her GM
+        sees. Without a portrait, a summary, a category or dates, the card leaves them out.
       </p>
       <KitThemed>
         <div class="grid gap-2 lg:grid-cols-2" data-testid="kit-characters">
@@ -249,7 +265,8 @@ const exploreCards = WORLD_SCENES.map((scene, index) => ({
       <p class="max-w-prose text-xs text-muted-foreground">
         On a character's page, 260px wide, and 132px on phones. The box is always 4:5. In order: a
         portrait, none, a wide image cut on both sides, a file that no longer exists. Then the
-        thumbnail of the lists, 32px wide, with a portrait and without.
+        square of the Characters page, 40px wide, and the thumbnail of the other lists, 32px wide,
+        each with a portrait and without.
       </p>
       <KitThemed>
         <div class="flex flex-wrap items-start gap-4" data-testid="kit-portraits">
@@ -267,6 +284,8 @@ const exploreCards = WORLD_SCENES.map((scene, index) => ({
             />
           </div>
           <div class="w-33"><CharacterPortrait :image="kitPortraits.missing" /></div>
+          <CharacterPortrait :image="kitPortraits.captain" variant="row" />
+          <CharacterPortrait variant="row" />
           <CharacterPortrait :image="kitPortraits.captain" variant="thumbnail" />
           <CharacterPortrait variant="thumbnail" />
         </div>

@@ -1,4 +1,3 @@
-import { serverSupabaseClient } from "#supabase/server"
 import { characterSectionOrderSchema } from "@@/models/Characters"
 
 const ORDER_ERRORS = issuesByCode("ids", {
@@ -6,21 +5,14 @@ const ORDER_ERRORS = issuesByCode("ids", {
 })
 
 export default defineEventHandler(async (event) => {
-  await assertSignedIn(event)
-
-  const client = await serverSupabaseClient(event)
-  await assertCanPost(client)
+  const client = await postingClient(event)
 
   const params = validParams(
     event,
     idParamsSchema,
     "L'identifiant du personnage est manquant ou mal renseigné."
   )
-  const { data: bodyData, error: bodyError } = await readValidatedBody(event, (body) =>
-    characterSectionOrderSchema.safeParse(body)
-  )
-
-  if (bodyError) throw invalidBodyError(bodyError)
+  const bodyData = await validBody(event, characterSectionOrderSchema)
 
   const { error } = await client.rpc("order_character_sections", {
     target_character: params.id,

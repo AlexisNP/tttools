@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest"
 import { z } from "zod"
-import { schemaIssues, writeError } from "@@/server/utils/request/apiErrors"
+import { issuesByCode, schemaIssues, writeError } from "@@/server/utils/request/apiErrors"
 
 describe("schemaIssues", () => {
   const schema = z.object({
@@ -41,4 +41,19 @@ describe("writeError", () => {
       expect(writeError(error, "Refused")).toMatchObject({ status: 500, message: "Refused" })
     }
   )
+})
+
+describe("issuesByCode", () => {
+  it("gives each code its issue, on a field or deeper in the body", () => {
+    expect(issuesByCode("ids", { unknown_event: "Gone." })).toEqual({
+      unknown_event: { path: ["ids"], code: "unknown_event", message: "Gone." }
+    })
+    expect(issuesByCode(["changes", "category"], { unknown_category: "Gone." })).toEqual({
+      unknown_category: {
+        path: ["changes", "category"],
+        code: "unknown_category",
+        message: "Gone."
+      }
+    })
+  })
 })

@@ -1,4 +1,3 @@
-import { serverSupabaseClient } from "#supabase/server"
 import type { Calendar } from "@@/models/CalendarConfig"
 import { postCalendarSchema } from "@@/models/CalendarConfig"
 import { inCalendarOrder } from "@@/models/CalendarMonth"
@@ -7,15 +6,8 @@ import { sortEras } from "@@/models/Era"
 import { calendarFrame } from "#shared/utils/calendar"
 
 export default defineEventHandler(async (event) => {
-  await assertSignedIn(event)
-
-  const client = await serverSupabaseClient(event)
-  await assertCanPost(client)
-  const { data: bodyData, error: schemaError } = await readValidatedBody(event, (body) =>
-    postCalendarSchema.safeParse(body)
-  )
-
-  if (schemaError) throw invalidBodyError(schemaError)
+  const client = await postingClient(event)
+  const bodyData = await validBody(event, postCalendarSchema)
 
   // Season start days and era dates against the months' lengths: the schema only knows them when
   // leap rules are sent, and a calendar created without any has none

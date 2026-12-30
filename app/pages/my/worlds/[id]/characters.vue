@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-import { PhPlus } from "@phosphor-icons/vue"
+import { PhPlus, PhTag } from "@phosphor-icons/vue"
 import type { Calendar } from "@@/models/CalendarConfig"
 import type { Character } from "@@/models/Characters"
 import type { World } from "@@/models/World"
@@ -14,27 +14,39 @@ const id = useRoute().params.id
 const user = useSupabaseUser()
 useLeaveOnSignOut()
 
-const [{ data: loaded, error: worldError }, { data: characters, error }, { data: calendars }] =
-  await Promise.all([
-    useFetch<{ data: World | null }>("/api/worlds/query", {
-      key: `user-world-${id}`,
-      query: { id }
-    }),
-    useFetch<{ data: Character[] }>("/api/characters/query", {
-      key: `world-characters-${id}`,
-      query: { worldId: id }
-    }),
-    useFetch<{ data: Calendar[] }>("/api/calendars/query", {
-      key: `world-calendars-${id}`,
-      query: { worldId: id }
-    })
-  ])
+const { categories, hasFailed, refresh: refreshCategories } = useCharacterCategories(String(id))
+const [
+  { data: loaded, error: worldError },
+  { data: characters, error, refresh: refreshCharacters },
+  { data: calendars }
+] = await Promise.all([
+  useFetch<{ data: World | null }>("/api/worlds/query", {
+    key: `user-world-${id}`,
+    query: { id }
+  }),
+  useFetch<{ data: Character[] }>("/api/characters/query", {
+    key: `world-characters-${id}`,
+    query: { worldId: id }
+  }),
+  useFetch<{ data: Calendar[] }>("/api/calendars/query", {
+    key: `world-calendars-${id}`,
+    query: { worldId: id }
+  })
+])
 throwLoadError(worldError.value, "World not loaded")
 
 const world = computed(() => {
   const data = loaded.value?.data
   return data && data.gmId === user.value?.sub ? data : null
 })
+
+const isManaging = ref(false)
+const hasOpenedCategories = useOpenedOnce(isManaging)
+
+async function handleCategoriesSaved() {
+  await Promise.all([refreshCategories(), refreshCharacters()])
+  isManaging.value = false
+}
 </script>
 
 <template>
@@ -51,12 +63,25 @@ const world = computed(() => {
 
       <header class="mb-6 flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
         <Heading level="h1">{{ $t("entity.character.namePlural") }}</Heading>
-        <CharacterNew v-if="calendars?.data" v-slot="{ open }" :world :calendars="calendars.data">
-          <UiButton type="button" class="gap-1.5" data-testid="character-new" @click="open">
-            <PhPlus size="18" />
-            {{ $t("entity.character.new") }}
+        <div class="flex flex-wrap gap-2">
+          <UiButton
+            v-if="characters"
+            type="button"
+            variant="outline"
+            class="gap-1.5"
+            data-testid="character-categories"
+            @click="isManaging = true"
+          >
+            <PhTag size="18" />
+            {{ $t("entity.category.namePlural") }}
           </UiButton>
-        </CharacterNew>
+          <CharacterNew v-if="calendars?.data" v-slot="{ open }" :world :calendars="calendars.data">
+            <UiButton type="button" class="gap-1.5" data-testid="character-new" @click="open">
+              <PhPlus size="18" />
+              {{ $t("entity.character.new") }}
+            </UiButton>
+          </CharacterNew>
+        </div>
       </header>
 
       <CardError v-if="error" class="max-w-xl">
@@ -66,7 +91,26 @@ const world = computed(() => {
       <CardEmpty v-else-if="!characters?.data.length" class="max-w-xl">
         <p>{{ $t("entity.character.list.empty") }}</p>
       </CardEmpty>
-      <CharacterList v-else :characters="characters.data" :gm-id="world.gmId" />
+      <CharacterList
+        v-else
+        :characters="characters.data"
+        :categories
+        :world
+        :calendars="calendars?.data"
+        :reload="refreshCharacters"
+      />
+
+      <LazyCharacterDialogCategories
+        v-if="hasOpenedCategories"
+        :open="isManaging"
+        :world
+        :characters="characters?.data ?? []"
+        :categories
+        :has-failed="hasFailed"
+        @saved="handleCategoriesSaved"
+        @close="isManaging = false"
+        @retry="refreshCategories"
+      />
     </template>
 
     <NotFound

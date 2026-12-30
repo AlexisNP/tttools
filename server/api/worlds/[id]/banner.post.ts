@@ -1,4 +1,3 @@
-import { serverSupabaseClient } from "#supabase/server"
 import { WORLD_BANNER_BUCKET, worldBannerIssues, type World } from "@@/models/World"
 
 /**
@@ -6,10 +5,7 @@ import { WORLD_BANNER_BUCKET, worldBannerIssues, type World } from "@@/models/Wo
  * has shrunk it already).
  */
 export default defineEventHandler(async (event) => {
-  await assertSignedIn(event)
-
-  const client = await serverSupabaseClient(event)
-  await assertCanPost(client)
+  const client = await postingClient(event)
 
   const params = validParams(
     event,

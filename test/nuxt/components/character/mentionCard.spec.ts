@@ -28,6 +28,14 @@ describe("the character's card", () => {
     expect(card.find("a").exists()).toBe(false)
   })
 
+  it("shows the pronouns, when there are some", async () => {
+    const mount = (pronouns?: string) =>
+      mountSuspended(MentionCard, { props: { character: { ...hask, pronouns }, to } })
+    const line = '[data-testid="character-card-pronouns"]'
+    expect((await mount("en:he/him, fr:il/lui")).get(line).text()).toMatch(/^Pronouns\s*he\/him$/)
+    expect((await mount()).find(line).exists()).toBe(false)
+  })
+
   it("tells the GM the character is private or hidden by moderation", async () => {
     const card = await mountSuspended(MentionCard, {
       props: {
@@ -37,6 +45,13 @@ describe("the character's card", () => {
     })
     expect(card.text()).toContain("Private character")
     expect(card.text()).toContain("This character is hidden by moderation")
+  })
+
+  it("tells the GM the character is private when its category is", async () => {
+    const card = await mountSuspended(MentionCard, {
+      props: { character: { ...hask, categories: [{ id: 4, name: "traitors", hidden: true }] }, to }
+    })
+    expect(card.text()).toContain("Private character")
   })
 
   it("links to the character's page when it has its button", async () => {

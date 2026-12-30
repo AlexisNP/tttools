@@ -1,22 +1,14 @@
-import { serverSupabaseClient } from "#supabase/server"
 import { characterSectionSchema, type CharacterSection } from "@@/models/Characters"
 
 export default defineEventHandler(async (event) => {
-  await assertSignedIn(event)
-
-  const client = await serverSupabaseClient(event)
-  await assertCanPost(client)
+  const client = await postingClient(event)
 
   const params = validParams(
     event,
     idParamsSchema,
     "L'identifiant du personnage est manquant ou mal renseigné."
   )
-  const { data: bodyData, error: bodyError } = await readValidatedBody(event, (body) =>
-    characterSectionSchema.safeParse(body)
-  )
-
-  if (bodyError) throw invalidBodyError(bodyError)
+  const bodyData = await validBody(event, characterSectionSchema)
 
   const { data: last, error: lastError } = await client
     .from("character_sections")

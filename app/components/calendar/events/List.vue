@@ -1,17 +1,12 @@
 <script lang="ts" setup>
-import {
-  PhArrowsInLineVertical,
-  PhArrowsOutLineVertical,
-  PhEyeClosed,
-  PhMagnifyingGlass
-} from "@phosphor-icons/vue"
+import { PhArrowsInLineVertical, PhArrowsOutLineVertical } from "@phosphor-icons/vue"
 import type { CalendarEvent } from "@@/models/CalendarEvent"
 import { sortCategories } from "@@/models/Category"
+import { pageOfGroups } from "~/utils/category/categoryGroups"
 import {
   EVENTS_PER_PAGE,
   filterEvents,
   groupEvents,
-  pageOfGroups,
   searchableEvents,
   type EventListFilters,
   type EventListOrder
@@ -20,8 +15,6 @@ import {
 const emit = defineEmits<{ selecting: [isSelecting: boolean] }>()
 
 const { t } = useI18n()
-const route = useRoute()
-const router = useRouter()
 const { revealEditEventModal, deleteListedEvent } = useCalendar()
 const { keptEvents, categories, lastActiveEvent } = storeToRefs(useCalendar())
 
@@ -29,14 +22,17 @@ const query = ref("")
 const category = ref("all")
 const visibility = ref<EventListFilters["visibility"]>("all")
 const order = ref<EventListOrder>("category")
+const orders = computed(() => [
+  { value: "category" as const, label: t("entity.calendar.events.byCategory") },
+  { value: "date" as const, label: t("entity.calendar.events.byDate") }
+])
 const openIds = ref<string[]>([])
 
-const selectedIds = ref(new Set<number>())
 const isBulkDialogOpen = ref(false)
 
 const listStart = useTemplateRef<HTMLElement>("listStart")
-const searchField = useTemplateRef<ComponentPublicInstance>("searchField")
-const selectAllLabel = useTemplateRef<HTMLElement>("selectAllLabel")
+const searchField = useTemplateRef("searchField")
+const selectAll = useTemplateRef("selectAll")
 
 const sortedCategories = computed(() => sortCategories(categories.value))
 const searchable = computed(() => searchableEvents(keptEvents.value))
@@ -50,8 +46,7 @@ const listed = computed(() =>
     visibility: visibility.value
   })
 )
-const lastPage = computed(() => Math.max(1, Math.ceil(listed.value.length / EVENTS_PER_PAGE)))
-const page = ref(pageInAddress())
+const page = useListPage(() => listed.value.length, EVENTS_PER_PAGE)
 const groups = computed(() =>
   pageOfGroups(
     groupEvents(listed.value, categories.value, order.value),
@@ -65,11 +60,13 @@ const openCount = computed(() => {
   return listed.value.filter((event) => open.has(String(event.id))).length
 })
 
-const selectedEvents = computed(() => listed.value.filter(isSelected))
-const allSelected = computed(() => {
-  if (!selectedEvents.value.length) return false
-  return selectedEvents.value.length === listed.value.length || "indeterminate"
-})
+const {
+  isSelected,
+  select,
+  setAllSelected,
+  selectedItems: selectedEvents,
+  allSelected
+} = useListSelection(listed)
 
 const countText = computed(() => {
   const count = listed.value.length
@@ -82,11 +79,6 @@ const countText = computed(() => {
 watch([query, category, visibility, order], () => {
   page.value = 1
 })
-watch(lastPage, (last) => {
-  if (page.value > last) page.value = last
-})
-watch(page, showPageInAddress)
-onMounted(showPageInAddress)
 
 watch(
   () => selectedEvents.value.length > 0,
@@ -94,33 +86,9 @@ watch(
   { immediate: true }
 )
 
-function pageInAddress() {
-  const value = Number(route.query.page)
-  return Number.isInteger(value) && value > 0 ? Math.min(value, lastPage.value) : 1
-}
-
-function showPageInAddress() {
-  const shown = page.value > 1 ? String(page.value) : undefined
-  if (route.query.page !== shown) router.replace({ query: { ...route.query, page: shown } })
-}
-
-function isSelected({ id }: CalendarEvent) {
-  return id !== undefined && selectedIds.value.has(id)
-}
-
-function select({ id }: CalendarEvent, isChosen: boolean) {
-  if (id === undefined) return
-  if (isChosen) selectedIds.value.add(id)
-  else selectedIds.value.delete(id)
-}
-
-function setAllSelected(value: boolean | "indeterminate") {
-  selectedIds.value = new Set(value ? listed.value.flatMap(({ id }) => id ?? []) : [])
-}
-
 function focusListStart() {
-  if (listed.value.length) selectAllLabel.value?.querySelector("button")?.focus()
-  else searchField.value?.$el.focus()
+  const start = listed.value.length ? selectAll : searchField
+  start.value?.focus()
 }
 
 function clearSelection() {
@@ -132,10 +100,6 @@ function restoreFocus(event: Event) {
   if (selectedEvents.value.length) return
   event.preventDefault()
   focusListStart()
-}
-
-function setOrder(value: unknown) {
-  if (value === "category" || value === "date") order.value = value
 }
 
 function goToPage(value: number) {
@@ -156,23 +120,13 @@ function edit(event: CalendarEvent) {
 <template>
   <div>
     <div class="grid grid-cols-2 gap-2 lg:grid-cols-[minmax(0,1fr)_13.5rem_12rem]" role="search">
-      <div class="relative max-lg:col-span-2">
-        <PhMagnifyingGlass
-          size="18"
-          class="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-muted-foreground"
-          aria-hidden="true"
-        />
-        <UiInput
-          ref="searchField"
-          v-model="query"
-          type="search"
-          autocomplete="off"
-          class="pl-9"
-          :placeholder="t('entity.calendar.events.search')"
-          :aria-label="t('entity.calendar.events.search')"
-          data-testid="events-search"
-        />
-      </div>
+      <ListSearchField
+        ref="searchField"
+        v-model="query"
+        kind="events"
+        :label="t('entity.calendar.events.search')"
+        class="max-lg:col-span-2"
+      />
 
       <UiSelect v-model="category">
         <UiSelectTrigger
@@ -211,50 +165,25 @@ function edit(event: CalendarEvent) {
       ref="listStart"
       class="mt-2 grid scroll-mt-4 grid-cols-2 items-center gap-2 md:mt-4 md:flex md:flex-wrap"
     >
-      <div
-        class="flex items-center gap-x-4 max-md:order-last max-md:col-span-2 max-md:justify-between md:mr-auto md:max-lg:w-full"
-      >
-        <label
-          ref="selectAllLabel"
-          class="flex min-h-9 cursor-pointer items-center gap-2 pl-3.25 text-sm md:gap-2.5 md:pl-4.25"
-          :class="{ 'pointer-events-none opacity-50': !listed.length }"
-        >
-          <UiCheckbox
-            :model-value="allSelected"
-            :disabled="!listed.length"
-            data-testid="events-select-all"
-            @update:model-value="setAllSelected"
-          />
-          {{ t("entity.calendar.events.selectAll") }}
-        </label>
-        <p class="text-sm text-muted-foreground" aria-live="polite" data-testid="events-count">
-          {{ countText }}
-        </p>
-      </div>
-      <UiToggleGroup
-        type="single"
-        variant="outline"
+      <ListSelectAll
+        ref="selectAll"
+        kind="events"
+        :label="t('entity.calendar.events.selectAll')"
+        :count-text="countText"
+        :disabled="!listed.length"
+        :model-value="allSelected"
+        class="max-md:order-last max-md:col-span-2 md:mr-auto md:max-lg:w-full"
+        @update:model-value="setAllSelected"
+      />
+      <ChoiceToggle
+        v-model="order"
+        :options="orders"
+        item-test-id="events-order"
+        item-class="h-9 whitespace-nowrap max-md:flex-1 md:h-7.5"
         class="max-md:col-span-2"
-        :model-value="order"
         :aria-label="t('entity.calendar.events.order')"
         data-testid="events-order"
-        @update:model-value="setOrder"
-      >
-        <UiToggleGroupItem
-          value="category"
-          class="h-9 whitespace-nowrap max-md:flex-1 md:h-7.5"
-          data-testid="events-order-category"
-        >
-          {{ t("entity.calendar.events.byCategory") }}
-        </UiToggleGroupItem>
-        <UiToggleGroupItem
-          value="date"
-          class="h-9 whitespace-nowrap max-md:flex-1 md:h-7.5"
-          data-testid="events-order-date"
-        >
-          {{ t("entity.calendar.events.byDate") }}
-        </UiToggleGroupItem>
-      </UiToggleGroup>
+      />
       <UiButton
         variant="outline"
         size="sm"
@@ -294,30 +223,13 @@ function edit(event: CalendarEvent) {
       data-testid="events-group"
     >
       <h2 v-if="group.key === 'date'" class="sr-only">{{ t("entity.calendar.events.byDate") }}</h2>
-      <header v-else class="mb-2 flex flex-wrap items-center gap-x-2.5 gap-y-1">
-        <h2
-          class="bgc min-w-0 font-display text-card-title before:shrink-0"
-          :class="`element-${group.category?.color ?? 'none'}`"
-        >
-          <span class="min-w-0 wrap-anywhere">
-            {{
-              group.category
-                ? capitalize(group.category.name)
-                : t("entity.calendar.events.noCategory")
-            }}
-          </span>
-        </h2>
-        <span class="text-sm text-muted-foreground">
-          {{ t("entity.calendar.events.count", { count: group.total }, group.total) }}
-        </span>
-        <span
-          v-if="group.category?.hidden"
-          class="flex items-center gap-1 text-sm text-muted-foreground"
-        >
-          <PhEyeClosed size="16" aria-hidden="true" />
-          {{ t("entity.calendar.events.hiddenCategory") }}
-        </span>
-      </header>
+      <ListCategoryHeader
+        v-else
+        :category="group.category"
+        :none-text="t('entity.calendar.events.noCategory')"
+        :count-text="t('entity.calendar.events.count', { count: group.total }, group.total)"
+        :private-text="t('entity.calendar.events.hiddenCategory')"
+      />
 
       <UiAccordion
         v-model="openIds"
@@ -325,7 +237,7 @@ function edit(event: CalendarEvent) {
         class="divide-y divide-border rounded-md border border-border bg-card"
       >
         <CalendarEventsRow
-          v-for="event in group.events"
+          v-for="event in group.items"
           :key="event.id"
           :event
           :selected="isSelected(event)"
@@ -346,9 +258,26 @@ function edit(event: CalendarEvent) {
       @update:page="goToPage"
     />
 
-    <CalendarEventsBulkBar
+    <ListBulkBar
       v-if="selectedEvents.length"
-      :count="selectedEvents.length"
+      kind="events"
+      class="mt-6"
+      :region-label="t('entity.calendar.events.bulk.region')"
+      :selected-text="
+        t(
+          'entity.calendar.events.selected',
+          { count: selectedEvents.length },
+          selectedEvents.length
+        )
+      "
+      :clear-text="t('entity.calendar.events.clear')"
+      :edit-text="
+        t(
+          'entity.calendar.events.bulk.title',
+          { count: selectedEvents.length },
+          selectedEvents.length
+        )
+      "
       @clear="clearSelection"
       @edit="isBulkDialogOpen = true"
     />

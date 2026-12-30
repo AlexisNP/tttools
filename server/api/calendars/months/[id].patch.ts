@@ -1,4 +1,3 @@
-import { serverSupabaseClient } from "#supabase/server"
 import { calendarMonthSchema, type CalendarMonth } from "@@/models/CalendarMonth"
 
 /**
@@ -7,21 +6,14 @@ import { calendarMonthSchema, type CalendarMonth } from "@@/models/CalendarMonth
  * that move. A month stays in its calendar.
  */
 export default defineEventHandler(async (event) => {
-  await assertSignedIn(event)
-
-  const client = await serverSupabaseClient(event)
-  await assertCanPost(client)
+  const client = await postingClient(event)
 
   const params = validParams(
     event,
     idParamsSchema,
     "L'identifiant du mois est manquant ou mal renseigné."
   )
-  const { data: bodyData, error: bodyError } = await readValidatedBody(event, (body) =>
-    calendarMonthSchema.safeParse(body)
-  )
-
-  if (bodyError) throw invalidBodyError(bodyError)
+  const bodyData = await validBody(event, calendarMonthSchema)
 
   // A month stays in its calendar (answers 500 when the month is not visible)
   const { data: month } = await client

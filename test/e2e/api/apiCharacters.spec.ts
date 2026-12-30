@@ -6,6 +6,7 @@ import {
   admin,
   createCalendar,
   createCharacter,
+  createCharacterCategory,
   createSection,
   createUser,
   createWorld,
@@ -118,7 +119,11 @@ describe("characters in the API", async () => {
 
   describe("reading", () => {
     it("gives one character with its sections, world and author", async () => {
+      const crew = await createCharacterCategory(world.id, "Crew", { color: "sky" })
+      const admirals = await createCharacterCategory(world.id, "admirals", { color: "red" })
       const { id, short_id } = await character(world.id, {
+        categoryIds: [crew.id, admirals.id],
+        pronouns: "en:she/her, fr:elle",
         description: "Harbour master",
         calendar_id: calendar.id,
         birth,
@@ -134,6 +139,7 @@ describe("characters in the API", async () => {
         id,
         shortId: short_id,
         name: "Ilse Varn",
+        pronouns: "en:she/her, fr:elle",
         description: "Harbour master",
         hidden: false,
         calendarId: calendar.id,
@@ -141,6 +147,10 @@ describe("characters in the API", async () => {
         death: null,
         wiki: "https://example.com/ilse",
         portraitPath: null,
+        categories: [
+          { id: admirals.id, name: "admirals", color: "red", hidden: false },
+          { id: crew.id, name: "Crew", color: "sky", hidden: false }
+        ],
         worldId: world.id,
         world: { id: world.id, name: world.name, gmId: gm.id, state: "published" },
         calendar: { id: calendar.id, today: { day: 10, month: 1, year: 5 } }
@@ -277,6 +287,74 @@ describe("characters in the API", async () => {
       })
     })
 
+    it("saves the pronouns as typed, and keeps them when a save leaves them out", async () => {
+      const { body } = await create(gm, { pronouns: "  en:he/him,fr:il/lui " })
+      const pronouns = async () => (await read(null, body.id))?.pronouns
+      const save = async (extra: object) =>
+        expect((await call(gm, "PATCH", `/api/characters/${body.id}`, details(extra))).status).toBe(
+          200
+        )
+      expect(await pronouns()).toBe("en:he/him,fr:il/lui")
+
+      await save({ name: "Ilse" })
+      expect(await pronouns()).toBe("en:he/him,fr:il/lui")
+      await save({ pronouns: "iel" })
+      expect(await pronouns()).toBe("iel")
+      await save({ pronouns: null })
+      expect(await pronouns()).toBeNull()
+    })
+
+    it("saves the categories, and keeps them when a save leaves them out", async () => {
+      const [crew, gods] = await Promise.all(
+        ["Sailors", "Deities"].map((name) => createCharacterCategory(world.id, name))
+      )
+      const { body } = await create(gm, { categoryIds: [crew!.id] })
+      const categories = async () =>
+        (await read(null, body.id))?.categories?.map(({ name }) => name)
+      const save = async (extra: object) =>
+        expect((await call(gm, "PATCH", `/api/characters/${body.id}`, details(extra))).status).toBe(
+          200
+        )
+      expect(await categories()).toEqual(["Sailors"])
+
+      await save({ name: "Ilse" })
+      expect(await categories()).toEqual(["Sailors"])
+      await save({ categoryIds: [crew!.id, gods!.id] })
+      expect(await categories()).toEqual(["Deities", "Sailors"])
+      await save({ categoryIds: [gods!.id] })
+      expect(await categories()).toEqual(["Deities"])
+      await save({ categoryIds: [] })
+      expect(await categories()).toEqual([])
+    })
+
+    it("hides categories for one character, and keeps them hidden when a save leaves them out", async () => {
+      const [crew, rebels] = await Promise.all(
+        ["Sailors", "Rebels"].map((name) => createCharacterCategory(world.id, name))
+      )
+      const categoryIds = [crew!.id, rebels!.id]
+      const { body } = await create(gm, { categoryIds, secretCategoryIds: [rebels!.id] })
+      const categories = async (user: TestUser | null) =>
+        (await read(user, body.id))?.categories?.map(
+          ({ name, secret }) => `${name}${secret ? " (hidden)" : ""}`
+        )
+      const save = async (extra: object) =>
+        expect((await call(gm, "PATCH", `/api/characters/${body.id}`, details(extra))).status).toBe(
+          200
+        )
+      expect(await categories(gm)).toEqual(["Rebels (hidden)", "Sailors"])
+      expect(await categories(null)).toEqual(["Sailors"])
+
+      for (const extra of [{ name: "Ilse" }, { categoryIds }]) {
+        await save(extra)
+        expect(await categories(gm)).toEqual(["Rebels (hidden)", "Sailors"])
+      }
+      await save({ categoryIds, secretCategoryIds: [crew!.id] })
+      expect(await categories(gm)).toEqual(["Rebels", "Sailors (hidden)"])
+      expect(await categories(null)).toEqual(["Rebels"])
+      await save({ categoryIds, secretCategoryIds: [] })
+      expect(await categories(null)).toEqual(["Rebels", "Sailors"])
+    })
+
     it("never tells anyone but the GM about a hidden date", async () => {
       const { body } = await create(gm, { birth, death, hiddenDeath: true })
       const { shortId } = (await read(gm, body.id))!
@@ -324,6 +402,7 @@ describe("characters in the API", async () => {
         ])
         for (const extra of [
           { name: " " },
+          { pronouns: "a".repeat(121) },
           { description: "a".repeat(161) },
           { wiki: "javascript:alert(1)" },
           { hidden: undefined }
@@ -345,6 +424,27 @@ describe("characters in the API", async () => {
         expect(res.body.data.errors).toEqual([
           { path: ["calendarId"], code: "unknown_calendar", message: expect.any(String) }
         ])
+      }
+    })
+
+    it("refuses the category of another world", async () => {
+      const elsewhere = await createCharacterCategory((await createWorld(gm)).id, "Elsewhere")
+      const { id } = await character()
+      for (const calendarId of [null, calendar.id]) {
+        const extra = { categoryIds: [elsewhere.id], calendarId }
+        for (const res of [
+          await create(gm, extra),
+          await call(gm, "PATCH", `/api/characters/${id}`, details(extra))
+        ]) {
+          expect(res.status).toBe(401)
+          expect(res.body.data.errors).toEqual([
+            {
+              path: ["categoryIds"],
+              code: "unknown_category",
+              message: "Une de ces catégories n'est pas dans le monde du personnage."
+            }
+          ])
+        }
       }
     })
 

@@ -26,7 +26,7 @@ import {
 } from "~/utils/calendar/leapRuleForm"
 import type { FormSeason } from "~/utils/calendar/seasonForm"
 import type { FormEra } from "~/utils/calendar/eraForm"
-import type { FormCategory } from "~/utils/calendar/categoryForm"
+import type { FormCategory } from "~/utils/category/categoryForm"
 import type { FormMoon } from "~/utils/calendar/moonForm"
 import type { Moon } from "@@/models/Moon"
 import { calendar } from "../../fixtures"

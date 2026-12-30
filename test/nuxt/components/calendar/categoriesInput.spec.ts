@@ -13,7 +13,7 @@ import {
   toCategories,
   toFormCategories,
   type FormCategory
-} from "~/utils/calendar/categoryForm"
+} from "~/utils/category/categoryForm"
 
 const mounted: { unmount(): void }[] = []
 
@@ -94,7 +94,7 @@ describe("categories in the forms", () => {
 })
 
 describe("categories input", () => {
-  async function mountCategories(categories: FormCategory[] = []) {
+  async function mountCategories(categories: FormCategory[] = [], props = {}) {
     const state = reactive({ categories })
     const wrapper = await mountSuspended(CalendarInputCategories, {
       props: {
@@ -102,7 +102,8 @@ describe("categories input", () => {
         "onUpdate:modelValue": (value: FormCategory[]) => {
           state.categories = value
           wrapper.setProps({ modelValue: value })
-        }
+        },
+        ...props
       },
       attachTo: document.body
     })
@@ -134,6 +135,53 @@ describe("categories input", () => {
     await flushPromises()
     expect(state.categories[1]).toEqual({ name: "Décès", color: rpgColors[1], hidden: false })
     expect(wrapper.findAll('[data-testid="category-item"]')).toHaveLength(2)
+  })
+
+  it("marks each category with its colour, and follows a new one", async () => {
+    const { wrapper, state } = await mountCategories(formCategories())
+    const marks = () =>
+      wrapper
+        .findAll('[data-testid="category-mark"]')
+        .map((mark) => mark.classes().find((name) => name.startsWith("element-")))
+    expect(marks()).toEqual(["element-black", "element-lime"])
+
+    state.categories[0]!.color = "red"
+    await flushPromises()
+    expect(marks()).toEqual(["element-red", "element-lime"])
+  })
+
+  it("speaks of a world's characters when it lists their categories", async () => {
+    const { wrapper, toggle, messages } = await mountCategories(
+      [
+        { name: "Sailors", color: "blue", hidden: false },
+        { name: "sailors", color: "red", hidden: true },
+        { name: "", color: "red", hidden: false }
+      ],
+      { i18nPrefix: "entity.character.category.form", i18nValues: { world: "Léïm", max: 10 } }
+    )
+    await toggle(0)
+    expect(wrapper.text()).toContain("Each character of Léïm can have up to 10 categories.")
+    expect(wrapper.text()).toContain("Visitors see neither the category nor its characters.")
+    expect(messages()).toEqual(["Error: sailors has the same name as another category."])
+    expect(wrapper.html()).not.toContain("entity.character")
+  })
+
+  it("has the same texts for characters as for events, in both languages", () => {
+    interface Labels {
+      form: object
+    }
+    interface LocaleTexts {
+      entity: { category: Labels; character: { category: Labels } }
+    }
+    const messages = useNuxtApp().$i18n.messages.value as unknown as Record<string, LocaleTexts>
+    for (const locale of ["en", "fr"]) {
+      const { category, character } = messages[locale]!.entity
+      const keys = (form: object) =>
+        Object.entries(form).flatMap(([key, value]) =>
+          key === "issues" ? Object.keys(value).map((code) => `issues.${code}`) : [key]
+        )
+      expect(keys(character.category.form).toSorted()).toEqual(keys(category.form).toSorted())
+    }
   })
 
   it("renames, hides and deletes categories", async () => {

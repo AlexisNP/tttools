@@ -27,11 +27,13 @@ export const CHARACTER_CARD_FIELDS = `
   death,
   portraitPath:portrait_path,
   createdAt:created_at,
-  updatedAt:updated_at
+  updatedAt:updated_at,
+  ${CHARACTER_CATEGORIES}
 `
 
 export const CHARACTER_FIELDS = `
   ${CHARACTER_CARD_FIELDS},
+  pronouns,
   wiki,
   moderation,
   worldId:world_id,
@@ -65,14 +67,20 @@ export const PUBLIC_CHARACTER_FIELDS = `
 
 export const HIDDEN_DATES_FIELDS = "hiddenDates:character_hidden_dates (birth, death)"
 
-export type StoredCharacter = Character & {
+interface StoredCharacterParts {
+  categoryLinks: StoredCategoryLink[]
   hiddenDates?: { birth: RPGDate | null; death: RPGDate | null } | null
 }
 
-export function withHiddenDates<T extends CalendarCharacter>({
+export type Stored<T extends CalendarCharacter> = Omit<T, "categories"> & StoredCharacterParts
+export type StoredCharacter = Stored<Character>
+
+export function toSentCharacter<T extends Omit<CalendarCharacter, "categories">>({
   hiddenDates,
-  ...character
-}: T & Pick<StoredCharacter, "hiddenDates">) {
+  categoryLinks,
+  ...stored
+}: T & StoredCharacterParts) {
+  const character = { ...stored, categories: toSentCategories(categoryLinks) }
   if (!hiddenDates) return character
   return {
     ...character,
@@ -84,7 +92,7 @@ export function withHiddenDates<T extends CalendarCharacter>({
 }
 
 export function toCharacterCard(character: StoredCharacter): Character {
-  return { ...withHiddenDates(character), updatedAt: character.updatedAt ?? character.createdAt }
+  return { ...toSentCharacter(character), updatedAt: character.updatedAt ?? character.createdAt }
 }
 
 const CHARACTER_ISSUE_MESSAGES: Record<CharacterIssue["code"], string> = {
@@ -103,6 +111,9 @@ const SAVE_ERRORS = {
   }),
   ...issuesByCode("calendarId", {
     unknown_calendar: "Ce calendrier n'est pas dans le monde du personnage."
+  }),
+  ...issuesByCode("categoryIds", {
+    unknown_category: "Une de ces catégories n'est pas dans le monde du personnage."
   })
 }
 

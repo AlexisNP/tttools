@@ -1,4 +1,3 @@
-import { serverSupabaseClient } from "#supabase/server"
 import type { CalendarMonth } from "@@/models/CalendarMonth"
 
 /**
@@ -8,10 +7,7 @@ import type { CalendarMonth } from "@@/models/CalendarMonth"
  * A month you cannot see answers 204, like a real deletion.
  */
 export default defineEventHandler(async (event) => {
-  await assertSignedIn(event)
-
-  const client = await serverSupabaseClient(event)
-  await assertCanPost(client)
+  const client = await postingClient(event)
 
   const params = validParams(
     event,

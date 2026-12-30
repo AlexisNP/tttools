@@ -38,12 +38,12 @@ codes one step at a time, and reports.
   Inside the layer, `~/` and `@/` point at the root app: import the layer's own files
   relatively or with `#layers/moderation`.
 - **App utils** (`app/utils/`): a file goes in the folder of the feature it serves (`account`,
-  `calendar`, `character`, `events`, `site`), or in `text`, `errors` or `browser` when it serves
+  `calendar`, `category`, `character`, `events`, `site`), or in `text`, `errors` or `browser` when it serves
   several. Those three never import from a feature folder. No `common/` or `misc/`. Every folder is
   auto-imported (`imports.dirs` in `nuxt.config.ts`), so an exported name must be unique across all
   of them. Specs follow the same folders in `test/unit/utils/`.
-- **Server utils** (`server/utils/`): the same rule, with `account`, `calendar`, `character`, `site`
-  and `world` for features, `request` and `storage` for what several use. Nitro auto-imports every
+- **Server utils** (`server/utils/`): the same rule, with `account`, `calendar`, `category`,
+  `character`, `site` and `world` for features, `request` and `storage` for what several use. Nitro auto-imports every
   folder. Specs follow the same folders in `test/unit/server/`.
 - **Forms:** helpers in `app/utils/<feature>/<thing>Form.ts` (`toForm*`, `to*`, `isValidForm*`,
   `areValidForm*`). List inputs (eras, seasons, moons, categories) use
@@ -54,7 +54,7 @@ codes one step at a time, and reports.
   the body, so the API keeps the stored value.
 - **API errors:** build them with the helpers in `server/utils/request/apiErrors.ts`, never with
   `createError` in a handler. Validation errors are 401 with `data.errors[{ path, code, message }]`,
-  in French: `invalidBodyError` for a body that fails its schema, `validParams` for route params
+  in French: `validBody` reads and checks a body against its schema, `validParams` route params
   (with `idParamsSchema` for a numeric id), `schemaIssues` passed to `validationError` for a bad
   query, `validationError(issues, message)` for other checks.
   A caller who may not use a route (signed out, not a moderator) gets 403 `forbiddenError`.
@@ -82,7 +82,8 @@ codes one step at a time, and reports.
   - the restrictive policy "Banned accounts cannot post" on each of its tables;
   - a public read policy that goes through `worlds` under RLS, or tests
     `private.is_account_banned`;
-  - `assertCanPost` first in its create and edit routes (deleting stays allowed);
+  - `postingClient` first in its create and edit routes: it refuses the signed out and the banned,
+    and gives the client (deleting stays allowed);
   - `tellIfBanned` (`useAccountBan`) first on a failed save, in each form that writes;
   - `owner_banned` left out of the public lists moderators see (Explore), and the content listed
     on the account's page in the dashboard;

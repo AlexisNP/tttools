@@ -1,22 +1,14 @@
-import { serverSupabaseClient } from "#supabase/server"
 import { postEventBodySchema, type CalendarEvent, type EventRepeat } from "@@/models/CalendarEvent"
 
 export default defineEventHandler(async (event) => {
-  await assertSignedIn(event)
-
-  const client = await serverSupabaseClient(event)
-  await assertCanPost(client)
+  const client = await postingClient(event)
 
   const params = validParams(
     event,
     idParamsSchema,
     "L'identifiant de l'évènement est manquant ou mal renseigné."
   )
-  const { data: bodyData, error: bodyError } = await readValidatedBody(event, (body) =>
-    postEventBodySchema.safeParse(body)
-  )
-
-  if (bodyError) throw invalidBodyError(bodyError)
+  const bodyData = await validBody(event, postEventBodySchema)
 
   // No `repeat` in the body keeps the event's rule (null removes it): check the dates against it
   let repeat = bodyData.event.repeat

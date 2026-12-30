@@ -1,31 +1,113 @@
 <script lang="ts" setup>
-import { PhMagnifyingGlass } from "@phosphor-icons/vue"
+import type { Calendar } from "@@/models/CalendarConfig"
+import { sortCategories, type Category } from "@@/models/Category"
 import type { Character } from "@@/models/Characters"
+import type { World } from "@@/models/World"
+import type { CharacterRow } from "#components"
+import { useToast } from "~/components/ui/toast"
+import { ToastLifetime } from "~/components/ui/toast/use-toast"
+import { pageOfGroups } from "~/utils/category/categoryGroups"
 import {
   CHARACTERS_PER_PAGE,
   filterCharacters,
+  groupCharacters,
   sortCharacters,
+  type CharacterGroup,
   type CharacterListFilters,
   type CharacterListOrder
 } from "~/utils/character/characterList"
 
-const { characters, gmId } = defineProps<{ characters: Character[]; gmId?: string }>()
+const { characters, categories, world, calendars, reload } = defineProps<{
+  characters: Character[]
+  categories?: Category[]
+  world: World
+  calendars?: Calendar[]
+  reload: () => Promise<unknown>
+}>()
 
 const { t, locale } = useI18n()
-const route = useRoute()
-const router = useRouter()
+const { toast } = useToast()
 
 const query = ref("")
 const visibility = ref<CharacterListFilters["visibility"]>("all")
-const order = ref<CharacterListOrder>("name")
+const chosenCategory = ref("all")
+const chosenOrder = ref<CharacterListOrder>("category")
+
+const listStart = useTemplateRef<HTMLElement>("listStart")
+const searchField = useTemplateRef("searchField")
+const selectAll = useTemplateRef("selectAll")
+const rows = useTemplateRef<InstanceType<typeof CharacterRow>[]>("rows")
+
+const knownCategories = computed(() => {
+  const used = characters.flatMap((character) => character.categories ?? [])
+  const byId = new Map([...used, ...(categories ?? [])].map((item) => [item.id, item]))
+  return sortCategories([...byId.values()])
+})
+const hasCategories = computed(() => knownCategories.value.length > 0)
+
+const category = computed({
+  get: () => {
+    const isKnown = knownCategories.value.some(({ id }) => String(id) === chosenCategory.value)
+    return isKnown || (hasCategories.value && chosenCategory.value === "none")
+      ? chosenCategory.value
+      : "all"
+  },
+  set: (value) => {
+    chosenCategory.value = value
+  }
+})
+const orders = computed(() => [
+  ...(hasCategories.value
+    ? [{ value: "category" as const, label: t("entity.character.list.byCategory") }]
+    : []),
+  { value: "name" as const, label: t("entity.character.list.byName") },
+  { value: "edit" as const, label: t("entity.character.list.byEdit") }
+])
+const order = computed({
+  get: () =>
+    chosenOrder.value === "category" && !hasCategories.value ? "name" : chosenOrder.value,
+  set: (value) => {
+    chosenOrder.value = value
+  }
+})
 
 const listed = computed(() =>
   sortCharacters(
-    filterCharacters(characters, { query: query.value, visibility: visibility.value }),
+    filterCharacters(characters, {
+      query: query.value,
+      category:
+        category.value === "all" || category.value === "none"
+          ? category.value
+          : Number(category.value),
+      visibility: visibility.value
+    }),
     order.value,
     locale.value
   )
 )
+const allGroups = computed(() => {
+  const shown =
+    category.value === "all"
+      ? knownCategories.value
+      : knownCategories.value.filter(({ id }) => String(id) === category.value)
+  return groupCharacters(listed.value, shown, order.value)
+})
+const lineCount = computed(() => allGroups.value.reduce((sum, { total }) => sum + total, 0))
+const page = useListPage(() => lineCount.value, CHARACTERS_PER_PAGE)
+const groups = computed(() => pageOfGroups(allGroups.value, page.value, CHARACTERS_PER_PAGE))
+const showCategories = computed(() =>
+  order.value === "category"
+    ? listed.value.some((character) => (character.categories?.length ?? 0) > 1)
+    : hasCategories.value
+)
+const {
+  isSelected,
+  select,
+  setAllSelected,
+  selectedItems: selectedCharacters,
+  allSelected
+} = useListSelection(listed)
+
 const countText = computed(() => {
   const count = listed.value.length
   const total = characters.length
@@ -34,56 +116,166 @@ const countText = computed(() => {
     : t("entity.character.list.countOf", { count, total }, count)
 })
 
-const lastPage = computed(() => Math.max(1, Math.ceil(listed.value.length / CHARACTERS_PER_PAGE)))
-const page = computed({
-  get: () => {
-    const value = Number(route.query.page)
-    return Number.isInteger(value) && value > 0 ? Math.min(value, lastPage.value) : 1
-  },
-  set: (value) =>
-    router.replace({ query: { ...route.query, page: value > 1 ? String(value) : undefined } })
-})
-const shown = computed(() =>
-  listed.value.slice((page.value - 1) * CHARACTERS_PER_PAGE, page.value * CHARACTERS_PER_PAGE)
-)
-
-watch([query, visibility, order], () => {
-  if (route.query.page) page.value = 1
+watch([query, category, visibility, order], () => {
+  page.value = 1
 })
 
-const listStart = useTemplateRef<HTMLElement>("listStart")
 function goToPage(value: number) {
   page.value = value
   listStart.value?.scrollIntoView({ block: "start" })
+}
+
+function focusListStart() {
+  const start = listed.value.length ? selectAll : searchField
+  start.value?.focus()
+}
+
+function focusRow(
+  id: number | undefined,
+  group: CharacterGroup["key"] | undefined,
+  action: "edit" | "delete"
+) {
+  const lines = rows.value?.filter((other) => other.id === id)
+  const row = lines?.find((other) => other.group === group) ?? lines?.[0]
+  if (row) row.focus(action)
+  else focusListStart()
+}
+
+const edited = shallowRef<Character>()
+const openedFrom = ref<CharacterGroup["key"]>()
+const loadingId = ref<number>()
+const isEditing = ref(false)
+const hasOpenedEdit = useOpenedOnce(isEditing)
+
+async function edit({ id }: Character, group: CharacterGroup["key"]) {
+  if (loadingId.value !== undefined) return
+  loadingId.value = id
+  const { data } = await tryCatch(
+    $fetch<{ data: Character | null }>("/api/characters/query", { query: { id } })
+  )
+  loadingId.value = undefined
+  if (!data?.data) {
+    toast({
+      title: t("entity.character.list.loadOneError"),
+      variant: "destructive",
+      duration: ToastLifetime.MEDIUM
+    })
+    return
+  }
+  edited.value = data.data
+  openedFrom.value = group
+  isEditing.value = true
+}
+
+async function handleSaved() {
+  await reload()
+  isEditing.value = false
+}
+
+function handleEditClosed(event: Event) {
+  event.preventDefault()
+  focusRow(edited.value?.id, openedFrom.value, "edit")
+}
+
+const isBulkEditing = ref(false)
+const hasOpenedBulk = useOpenedOnce(isBulkEditing)
+
+function clearSelection() {
+  setAllSelected(false)
+  focusListStart()
+}
+
+async function handleBulkSaved() {
+  await reload()
+  setAllSelected(false)
+  isBulkEditing.value = false
+}
+
+function handleBulkClosed(event: Event) {
+  if (selectedCharacters.value.length) return
+  event.preventDefault()
+  focusListStart()
+}
+
+const deleted = shallowRef<Character>()
+const isDeleting = ref(false)
+const hasOpenedDelete = useOpenedOnce(isDeleting)
+let isGone = false
+
+function confirmDelete(character: Character, group: CharacterGroup["key"]) {
+  isGone = false
+  deleted.value = character
+  openedFrom.value = group
+  isDeleting.value = true
+}
+
+function handleDeleted() {
+  isGone = true
+  isDeleting.value = false
+  toast({
+    title: t("entity.character.deleted", { name: deleted.value?.name }),
+    variant: "success",
+    duration: ToastLifetime.SHORT
+  })
+}
+
+async function handleDeleteClosed() {
+  if (isGone) {
+    await reload()
+    await nextTick()
+  }
+  focusRow(deleted.value?.id, openedFrom.value, "delete")
 }
 </script>
 
 <template>
   <div>
+    <p
+      v-if="categories && !hasCategories"
+      class="mb-4 text-sm text-muted-foreground"
+      data-testid="characters-first-category"
+    >
+      {{ t("entity.character.category.first") }}
+    </p>
+
     <div
-      class="grid gap-2 md:grid-cols-2 lg:grid-cols-[minmax(0,1fr)_12.5rem_14.5rem]"
+      class="grid grid-cols-2 gap-2"
+      :class="
+        hasCategories
+          ? 'lg:grid-cols-[minmax(0,1fr)_13.5rem_12rem]'
+          : 'md:grid-cols-[minmax(0,1fr)_12rem]'
+      "
       role="search"
     >
-      <div class="relative md:max-lg:col-span-2">
-        <PhMagnifyingGlass
-          size="18"
-          class="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-muted-foreground"
-          aria-hidden="true"
-        />
-        <UiInput
-          v-model="query"
-          type="search"
-          autocomplete="off"
-          class="pl-9"
-          :placeholder="t('entity.character.list.search')"
-          :aria-label="t('entity.character.list.search')"
-          data-testid="characters-search"
-        />
-      </div>
+      <ListSearchField
+        ref="searchField"
+        v-model="query"
+        kind="characters"
+        :label="t('entity.character.list.search')"
+        :class="hasCategories ? 'max-lg:col-span-2' : 'max-md:col-span-2'"
+      />
+
+      <UiSelect v-if="hasCategories" v-model="category">
+        <UiSelectTrigger
+          class="min-w-0"
+          :aria-label="t('entity.category.nameSingular')"
+          data-testid="characters-category"
+        >
+          <span class="truncate"><UiSelectValue /></span>
+        </UiSelectTrigger>
+        <UiSelectContent>
+          <UiSelectItem value="all">{{ t("entity.character.list.allCategories") }}</UiSelectItem>
+          <UiSelectItem value="none">{{ t("entity.character.category.none") }}</UiSelectItem>
+          <UiSelectItem v-for="item in knownCategories" :key="item.id" :value="String(item.id)">
+            {{ capitalize(item.name) }}
+          </UiSelectItem>
+        </UiSelectContent>
+      </UiSelect>
 
       <UiSelect v-model="visibility">
         <UiSelectTrigger
           class="min-w-0"
+          :class="{ 'max-md:col-span-2': !hasCategories }"
           :aria-label="t('ui.contentState.label')"
           data-testid="characters-visibility"
         >
@@ -95,30 +287,31 @@ function goToPage(value: number) {
           <UiSelectItem value="private">{{ t("entity.character.private") }}</UiSelectItem>
         </UiSelectContent>
       </UiSelect>
-
-      <UiSelect v-model="order">
-        <UiSelectTrigger
-          class="min-w-0"
-          :aria-label="t('entity.character.list.order')"
-          data-testid="characters-order"
-        >
-          <span class="truncate"><UiSelectValue /></span>
-        </UiSelectTrigger>
-        <UiSelectContent>
-          <UiSelectItem value="name">{{ t("entity.character.list.byName") }}</UiSelectItem>
-          <UiSelectItem value="edit">{{ t("entity.character.list.byEdit") }}</UiSelectItem>
-        </UiSelectContent>
-      </UiSelect>
     </div>
 
-    <p
+    <div
       ref="listStart"
-      class="my-4 scroll-mt-4 text-sm text-muted-foreground"
-      aria-live="polite"
-      data-testid="characters-count"
+      class="mt-2 grid scroll-mt-4 gap-2 md:mt-4 md:flex md:flex-wrap md:items-center"
     >
-      {{ countText }}
-    </p>
+      <ListSelectAll
+        ref="selectAll"
+        kind="characters"
+        :label="t('entity.character.list.selectAll')"
+        :count-text="countText"
+        :disabled="!listed.length"
+        :model-value="allSelected"
+        class="max-md:order-last md:mr-auto"
+        @update:model-value="setAllSelected"
+      />
+      <ChoiceToggle
+        v-model="order"
+        :options="orders"
+        item-test-id="characters-order"
+        item-class="h-9 whitespace-nowrap max-md:flex-auto max-md:px-2 md:h-7.5"
+        :aria-label="t('entity.character.list.order')"
+        data-testid="characters-order"
+      />
+    </div>
 
     <p
       v-if="!listed.length"
@@ -127,19 +320,104 @@ function goToPage(value: number) {
     >
       {{ t("entity.character.list.noMatch") }}
     </p>
-    <ul v-else class="grid grid-cols-1 gap-2 lg:grid-cols-2 xl:grid-cols-3">
-      <li v-for="character in shown" :key="character.id">
-        <CharacterPreviewCard :character :gm-id="gmId" />
-      </li>
-    </ul>
+
+    <section
+      v-for="group in groups"
+      :key="group.key"
+      class="mt-4 md:mt-6"
+      data-testid="characters-group"
+    >
+      <h2 v-if="group.key === 'all'" class="sr-only">
+        {{ t(`entity.character.list.${order === "edit" ? "byEdit" : "byName"}`) }}
+      </h2>
+      <ListCategoryHeader
+        v-else
+        :category="group.category"
+        :none-text="t('entity.character.category.none')"
+        :count-text="t('entity.character.list.count', { count: group.total }, group.total)"
+        :private-text="t('entity.character.category.private')"
+      />
+
+      <ul class="divide-y divide-border rounded-md border border-border bg-card">
+        <CharacterRow
+          v-for="character in group.items"
+          :key="character.id"
+          ref="rows"
+          :character
+          :selected="isSelected(character)"
+          :group="group.key"
+          :show-categories="showCategories"
+          :editable="!!calendars"
+          :loading="loadingId === character.id"
+          @update:selected="select(character, $event)"
+          @edit="edit(character, group.key)"
+          @delete="confirmDelete(character, group.key)"
+        />
+      </ul>
+    </section>
 
     <ListPagination
       :page
-      :total="listed.length"
+      :total="lineCount"
       :page-size="CHARACTERS_PER_PAGE"
       class="mt-6 max-md:justify-center"
       data-testid="characters-pagination"
       @update:page="goToPage"
+    />
+
+    <ListBulkBar
+      v-if="selectedCharacters.length"
+      kind="characters"
+      class="mt-6"
+      :region-label="t('entity.character.list.bulk.region')"
+      :selected-text="
+        t(
+          'entity.character.list.selected',
+          { count: selectedCharacters.length },
+          selectedCharacters.length
+        )
+      "
+      :clear-text="t('entity.character.list.clear')"
+      :edit-text="
+        t(
+          'entity.character.list.bulk.title',
+          { count: selectedCharacters.length },
+          selectedCharacters.length
+        )
+      "
+      @clear="clearSelection"
+      @edit="isBulkEditing = true"
+    />
+
+    <LazyCharacterDialogBulk
+      v-if="hasOpenedBulk"
+      :open="isBulkEditing"
+      :characters="selectedCharacters"
+      :categories="knownCategories"
+      :world
+      @saved="handleBulkSaved"
+      @close="isBulkEditing = false"
+      @closed="handleBulkClosed"
+    />
+    <LazyCharacterDialogDetails
+      v-if="hasOpenedEdit && calendars"
+      :open="isEditing"
+      :character="edited"
+      :world
+      :calendars
+      @saved="handleSaved"
+      @close="isEditing = false"
+      @closed="handleEditClosed"
+    />
+    <LazyCharacterDialogDelete
+      v-if="hasOpenedDelete && deleted"
+      :open="isDeleting"
+      :title="t('entity.character.delete')"
+      :text="t('entity.character.deleteText', { name: deleted.name })"
+      :url="`/api/characters/${deleted.id}`"
+      @deleted="handleDeleted"
+      @close="isDeleting = false"
+      @closed="handleDeleteClosed"
     />
   </div>
 </template>

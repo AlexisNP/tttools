@@ -2,7 +2,12 @@
 import type { ComponentPublicInstance } from "vue"
 import { PhCalendarDots, PhCircleNotch } from "@phosphor-icons/vue"
 import type { Calendar } from "@@/models/CalendarConfig"
-import { CHARACTER_NAME_MAX, CHARACTER_SUMMARY_MAX, type Character } from "@@/models/Characters"
+import {
+  CHARACTER_NAME_MAX,
+  CHARACTER_PRONOUNS_MAX,
+  CHARACTER_SUMMARY_MAX,
+  type Character
+} from "@@/models/Characters"
 import type { World } from "@@/models/World"
 import { useToast } from "~/components/ui/toast"
 import { ToastLifetime } from "~/components/ui/toast/use-toast"
@@ -63,12 +68,29 @@ const calendarId = computed({
   }
 })
 
+const { categories, hasFailed: hasCategoriesFailed } = useCharacterCategories(world.id!)
+const categoryChoices = computed(() => categories.value ?? character?.categories ?? [])
+const chosenCategories = computed(() =>
+  categoryChoices.value.filter(({ id }) => id !== undefined && form.value.categoryIds.includes(id))
+)
+const hasPrivateCategory = computed(() => chosenCategories.value.some(({ hidden }) => hidden))
+
+const visibilities = computed(() => [
+  { value: "private" as const, label: t("entity.character.private") },
+  { value: "public" as const, label: t("entity.character.public") }
+])
 const visibility = computed({
   get: () => (form.value.hidden ? "private" : "public"),
   set: (value) => {
-    if (value) form.value.hidden = value === "private"
+    form.value.hidden = value === "private"
   }
 })
+
+const visibilityHelp = computed(() =>
+  visibility.value === "public" && hasPrivateCategory.value
+    ? t("entity.character.privateByCategory")
+    : t(`entity.character.${visibility.value}Help`, { world: world.name })
+)
 
 const nameField = useTemplateRef<ComponentPublicInstance>("nameField")
 onMounted(async () => {
@@ -85,7 +107,15 @@ async function submit() {
   isLoading.value = true
   hasError.value = false
 
-  const details = toCharacter(form.value)
+  const { categoryIds: _, secretCategoryIds, ...fields } = toCharacter(form.value)
+  const categoryIds = chosenCategories.value.map(({ id }) => id!)
+  const details = categories.value
+    ? {
+        ...fields,
+        categoryIds,
+        secretCategoryIds: categoryIds.filter((id) => secretCategoryIds?.includes(id))
+      }
+    : fields
   const { data: saved, error } = await tryCatch(
     character
       ? $fetch<{ id: number }>(`/api/characters/${character.id}`, {
@@ -142,6 +172,21 @@ async function submit() {
     </CharacterInputPortrait>
 
     <div class="grid gap-2">
+      <UiLabel :for="`${id}-pronouns`">{{ $t("entity.character.pronouns") }}</UiLabel>
+      <UiInput
+        :id="`${id}-pronouns`"
+        v-model="form.pronouns"
+        autocomplete="off"
+        :maxlength="CHARACTER_PRONOUNS_MAX"
+        :aria-describedby="`${id}-pronouns-help`"
+        data-testid="character-pronouns-field"
+      />
+      <p :id="`${id}-pronouns-help`" class="text-caption text-muted-foreground">
+        {{ $t("entity.character.pronounsHelp") }}
+      </p>
+    </div>
+
+    <div class="grid gap-2">
       <UiLabel :for="`${id}-summary`">{{ $t("entity.character.summary") }}</UiLabel>
       <UiInput
         :id="`${id}-summary`"
@@ -155,29 +200,45 @@ async function submit() {
       </p>
     </div>
 
+    <div class="grid grid-cols-1 gap-2">
+      <span :id="`${id}-categories`" class="text-sm leading-none font-medium">
+        {{ $t("entity.category.namePlural") }}
+      </span>
+      <CharacterInputCategories
+        v-model="form.categoryIds"
+        v-model:secret-ids="form.secretCategoryIds"
+        :categories="categoryChoices"
+        :disabled="!categories"
+        :aria-labelledby="`${id}-categories`"
+        :aria-describedby="`${id}-category-help`"
+      />
+      <div :id="`${id}-category-help`">
+        <FieldError v-if="hasCategoriesFailed" data-testid="character-category-error">
+          {{ $t("entity.character.category.loadError") }}
+        </FieldError>
+        <p v-else class="text-caption text-muted-foreground">
+          {{ $t("entity.character.category.help") }}
+        </p>
+      </div>
+      <WarningNote v-if="hasPrivateCategory" data-testid="character-category-private">
+        {{ $t("entity.character.category.makesPrivate") }}
+      </WarningNote>
+    </div>
+
     <div class="grid justify-items-start gap-2">
       <span :id="`${id}-visibility`" class="text-sm leading-none font-medium">
         {{ $t("ui.contentState.label") }}
       </span>
-      <UiToggleGroup
+      <ChoiceToggle
         v-model="visibility"
-        type="single"
-        variant="outline"
+        :options="visibilities"
+        item-test-id="character"
         size="sm"
         :aria-labelledby="`${id}-visibility`"
         :aria-describedby="`${id}-visibility-help`"
-      >
-        <UiToggleGroupItem
-          v-for="choice in ['private', 'public']"
-          :key="choice"
-          :value="choice"
-          :data-testid="`character-${choice}`"
-        >
-          {{ $t(`entity.character.${choice}`) }}
-        </UiToggleGroupItem>
-      </UiToggleGroup>
+      />
       <p :id="`${id}-visibility-help`" class="text-caption wrap-anywhere text-muted-foreground">
-        {{ $t(`entity.character.${visibility}Help`, { world: world.name }) }}
+        {{ visibilityHelp }}
       </p>
     </div>
 

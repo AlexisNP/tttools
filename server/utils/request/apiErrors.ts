@@ -36,11 +36,14 @@ export function fieldIssuesError<Code extends string>(
 }
 
 export function issuesByCode(
-  field: string,
+  path: string | string[],
   messages: Record<string, string>
 ): Record<string, RequestIssue> {
   return Object.fromEntries(
-    Object.entries(messages).map(([code, message]) => [code, { path: [field], code, message }])
+    Object.entries(messages).map(([code, message]) => [
+      code,
+      { path: [path].flat(), code, message }
+    ])
   )
 }
 

@@ -2,7 +2,7 @@
 import type { ComponentPublicInstance } from "vue"
 import { PhEye, PhEyeClosed, PhLink, PhPencilSimple, PhTrash } from "@phosphor-icons/vue"
 import type { Calendar } from "@@/models/CalendarConfig"
-import type { Character, CharacterSection } from "@@/models/Characters"
+import { isPrivateCharacter, type Character, type CharacterSection } from "@@/models/Characters"
 import type { ContentTarget } from "@@/models/Moderation"
 import { useToast } from "~/components/ui/toast"
 import { ToastLifetime } from "~/components/ui/toast/use-toast"
@@ -61,8 +61,10 @@ const sections = computed({
   }
 })
 
+const isPrivate = computed(() => !!character.value && isPrivateCharacter(character.value))
 const status = computed(() => {
   if (character.value?.hidden) return t("entity.character.private")
+  if (isPrivate.value) return t("entity.character.privateByCategory")
   return character.value?.world?.state === "published"
     ? t("entity.character.public")
     : t("entity.character.publicLater", { world: character.value?.world?.name })
@@ -80,10 +82,7 @@ const notices = computed(() => {
   )
 })
 const isShared = computed(
-  () =>
-    !character.value?.hidden &&
-    character.value?.world?.state === "published" &&
-    !notices.value.length
+  () => !isPrivate.value && character.value?.world?.state === "published" && !notices.value.length
 )
 
 function setReviewRequested(target: ContentTarget, reviewRequestedAt: string) {
@@ -209,11 +208,11 @@ async function copyLink() {
       >
         <template #header>
           <p
-            v-if="character.hidden || !notices.length"
+            v-if="isPrivate || !notices.length"
             class="flex items-center gap-1.5 text-sm text-muted-foreground"
             data-testid="character-status"
           >
-            <PhEyeClosed v-if="character.hidden" size="16" class="shrink-0" />
+            <PhEyeClosed v-if="isPrivate" size="16" class="shrink-0" />
             <PhEye v-else size="16" class="shrink-0" />
             {{ status }}
           </p>

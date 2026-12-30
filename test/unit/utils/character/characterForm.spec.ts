@@ -31,14 +31,27 @@ const form = (overrides: Partial<Character> = {}, list = calendars) =>
 describe("toFormCharacter", () => {
   it("goes back and forth without changing anything", () => {
     const stored = {
+      pronouns: "en:she/her,fr:elle",
       description: "Harbour master",
       birth,
       death: { day: 1, month: -1, year: 60 },
       hiddenDeath: true,
       wiki: "https://example.com"
     }
-    expect(toCharacter(form(stored))).toEqual({
+    expect(
+      toCharacter(
+        form({
+          ...stored,
+          categories: [
+            { id: 5, name: "merchants" },
+            { id: 3, name: "sailors", color: "blue", secret: true }
+          ]
+        })
+      )
+    ).toEqual({
       name: "Ilse",
+      categoryIds: [5, 3],
+      secretCategoryIds: [3],
       hidden: true,
       calendarId: 1,
       hiddenBirth: false,
@@ -51,7 +64,10 @@ describe("toFormCharacter", () => {
   it("starts a new character empty, private and in the main calendar", () => {
     expect(toCharacter(toFormCharacter(undefined, calendars))).toEqual({
       name: "",
+      pronouns: null,
       description: null,
+      categoryIds: [],
+      secretCategoryIds: [],
       hidden: true,
       calendarId: 2,
       birth: null,
@@ -89,8 +105,11 @@ describe("toFormCharacter", () => {
   })
 
   it("empties blank fields", () => {
-    expect(toCharacter({ ...form(), name: " Ilse ", description: "  ", wiki: " " })).toMatchObject({
+    expect(
+      toCharacter({ ...form(), name: " Ilse ", pronouns: " ", description: "  ", wiki: " " })
+    ).toMatchObject({
       name: "Ilse",
+      pronouns: null,
       description: null,
       wiki: null
     })

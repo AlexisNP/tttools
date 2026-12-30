@@ -12,6 +12,7 @@ mockNuxtImport("useSupabaseUser", () => () => user)
 
 const EMPTY = '[data-testid="character-portrait-empty"]'
 const META = '[data-testid="character-card-meta"]'
+const CATEGORY = '[data-testid="character-card-category"]'
 
 const imageWidth = (width: number) =>
   vi.spyOn(HTMLImageElement.prototype, "naturalWidth", "get").mockReturnValue(width)
@@ -93,6 +94,43 @@ describe("character card", () => {
     expect(wrapper.get(META).text()).toMatch(/^Private\s*1377 to 1449$/)
     expect((await mountCard({ birth: inYear(1418) })).get(META).text()).toBe("Born in 1418")
     expect((await mountCard({ death: inYear(1450) })).get(META).text()).toBe("Died in 1450")
+  })
+
+  it("shows the category first, and a private one makes the character private", async () => {
+    const category = { id: 3, name: "sailors", color: "blue" as const }
+    const wrapper = await mountCard({ categories: [category], birth: inYear(1418) })
+    expect(wrapper.get(META).text()).toMatch(/^Sailors\s*Born in 1418$/)
+    expect(wrapper.get(CATEGORY).classes()).toContain("element-blue")
+
+    const hidden = await mountCard({ categories: [{ id: 4, name: "traitors", hidden: true }] })
+    expect(hidden.get(META).text()).toMatch(/^Traitors\s*Private$/)
+    expect(hidden.get(CATEGORY).classes()).toContain("element-none")
+  })
+
+  it("marks a category hidden for the character, who stays public", async () => {
+    const wrapper = await mountCard({
+      categories: [
+        { id: 3, name: "merchants" },
+        { id: 4, name: "rebels", secret: true }
+      ]
+    })
+    const marks = wrapper
+      .findAll(CATEGORY)
+      .map((one) => one.find('[data-testid="character-card-secret"]'))
+    expect(marks.map((mark) => mark.exists())).toEqual([false, true])
+    expect(marks[1]!.attributes("aria-label")).toBe("Hidden from visitors")
+    expect(wrapper.text()).not.toContain("Private")
+  })
+
+  it("shows two categories, and how many more there are", async () => {
+    const categories = ["heron", "marrow", "port", "smiths"].map((name, id) => ({ id, name }))
+    const wrapper = await mountCard({ categories })
+    expect(wrapper.findAll(CATEGORY).map((one) => one.text())).toEqual(["Heron", "Marrow"])
+    const more = wrapper.get('[data-testid="character-card-more"]')
+    expect(more.get('[aria-hidden="true"]').text()).toBe("+2")
+    expect(more.get(".sr-only").text()).toBe("Port, Smiths")
+    const two = await mountCard({ categories: categories.slice(0, 2) })
+    expect(two.find('[data-testid="character-card-more"]').exists()).toBe(false)
   })
 
   it("leaves out what the character does not have", async () => {
