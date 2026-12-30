@@ -16,6 +16,7 @@ const frames = {
   page: "aspect-4/5 w-full rounded-lg border",
   card: "h-full border-r rounded-l-[calc(var(--radius)-1px)]",
   row: "size-10 shrink-0 rounded-sm border",
+  map: "size-16 shrink-0 rounded-md border",
   thumbnail: "size-8 shrink-0 rounded-sm border"
 }
 

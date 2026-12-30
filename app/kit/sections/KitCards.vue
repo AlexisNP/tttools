@@ -8,13 +8,22 @@ import {
   CharacterPortrait,
   CharacterPreviewCard,
   CharacterRelationshipRow,
+  LazyMapCanvas,
   WorldPreviewCard
 } from "#components"
 import type { Calendar } from "@@/models/CalendarConfig"
 import type { Character } from "@@/models/Characters"
-import type { Relationship } from "@@/models/Relationships"
+import type { Relationship, RelationshipTarget } from "@@/models/Relationships"
 import { WORLD_SCENES, type World } from "@@/models/World"
+import { itemKey } from "~/utils/character/relationshipMap"
 import { kitCalendar } from "../kitCalendar"
+import {
+  kitLink,
+  kitMapItems,
+  kitMapRelationships,
+  kitVisitorMapItems,
+  kitVisitorMapRelationships
+} from "../kitMap"
 import KitSection from "../components/KitSection.vue"
 import KitSpecimen from "../components/KitSpecimen.vue"
 import KitThemed from "../components/KitThemed.vue"
@@ -158,6 +167,22 @@ const relationships: Relationship[] = [
     target: { type: "character", id: -5, shortId: "kit-5", name: longName, isPrivate: true }
   }
 ]
+
+const sampleMap = () => ({
+  items: kitMapItems,
+  relationships: kitMapRelationships,
+  selected: "character-1" as string | undefined
+})
+const maps = reactive({ page: sampleMap(), dark: sampleMap() })
+
+function linkOnMap(
+  theme: "page" | "dark",
+  { start, end }: { start: RelationshipTarget; end?: RelationshipTarget }
+) {
+  const map = maps[theme]
+  if (end) map.relationships = kitLink(map.relationships, start, end)
+  else map.selected = itemKey(start)
+}
 
 const [, withPortrait, , withoutPortrait] = kitCalendar("en").characters!
 const menuStates = [
@@ -367,6 +392,53 @@ const exploreCards = WORLD_SCENES.map((scene, index) => ({
             />
           </div>
         </div>
+      </KitThemed>
+    </div>
+
+    <div class="space-y-2">
+      <h3 class="text-sm font-semibold">Relationship map</h3>
+      <p class="max-w-prose text-xs text-muted-foreground">
+        <code>MapCanvas</code>, as its GM edits it. Drag a character, or move it with the arrow keys
+        (with Shift, further). Drag a + to someone else to link them. An arrow reads "start is name
+        to end": Ilse Marrow is big sister to Mira Marrow. Two people who are linked both ways have
+        two curved arrows. Hidden names have a closed eye, and the arrow is dashed when all its
+        names are hidden. Private characters have a closed eye too.
+      </p>
+      <KitThemed stack>
+        <template #default="{ theme }">
+          <div class="h-128 overflow-hidden rounded-lg border" :data-testid="`kit-map-${theme}`">
+            <LazyMapCanvas
+              :items="maps[theme].items"
+              :relationships="maps[theme].relationships"
+              :selected="maps[theme].selected"
+              @select="(key) => (maps[theme].selected = key)"
+              @moved="(items) => (maps[theme].items = items)"
+              @link="(link) => linkOnMap(theme, link)"
+            />
+          </div>
+        </template>
+      </KitThemed>
+    </div>
+
+    <div class="space-y-2">
+      <h3 class="text-sm font-semibold">Relationship map, for visitors</h3>
+      <p class="max-w-prose text-xs text-muted-foreground">
+        The same map, read only. What is hidden or private is missing, and each character is a link
+        to its page. The wheel scrolls the page.
+      </p>
+      <KitThemed stack>
+        <template #default="{ theme }">
+          <div
+            class="h-128 overflow-hidden rounded-lg border"
+            :data-testid="`kit-map-visitor-${theme}`"
+          >
+            <LazyMapCanvas
+              :items="kitVisitorMapItems"
+              :relationships="kitVisitorMapRelationships"
+              read-only
+            />
+          </div>
+        </template>
       </KitThemed>
     </div>
 

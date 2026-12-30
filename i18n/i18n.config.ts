@@ -916,6 +916,13 @@ export default defineI18nConfig(() => ({
             }
           }
         },
+        map: {
+          link: "Link {name}",
+          arrow: "{described} is {name} to {other}",
+          zoomIn: "Zoom in",
+          zoomOut: "Zoom out",
+          fit: "See everything"
+        },
         character: {
           birthDate: "Date of birth",
           deathDate: "Date of death",
@@ -2921,6 +2928,13 @@ export default defineI18nConfig(() => ({
               waningCrescent: "dernier croissant"
             }
           }
+        },
+        map: {
+          link: "Lier {name}",
+          arrow: "{described}, {name} de {other}",
+          zoomIn: "Zoomer",
+          zoomOut: "Dézoomer",
+          fit: "Tout voir"
         },
         character: {
           birthDate: "Date de naissance",
