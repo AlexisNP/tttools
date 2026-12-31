@@ -1,6 +1,6 @@
 import { serverSupabaseClient } from "#supabase/server"
 import { z } from "zod"
-import { CONTENT_TARGETS } from "@@/models/Moderation"
+import { CONTENT_TARGETS, type ReportedRelationship } from "@@/models/Moderation"
 
 const paramsSchema = z.object({
   target: z.enum(CONTENT_TARGETS),
@@ -50,6 +50,11 @@ const ITEM_FIELDS = {
     updatedAt:updated_at,
     moderation,
     sections:character_sections (id, title, content),
+    relationships:character_relationships!character_id (
+      name,
+      character:characters!target_character_id (name),
+      category:character_categories (name)
+    ),
     calendar:calendars (
       id,
       shortId:short_id,
@@ -66,6 +71,25 @@ const ITEM_TABLES = {
   character: "characters"
 } as const
 
+interface StoredItem extends Record<string, unknown> {
+  relationships?: {
+    name: string
+    character: { name: string } | null
+    category: { name: string } | null
+  }[]
+}
+
+function toReportedItem({ relationships, ...item }: StoredItem) {
+  if (!relationships) return item
+  return {
+    ...item,
+    relationships: relationships.map(({ name, character, category }): ReportedRelationship => ({
+      name,
+      target: character?.name ?? category?.name ?? null
+    }))
+  }
+}
+
 export default defineEventHandler(async (event) => {
   await requireModerator(event)
   const params = validParams(event, paramsSchema, "Le contenu demandé est mal renseigné.")
@@ -80,10 +104,12 @@ export default defineEventHandler(async (event) => {
       .eq("sections.hidden", false)
       .order("position", { referencedTable: "sections" })
       .order("id", { referencedTable: "sections" })
+      .eq("relationships.hidden", false)
+      .order("id", { referencedTable: "relationships" })
   }
 
   const [item, reports, history] = await Promise.all([
-    itemQuery.maybeSingle<Record<string, unknown>>(),
+    itemQuery.maybeSingle<StoredItem>(),
     client
       .from("content_reports")
       .select(ITEM_REPORT_FIELDS)
@@ -106,7 +132,7 @@ export default defineEventHandler(async (event) => {
   return {
     target: params.target,
     targetId: params.id,
-    item: item.data,
+    item: item.data && toReportedItem(item.data),
     reports: reports.data,
     history: history.data
   }

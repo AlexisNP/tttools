@@ -119,7 +119,7 @@ describe("the categories of a world's characters", () => {
     const items = [...byTestId("character-categories-lost")!.querySelectorAll("li")]
     expect(items.map(text)).toEqual(["Sailors: 2 characters"])
     expect(text(byTestId("character-categories-lost"))).toContain(
-      "These deleted categories will be removed from their characters:"
+      "These deleted categories will be removed from their characters, with the relationships towards them:"
     )
 
     save().click()

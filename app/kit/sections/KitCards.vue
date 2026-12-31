@@ -7,12 +7,25 @@ import {
   CardLoading,
   CharacterPortrait,
   CharacterPreviewCard,
+  CharacterRelationshipRow,
+  LazyMapCanvas,
+  MapPreviewCard,
   WorldPreviewCard
 } from "#components"
 import type { Calendar } from "@@/models/CalendarConfig"
 import type { Character } from "@@/models/Characters"
+import type { RelationshipMap } from "@@/models/RelationshipMaps"
+import type { Relationship, RelationshipTarget } from "@@/models/Relationships"
 import { WORLD_SCENES, type World } from "@@/models/World"
+import { itemKey } from "~/utils/character/relationshipMap"
 import { kitCalendar } from "../kitCalendar"
+import {
+  kitLink,
+  kitMapItems,
+  kitMapRelationships,
+  kitVisitorMapItems,
+  kitVisitorMapRelationships
+} from "../kitMap"
 import KitSection from "../components/KitSection.vue"
 import KitSpecimen from "../components/KitSpecimen.vue"
 import KitThemed from "../components/KitThemed.vue"
@@ -109,6 +122,74 @@ const characters: Character[] = [
     ]
   }
 ]
+
+const relationships: Relationship[] = [
+  {
+    id: -1,
+    name: "big sister",
+    hidden: false,
+    target: {
+      type: "character",
+      id: -1,
+      shortId: "kit-1",
+      name: "Ysolde Marrow",
+      portraitPath: kitPortraits.captain,
+      isPrivate: false
+    }
+  },
+  {
+    id: -2,
+    name: "supporter",
+    hidden: false,
+    target: { type: "category", id: -6, name: "rebels", color: "violet", isPrivate: false }
+  },
+  {
+    id: -3,
+    name: "owes her a ship",
+    hidden: true,
+    target: { type: "character", id: -6, shortId: "kit-6", name: "Nene Adair", isPrivate: false }
+  },
+  {
+    id: -4,
+    name: "sworn enemy",
+    hidden: false,
+    target: {
+      type: "character",
+      id: -2,
+      shortId: "kit-2",
+      name: "The Pale Reeve",
+      portraitPath: kitPortraits.reeve,
+      isPrivate: true
+    }
+  },
+  {
+    id: -5,
+    name: "a transmis ses pages interdites avant de quitter la capitale, puis a tout nié",
+    hidden: false,
+    target: { type: "character", id: -5, shortId: "kit-5", name: longName, isPrivate: true }
+  }
+]
+
+const mapCards: RelationshipMap[] = [
+  { id: 1, shortId: "kit-map-1", name: "Crew and rivals", hidden: false, itemNb: 7 },
+  { id: 2, shortId: "kit-map-2", name: "What Port-Bas hides", hidden: true, itemNb: 1 }
+]
+
+const sampleMap = () => ({
+  items: kitMapItems,
+  relationships: kitMapRelationships,
+  selected: "character-1" as string | undefined
+})
+const maps = reactive({ page: sampleMap(), dark: sampleMap() })
+
+function linkOnMap(
+  theme: "page" | "dark",
+  { start, end }: { start: RelationshipTarget; end?: RelationshipTarget }
+) {
+  const map = maps[theme]
+  if (end) map.relationships = kitLink(map.relationships, start, end)
+  else map.selected = itemKey(start)
+}
 
 const [, withPortrait, , withoutPortrait] = kitCalendar("en").characters!
 const menuStates = [
@@ -289,6 +370,95 @@ const exploreCards = WORLD_SCENES.map((scene, index) => ({
           <CharacterPortrait :image="kitPortraits.captain" variant="thumbnail" />
           <CharacterPortrait variant="thumbnail" />
         </div>
+      </KitThemed>
+    </div>
+
+    <div class="space-y-2">
+      <h3 class="text-sm font-semibold">Relationships of a character</h3>
+      <p class="max-w-prose text-xs text-muted-foreground">
+        In the side column of a character's page, 260px wide. The first list is the GM's: a
+        character, a category, a relationship hidden from visitors, one with a private character,
+        then long names. Each row has one mark at most, and "hidden" comes first. The second list is
+        what visitors see.
+      </p>
+      <KitThemed>
+        <div class="flex flex-wrap items-start gap-8" data-testid="kit-relationships">
+          <div class="grid w-65 gap-3.5">
+            <CharacterRelationshipRow
+              v-for="relationship in relationships"
+              :key="relationship.id"
+              :relationship
+            />
+          </div>
+          <div class="grid w-65 gap-3.5">
+            <CharacterRelationshipRow
+              v-for="relationship in relationships.slice(0, 2)"
+              :key="relationship.id"
+              :relationship
+              read-only
+            />
+          </div>
+        </div>
+      </KitThemed>
+    </div>
+
+    <div class="space-y-2">
+      <h3 class="text-sm font-semibold">Relationship map card</h3>
+      <p class="max-w-prose text-xs text-muted-foreground">
+        On the world's page, for its GM. The card says whether visitors can open the map, and how
+        many characters and categories are on it.
+      </p>
+      <KitThemed>
+        <div class="grid gap-2 lg:grid-cols-2" data-testid="kit-map-cards">
+          <MapPreviewCard v-for="map in mapCards" :key="map.id" :map />
+        </div>
+      </KitThemed>
+    </div>
+
+    <div class="space-y-2">
+      <h3 class="text-sm font-semibold">Relationship map</h3>
+      <p class="max-w-prose text-xs text-muted-foreground">
+        <code>MapCanvas</code>, as its GM edits it. Drag a character, or move it with the arrow keys
+        (with Shift, further). Drag a + to someone else to link them. An arrow reads "start is name
+        to end": Ilse Marrow is big sister to Mira Marrow. Two people who are linked both ways have
+        two curved arrows. Hidden names have a closed eye, and the arrow is dashed when all its
+        names are hidden. Private characters have a closed eye too.
+      </p>
+      <KitThemed stack>
+        <template #default="{ theme }">
+          <div class="h-128 overflow-hidden rounded-lg border" :data-testid="`kit-map-${theme}`">
+            <LazyMapCanvas
+              :items="maps[theme].items"
+              :relationships="maps[theme].relationships"
+              :selected="maps[theme].selected"
+              @select="(key) => (maps[theme].selected = key)"
+              @moved="(items) => (maps[theme].items = items)"
+              @link="(link) => linkOnMap(theme, link)"
+            />
+          </div>
+        </template>
+      </KitThemed>
+    </div>
+
+    <div class="space-y-2">
+      <h3 class="text-sm font-semibold">Relationship map, for visitors</h3>
+      <p class="max-w-prose text-xs text-muted-foreground">
+        The same map, read only. What is hidden or private is missing, and each character is a link
+        to its page. The wheel scrolls the page.
+      </p>
+      <KitThemed stack>
+        <template #default="{ theme }">
+          <div
+            class="h-128 overflow-hidden rounded-lg border"
+            :data-testid="`kit-map-visitor-${theme}`"
+          >
+            <LazyMapCanvas
+              :items="kitVisitorMapItems"
+              :relationships="kitVisitorMapRelationships"
+              read-only
+            />
+          </div>
+        </template>
       </KitThemed>
     </div>
 

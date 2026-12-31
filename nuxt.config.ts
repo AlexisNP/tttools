@@ -92,6 +92,7 @@ export default defineNuxtConfig({
         "/calendars(/*)?",
         "/explore(/*)?",
         "/characters(/*)?",
+        "/maps(/*)?",
         "/users(/*)?",
         "/about(/*)?",
         "/privacy(/*)?",

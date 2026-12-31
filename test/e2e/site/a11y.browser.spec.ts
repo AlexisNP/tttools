@@ -5,6 +5,8 @@ import {
   clearModeration,
   createCalendar,
   createCharacter,
+  createRelationship,
+  createRelationshipMap,
   createSection,
   createEvent,
   createShowcaseCalendar,
@@ -31,6 +33,7 @@ describe("accessibility", async () => {
   let calendarId: number
   let characterId: number
   let characterShortId: string
+  let map: { id: number; short_id: string }
   let shortId: string
   let showcaseShortId: string
   let moderator: TestUser
@@ -52,7 +55,14 @@ describe("accessibility", async () => {
     characterId = character.id
     characterShortId = character.short_id
     await createSection(characterId, "Story", { content: "<p>Born on a barge.</p>" })
-    await createCharacter(worldId, "Tobin", { hidden: true })
+    const tobin = await createCharacter(worldId, "Tobin", { hidden: true })
+    const mira = await createCharacter(worldId, "Mira")
+    await createRelationship(characterId, { characterId: mira.id }, "rival")
+    map = await createRelationshipMap(
+      worldId,
+      "Crew",
+      [characterId, mira.id, tobin.id].map((id) => ({ characterId: id }))
+    )
     const born = { day: 12, month: 1, year: 5 }
     await Promise.all([
       createCharacter(worldId, "Newborn", { calendar_id: calendar.id, birth: born }),
@@ -133,6 +143,8 @@ describe("accessibility", async () => {
         `/calendars/${shortId}`,
         `/characters/${characterShortId}`,
         "/characters/no-such-character",
+        `/maps/${map.short_id}`,
+        "/maps/no-such-map",
         "/no-such-page"
       ]) {
         await page.goto(url(path), { waitUntil: "hydration" })
@@ -148,7 +160,8 @@ describe("accessibility", async () => {
         "/my/",
         `/my/worlds/${worldId}`,
         `/my/worlds/${worldId}/characters`,
-        `/my/characters/${characterId}`
+        `/my/characters/${characterId}`,
+        `/my/maps/${map.id}`
       ]) {
         await page.goto(url(path), { waitUntil: "hydration" })
         expect({ path, violations: await violations(page) }).toEqual({ path, violations: [] })

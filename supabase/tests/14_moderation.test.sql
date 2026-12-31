@@ -414,7 +414,7 @@ select results_eq(
   $$ select world_id, calendar_id, event_id, character_id, snapshot from public.content_reports where target = 'character' and target_id = 9881 $$,
   $$ values (9871::bigint, null::bigint, null::bigint, 9881::bigint,
     '{"name": "Reported", "pronouns": "fr:elle", "description": "Summary", "wiki": "https://example.com", "sections":
-      [{"title": "First", "content": "<p>Buy now</p>"}, {"title": "Second", "content": ""}]}'::jsonb) $$,
+      [{"title": "First", "content": "<p>Buy now</p>"}, {"title": "Second", "content": ""}], "relationships": []}'::jsonb) $$,
   'the report keeps what the reporter saw, its sections in order');
 select throws_ok($$ insert into public.content_reports (target, target_id, reason) values ('character', 9882, 'spam') $$,
   'P0002', 'report_target_not_found', 'users cannot report a private character');

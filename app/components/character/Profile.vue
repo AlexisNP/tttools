@@ -1,6 +1,7 @@
 <script lang="ts" setup>
 import { PhImage } from "@phosphor-icons/vue"
 import type { Character, CharacterSection } from "@@/models/Characters"
+import type { Relationship } from "@@/models/Relationships"
 
 defineProps<{
   character: Character
@@ -10,6 +11,7 @@ defineProps<{
 const emit = defineEmits<{ "add-portrait": [] }>()
 
 const sections = defineModel<CharacterSection[]>("sections", { required: true })
+const relationships = defineModel<Relationship[]>("relationships", { default: () => [] })
 const hasUnsaved = defineModel<boolean>("unsaved", { default: false })
 </script>
 
@@ -54,6 +56,12 @@ const hasUnsaved = defineModel<boolean>("unsaved", { default: false })
           </UiButton>
         </template>
       </CharacterFacts>
+      <CharacterRelationships
+        v-model="relationships"
+        :character
+        :read-only
+        class="max-lg:col-span-full"
+      />
     </aside>
 
     <CharacterSections

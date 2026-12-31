@@ -1,4 +1,4 @@
-**Last updated: December 28, 2026**
+**Last updated: December 31, 2026**
 
 TTTools stores what it needs to run your account and show your worlds. It has no ads, no analytics and no trackers, and your data is never sold.
 
@@ -15,7 +15,7 @@ You can visit the site without an account. The site then stores nothing about yo
 If you create an account, the site stores:
 
 - **Your account.** Google gives TTTools your e-mail address, your name, the address of your profile picture and your Google identifier. They are used to sign you in and to recognise you. You may also choose a public name, which everyone can see. TTTools never sees your Google password. *Legal basis: the contract between us, which is the [Terms of Use](/about).*
-- **Your content.** Your worlds, characters, calendars, events, banner images and character portraits are stored so that you can use them and share them. *Legal basis: the contract.*
+- **Your content.** Your worlds, characters, relationship maps, calendars, events, banner images and character portraits are stored so that you can use them and share them. *Legal basis: the contract.*
 - **Your sign-ins.** The date, IP address and browser of your sign-ins are used to spot and stop misuse of accounts. *Legal basis: our legitimate interest in keeping the site secure.*
 - **Reports and moderation.** This covers the reports you send, the reports about your account, and the moderators' decisions about your account and your content. Those decisions include bans and their reasons. Reports and decisions are used to remove what breaks the law, the terms or the [Rules](/rules), and to explain why. *Legal basis: our legitimate interest in keeping the site safe, and our legal obligations when reported content is illegal.*
 
@@ -29,7 +29,7 @@ No decision about you is made automatically.
 
 ## Who can see it
 
-- **Everyone** can see the worlds, calendars and characters you make public, with their events, banners and portraits, except what you hide. On a public character, you can hide the birth date, the death date and any section. The page does not tell visitors that something is hidden. The public name you choose is shown with them, and on a profile page that lists everything you make public. The name Google gives and your e-mail address are not. Banner images and portraits can be opened by anyone who has their exact address, even when the world or the character is private. Search engines can list the calendars shown on Explore, with your public name. A calendar is shown there only if you choose it and a moderator approves it. After you take one off Explore, make it private or delete it, they may show it until they visit the page again.
+- **Everyone** can see the worlds, calendars, characters and relationship maps you make public, with their events, banners and portraits, except what you hide. On a public character, you can hide the birth date, the death date, any section and any relationship. The page does not tell visitors that something is hidden. The public name you choose is shown with them, and on a profile page that lists your public calendars and characters. The name Google gives and your e-mail address are not. Banner images and portraits can be opened by anyone who has their exact address, even when the world or the character is private. Search engines can list the calendars shown on Explore, with your public name. A calendar is shown there only if you choose it and a moderator approves it. After you take one off Explore, make it private or delete it, they may show it until they visit the page again.
 - **Moderators** work on pages that show them content that is public or was reported, and the public name and e-mail address of the people who made it public, reported it or were reported.
 - **The person who runs the site** can technically reach everything stored on it, private content included. This access is only used to run, repair and secure the site, or to answer a request from you.
 - **OVH SAS**, a French company, hosts the site and its database on servers in the European Union. It acts on our instructions only.

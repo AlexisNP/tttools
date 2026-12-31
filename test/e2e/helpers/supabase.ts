@@ -206,6 +206,48 @@ export async function createSection(
   })
 }
 
+export async function createRelationship(
+  characterId: number,
+  target: { characterId: number } | { categoryId: number },
+  name: string,
+  extra: Record<string, unknown> = {}
+) {
+  return insert<{ id: number; name: string }>("character_relationships", {
+    name,
+    character_id: characterId,
+    ...("characterId" in target
+      ? { target_character_id: target.characterId }
+      : { target_category_id: target.categoryId }),
+    ...extra
+  })
+}
+
+export async function createRelationshipMap(
+  worldId: number,
+  name: string,
+  targets: ({ characterId: number } | { categoryId: number })[] = [],
+  extra: Record<string, unknown> = {}
+) {
+  const map = await insert<{ id: number; short_id: string; name: string }>("relationship_maps", {
+    name,
+    world_id: worldId,
+    hidden: false,
+    ...extra
+  })
+  if (!targets.length) return map
+  const { error } = await admin.from("relationship_map_items").insert(
+    targets.map((target, index) => ({
+      map_id: map.id,
+      character_id: "characterId" in target ? target.characterId : null,
+      category_id: "categoryId" in target ? target.categoryId : null,
+      x: index * 100,
+      y: 0
+    }))
+  )
+  if (error) throw new Error(`relationship_map_items: ${error.message}`)
+  return map
+}
+
 export async function reportContent(user: TestUser, target: ContentTarget, targetId: number) {
   const client = anonClient()
   const { error: sessionError } = await client.auth.setSession(user.session)

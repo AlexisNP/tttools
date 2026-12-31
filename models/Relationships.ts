@@ -1,0 +1,38 @@
+import { z } from "zod"
+import type { RPGColor } from "./Color"
+
+export const RELATIONSHIPS_MAX = 50
+export const RELATIONSHIP_NAME_MAX = 80
+
+export const RELATIONSHIP_TARGETS = ["character", "category"] as const
+
+export interface RelationshipTarget {
+  type: (typeof RELATIONSHIP_TARGETS)[number]
+  id: number
+  name: string
+  isPrivate: boolean
+  shortId?: string
+  portraitPath?: string | null
+  color?: RPGColor
+}
+
+export interface Relationship {
+  id: number
+  name: string
+  hidden: boolean
+  target: RelationshipTarget
+}
+
+export const relationshipSchema = z.object({
+  target: z.object({
+    type: z.enum(RELATIONSHIP_TARGETS),
+    id: z.number().int().positive()
+  }),
+  name: z.string().trim().min(1).max(RELATIONSHIP_NAME_MAX),
+  hidden: z.boolean()
+})
+export type RelationshipRequest = z.infer<typeof relationshipSchema>
+
+export const relationshipPatchSchema = relationshipSchema
+  .partial()
+  .refine((change) => Object.keys(change).length > 0)

@@ -16,7 +16,7 @@ const { t } = useI18n()
 const { toast } = useToast()
 const { tellIfBanned } = useAccountBan()
 
-const IDEAS = ["appearance", "personality", "story", "relations", "secrets"] as const
+const IDEAS = ["appearance", "personality", "story", "secrets"] as const
 
 const isBusy = ref(false)
 const form = useTemplateRef<{ focus: () => void } | { focus: () => void }[]>("form")
