@@ -1,4 +1,5 @@
 import { mentionedIds } from "#shared/utils/mentions"
+import { isZip } from "~/utils/browser/exportFile"
 import type { CalendarImportIssue } from "./calendarExport"
 
 /**
@@ -16,17 +17,6 @@ export class CalendarFileError extends Error {
   constructor(readonly problem: CalendarFileProblem) {
     super(`Calendar file refused: ${problem}`)
   }
-}
-
-/** The bytes every zip archive holding a file starts with: "PK", then 3 and 4 */
-const ZIP_SIGNATURE = [0x50, 0x4b, 0x03, 0x04]
-
-/**
- * Whether bytes are a zip archive, by how they start: not by the file's name or type, which a
- * renamed file, or one dropped from some file managers, does not carry
- */
-export function isZip(bytes: Uint8Array): boolean {
-  return ZIP_SIGNATURE.every((byte, index) => bytes[index] === byte)
 }
 
 /**
