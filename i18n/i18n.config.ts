@@ -1215,8 +1215,88 @@ export default defineI18nConfig(() => ({
           },
           files: {
             menu: "Import or export",
+            import: "Import characters",
             exportAll: "Export all characters",
             export: "Export"
+          },
+          import: {
+            text: "The characters in the file are added to those of {world}.",
+            choose: "Choose a file or drop it here",
+            chooseHint: "A characters file exported from TTTools.",
+            reading: "Reading the file…",
+            change: "Change",
+            loadError: "This world's characters could not be loaded.",
+            quoted: '"{name}"',
+            count: "{count} character | {count} characters",
+            withPortraits: ", with a portrait | , {count} of them with a portrait",
+            public: "{count} public | {count} public",
+            private: "{count} private | {count} private",
+            publicAndPrivate: "{shown} and {kept}.",
+            onlyPublic: "Public. | All public.",
+            onlyPrivate: "Private. | All private.",
+            visible:
+              "Visitors will see this character at once. | Visitors will see the public ones at once.",
+            newCategories:
+              "{count} category to create: {names} | {count} categories to create: {names}",
+            onCalendar: "Dates placed on {names}",
+            yearsOnly:
+              "{count} character will keep only the year of their dates. | {count} characters will keep only the year of their dates.",
+            noCalendar:
+              "This world does not have the calendar {names}. | This world does not have the calendars {names}.",
+            noSuchDay:
+              "This world's calendar does not have these days. | This world's calendars do not have these days.",
+            nothing:
+              "The character in this file is already here. | All the characters in this file are already here.",
+            skipPresent:
+              "Do not import the character already here | Do not import the {count} already here",
+            skipPresentHint: "A character in this world already has the same name.",
+            allPrivate: "Import as private",
+            allPrivateHint:
+              "You can make this character public later. | You can make them public later, several at a time.",
+            submit: "Import {count} character | Import {count} characters",
+            submitNone: "Import",
+            creating: "Creating the character… | Creating the {count} characters…",
+            portraits: "Sending portraits, {done} of {total}",
+            keepOpen:
+              "The character is created. Keep this page open until the portrait is sent. | The {count} characters are created. Keep this page open until the portraits are sent.",
+            done: "{count} character imported | {count} characters imported",
+            failedPortraits:
+              "{count} portrait could not be added. You can add it from the character's page. | {count} portraits could not be added. You can add them from each character's page.",
+            problems: {
+              not_characters_file: "This file does not hold characters exported from TTTools.",
+              calendar_file: "This file holds a calendar. Import it from the page of a world.",
+              too_large: "This file is too large to import.",
+              newer_version:
+                "This file comes from a newer version of TTTools. Reload the page, then try again.",
+              invalid_categories: "The categories in this file have a problem.",
+              invalid_calendars: "The calendars in this file have a problem.",
+              invalid_character: "{who} has a problem: {where}.",
+              invalid_details: "{who} has a problem.",
+              named: 'Character {number}, "{name}",',
+              unnamed: "Character {number}",
+              more: "And {count} other problem. | And {count} other problems.",
+              none: "No character was imported.",
+              world_full: "A world has at most {max} characters.",
+              categories_full: "A world has at most {max} character categories.",
+              world_changed:
+                "This world has changed in the meantime. Check the numbers above, then try again.",
+              unknown: "The characters could not be imported. Try again."
+            },
+            parts: {
+              name: "its name",
+              pronouns: "its pronouns",
+              description: "its summary",
+              dates: "its dates",
+              wiki: "its link",
+              portrait: "its portrait",
+              categories: "its categories",
+              categoriesItem: "its category {number}",
+              sections: "its sections",
+              sectionsItem: "its section {number}",
+              sectionTooLong: "its section {number} is too long",
+              relationships: "its relationships",
+              relationshipsItem: "its relationship {number}"
+            }
           },
           export: {
             title: "Export {count} character | Export {count} characters",
@@ -3298,8 +3378,90 @@ export default defineI18nConfig(() => ({
           },
           files: {
             menu: "Importer ou exporter",
+            import: "Importer des personnages",
             exportAll: "Exporter tous les personnages",
             export: "Exporter"
+          },
+          import: {
+            text: "Les personnages du fichier s'ajoutent à ceux de {world}.",
+            choose: "Choisir un fichier ou le déposer ici",
+            chooseHint: "Un fichier de personnages exporté depuis TTTools.",
+            reading: "Lecture du fichier…",
+            change: "Changer",
+            loadError: "Les personnages de ce monde n'ont pas pu être chargés.",
+            quoted: "«\u00a0{name}\u00a0»",
+            count: "{count} personnage | {count} personnages",
+            withPortraits: ", avec un portrait | , dont {count} avec un portrait",
+            public: "{count} public | {count} publics",
+            private: "{count} privé | {count} privés",
+            publicAndPrivate: "{shown} et {kept}.",
+            onlyPublic: "Public. | Tous publics.",
+            onlyPrivate: "Privé. | Tous privés.",
+            visible:
+              "Les visiteurs verront aussitôt ce personnage. | Les visiteurs verront aussitôt les publics.",
+            newCategories:
+              "{count} catégorie à créer\u00a0: {names} | {count} catégories à créer\u00a0: {names}",
+            onCalendar: "Dates placées sur {names}",
+            yearsOnly:
+              "{count} personnage ne gardera que l'année de ses dates. | {count} personnages ne garderont que l'année de leurs dates.",
+            noCalendar:
+              "Ce monde n'a pas le calendrier {names}. | Ce monde n'a pas les calendriers {names}.",
+            noSuchDay:
+              "Le calendrier de ce monde n'a pas ces jours. | Les calendriers de ce monde n'ont pas ces jours.",
+            nothing:
+              "Le personnage de ce fichier est déjà présent. | Tous les personnages de ce fichier sont déjà présents.",
+            skipPresent:
+              "Ne pas importer le personnage déjà présent | Ne pas importer les {count} déjà présents",
+            skipPresentHint: "Un personnage de ce monde porte déjà le même nom.",
+            allPrivate: "Importer en privé",
+            allPrivateHint:
+              "Vous pourrez ensuite rendre ce personnage public. | Vous pourrez ensuite les rendre publics, plusieurs à la fois.",
+            submit: "Importer {count} personnage | Importer {count} personnages",
+            submitNone: "Importer",
+            creating: "Création du personnage… | Création des {count} personnages…",
+            portraits: "Envoi des portraits, {done} sur {total}",
+            keepOpen:
+              "Le personnage est créé. Gardez cette page ouverte jusqu'à la fin de l'envoi. | Les {count} personnages sont créés. Gardez cette page ouverte jusqu'à la fin de l'envoi.",
+            done: "{count} personnage importé | {count} personnages importés",
+            failedPortraits:
+              "{count} portrait n'a pas pu être ajouté. Vous pouvez l'ajouter depuis la page du personnage. | {count} portraits n'ont pas pu être ajoutés. Vous pouvez les ajouter depuis la page de chaque personnage.",
+            problems: {
+              not_characters_file:
+                "Ce fichier ne contient pas de personnages exportés depuis TTTools.",
+              calendar_file:
+                "Ce fichier contient un calendrier. Importez-le depuis la page d'un monde.",
+              too_large: "Ce fichier est trop lourd pour être importé.",
+              newer_version:
+                "Ce fichier vient d'une version plus récente de TTTools. Rechargez la page, puis réessayez.",
+              invalid_categories: "Les catégories de ce fichier posent problème.",
+              invalid_calendars: "Les calendriers de ce fichier posent problème.",
+              invalid_character: "{who} pose problème\u00a0: {where}.",
+              invalid_details: "{who} pose problème.",
+              named: "Le personnage {number}, «\u00a0{name}\u00a0»,",
+              unnamed: "Le personnage {number}",
+              more: "Et {count} autre problème. | Et {count} autres problèmes.",
+              none: "Aucun personnage n'a été importé.",
+              world_full: "Un monde a au plus {max} personnages.",
+              categories_full: "Un monde a au plus {max} catégories de personnages.",
+              world_changed:
+                "Ce monde a changé entre-temps. Vérifiez les nombres ci-dessus, puis réessayez.",
+              unknown: "Les personnages n'ont pas pu être importés. Réessayez."
+            },
+            parts: {
+              name: "son nom",
+              pronouns: "ses pronoms",
+              description: "son résumé",
+              dates: "ses dates",
+              wiki: "son lien",
+              portrait: "son portrait",
+              categories: "ses catégories",
+              categoriesItem: "sa catégorie {number}",
+              sections: "ses sections",
+              sectionsItem: "sa section {number}",
+              sectionTooLong: "sa section {number} est trop longue",
+              relationships: "ses relations",
+              relationshipsItem: "sa relation {number}"
+            }
           },
           export: {
             title: "Exporter {count} personnage | Exporter {count} personnages",

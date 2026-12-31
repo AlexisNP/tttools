@@ -1,6 +1,6 @@
 <script lang="ts" setup>
 import type { ComponentPublicInstance } from "vue"
-import { PhDotsThree, PhDownloadSimple, PhPlus, PhTag } from "@phosphor-icons/vue"
+import { PhDotsThree, PhDownloadSimple, PhPlus, PhTag, PhUploadSimple } from "@phosphor-icons/vue"
 import type { Calendar } from "@@/models/CalendarConfig"
 import type { Character } from "@@/models/Characters"
 import type { World } from "@@/models/World"
@@ -19,7 +19,7 @@ const { categories, hasFailed, refresh: refreshCategories } = useCharacterCatego
 const [
   { data: loaded, error: worldError },
   { data: characters, error, refresh: refreshCharacters },
-  { data: calendars }
+  { data: calendars, error: calendarsError, refresh: refreshCalendars }
 ] = await Promise.all([
   useFetch<{ data: World | null }>("/api/worlds/query", {
     key: `user-world-${id}`,
@@ -46,11 +46,23 @@ const hasOpenedCategories = useOpenedOnce(isManaging)
 
 const isExporting = ref(false)
 const hasOpenedExport = useOpenedOnce(isExporting)
+const isImporting = ref(false)
+const hasOpenedImport = useOpenedOnce(isImporting)
 const filesMenu = useTemplateRef<ComponentPublicInstance>("filesMenu")
+const importButton = useTemplateRef<ComponentPublicInstance>("importButton")
 
-function handleExportClosed(event: Event) {
+function handleFilesClosed(event: Event) {
   event.preventDefault()
-  ;(filesMenu.value?.$el as HTMLElement | undefined)?.focus()
+  const opener = importButton.value ?? filesMenu.value
+  ;(opener?.$el as HTMLElement | undefined)?.focus()
+}
+
+async function reloadForImport() {
+  await Promise.all([refreshCharacters(), refreshCategories(), refreshCalendars()])
+}
+async function handleImported() {
+  isImporting.value = false
+  await reloadForImport()
 }
 
 async function handleCategoriesSaved() {
@@ -97,7 +109,7 @@ async function handleCategoriesSaved() {
               <span class="sm:hidden">{{ $t("entity.character.newShort") }}</span>
             </UiButton>
           </CharacterNew>
-          <UiDropdownMenu v-if="characters?.data.length">
+          <UiDropdownMenu v-if="characters">
             <UiDropdownMenuTrigger as-child>
               <UiButton
                 ref="filesMenu"
@@ -113,6 +125,15 @@ async function handleCategoriesSaved() {
             </UiDropdownMenuTrigger>
             <UiDropdownMenuContent align="end" :collision-padding="16">
               <UiDropdownMenuItem
+                class="flex items-center gap-[1ch]"
+                data-testid="characters-import-open"
+                @select="isImporting = true"
+              >
+                <PhUploadSimple size="18" />
+                {{ $t("entity.character.files.import") }}
+              </UiDropdownMenuItem>
+              <UiDropdownMenuItem
+                v-if="characters.data.length"
                 class="flex items-center gap-[1ch]"
                 data-testid="characters-export-all"
                 @select="isExporting = true"
@@ -131,6 +152,17 @@ async function handleCategoriesSaved() {
       </CardError>
       <CardEmpty v-else-if="!characters?.data.length" class="max-w-xl">
         <p>{{ $t("entity.character.list.empty") }}</p>
+        <UiButton
+          ref="importButton"
+          type="button"
+          variant="outline"
+          class="gap-1.5"
+          data-testid="characters-import-empty"
+          @click="isImporting = true"
+        >
+          <PhUploadSimple size="18" />
+          {{ $t("entity.character.files.import") }}
+        </UiButton>
       </CardEmpty>
       <CharacterList
         v-else
@@ -148,7 +180,20 @@ async function handleCategoriesSaved() {
         :world
         is-whole
         @close="isExporting = false"
-        @closed="handleExportClosed"
+        @closed="handleFilesClosed"
+      />
+      <LazyCharacterDialogImport
+        v-if="hasOpenedImport"
+        :open="isImporting"
+        :world
+        :characters="characters?.data"
+        :calendars="calendars?.data"
+        :categories
+        :has-failed="!!error || !!calendarsError || hasFailed"
+        @imported="handleImported"
+        @reload="reloadForImport"
+        @close="isImporting = false"
+        @closed="handleFilesClosed"
       />
       <LazyCharacterDialogCategories
         v-if="hasOpenedCategories"
