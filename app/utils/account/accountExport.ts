@@ -12,6 +12,6 @@ export function accountBannerPath(worldId: number, storedPath: string): string {
   return `banners/${worldId}.${storedPath.split(".").pop()}`
 }
 
-export function accountPortraitPath(characterId: number, storedPath: string): string {
-  return `portraits/${characterId}.${storedPath.split(".").pop()}`
+export function accountCharactersPath(worldId: number, name: string, now: Date): string {
+  return `characters/${worldId}-${exportFileName(name, now, "zip", "world")}`
 }

@@ -1,6 +1,5 @@
 import type { Zippable } from "fflate"
-import type { AccountExport, AccountExportWorld } from "@@/models/Account"
-import { CHARACTER_PORTRAIT_BUCKET } from "@@/models/Characters"
+import type { AccountExport } from "@@/models/Account"
 import { WORLD_BANNER_BUCKET } from "@@/models/World"
 
 export function useAccountExport() {
@@ -13,29 +12,10 @@ export function useAccountExport() {
       t("account.export.readme.title", { date: formatDateTime(now.toISOString(), locale.value) }),
       t("account.export.readme.data"),
       t("account.export.readme.calendars"),
+      t("account.export.readme.characters"),
       t("account.export.readme.banners"),
-      t("account.export.readme.portraits"),
       t("account.export.readme.reports")
     ].join("\n")
-  }
-
-  function worldImages({ id, banner_path: banner, characters }: AccountExportWorld) {
-    return [
-      ...(banner
-        ? [{ path: accountBannerPath(id, banner), bucket: WORLD_BANNER_BUCKET, stored: banner }]
-        : []),
-      ...characters.flatMap(({ id: characterId, portrait_path: portrait }) =>
-        portrait
-          ? [
-              {
-                path: accountPortraitPath(characterId, portrait),
-                bucket: CHARACTER_PORTRAIT_BUCKET,
-                stored: portrait
-              }
-            ]
-          : []
-      )
-    ]
   }
 
   async function exportAccount(): Promise<{ skipped: string[] }> {
@@ -65,9 +45,31 @@ export function useAccountExport() {
           }
         }
 
-        for (const { path, bucket, stored } of worldImages(world)) {
+        if (world.characters.length) {
+          const path = accountCharactersPath(world.id, world.name, now)
           try {
-            files[path] = [await readImage(bucket, stored), { level: 0 }]
+            const stored = await readCharactersWorld(world.id)
+            if (!stored.characters.length) throw new Error("The characters could not be read")
+            const characters = await charactersArchive(stored.characters, stored, {
+              withPrivate: true,
+              now,
+              readImage
+            })
+            files[path] = [zipSync(characters.files, { level: 9 }), { level: 0 }]
+            skipped.push(
+              ...characters.skipped.map((name) =>
+                t("account.export.skippedPortrait", { file: path, name })
+              )
+            )
+          } catch {
+            skipped.push(path)
+          }
+        }
+
+        if (world.banner_path) {
+          const path = accountBannerPath(world.id, world.banner_path)
+          try {
+            files[path] = [await readImage(WORLD_BANNER_BUCKET, world.banner_path), { level: 0 }]
           } catch {
             skipped.push(path)
           }

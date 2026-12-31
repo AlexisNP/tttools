@@ -1444,17 +1444,19 @@ export default defineI18nConfig(() => ({
         },
         export: {
           title: "Your data",
-          text: "Download everything TTTools stores about you in one ZIP file: account details, sign-in history, worlds, characters, calendars, events, banners and portraits, private content included. Each calendar is also saved as a file you can import again.",
+          text: "Download everything TTTools stores about you in one ZIP file: account details, sign-in history, worlds, characters, calendars, events, banners and portraits, private content included. Each calendar, and the characters of each world, are also saved as files you can import again.",
           action: "Download my data",
           done: "Data downloaded",
           skipped: "These files could not be read and are missing: {files}",
+          skippedPortrait: "{file} (portrait: {name})",
           failed: "Your data could not be downloaded. Try again in a few minutes.",
           readme: {
             title: "This is everything TTTools stores about you, as of {date}.",
             data: "data.json: your account, sign-in history, worlds, characters, calendars and events, the reports you sent, and the moderators' decisions about your content and account.",
             calendars: "calendars: each calendar as a file you can import into a TTTools world.",
             banners: "banners: the images of your worlds.",
-            portraits: "portraits: the images of your characters.",
+            characters:
+              "characters: the characters of each world, with their portraits, as a file you can import into a TTTools world.",
             reports:
               "If someone reported your content or your account, their report is not in this file, to protect them."
           }
@@ -3614,10 +3616,11 @@ export default defineI18nConfig(() => ({
         },
         export: {
           title: "Vos données",
-          text: "Téléchargez tout ce que TTTools conserve sur vous dans un fichier ZIP : informations du compte, historique de connexion, mondes, personnages, calendriers, évènements, bannières et portraits, contenu privé compris. Chaque calendrier est aussi enregistré dans un fichier que vous pourrez réimporter.",
+          text: "Téléchargez tout ce que TTTools conserve sur vous dans un fichier ZIP : informations du compte, historique de connexion, mondes, personnages, calendriers, évènements, bannières et portraits, contenu privé compris. Chaque calendrier et les personnages de chaque monde sont aussi enregistrés dans des fichiers que vous pourrez réimporter.",
           action: "Télécharger mes données",
           done: "Données téléchargées",
           skipped: "Ces fichiers n'ont pas pu être lus et manquent : {files}",
+          skippedPortrait: "{file} (portrait : {name})",
           failed: "Vos données n'ont pas pu être téléchargées. Réessayez dans quelques minutes.",
           readme: {
             title: "Voici tout ce que TTTools conserve sur vous, au {date}.",
@@ -3625,7 +3628,8 @@ export default defineI18nConfig(() => ({
             calendars:
               "calendars : chaque calendrier dans un fichier que vous pouvez importer dans un monde TTTools.",
             banners: "banners : les images de vos mondes.",
-            portraits: "portraits : les images de vos personnages.",
+            characters:
+              "characters : les personnages de chaque monde, avec leurs portraits, dans un fichier que vous pouvez importer dans un monde TTTools.",
             reports:
               "Si quelqu'un a signalé votre contenu ou votre compte, son signalement n'est pas dans ce fichier, pour le protéger."
           }

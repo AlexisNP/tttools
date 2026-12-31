@@ -51,7 +51,7 @@ export async function charactersArchive(
   }
 }
 
-async function readWorld(
+export async function readCharactersWorld(
   worldId: number
 ): Promise<{ characters: Character[]; calendars: Calendar[] }> {
   const [characters, calendars] = await Promise.all([
@@ -76,7 +76,7 @@ export function useCharacterExport() {
 
     try {
       const now = new Date()
-      const stored = await readWorld(world.id!)
+      const stored = await readCharactersWorld(world.id!)
       const chosen = new Set(ids)
       const characters = stored.characters.filter(({ id }) => chosen.has(id))
       if (!exportedCharacters(characters, stored, withPrivate).length) {

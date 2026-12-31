@@ -29,7 +29,7 @@ export interface AccountExportWorld {
   name: string
   banner_path: string | null
   calendars: { id: number; name: string }[]
-  characters: { id: number; portrait_path: string | null }[]
+  characters: { id: number }[]
 }
 
 export interface AccountExport {
