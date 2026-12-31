@@ -62,7 +62,12 @@ if (import.meta.server && character.value) {
         </NuxtLink>
       </div>
 
-      <CharacterProfile :sections="character.sections ?? []" :character read-only>
+      <CharacterProfile
+        :sections="character.sections ?? []"
+        :relationships="character.relationships ?? []"
+        :character
+        read-only
+      >
         <template #header>
           <i18n-t
             v-if="world?.gmId"

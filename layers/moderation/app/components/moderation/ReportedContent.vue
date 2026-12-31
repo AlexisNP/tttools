@@ -30,6 +30,7 @@ interface Shown {
   lifeDates?: string[]
   portrait?: string | null
   sections?: ReportSnapshot["sections"]
+  relationships?: ReportSnapshot["relationships"]
 }
 
 const shownFirst = computed<Shown | null>(() => {
@@ -39,7 +40,11 @@ const shownFirst = computed<Shown | null>(() => {
     title: snapshot.title ?? snapshot.name,
     pronouns: snapshot.pronouns,
     ...(detail.target === "character"
-      ? { summary: snapshot.description, sections: snapshot.sections }
+      ? {
+          summary: snapshot.description,
+          sections: snapshot.sections,
+          relationships: snapshot.relationships
+        }
       : { description: snapshot.description }),
     location: snapshot.location,
     wiki: snapshot.wiki,
@@ -83,6 +88,7 @@ const shownNow = computed<Shown | null>(() => {
       world: character.world?.name,
       portrait: character.portraitPath,
       sections: character.sections,
+      relationships: character.relationships,
       lifeDates: [
         ...(birth
           ? [t("admin.detail.born", { date: characterBareDate(birth, calendar?.months) })]
@@ -217,6 +223,26 @@ const copiedLine = computed(() => {
                 class="content max-w-prose"
                 :html="section.content"
               />
+            </section>
+            <section v-if="shown.relationships?.length" class="grid gap-1.5">
+              <h3 class="font-bold">{{ t("entity.character.relationship.title") }}</h3>
+              <ul class="grid max-w-prose gap-1">
+                <li
+                  v-for="(relationship, index) in shown.relationships"
+                  :key="index"
+                  class="wrap-anywhere"
+                  data-testid="reported-relationship"
+                >
+                  {{
+                    relationship.target
+                      ? t("admin.detail.relationship", {
+                          target: relationship.target,
+                          name: relationship.name
+                        })
+                      : relationship.name
+                  }}
+                </li>
+              </ul>
             </section>
             <p v-if="shown.wiki" class="break-all text-caption text-muted-foreground">
               {{ t("admin.detail.wiki", { url: shown.wiki }) }}

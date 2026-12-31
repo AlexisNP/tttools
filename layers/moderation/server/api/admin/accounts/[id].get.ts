@@ -53,11 +53,14 @@ export default defineEventHandler(async (event): Promise<AccountDetail> => {
         calendars (id, shortId:short_id, name, state, moderation),
         characters (id, shortId:short_id, name, hidden, moderation,
           hasPrivateCategory:has_private_category),
-        characterNb:characters (count)`
+        characterNb:characters (count),
+        maps:relationship_maps (id, shortId:short_id, name)`
       )
       .eq("gm_id", params.id)
+      .eq("maps.hidden", false)
       .order("id")
       .order("id", { referencedTable: "calendars" })
+      .order("id", { referencedTable: "maps" })
       .order("moderation_hidden_at", {
         referencedTable: "characters",
         ascending: false,

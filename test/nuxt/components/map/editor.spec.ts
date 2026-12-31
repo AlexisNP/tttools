@@ -1,0 +1,357 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
+import {
+  mockComponent,
+  mockNuxtImport,
+  mountSuspended,
+  registerEndpoint
+} from "@nuxt/test-utils/runtime"
+import { flushPromises } from "@vue/test-utils"
+import { createError, getMethod, readBody, type H3Event } from "h3"
+import { MAP_ITEMS_MAX, type MapItem, type RelationshipMap } from "@@/models/RelationshipMaps"
+import type { RelationshipTarget } from "@@/models/Relationships"
+import { useToast } from "~/components/ui/toast"
+import MapPage from "~/pages/my/maps/[id].vue"
+import { claims, GM_ID, OTHER_USER_ID } from "../../fixtures"
+import { allByTestId, byTestId, text } from "../../helpers"
+
+const { user, canvas } = await vi.hoisted(async () => {
+  const { ref } = await import("vue")
+  return {
+    user: ref<Record<string, unknown> | null>(null),
+    canvas: { current: undefined as unknown as Canvas }
+  }
+})
+interface Canvas {
+  props: { items: MapItem[]; relationships: { id: number }[]; selected?: string }
+  emit: (name: string, value: unknown) => void
+}
+mockNuxtImport("useSupabaseUser", () => () => user)
+mockComponent("MapCanvas", async () => {
+  const { defineComponent, h } = await import("vue")
+  return defineComponent({
+    props: { items: Array, relationships: Array, selected: String },
+    emits: ["select", "moved", "link"],
+    setup(props, { emit }) {
+      canvas.current = { props, emit } as unknown as Canvas
+      return () => h("div", { "data-testid": "canvas" })
+    }
+  })
+})
+
+const target = (id: number, name: string, isPrivate = false): RelationshipTarget => ({
+  type: "character",
+  id,
+  shortId: `c${id}`,
+  name,
+  isPrivate
+})
+const ilse = target(1, "Ilse")
+const mira = target(2, "Mira")
+const rebels: RelationshipTarget = { type: "category", id: 1, name: "rebels", isPrivate: false }
+const at = (target: RelationshipTarget, x = 0): MapItem => ({ target, x, y: 0 })
+const world = { id: 7, name: "Léïm", gmId: GM_ID, state: "published" as const }
+const people = (count: number) =>
+  Array.from({ length: count }, (_, index) => at(target(index + 1, `P${index + 1}`)))
+
+let stored: RelationshipMap
+let failing = false
+const requests: { route: string; body?: unknown }[] = []
+const answer =
+  (result: (body: Record<string, unknown>) => unknown) =>
+  async (event: H3Event): Promise<unknown> => {
+    const method = getMethod(event)
+    const body = method === "DELETE" ? undefined : await readBody(event)
+    requests.push({ route: `${method} ${event.path.replace("/_/", "/")}`, body })
+    if (failing) throw createError({ statusCode: 500 })
+    return result(body)
+  }
+registerEndpoint("/api/maps/query", () => ({ data: stored }))
+registerEndpoint("/api/characters/query", () => ({
+  data: [
+    { id: 1, shortId: "c1", name: "Ilse", hidden: false },
+    { id: 2, shortId: "c2", name: "Mira", hidden: false },
+    { id: 3, shortId: "c3", name: "Joss", hidden: true }
+  ]
+}))
+registerEndpoint("/api/worlds/7/character-categories", () => ({
+  data: [{ id: 1, name: "rebels", color: "violet" }]
+}))
+for (const id of [1, 2]) {
+  registerEndpoint(`/api/characters/${id}/relationships`, {
+    method: "POST",
+    handler: answer((body) => ({
+      ...body,
+      id: 20,
+      target: { ...(body.target as object), name: "x" }
+    }))
+  })
+}
+
+let mounted: { unmount: () => void } | undefined
+let nextId = 500
+async function mountPage(overrides: Partial<RelationshipMap> = {}) {
+  const id = ++nextId
+  stored = {
+    id,
+    shortId: `m${id}`,
+    name: "Crew and rivals",
+    hidden: false,
+    world,
+    items: [at(ilse), at(mira, 300), at(rebels, 600)],
+    relationships: [
+      { id: 1, name: "big sister", hidden: false, sourceId: 2, target: ilse },
+      { id: 2, name: "supporter", hidden: true, sourceId: 1, target: rebels }
+    ],
+    ...overrides
+  }
+  registerEndpoint(`/api/maps/${id}/items`, { method: "PUT", handler: answer(() => null) })
+  registerEndpoint(`/api/maps/${id}`, {
+    method: "PATCH",
+    handler: answer((body) => ({ ...stored, ...body }))
+  })
+  registerEndpoint(`/api/maps/${id}`, { method: "DELETE", handler: answer(() => null) })
+  mounted = await mountSuspended(MapPage, { route: `/my/maps/${id}`, attachTo: document.body })
+  if (stored.items!.length) await vi.waitFor(() => expect(byTestId("canvas")).not.toBeNull())
+  return id
+}
+
+const click = async (element: HTMLElement | null | undefined) => {
+  element!.click()
+  await flushPromises()
+}
+const type = async (element: HTMLInputElement | null, value: string) => {
+  element!.value = value
+  element!.dispatchEvent(new Event("input"))
+  await flushPromises()
+}
+const submit = async (testId: string) => {
+  byTestId(testId)!.dispatchEvent(new Event("submit", { cancelable: true }))
+  await flushPromises()
+}
+const send = async (name: string, value: unknown) => {
+  canvas.current.emit(name, value)
+  await flushPromises()
+}
+const rows = () =>
+  allByTestId("character-relationship").map((row) =>
+    [...row.querySelectorAll("p")].map(text).join(", ")
+  )
+const arrows = () => canvas.current.props.relationships.map(({ id }) => id)
+
+beforeEach(() => {
+  user.value = claims(GM_ID)
+  requests.length = 0
+  failing = false
+})
+afterEach(() => {
+  mounted?.unmount()
+  mounted = undefined
+  useToast().dismiss()
+  document.body.innerHTML = ""
+})
+
+describe("the editor of a relationship map", () => {
+  it("shows its name, its status and what is on it", async () => {
+    await mountPage()
+    expect(text(byTestId("map-name"))).toBe("Crew and rivals")
+    expect(text(byTestId("map-status"))).toBe("Public")
+    expect(text(byTestId("map-count"))).toBe("3 items")
+    expect(text(byTestId("map-saving"))).toBe("Moves are saved automatically.")
+    expect(byTestId("map-panel")).toBeNull()
+  })
+
+  it("gives a link only when others can open the map", async () => {
+    await mountPage()
+    expect(byTestId("map-copy-link")).not.toBeNull()
+    for (const [overrides, status] of [
+      [{ hidden: true }, "Private"],
+      [{ world: { ...world, state: "draft" as const } }, "Public once Léïm is public"]
+    ] as const) {
+      mounted!.unmount()
+      document.body.innerHTML = ""
+      await mountPage(overrides)
+      expect(text(byTestId("map-status"))).toBe(status)
+      expect(byTestId("map-copy-link")).toBeNull()
+    }
+  })
+
+  it("is not found by another account", async () => {
+    user.value = claims(OTHER_USER_ID)
+    stored = { id: 1, shortId: "m", name: "Secret crew", hidden: false, world }
+    mounted = await mountSuspended(MapPage, { route: "/my/maps/499", attachTo: document.body })
+    expect(byTestId("map-not-found")).not.toBeNull()
+    expect(document.body.textContent).not.toContain("Secret crew")
+  })
+
+  it("saves a move, and offers to try again when it fails", async () => {
+    const id = await mountPage()
+    failing = true
+    await send("moved", [at(ilse, 50), at(mira, 300), at(rebels, 600)])
+    expect(text(byTestId("map-saving"))).toBe("Saving")
+    await vi.waitFor(() => expect(text(byTestId("map-saving"))).toBe("Not saved"), 3000)
+    failing = false
+    await click(byTestId("map-saving-retry"))
+    await vi.waitFor(() => expect(text(byTestId("map-saving"))).toBe("Saved"))
+    expect(requests).toHaveLength(2)
+    expect(requests[1]).toMatchObject({
+      route: `PUT /api/maps/${id}/items`,
+      body: { items: [{ target: { type: "character", id: 1 }, x: 50, y: 0 }, {}, {}] }
+    })
+  })
+
+  it("shows the relationships of the chosen character, and why a category has none", async () => {
+    await mountPage()
+    await send("select", "character-1")
+    expect(rows()).toEqual(["Rebels, supporter, Hidden from visitors"])
+    expect(document.querySelector('a[href="/my/characters/1"]')).not.toBeNull()
+
+    await send("select", "category-1")
+    expect(text(byTestId("map-panel-category"))).toContain("not the other way round")
+    for (const id of ["character-relationship-add", "map-panel-see"]) {
+      expect(byTestId(id), id).toBeNull()
+    }
+    await click(byTestId("map-panel-close"))
+    expect(byTestId("map-panel")).toBeNull()
+    expect(canvas.current.props.selected).toBeUndefined()
+  })
+
+  it("adds a relationship from the panel, only towards what is on the map", async () => {
+    await mountPage({ relationships: [] })
+    await send("select", "character-1")
+    expect(text(byTestId("character-relationships-empty"))).toBe(
+      "Ilse has no relationship with what is on this map."
+    )
+    await click(byTestId("character-relationship-add"))
+    await vi.waitFor(() =>
+      expect(allByTestId("character-relationship-option").map(text)).toEqual([
+        "Mira",
+        "Rebels Category"
+      ])
+    )
+    await click(allByTestId("character-relationship-option")[0])
+    await type(byTestId<HTMLInputElement>("character-relationship-field"), "little sister")
+    await submit("character-relationship-form")
+    await vi.waitFor(() => expect(rows()).toEqual(["Mira, little sister"]))
+    expect(arrows()).toEqual([20])
+  })
+
+  it("saves a link on the page of the character the arrow points at", async () => {
+    await mountPage({ relationships: [] })
+    await send("link", { start: ilse, end: mira })
+    await vi.waitFor(() => expect(byTestId("character-relationship-field")).not.toBeNull())
+    expect(document.body.textContent).toContain("To Mira, Ilse is")
+    expect(byTestId("map-panel")).toBeNull()
+    await type(byTestId<HTMLInputElement>("character-relationship-field"), "big sister")
+    await submit("character-relationship-form")
+    expect(requests[0]).toEqual({
+      route: "POST /api/characters/2/relationships",
+      body: { target: { type: "character", id: 1 }, name: "big sister", hidden: false }
+    })
+    await vi.waitFor(() => expect(arrows()).toEqual([20]))
+    expect(canvas.current.props.relationships[0]).toMatchObject({ sourceId: 2, target: { id: 1 } })
+  })
+
+  it("keeps the character as the source towards a category", async () => {
+    await mountPage()
+    await send("link", { start: ilse, end: rebels })
+    await vi.waitFor(() => expect(document.body.textContent).toContain("To Rebels, Ilse is"))
+  })
+
+  it("asks towards whom when a + is tapped", async () => {
+    await mountPage()
+    await send("moved", [at(rebels), at(target(3, "Zoé")), at(mira), at(ilse)])
+    await send("link", { start: ilse })
+    await vi.waitFor(() =>
+      expect(allByTestId("character-relationship-option").map(text)).toEqual([
+        "Mira",
+        "Zoé",
+        "Rebels Category"
+      ])
+    )
+    expect(canvas.current.props.selected).toBe("character-1")
+  })
+
+  it("removes an item and keeps the relationships", async () => {
+    await mountPage()
+    await send("select", "character-1")
+    await click(byTestId("map-panel-remove"))
+    expect(canvas.current.props.items.map(({ target }) => target.name)).toEqual(["Mira", "rebels"])
+    expect(byTestId("map-panel")).toBeNull()
+    await vi.waitFor(() => expect(requests).toHaveLength(1), 3000)
+    expect(requests[0]!.route).toMatch(/^PUT .*items$/)
+  })
+
+  it("adds items below the others, then reads their arrows once they are saved", async () => {
+    await mountPage({ items: [at(ilse)], relationships: [] })
+    await click(byTestId("map-add"))
+    const options = () => allByTestId("map-add-option")
+    await vi.waitFor(() =>
+      expect(options().map(text)).toEqual(["Joss Private", "Mira", "Rebels Category"])
+    )
+    expect(byTestId<HTMLButtonElement>("map-add-submit")!.disabled).toBe(true)
+
+    await type(byTestId<HTMLInputElement>("map-add-search"), "mir")
+    await click(options()[0]!.querySelector("button"))
+    await type(byTestId<HTMLInputElement>("map-add-search"), "")
+    await click(options()[2]!.querySelector("button"))
+    expect(text(byTestId("map-add-submit"))).toBe("Add 2 items")
+    stored = {
+      ...stored,
+      relationships: [{ id: 1, name: "sister", hidden: false, sourceId: 2, target: ilse }]
+    }
+    await submit("map-add-form")
+    expect(canvas.current.props.items.map(({ target, y }) => [target.name, y])).toEqual([
+      ["Ilse", 0],
+      ["Mira", 220],
+      ["rebels", 220]
+    ])
+    expect(arrows()).toEqual([])
+    await vi.waitFor(() => expect(arrows()).toEqual([1]), 3000)
+  })
+
+  it("invites to add characters when it is empty", async () => {
+    await mountPage({ items: [], relationships: [] })
+    expect(byTestId("canvas")).toBeNull()
+    expect(text(byTestId("map-empty"))).toContain("This map is empty.")
+    await click(byTestId("map-empty-add"))
+    await vi.waitFor(() => expect(allByTestId("map-add-option")).toHaveLength(4))
+  })
+
+  it("takes no more items than a map can hold", async () => {
+    await mountPage({ items: people(MAP_ITEMS_MAX).slice(3).concat(at(ilse), at(mira)) })
+    await click(byTestId("map-add"))
+    await vi.waitFor(() => expect(allByTestId("map-add-option")).toHaveLength(2))
+    await click(allByTestId("map-add-option")[0]!.querySelector("button"))
+    expect(text(byTestId("map-add-full"))).toBe("A map has 200 items at most.")
+    expect(allByTestId("map-add-option")[1]!.querySelector("button")!.disabled).toBe(true)
+  })
+
+  it("changes the name and the visibility", async () => {
+    const id = await mountPage()
+    await click(byTestId("map-details"))
+    await vi.waitFor(() => expect(byTestId("map-form")).not.toBeNull())
+    await type(byTestId<HTMLInputElement>("map-form-name"), " ")
+    expect(byTestId<HTMLButtonElement>("map-form-save")!.disabled).toBe(true)
+    await type(byTestId<HTMLInputElement>("map-form-name"), "The crew")
+    await click(byTestId("map-form-hidden"))
+    await submit("map-form")
+    expect(requests).toEqual([
+      { route: `PATCH /api/maps/${id}`, body: { name: "The crew", hidden: true } }
+    ])
+    await vi.waitFor(() => expect(text(byTestId("map-name"))).toBe("The crew"))
+    expect(text(byTestId("map-status"))).toBe("Private")
+  })
+
+  it("is deleted without saving what was left", async () => {
+    const id = await mountPage()
+    await send("moved", [at(ilse, 50)])
+    await click(byTestId("map-delete"))
+    await vi.waitFor(() => expect(byTestId("character-delete-dialog")).not.toBeNull())
+    expect(document.body.textContent).toContain('"Crew and rivals" will be deleted.')
+    await submit("character-delete-dialog")
+    mounted!.unmount()
+    mounted = undefined
+    await flushPromises()
+    expect(requests.map(({ route }) => route)).toEqual([`DELETE /api/maps/${id}`])
+  })
+})

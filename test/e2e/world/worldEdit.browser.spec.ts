@@ -1,7 +1,7 @@
 import { afterAll, beforeAll, describe, expect, inject, it } from "vitest"
 import { createPage, setup, url } from "@nuxt/test-utils/e2e"
 import type { Page } from "playwright-core"
-import { createUser, createWorld, deleteUser, type TestUser } from "../helpers/supabase"
+import { admin, createUser, createWorld, deleteUser, type TestUser } from "../helpers/supabase"
 
 describe("editing a world without live updates", async () => {
   await setup({ host: inject("e2eHost"), browser: true })
@@ -60,6 +60,25 @@ describe("editing a world without live updates", async () => {
     await openForm()
     await renameThenReopen(page, "Monde renommé", openForm)
     expect(await page.locator("h1").textContent()).toContain("Monde renommé")
+    await page.close()
+  })
+
+  it("saves when Enter is pressed in the name", async () => {
+    const world = await createWorld(gm)
+    const page = await open(`/my/worlds/${world.id}`)
+    await page.getByRole("heading", { level: 1 }).locator("xpath=../..").getByRole("button").click()
+    const dialog = page.getByRole("alertdialog")
+    await dialog.locator(".ProseMirror").fill("By the river")
+    await dialog.locator("#new-world-name").fill("Renamed with Enter")
+    await dialog.locator("#new-world-name").press("Enter")
+    await expect.poll(() => dialog.isVisible()).toBe(false)
+
+    const { data } = await admin
+      .from("worlds")
+      .select("name, description")
+      .eq("id", world.id)
+      .single()
+    expect(data).toEqual({ name: "Renamed with Enter", description: "<p>By the river</p>" })
     await page.close()
   })
 })

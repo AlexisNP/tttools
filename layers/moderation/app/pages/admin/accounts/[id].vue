@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { personName, type AccountDetail } from "@@/models/Moderation"
+import { personName, type AccountDetail, type AccountWorld } from "@@/models/Moderation"
 import { textLink } from "@/lib/interactive"
 import { isUuid } from "~/utils/text/regex"
 import { formatBanEnd } from "../../../utils/moderationTime"
@@ -37,6 +37,10 @@ const intro = computed(() => {
     ? `${account.value.username}. ${status}`
     : status
 })
+
+function canOpenMaps({ state, moderation }: AccountWorld) {
+  return state === "published" && !moderation?.hiddenAt && !account.value?.ban
+}
 
 async function decided() {
   await Promise.all([refresh(), refreshNuxtData("moderation-summary")])
@@ -150,6 +154,27 @@ async function decided() {
                       <UiBadge v-else-if="character.hidden" variant="secondary">
                         {{ t("entity.character.private") }}
                       </UiBadge>
+                    </li>
+                  </ul>
+                </div>
+                <div v-if="world.maps.length" class="grid gap-1.5">
+                  <p :id="`maps-${world.id}`" class="text-caption text-muted-foreground">
+                    {{ t("entity.map.namePlural") }}
+                  </p>
+                  <ul class="grid gap-1.5" :aria-labelledby="`maps-${world.id}`">
+                    <li
+                      v-for="map in world.maps"
+                      :key="map.id"
+                      class="text-sm wrap-anywhere"
+                      data-testid="account-map"
+                    >
+                      <NuxtLink
+                        v-if="canOpenMaps(world)"
+                        :to="mapPath(map.shortId)"
+                        :class="textLink"
+                        >{{ map.name }}</NuxtLink
+                      >
+                      <template v-else>{{ map.name }}</template>
                     </li>
                   </ul>
                 </div>

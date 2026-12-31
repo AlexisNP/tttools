@@ -219,6 +219,7 @@ function handleValueReset() {
       </UiPopoverTrigger>
       <UiButton
         v-if="model && !required"
+        type="button"
         size="sm"
         variant="outline"
         class="rounded-tl-none rounded-bl-none px-2"
