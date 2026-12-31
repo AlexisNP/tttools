@@ -1,0 +1,237 @@
+import { afterAll, beforeAll, describe, expect, inject, it } from "vitest"
+import { createPage, setup, url } from "@nuxt/test-utils/e2e"
+import { violations } from "../helpers/a11y"
+import {
+  admin,
+  createCharacter,
+  createCharacterCategory,
+  createRelationshipMap,
+  createUser,
+  createWorld,
+  deleteUser,
+  type TestUser
+} from "../helpers/supabase"
+
+type Page = Awaited<ReturnType<typeof createPage>>
+
+describe("relationship maps", async () => {
+  await setup({ host: inject("e2eHost"), browser: true })
+
+  let gm: TestUser
+  beforeAll(async () => {
+    gm = await createUser("Map GM")
+  })
+  afterAll(() => deleteUser(gm))
+
+  async function open(user: TestUser | null, width: number, to: string) {
+    const page = await createPage(undefined, {
+      viewport: { width, height: 900 },
+      hasTouch: width < 768
+    })
+    page.setDefaultTimeout(15_000)
+    await page
+      .context()
+      .addCookies([
+        { name: "tttools_lang", value: "en", url: url("/") },
+        ...(user?.cookies ?? []).map((cookie) => ({ ...cookie, url: url("/") }))
+      ])
+    await page.goto(url(to), { waitUntil: "hydration" })
+    return page
+  }
+
+  const item = (page: Page, name: string) => page.getByTestId("map-item").filter({ hasText: name })
+  const node = (page: Page, name: string) =>
+    page.locator(".vue-flow__node").filter({ hasText: name })
+  const plus = (page: Page, name: string) => node(page, name).getByTestId("map-link")
+  const place = (page: Page, name: string) =>
+    node(page, name).evaluate((element) => {
+      const { e, f } = new DOMMatrix(getComputedStyle(element).transform)
+      return [Math.round(e), Math.round(f)]
+    })
+  const middle = async (target: ReturnType<typeof item>) => {
+    const { x, y, width, height } = (await target.boundingBox())!
+    return [x + width / 2, y + height / 2] as const
+  }
+  async function drag(page: Page, from: ReturnType<typeof item>, to: ReturnType<typeof item>) {
+    const [start, end] = [await middle(from), await middle(to)]
+    await page.mouse.move(...start)
+    await page.mouse.down()
+    await page.mouse.move(...end, { steps: 8 })
+    await page.mouse.up()
+  }
+  const arrows = async (page: Page) =>
+    (await page.getByTestId("map-arrow").locator(".sr-only").allTextContents())
+      .map((text) => text.replace(/\s+/g, " ").trim())
+      .sort()
+  const saved = (page: Page) =>
+    expect
+      .poll(async () => (await page.getByTestId("map-saving").textContent())!.trim())
+      .toBe("Saved")
+  const fits = async (page: Page) =>
+    expect(
+      await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)
+    ).toBeLessThanOrEqual(0)
+
+  async function name(page: Page, relationship: string, isHidden = false) {
+    const form = page.getByTestId("character-relationship-form")
+    await form.getByTestId("character-relationship-field").fill(relationship)
+    if (isHidden) await form.getByTestId("character-relationship-hidden").click()
+    await form.getByTestId("character-relationship-save").click()
+    await form.waitFor({ state: "detached" })
+  }
+
+  it.each([1440, 375])("goes from an empty map to a shared one at %ipx", async (width) => {
+    const isPhone = width < 768
+    const world = await createWorld(gm)
+    const [ilse, mira] = await Promise.all([
+      createCharacter(world.id, "Ilse Marrow"),
+      createCharacter(world.id, "Mira Marrow"),
+      createCharacterCategory(world.id, "rebels")
+    ])
+
+    const page = await open(gm, width, `/my/worlds/${world.id}`)
+    await page.getByTestId("map-new").getByRole("button").click()
+    await page.getByTestId("map-form-name").fill("Crew and rivals")
+    await page.getByTestId("map-form-save").click()
+    await page.waitForURL("**/my/maps/*")
+    const id = Number(new URL(page.url()).pathname.split("/").at(-1))
+
+    await page.getByTestId("map-empty-add").click()
+    for (const target of ["Ilse", "Mira", "Rebels"]) {
+      await page.getByTestId("map-add-option").filter({ hasText: target }).click()
+    }
+    await page.getByTestId("map-add-submit").click()
+    await expect.poll(() => page.getByTestId("map-item").count()).toBe(3)
+    await saved(page)
+    await fits(page)
+
+    if (isPhone) {
+      await page.getByTestId("map-fit").tap()
+      await plus(page, "Ilse Marrow").tap()
+      const options = page.getByTestId("character-relationship-option")
+      await expect.poll(() => options.count()).toBe(2)
+      await options.filter({ hasText: "Mira" }).click()
+      await name(page, "little sister")
+      await expect.poll(() => arrows(page)).toEqual(["Mira Marrow is little sister to Ilse Marrow"])
+      await page.getByTestId("character-relationship-add").tap()
+      await options.filter({ hasText: "Rebels" }).click()
+      await name(page, "traitor", true)
+      await expect.poll(() => arrows(page)).toHaveLength(2)
+    } else {
+      await drag(page, plus(page, "Ilse Marrow"), item(page, "Mira Marrow"))
+      await name(page, "big sister")
+      await expect.poll(() => arrows(page)).toEqual(["Ilse Marrow is big sister to Mira Marrow"])
+      await drag(page, plus(page, "Ilse Marrow"), item(page, "Rebels"))
+      await name(page, "traitor", true)
+      await expect.poll(() => arrows(page)).toHaveLength(2)
+      await item(page, "Ilse Marrow").click()
+    }
+    const { data: stored } = await admin
+      .from("character_relationships")
+      .select("name, hidden, character_id, target_character_id")
+      .in("character_id", [ilse.id, mira.id])
+      .order("id")
+    expect(stored).toEqual([
+      isPhone
+        ? {
+            name: "little sister",
+            hidden: false,
+            character_id: ilse.id,
+            target_character_id: mira.id
+          }
+        : {
+            name: "big sister",
+            hidden: false,
+            character_id: mira.id,
+            target_character_id: ilse.id
+          },
+      { name: "traitor", hidden: true, character_id: ilse.id, target_character_id: null }
+    ])
+
+    await page.getByTestId("map-panel").waitFor()
+    expect(await violations(page)).toEqual([])
+    await fits(page)
+    await page.getByTestId("map-panel-close").click()
+
+    const [x, y] = await place(page, "Mira Marrow")
+    await item(page, "Mira Marrow").focus()
+    await page.keyboard.press("ArrowRight")
+    await page.keyboard.press("Shift+ArrowDown")
+    await saved(page)
+    const before = await arrows(page)
+    await page.goto(page.url(), { waitUntil: "hydration" })
+    await expect.poll(() => arrows(page)).toEqual(before)
+    expect(await place(page, "Mira Marrow")).toEqual([x! + 10, y! + 50])
+
+    const { data: map } = await admin
+      .from("relationship_maps")
+      .select("short_id")
+      .eq("id", id)
+      .single()
+    const link = `/maps/${map!.short_id}`
+    const visitor = await open(null, width, link)
+    await visitor.getByRole("heading", { name: "Map not found" }).waitFor()
+
+    if (isPhone) await page.getByTestId("map-menu").tap()
+    await page.getByTestId(isPhone ? "map-menu-details" : "map-details").click()
+    await page.getByTestId("map-form-hidden").click()
+    await page.getByTestId("map-form-save").click()
+    await expect
+      .poll(async () => (await page.getByTestId("map-status").textContent())!.trim())
+      .toBe("Public")
+
+    await visitor.goto(url(link), { waitUntil: "hydration" })
+    await expect
+      .poll(() => arrows(visitor))
+      .toEqual([
+        isPhone
+          ? "Mira Marrow is little sister to Ilse Marrow"
+          : "Ilse Marrow is big sister to Mira Marrow"
+      ])
+    expect(await visitor.getByTestId("map-list").textContent()).toContain(
+      isPhone ? "Mira Marrow (little sister)" : "Ilse Marrow (big sister)"
+    )
+    expect(await visitor.content()).not.toContain("traitor")
+    expect(await (await fetch(url(link))).text()).not.toContain("traitor")
+    expect(await violations(visitor)).toEqual([])
+    await fits(visitor)
+
+    if (isPhone) await page.getByTestId("map-menu").tap()
+    await page.getByTestId(isPhone ? "map-menu-delete" : "map-delete").click()
+    await page.getByTestId("character-delete-confirm").click()
+    await page.waitForURL(`**/my/worlds/${world.id}`)
+    await visitor.reload()
+    await visitor.getByRole("heading", { name: "Map not found" }).waitFor()
+    await Promise.all([page.close(), visitor.close()])
+  })
+
+  it("does not load the drawing library where there is no map", async () => {
+    const world = await createWorld(gm)
+    const tobin = await createCharacter(world.id, "Tobin Sel")
+    const map = await createRelationshipMap(world.id, "Crew", [{ characterId: tobin.id }])
+    const loadsLibrary = async (user: TestUser | null, to: string) => {
+      const page = await createPage()
+      await page
+        .context()
+        .addCookies((user?.cookies ?? []).map((cookie) => ({ ...cookie, url: url("/") })))
+      const scripts: Promise<string>[] = []
+      page.on("response", (response) => {
+        if (response.url().endsWith(".js")) scripts.push(response.text().catch(() => ""))
+      })
+      await page.goto(url(to), { waitUntil: "networkidle" })
+      const sources = await Promise.all(scripts)
+      await page.close()
+      expect(sources.length).toBeGreaterThan(0)
+      return sources.some((source) => source.includes("vue-flow__node"))
+    }
+    expect(await loadsLibrary(gm, `/my/maps/${map.id}`)).toBe(true)
+    for (const [user, to] of [
+      [null, `/characters/${tobin.short_id}`],
+      [null, "/explore"],
+      [gm, `/my/worlds/${world.id}`],
+      [gm, `/my/characters/${tobin.id}`]
+    ] as const) {
+      expect({ to, isLoaded: await loadsLibrary(user, to) }).toEqual({ to, isLoaded: false })
+    }
+  })
+})

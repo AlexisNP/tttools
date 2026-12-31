@@ -5,6 +5,8 @@ import { CATEGORY_MAX, addCategoryIssues, calendarCategorySchema, type Category 
 import { dateSchema, type RPGDate } from "./Date"
 import { imageIssues, type ImageFile } from "./Image"
 import type { Moderation } from "./Moderation"
+import type { RelationshipMap } from "./RelationshipMaps"
+import type { Relationship } from "./Relationships"
 import type { World } from "./World"
 
 export const CHARACTERS_MAX = 2000
@@ -33,6 +35,8 @@ export interface CharacterCategory extends Category {
   secret?: boolean
 }
 
+export type CharacterMap = Pick<RelationshipMap, "id" | "shortId" | "name" | "hidden">
+
 export interface Character {
   id: number
   shortId: string
@@ -51,6 +55,8 @@ export interface Character {
   worldId?: number
   world?: World
   sections?: CharacterSection[]
+  relationships?: Relationship[]
+  maps?: CharacterMap[]
   categories?: CharacterCategory[]
   moderation?: Moderation | null
   createdAt?: string

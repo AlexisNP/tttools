@@ -482,6 +482,7 @@ describe("report page of a character", () => {
     birth: { day: 4, month: 1, year: 1418 },
     death: { day: 1, month: -1, year: 1452 },
     sections: [{ id: 1, title: "Story", content: "<p>Born on a <strong>barge</strong>.</p>" }],
+    relationships: [{ name: "sworn enemy", target: "The Pale Reeve" }],
     moderation: null,
     updatedAt: new Date().toISOString(),
     calendar: {
@@ -512,6 +513,11 @@ describe("report page of a character", () => {
           sections: [
             { title: "Story", content: "<p>Buy keys</p>" },
             { title: "Empty", content: "" }
+          ],
+          relationships: [
+            { name: "sells keys to", target: "Ilse" },
+            { name: "supporter", target: "rebels" },
+            { name: "nobody left", target: null }
           ]
         }
       }
@@ -545,6 +551,11 @@ describe("report page of a character", () => {
       "StoryBuy keys",
       "Empty"
     ])
+    expect(allByTestId("reported-relationship").map((line) => text(line))).toEqual([
+      "Ilse: sells keys to",
+      "rebels: supporter",
+      "nobody left"
+    ])
     expect(byTestId("character-portrait")).toBeNull()
     expect(text(byTestId("reported-portrait-note"))).toBe(
       'Reports do not keep the portrait. The one shown today is under "Now".'
@@ -560,6 +571,18 @@ describe("report page of a character", () => {
     expect(byTestId("character-portrait")).not.toBeNull()
     expect(byTestId("reported-portrait-note")).toBeNull()
     expect(byTestId("reported-section")!.querySelector("strong")!.textContent).toBe("barge")
+    expect(allByTestId("reported-relationship").map((line) => text(line))).toEqual([
+      "The Pale Reeve: sworn enemy"
+    ])
+  })
+
+  it("shows no relationships for a report made before they existed", async () => {
+    const detail = characterDetail()
+    delete detail.reports[0]!.snapshot.relationships
+    await openCharacter(detail)
+    expect(byTestId("reported-section")).not.toBeNull()
+    expect(byTestId("reported-relationship")).toBeNull()
+    expect(text(byTestId("reported-content"))).not.toContain("Relationships")
   })
 
   it("shows only the years when the calendar is private", async () => {

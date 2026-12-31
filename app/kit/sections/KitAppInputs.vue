@@ -7,6 +7,7 @@ import {
   CalendarInputVisibility,
   CharacterInputCategories,
   CharacterInputCategoryOptions,
+  CharacterInputRelationshipTarget,
   ClientOnly,
   InputColor,
   InputContentState,
@@ -21,6 +22,7 @@ import type { CalendarCharacter } from "@@/models/Characters"
 import type { RPGColor } from "@@/models/Color"
 import type { RPGDate } from "@@/models/Date"
 import type { ContentState } from "@@/models/Entity"
+import type { RelationshipTarget } from "@@/models/Relationships"
 import type { WorldScene } from "@@/models/World"
 import { toFormCategories, type FormCategory } from "~/utils/category/categoryForm"
 import KitSection from "../components/KitSection.vue"
@@ -33,6 +35,26 @@ const characterCategories: Category[] = [
   { id: 2, name: "forgers", color: "violet", hidden: true },
   { id: 3, name: "house Marrow", color: "amber", hidden: false },
   { id: 4, name: "port merchants", color: "emerald", hidden: false }
+]
+
+const relationshipTargets: RelationshipTarget[] = [
+  {
+    type: "character",
+    id: -1,
+    name: "Ysolde Marrow",
+    portraitPath: "https://picsum.photos/id/1027/560/700",
+    isPrivate: false
+  },
+  {
+    type: "character",
+    id: -2,
+    name: "The Pale Reeve",
+    portraitPath: "https://picsum.photos/id/338/560/700",
+    isPrivate: true
+  },
+  { type: "character", id: -3, name: "Nene Adair", isPrivate: false },
+  { type: "category", id: -4, name: "port merchants", color: "emerald", isPrivate: false },
+  { type: "category", id: -5, name: "forgers", color: "violet", isPrivate: true }
 ]
 
 const shareOfSeveral = ({ id }: Category) => (id === 1 ? "indeterminate" : id === 3)
@@ -94,6 +116,9 @@ function sampleValues() {
     characterCategories: [1, 2, 3],
     secretCategories: [3],
     noCategories: [] as number[],
+    noTarget: null as RelationshipTarget | null,
+    target: relationshipTargets[0]! as RelationshipTarget | null,
+    privateTarget: relationshipTargets[1]! as RelationshipTarget | null,
     // Two with the same name, so that the list shows its issue
     categories: toFormCategories([
       { name: "Feasts", color: "amber", hidden: false },
@@ -336,6 +361,33 @@ const values = reactive({ page: sampleValues(), dark: sampleValues() })
               role="group"
               :aria-label="`Several characters (${theme})`"
             />
+          </div>
+        </template>
+      </KitThemed>
+    </div>
+
+    <div class="space-y-2">
+      <h3 class="text-sm font-semibold">
+        The other end of a relationship (nothing chosen, chosen, chosen and private; loading, not
+        loaded)
+      </h3>
+      <KitThemed>
+        <template #default="{ theme }">
+          <div class="grid gap-6" :data-testid="`kit-relationship-target-${theme}`">
+            <CharacterInputRelationshipTarget
+              v-model="values[theme].noTarget"
+              :targets="relationshipTargets"
+            />
+            <CharacterInputRelationshipTarget
+              v-model="values[theme].target"
+              :targets="relationshipTargets"
+            />
+            <CharacterInputRelationshipTarget
+              v-model="values[theme].privateTarget"
+              :targets="relationshipTargets"
+            />
+            <CharacterInputRelationshipTarget :model-value="null" />
+            <CharacterInputRelationshipTarget :model-value="null" has-failed />
           </div>
         </template>
       </KitThemed>

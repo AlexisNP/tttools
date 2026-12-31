@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import { calendarPath, siteHref } from "~/utils/site/paths"
+import { calendarPath, mapPath, siteHref } from "~/utils/site/paths"
 
 const SITE = "https://calendars.test"
 
@@ -14,5 +14,11 @@ describe("siteHref", () => {
 describe("calendarPath", () => {
   it("escapes the calendar's public id", () => {
     expect(calendarPath("a/b?c")).toBe("/calendars/a%2Fb%3Fc")
+  })
+})
+
+describe("mapPath", () => {
+  it("escapes the map's public id", () => {
+    expect(mapPath("a/b?c")).toBe("/maps/a%2Fb%3Fc")
   })
 })

@@ -99,6 +99,28 @@ describe("a character's public page", () => {
     expect(byTestId("report-character")).toBeNull()
   })
 
+  it("lists the relationships beside the facts, and says nothing when there is none", async () => {
+    await mountPage({
+      relationships: [
+        {
+          id: 1,
+          name: "big sister",
+          hidden: false,
+          target: { type: "character", id: 8, shortId: "ilse", name: "Ilse", isPrivate: false }
+        }
+      ]
+    })
+    const list = byTestId("character-relationships")!
+    expect(list.closest("aside")).not.toBeNull()
+    expect(text(list.querySelector("h2"))).toBe("Relationships")
+    expect(list.querySelector("a")!.getAttribute("href")).toBe("/characters/ilse")
+    expect(byTestId("character-relationship-menu")).toBeNull()
+    mounted!.unmount()
+
+    await mountPage({ relationships: [] })
+    expect(byTestId("character-relationships")).toBeNull()
+  })
+
   it("shows the year only when the calendar is private", async () => {
     await mountPage({ calendar: null, calendarId: 43 })
     expect(text(byTestId("character-born"))).toBe("Born-28")

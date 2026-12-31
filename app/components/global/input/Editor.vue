@@ -78,6 +78,7 @@ function clearFormatting() {
           <UiTooltip>
             <UiTooltipTrigger as-child>
               <UiButton
+                type="button"
                 :disabled="!editor.can().chain().focus().toggleHeading({ level: 2 }).run()"
                 variant="secondary"
                 :class="['size-7 rounded-e-none', pressedFill]"
@@ -101,6 +102,7 @@ function clearFormatting() {
           <UiTooltip>
             <UiTooltipTrigger as-child>
               <UiButton
+                type="button"
                 :disabled="!editor.can().chain().focus().toggleHeading({ level: 3 }).run()"
                 variant="secondary"
                 :class="['size-7 rounded-none', pressedFill]"
@@ -124,6 +126,7 @@ function clearFormatting() {
           <UiTooltip>
             <UiTooltipTrigger as-child>
               <UiButton
+                type="button"
                 :disabled="!editor.can().chain().focus().toggleHeading({ level: 4 }).run()"
                 variant="secondary"
                 :class="['size-7 rounded-s-none', pressedFill]"
@@ -150,6 +153,7 @@ function clearFormatting() {
           <UiTooltip>
             <UiTooltipTrigger as-child>
               <UiButton
+                type="button"
                 :disabled="!editor.can().chain().focus().toggleBold().run()"
                 variant="secondary"
                 :class="['size-7 rounded-e-none', pressedFill]"
@@ -173,6 +177,7 @@ function clearFormatting() {
           <UiTooltip>
             <UiTooltipTrigger as-child>
               <UiButton
+                type="button"
                 :disabled="!editor.can().chain().focus().toggleItalic().run()"
                 variant="secondary"
                 :class="['size-7 rounded-none', pressedFill]"
@@ -196,6 +201,7 @@ function clearFormatting() {
           <UiTooltip>
             <UiTooltipTrigger as-child>
               <UiButton
+                type="button"
                 :disabled="!editor.can().chain().focus().toggleStrike().run()"
                 variant="secondary"
                 :class="['size-7', props.links ? 'rounded-none' : 'rounded-s-none', pressedFill]"
@@ -226,6 +232,7 @@ function clearFormatting() {
           <UiTooltip>
             <UiTooltipTrigger as-child>
               <UiButton
+                type="button"
                 variant="secondary"
                 :class="['size-7 rounded-e-none', pressedFill]"
                 size="icon"
@@ -248,6 +255,7 @@ function clearFormatting() {
           <UiTooltip>
             <UiTooltipTrigger as-child>
               <UiButton
+                type="button"
                 variant="secondary"
                 :class="['size-7 rounded-none', pressedFill]"
                 size="icon"
@@ -270,6 +278,7 @@ function clearFormatting() {
           <UiTooltip>
             <UiTooltipTrigger as-child>
               <UiButton
+                type="button"
                 variant="secondary"
                 :class="['size-7 rounded-s-none', pressedFill]"
                 size="icon"
@@ -294,6 +303,7 @@ function clearFormatting() {
           <UiTooltip>
             <UiTooltipTrigger as-child>
               <UiButton
+                type="button"
                 variant="secondary"
                 class="size-7 rounded-e-none"
                 size="icon"
@@ -315,6 +325,7 @@ function clearFormatting() {
           <UiTooltip>
             <UiTooltipTrigger as-child>
               <UiButton
+                type="button"
                 :disabled="!editor.can().chain().focus().undo().run()"
                 variant="secondary"
                 class="size-7 rounded-none"
@@ -337,6 +348,7 @@ function clearFormatting() {
           <UiTooltip>
             <UiTooltipTrigger as-child>
               <UiButton
+                type="button"
                 :disabled="!editor.can().chain().focus().redo().run()"
                 variant="secondary"
                 class="size-7 rounded-s-none"

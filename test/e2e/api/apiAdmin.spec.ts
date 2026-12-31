@@ -10,6 +10,8 @@ import {
   createCalendar,
   createCharacter,
   createCharacterCategory,
+  createRelationship,
+  createRelationshipMap,
   createEvent,
   createSection,
   createUser,
@@ -408,6 +410,19 @@ describe("admin API", async () => {
       .from("character_hidden_dates")
       .insert({ character_id: id, death: { day: 12, month: 2, year: 1241 } })
     expect(error).toBeNull()
+    const [mira, spy, crew] = await Promise.all([
+      createCharacter(worldId, "Mira Varn"),
+      createCharacter(worldId, "Unseen Spy", { hidden: true }),
+      createCharacterCategory(worldId, "Crew")
+    ])
+    const sister = await createRelationship(id, { characterId: mira.id }, "little sister")
+    await createRelationship(id, { categoryId: crew.id }, "captain")
+    await createRelationship(id, { characterId: mira.id }, "secret informant", { hidden: true })
+    await createRelationship(id, { characterId: spy.id }, "handler")
+    const shownRelationships = [
+      { name: "little sister", target: "Mira Varn" },
+      { name: "captain", target: "Crew" }
+    ]
     const isCharacter = (item: { target: string; targetId: number }) =>
       item.target === "character" && item.targetId === id
     const find = (path: string) =>
@@ -420,7 +435,9 @@ describe("admin API", async () => {
     const detail = async () => {
       const { status, body } = await call(moderator, "GET", `/api/admin/reports/character/${id}`)
       expect(status).toBe(200)
-      expect(JSON.stringify(body)).not.toMatch(/Plot|traitor|1241|hidden_?(birth|death|dates)/i)
+      expect(JSON.stringify(body)).not.toMatch(
+        /Plot|traitor|1241|hidden_?(birth|death|dates)|informant|Unseen Spy|handler/i
+      )
       return body
     }
     const listed = async () => {
@@ -450,6 +467,7 @@ describe("admin API", async () => {
         birth,
         death: null,
         sections: [{ id: story.id, title: "Story", content: "<p>Born at sea.</p>" }],
+        relationships: shownRelationships,
         calendar: { id: calendarId, months: expect.any(Array) },
         world: { id: worldId, owner: { username: gm.email } },
         moderation: null
@@ -459,11 +477,18 @@ describe("admin API", async () => {
           snapshot: {
             name: "Ilse Varn",
             pronouns: "en:she/her, fr:elle",
-            sections: [{ title: "Story" }]
+            sections: [{ title: "Story" }],
+            relationships: shownRelationships
           }
         }
       ],
       history: []
+    })
+
+    await admin.from("character_relationships").update({ name: "rival" }).eq("id", sister.id)
+    expect(await detail()).toMatchObject({
+      item: { relationships: [{ name: "rival", target: "Mira Varn" }, shownRelationships[1]] },
+      reports: [{ snapshot: { relationships: shownRelationships } }]
     })
 
     expect(await visibleId()).toBe(id)
@@ -480,8 +505,11 @@ describe("admin API", async () => {
       hiddenBy: moderator.email
     })
     expect(await listed()).toMatchObject({
-      characters: [{ id, name: "Ilse Varn", moderation: { hiddenAt: expect.any(String) } }],
-      characterNb: 1
+      characters: [
+        { id, name: "Ilse Varn", moderation: { hiddenAt: expect.any(String) } },
+        { name: "Mira Varn", moderation: null }
+      ],
+      characterNb: 2
     })
 
     const ask = { target: "character", targetId: id }
@@ -507,6 +535,21 @@ describe("admin API", async () => {
       action: "restore",
       character: { id, name: "Ilse Varn" }
     })
+  })
+
+  it("lists the public maps of an account's published worlds, never the private ones", async () => {
+    const [world, draft] = await Promise.all([createWorld(gm), createWorld(gm, "draft")])
+    const [map] = await Promise.all([
+      createRelationshipMap(world.id, "Crew"),
+      createRelationshipMap(world.id, "Secret crew", [], { hidden: true }),
+      createRelationshipMap(draft.id, "Draft crew")
+    ])
+    const { body } = await call(moderator, "GET", `/api/admin/accounts/${gm.id}`)
+    expect(body.worlds.find(({ id }: { id: number }) => id === world.id).maps).toEqual([
+      { id: map.id, shortId: map.short_id, name: "Crew" }
+    ])
+    expect(JSON.stringify(body)).not.toMatch(/Secret crew|Draft crew/)
+    await admin.from("worlds").delete().in("id", [world.id, draft.id])
   })
 
   it("lists a reported character of a private category as private, without the category", async () => {

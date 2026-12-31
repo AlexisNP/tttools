@@ -414,6 +414,71 @@ describe("a character's page", async () => {
     await Promise.all([page, onJoss, onMira].map((one) => one.close()))
   })
 
+  it.each([1440, 375])("links a character to others and to a category at %ipx", async (width) => {
+    const isle = await createWorld(gm)
+    const [mira] = await Promise.all([
+      createCharacter(isle.id, "Mira Voss"),
+      createCharacter(isle.id, "Ilse Voss"),
+      createCharacter(isle.id, "Tobin Sel"),
+      createCharacterCategory(isle.id, "rebels", { color: "violet" })
+    ])
+    const page = await open(gm, width, `/my/characters/${mira!.id}`)
+    const form = page.getByTestId("character-relationship-form")
+    const add = async (target: string, name: string, hidden = false) => {
+      await page.getByTestId("character-relationship-add").click()
+      await page.getByTestId("character-relationship-search").fill(target)
+      await page.getByTestId("character-relationship-option").click()
+      await page.getByTestId("character-relationship-field").fill(name)
+      if (hidden) await page.getByTestId("character-relationship-hidden").click()
+      await page.getByTestId("character-relationship-save").click()
+      await form.waitFor({ state: "detached" })
+    }
+    const lines = async (from: typeof page) =>
+      (await from.getByTestId("character-relationship").allInnerTexts()).map((line) =>
+        line.split("\n").filter(Boolean)
+      )
+
+    await page.getByTestId("character-relationship-add").click()
+    await page.getByTestId("character-relationship-option").first().waitFor()
+    expect(await violations(page, '[role="alertdialog"]')).toEqual([])
+    await page.getByTestId("character-relationship-cancel").click()
+    await form.waitFor({ state: "detached" })
+
+    await add("ilse", "big sister")
+    await add("tobin", "blackmails her", true)
+    await add("reb", "supporter")
+    const all = [
+      ["Ilse Voss", "big sister"],
+      ["Tobin Sel", "blackmails her", "Hidden from visitors"],
+      ["Rebels", "supporter"]
+    ]
+    expect(await lines(page)).toEqual(all)
+    await page.goto(page.url(), { waitUntil: "hydration" })
+    expect(await lines(page)).toEqual(all)
+
+    const visitor = await open(null, width, `/characters/${mira!.short_id}`)
+    expect(await lines(visitor)).toEqual([all[0], all[2]])
+    expect(await visitor.content()).not.toContain("blackmails")
+    expect(await visitor.content()).not.toContain("Tobin")
+    await visitor.getByRole("link", { name: "Ilse Voss" }).click()
+    await visitor.getByRole("heading", { level: 1, name: "Ilse Voss" }).waitFor()
+    expect(await visitor.getByTestId("character-relationships").count()).toBe(0)
+
+    await page.getByTestId("character-relationship-menu").nth(1).click()
+    await page.getByTestId("character-relationship-toggle").click()
+    await expect.poll(() => page.getByTestId("character-relationship-mark").count()).toBe(0)
+    await page.getByTestId("character-relationship-menu").first().click()
+    await page.getByTestId("character-relationship-delete").click()
+    await page
+      .getByTestId("character-delete-dialog")
+      .getByRole("button", { name: "Delete" })
+      .click()
+    await expect.poll(() => page.getByTestId("character-relationship").count()).toBe(2)
+    await visitor.goto(url(`/characters/${mira!.short_id}`), { waitUntil: "hydration" })
+    expect(await lines(visitor)).toEqual([all[1]!.slice(0, 2), all[2]])
+    await Promise.all([page.close(), visitor.close()])
+  })
+
   it.each([1440, 375])("passes axe with a selection and its dialog at %ipx", async (width) => {
     const isle = await createWorld(gm)
     const secret = await createCharacterCategory(isle.id, "traitors", { hidden: true })
@@ -475,6 +540,38 @@ describe("a character's page", async () => {
     await page.close()
   })
 
+  it("keeps its dates when Enter saves the form, new or edited", async () => {
+    const page = await open(gm, 1440, `/my/worlds/${world.id}/characters`)
+    const storedDates = async (id: number) =>
+      (await admin.from("characters").select("name, birth, death").eq("id", id).single()).data
+
+    await page.getByTestId("character-new").click()
+    await page.getByTestId("character-name").fill("Enid")
+    for (const [date, day] of [
+      ["birth", "3"],
+      ["death", "17"]
+    ] as const) {
+      await page.getByTestId(`character-${date}`).getByRole("button").first().click()
+      const dayButton = page.getByRole("button", { name: day, exact: true })
+      await dayButton.click()
+      await page.keyboard.press("Escape")
+      await dayButton.waitFor({ state: "detached" })
+    }
+    await page.getByTestId("character-name").press("Enter")
+    await page.waitForURL("**/my/characters/*")
+    const id = Number(new URL(page.url()).pathname.split("/").at(-1))
+    const created = await storedDates(id)
+    expect(created).toMatchObject({ name: "Enid", birth: { day: 3 }, death: { day: 17 } })
+
+    await page.getByTestId("character-edit").click()
+    await page.getByTestId("character-name").fill("Enid Marrow")
+    await page.getByTestId("character-name").press("Enter")
+    await page.getByTestId("character-form").waitFor({ state: "detached" })
+    expect(await storedDates(id)).toEqual({ ...created, name: "Enid Marrow" })
+    await page.close()
+    await admin.from("characters").delete().eq("id", id)
+  })
+
   it.each([1440, 375])("gives the focus back when its form is cancelled at %ipx", async (width) => {
     const page = await open(gm, width)
     const focused = () => page.evaluate(() => document.activeElement?.getAttribute("data-testid"))
@@ -521,6 +618,25 @@ describe("a character's page", async () => {
     await page.getByTestId("character-status").getByText("Private").waitFor()
     expect(await page.getByTestId("character-copy-link").count()).toBe(0)
     await page.close()
+  })
+
+  it("saves a section when Enter is pressed in its title", async () => {
+    const section = await createSection(character.id, "Voyages", { content: "<p>Up north.</p>" })
+    const page = await open(gm)
+    await page.getByTestId("character-section-edit").last().click()
+    const form = page.getByTestId("character-section-form")
+    await form.locator(".ProseMirror").waitFor()
+    await form.getByTestId("character-section-title").fill("Journeys")
+    await form.getByTestId("character-section-title").press("Enter")
+    await form.waitFor({ state: "detached" })
+    const { data } = await admin
+      .from("character_sections")
+      .select("title, content")
+      .eq("id", section.id)
+      .single()
+    expect(data).toEqual({ title: "Journeys", content: "<p>Up north.</p>" })
+    await page.close()
+    await admin.from("character_sections").delete().eq("id", section.id)
   })
 
   it("asks before leaving a section that is not saved", async () => {

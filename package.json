@@ -42,6 +42,7 @@
     "@vueuse/core": "^15.1.0",
     "@vueuse/integrations": "^15.1.0",
     "@vueuse/nuxt": "^15.1.0",
+    "@xyflow/vue": "2.1.0",
     "better-sqlite3": "^13.2.0",
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",

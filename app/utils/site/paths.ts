@@ -9,3 +9,7 @@ export function calendarPath(shortId: string | undefined): string {
 export function characterPath(shortId: string): string {
   return `/characters/${encodeURIComponent(shortId)}`
 }
+
+export function mapPath(shortId: string): string {
+  return `/maps/${encodeURIComponent(shortId)}`
+}
