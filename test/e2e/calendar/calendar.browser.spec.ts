@@ -177,6 +177,23 @@ describe("calendar in a browser, as the GM of a draft calendar", async () => {
         })
     })
 
+    it("creates an event when Enter is pressed in its title", async () => {
+      await page.getByRole("button", { name: "New event" }).click()
+      const dialog = page.getByRole("dialog")
+      await dialog.locator(".ProseMirror").fill("By the river")
+      await dialog.locator("#new-event-title").fill("Created with Enter")
+      await dialog.locator("#new-event-title").press("Enter")
+      await expect.poll(() => dialog.isVisible()).toBe(false)
+
+      const { data } = await admin
+        .from("calendar_events")
+        .select("description")
+        .eq("calendar_id", calendar.id)
+        .eq("title", "Created with Enter")
+        .single()
+      expect(data).toEqual({ description: "<p>By the river</p>" })
+    })
+
     it("edits an event from its details and confirms with a toast", async () => {
       await page.getByText("Seeded event").first().click()
       await page.getByRole("dialog").first().locator("menu button").first().click()

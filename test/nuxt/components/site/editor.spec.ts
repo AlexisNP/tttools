@@ -49,6 +49,14 @@ describe("editor toolbar", () => {
     ).toEqual([...toggles, ...actions])
   })
 
+  it("has no button that Enter in a form's field would press", async () => {
+    await mountEditor()
+
+    expect(
+      [...document.querySelectorAll("button")].filter(({ type }) => type !== "button")
+    ).toEqual([])
+  })
+
   it("says which styles are on, the actions having no such state", async () => {
     await mountEditor()
 

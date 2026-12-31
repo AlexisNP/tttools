@@ -620,6 +620,25 @@ describe("a character's page", async () => {
     await page.close()
   })
 
+  it("saves a section when Enter is pressed in its title", async () => {
+    const section = await createSection(character.id, "Voyages", { content: "<p>Up north.</p>" })
+    const page = await open(gm)
+    await page.getByTestId("character-section-edit").last().click()
+    const form = page.getByTestId("character-section-form")
+    await form.locator(".ProseMirror").waitFor()
+    await form.getByTestId("character-section-title").fill("Journeys")
+    await form.getByTestId("character-section-title").press("Enter")
+    await form.waitFor({ state: "detached" })
+    const { data } = await admin
+      .from("character_sections")
+      .select("title, content")
+      .eq("id", section.id)
+      .single()
+    expect(data).toEqual({ title: "Journeys", content: "<p>Up north.</p>" })
+    await page.close()
+    await admin.from("character_sections").delete().eq("id", section.id)
+  })
+
   it("asks before leaving a section that is not saved", async () => {
     const page = await open(gm)
     const toWorld = page.getByRole("link", { name: world.name })
