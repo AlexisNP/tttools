@@ -1,6 +1,13 @@
 <script lang="ts" setup>
 import type { ComponentPublicInstance } from "vue"
-import { PhEye, PhEyeClosed, PhLink, PhPencilSimple, PhTrash } from "@phosphor-icons/vue"
+import {
+  PhDownloadSimple,
+  PhEye,
+  PhEyeClosed,
+  PhLink,
+  PhPencilSimple,
+  PhTrash
+} from "@phosphor-icons/vue"
 import type { Calendar } from "@@/models/CalendarConfig"
 import { isPrivateCharacter, type Character, type CharacterSection } from "@@/models/Characters"
 import type { ContentTarget } from "@@/models/Moderation"
@@ -157,6 +164,9 @@ function handleEditClosed(event: Event) {
   ;(editButton.value?.$el as HTMLElement | undefined)?.focus()
 }
 
+const isExporting = ref(false)
+const hasOpenedExport = useOpenedOnce(isExporting)
+
 const isDeleting = ref(false)
 const hasOpenedDelete = useOpenedOnce(isDeleting)
 const deleteButton = useTemplateRef<ComponentPublicInstance>("deleteButton")
@@ -251,6 +261,18 @@ async function copyLink() {
               {{ $t("entity.character.copyLink") }}
             </UiButton>
             <UiButton
+              type="button"
+              size="sm"
+              variant="outline"
+              class="gap-1.5"
+              :disabled="hasUnsaved"
+              data-testid="character-export"
+              @click="isExporting = true"
+            >
+              <PhDownloadSimple size="16" />
+              <span class="max-sm:sr-only">{{ $t("entity.character.files.export") }}</span>
+            </UiButton>
+            <UiButton
               ref="deleteButton"
               type="button"
               size="icon-sm"
@@ -275,6 +297,13 @@ async function copyLink() {
         @saved="handleSaved"
         @close="closeEdit"
         @closed="handleEditClosed"
+      />
+      <LazyCharacterDialogExport
+        v-if="character.world && hasOpenedExport"
+        :open="isExporting"
+        :characters="[character]"
+        :world="character.world"
+        @close="isExporting = false"
       />
       <LazyCharacterDialogDelete
         v-if="hasOpenedDelete"

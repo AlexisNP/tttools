@@ -530,4 +530,22 @@ describe("the pages of a world", () => {
     expect(byTestId("characters-search")).toBeNull()
     expect(byTestId("character-new")).not.toBeNull()
   })
+
+  it("exports them all from the menu, which an empty page does not have", async () => {
+    answer = () => ({ data: many(5) })
+    await mountPage(CharactersPage)
+    const menu = byTestId("characters-menu")!
+    expect(menu.getAttribute("aria-label")).toBe("Import or export")
+    menu.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true }))
+    await vi.waitFor(() => expect(byTestId("characters-export-all")).not.toBeNull())
+    byTestId("characters-export-all")!.click()
+    await vi.waitFor(() => expect(byTestId("characters-export")).not.toBeNull())
+    expect(text(document.querySelector('[role="dialog"] h2'))).toBe("Export 5 characters")
+    expect(byTestId("characters-export-partial")).toBeNull()
+    mounted!.unmount()
+
+    answer = () => ({ data: [] })
+    await mountPage(CharactersPage)
+    expect(byTestId("characters-menu")).toBeNull()
+  })
 })

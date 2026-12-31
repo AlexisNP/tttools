@@ -1024,6 +1024,7 @@ export default defineI18nConfig(() => ({
             }
           },
           new: "New character",
+          newShort: "New",
           create: "Create the character",
           created: "{name} was created.",
           sectionsLater: "You can write their sections once the character is created.",
@@ -1211,6 +1212,29 @@ export default defineI18nConfig(() => ({
               exampleIn: "For example: supporter, treasurer, sworn enemy.",
               hideHint: "Nothing tells them that a relationship is hidden."
             }
+          },
+          files: {
+            menu: "Import or export",
+            exportAll: "Export all characters",
+            export: "Export"
+          },
+          export: {
+            title: "Export {count} character | Export {count} characters",
+            text: "Keep them on your computer, or import them into another world.",
+            withoutPrivate: "Without private content",
+            withoutPrivateHint:
+              "Leaves out private characters. For the others, leaves out the dates, sections, relationships and categories hidden from visitors.",
+            partial: "Relationships with characters that are not in the file are not exported.",
+            nothing:
+              "This character is private. There is nothing to export. | All these characters are private. There is nothing to export.",
+            zip: "With portraits (.zip)",
+            json: "Text only (.json)",
+            done: "File saved.",
+            error: "The file could not be made. Try again.",
+            tooLarge:
+              "This file is too large to import. To import your characters, export them in several parts.",
+            skipped:
+              "{count} portrait could not be read and is not in the file. | {count} portraits could not be read and are not in the file."
           },
           list: {
             seeAll: "See all {count} characters",
@@ -3084,6 +3108,7 @@ export default defineI18nConfig(() => ({
             }
           },
           new: "Nouveau personnage",
+          newShort: "Nouveau",
           create: "Créer le personnage",
           created: "{name} a été créé.",
           sectionsLater: "Vous écrirez ses sections une fois le personnage créé.",
@@ -3270,6 +3295,29 @@ export default defineI18nConfig(() => ({
               exampleIn: "Par exemple\u00a0: sympathisante, trésorière, ennemie jurée.",
               hideHint: "Rien ne leur dit qu'une relation est cachée."
             }
+          },
+          files: {
+            menu: "Importer ou exporter",
+            exportAll: "Exporter tous les personnages",
+            export: "Exporter"
+          },
+          export: {
+            title: "Exporter {count} personnage | Exporter {count} personnages",
+            text: "Gardez-les sur votre ordinateur, ou importez-les dans un autre monde.",
+            withoutPrivate: "Sans le contenu privé",
+            withoutPrivateHint:
+              "Laisse de côté les personnages privés. Pour les autres, laisse de côté les dates, sections, relations et catégories cachées aux visiteurs.",
+            partial: "Les relations avec des personnages absents du fichier ne sont pas exportées.",
+            nothing:
+              "Ce personnage est privé. Il n'y a rien à exporter. | Tous ces personnages sont privés. Il n'y a rien à exporter.",
+            zip: "Avec les portraits (.zip)",
+            json: "Texte seul (.json)",
+            done: "Fichier enregistré.",
+            error: "Le fichier n'a pas pu être créé. Réessayez.",
+            tooLarge:
+              "Ce fichier est trop lourd pour être importé. Pour importer vos personnages, exportez-les en plusieurs fois.",
+            skipped:
+              "{count} portrait n'a pas pu être lu et n'est pas dans le fichier. | {count} portraits n'ont pas pu être lus et ne sont pas dans le fichier."
           },
           list: {
             seeAll: "Voir les {count} personnages",

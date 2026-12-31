@@ -5,7 +5,7 @@ import { WORLD_BANNER_BUCKET } from "@@/models/World"
 
 export function useAccountExport() {
   const { t, locale } = useI18n()
-  const supabase = useSupabaseClient()
+  const readImage = useStoredImage()
   const exporting = ref(false)
 
   function readme(now: Date): string {
@@ -17,13 +17,6 @@ export function useAccountExport() {
       t("account.export.readme.portraits"),
       t("account.export.readme.reports")
     ].join("\n")
-  }
-
-  async function storedImage(bucket: string, path: string): Promise<Uint8Array> {
-    const { publicUrl } = supabase.storage.from(bucket).getPublicUrl(path).data
-    const response = await fetch(publicUrl)
-    if (!response.ok) throw new Error(`Image ${path} could not be read`)
-    return new Uint8Array(await response.arrayBuffer())
   }
 
   function worldImages({ id, banner_path: banner, characters }: AccountExportWorld) {
@@ -74,7 +67,7 @@ export function useAccountExport() {
 
         for (const { path, bucket, stored } of worldImages(world)) {
           try {
-            files[path] = [await storedImage(bucket, stored), { level: 0 }]
+            files[path] = [await readImage(bucket, stored), { level: 0 }]
           } catch {
             skipped.push(path)
           }

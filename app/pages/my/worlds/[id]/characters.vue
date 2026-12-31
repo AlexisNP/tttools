@@ -1,5 +1,6 @@
 <script lang="ts" setup>
-import { PhPlus, PhTag } from "@phosphor-icons/vue"
+import type { ComponentPublicInstance } from "vue"
+import { PhDotsThree, PhDownloadSimple, PhPlus, PhTag } from "@phosphor-icons/vue"
 import type { Calendar } from "@@/models/CalendarConfig"
 import type { Character } from "@@/models/Characters"
 import type { World } from "@@/models/World"
@@ -43,6 +44,15 @@ const world = computed(() => {
 const isManaging = ref(false)
 const hasOpenedCategories = useOpenedOnce(isManaging)
 
+const isExporting = ref(false)
+const hasOpenedExport = useOpenedOnce(isExporting)
+const filesMenu = useTemplateRef<ComponentPublicInstance>("filesMenu")
+
+function handleExportClosed(event: Event) {
+  event.preventDefault()
+  ;(filesMenu.value?.$el as HTMLElement | undefined)?.focus()
+}
+
 async function handleCategoriesSaved() {
   await Promise.all([refreshCategories(), refreshCharacters()])
   isManaging.value = false
@@ -63,7 +73,7 @@ async function handleCategoriesSaved() {
 
       <header class="mb-6 flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
         <Heading level="h1">{{ $t("entity.character.namePlural") }}</Heading>
-        <div class="flex flex-wrap gap-2">
+        <div class="flex flex-wrap gap-2 max-sm:w-full">
           <UiButton
             v-if="characters"
             type="button"
@@ -76,11 +86,42 @@ async function handleCategoriesSaved() {
             {{ $t("entity.category.namePlural") }}
           </UiButton>
           <CharacterNew v-if="calendars?.data" v-slot="{ open }" :world :calendars="calendars.data">
-            <UiButton type="button" class="gap-1.5" data-testid="character-new" @click="open">
+            <UiButton
+              type="button"
+              class="gap-1.5 max-sm:flex-1"
+              data-testid="character-new"
+              @click="open"
+            >
               <PhPlus size="18" />
-              {{ $t("entity.character.new") }}
+              <span class="max-sm:hidden">{{ $t("entity.character.new") }}</span>
+              <span class="sm:hidden">{{ $t("entity.character.newShort") }}</span>
             </UiButton>
           </CharacterNew>
+          <UiDropdownMenu v-if="characters?.data.length">
+            <UiDropdownMenuTrigger as-child>
+              <UiButton
+                ref="filesMenu"
+                type="button"
+                size="icon"
+                variant="outline"
+                :aria-label="$t('entity.character.files.menu')"
+                :title="$t('entity.character.files.menu')"
+                data-testid="characters-menu"
+              >
+                <PhDotsThree size="22" weight="bold" />
+              </UiButton>
+            </UiDropdownMenuTrigger>
+            <UiDropdownMenuContent align="end" :collision-padding="16">
+              <UiDropdownMenuItem
+                class="flex items-center gap-[1ch]"
+                data-testid="characters-export-all"
+                @select="isExporting = true"
+              >
+                <PhDownloadSimple size="18" />
+                {{ $t("entity.character.files.exportAll") }}
+              </UiDropdownMenuItem>
+            </UiDropdownMenuContent>
+          </UiDropdownMenu>
         </div>
       </header>
 
@@ -100,6 +141,15 @@ async function handleCategoriesSaved() {
         :reload="refreshCharacters"
       />
 
+      <LazyCharacterDialogExport
+        v-if="hasOpenedExport"
+        :open="isExporting"
+        :characters="characters?.data ?? []"
+        :world
+        is-whole
+        @close="isExporting = false"
+        @closed="handleExportClosed"
+      />
       <LazyCharacterDialogCategories
         v-if="hasOpenedCategories"
         :open="isManaging"

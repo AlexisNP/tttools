@@ -151,6 +151,20 @@ describe("the bar of the selected characters", () => {
 })
 
 describe("editing several characters", () => {
+  it("exports the selected characters, and keeps them selected", async () => {
+    await mountList()
+    await click(checkbox("Ysolde"))
+    await click(checkbox("Tobin"))
+    await click(byTestId("characters-bulk-export"))
+    await vi.waitFor(() => expect(byTestId("characters-export")).not.toBeNull())
+
+    expect(text(document.querySelector('[role="dialog"] h2'))).toBe("Export 2 characters")
+    expect(byTestId("characters-export-partial")).not.toBeNull()
+    document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }))
+    await vi.waitFor(() => expect(byTestId("characters-export")).toBeNull())
+    expect(selected()).toEqual(["Tobin", "Ysolde"])
+  })
+
   it("opens with every field left as is, which cannot be saved", async () => {
     await mountList()
     await openDialog("Ysolde", "Tobin")

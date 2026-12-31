@@ -35,12 +35,20 @@ export interface CharactersExportOptions {
   portraits?: Map<number, string>
 }
 
+export function isSeenByVisitors({
+  hidden,
+  categories,
+  moderation
+}: ExportWorld["characters"][number]): boolean {
+  return !isPrivateCharacter({ hidden, categories }) && !moderation?.hiddenAt
+}
+
 function unseenCategoryIds({ characters }: ExportWorld): Set<number | undefined> {
   const seen = new Set<number | undefined>()
   const used = new Set<number | undefined>()
-  for (const { hidden, categories = [], moderation } of characters) {
-    const isSeen = !isPrivateCharacter({ hidden, categories }) && !moderation?.hiddenAt
-    for (const { id, secret } of categories) {
+  for (const character of characters) {
+    const isSeen = isSeenByVisitors(character)
+    for (const { id, secret } of character.categories ?? []) {
       used.add(id)
       if (isSeen && !secret) seen.add(id)
     }
@@ -91,15 +99,22 @@ function monthNames({ months }: Calendar): string[] {
   return inCalendarOrder(months).map(({ name }) => name)
 }
 
+export function exportedCharacters(
+  characters: Character[],
+  world: ExportWorld,
+  withPrivate: boolean
+): Character[] {
+  if (withPrivate) return characters
+  const unseenCategories = unseenCategoryIds(world)
+  return characters.flatMap((character) => characterInCopy(character, unseenCategories) ?? [])
+}
+
 export function toCharactersExport(
   characters: Character[],
   world: ExportWorld,
   { withPrivate, now = new Date(), portraits }: CharactersExportOptions
 ): CharactersExport {
-  const unseenCategories = unseenCategoryIds(world)
-  const kept = withPrivate
-    ? characters
-    : characters.flatMap((character) => characterInCopy(character, unseenCategories) ?? [])
+  const kept = exportedCharacters(characters, world, withPrivate)
   const characterPlaces = new Map(kept.map(({ id }, place) => [id, place]))
   const calendarsById = new Map(
     world.calendars

@@ -15,6 +15,8 @@ import { RELATIONSHIPS_MAX, relationshipSchema } from "./Relationships"
 
 export const CHARACTERS_EXPORT_FORMAT = "leim-tools/characters"
 export const CHARACTERS_EXPORT_VERSION = 1
+export const CHARACTERS_FILE_MAX = 10 * 1024 * 1024
+export const CHARACTERS_ARCHIVE_MAX = 200 * 1024 * 1024
 
 const placeSchema = z.number().int().min(0)
 const categorySchema = calendarCategorySchema.omit({ id: true })
