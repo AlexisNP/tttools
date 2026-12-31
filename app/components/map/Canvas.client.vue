@@ -191,7 +191,8 @@ const edgeTypes = { arrow: ArrowType }
     :edges
     :node-types
     :edge-types
-    class="map-canvas"
+    class="map-canvas grain"
+    :style="'--grain-strength: 0.25'"
     data-testid="map-canvas"
     :nodes-draggable="!readOnly"
     :nodes-connectable="!readOnly"
