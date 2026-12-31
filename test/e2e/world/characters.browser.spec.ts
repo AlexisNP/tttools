@@ -540,6 +540,38 @@ describe("a character's page", async () => {
     await page.close()
   })
 
+  it("keeps its dates when Enter saves the form, new or edited", async () => {
+    const page = await open(gm, 1440, `/my/worlds/${world.id}/characters`)
+    const storedDates = async (id: number) =>
+      (await admin.from("characters").select("name, birth, death").eq("id", id).single()).data
+
+    await page.getByTestId("character-new").click()
+    await page.getByTestId("character-name").fill("Enid")
+    for (const [date, day] of [
+      ["birth", "3"],
+      ["death", "17"]
+    ] as const) {
+      await page.getByTestId(`character-${date}`).getByRole("button").first().click()
+      const dayButton = page.getByRole("button", { name: day, exact: true })
+      await dayButton.click()
+      await page.keyboard.press("Escape")
+      await dayButton.waitFor({ state: "detached" })
+    }
+    await page.getByTestId("character-name").press("Enter")
+    await page.waitForURL("**/my/characters/*")
+    const id = Number(new URL(page.url()).pathname.split("/").at(-1))
+    const created = await storedDates(id)
+    expect(created).toMatchObject({ name: "Enid", birth: { day: 3 }, death: { day: 17 } })
+
+    await page.getByTestId("character-edit").click()
+    await page.getByTestId("character-name").fill("Enid Marrow")
+    await page.getByTestId("character-name").press("Enter")
+    await page.getByTestId("character-form").waitFor({ state: "detached" })
+    expect(await storedDates(id)).toEqual({ ...created, name: "Enid Marrow" })
+    await page.close()
+    await admin.from("characters").delete().eq("id", id)
+  })
+
   it.each([1440, 375])("gives the focus back when its form is cancelled at %ipx", async (width) => {
     const page = await open(gm, width)
     const focused = () => page.evaluate(() => document.activeElement?.getAttribute("data-testid"))
