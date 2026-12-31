@@ -30,13 +30,21 @@ export const RELATIONSHIP_FIELDS = `
   category:character_categories (${TARGET_CATEGORY_FIELDS})
 `
 
-interface StoredTargetCharacter {
+export const LISTED_RELATIONSHIP_FIELDS = `
+  id,
+  name,
+  hidden,
+  characterId:target_character_id,
+  category:character_categories (${TARGET_CATEGORY_FIELDS})
+`
+
+export interface StoredTargetCharacter {
   id: number
   shortId: string
   name: string
   hidden: boolean
   portraitPath: string | null
-  categoryLinks: { category: { hidden: boolean } | null }[]
+  categoryLinks: { category: { hidden?: boolean } | null }[]
 }
 
 interface StoredTargetCategory extends Pick<RelationshipTarget, "id" | "name" | "color"> {
@@ -49,6 +57,10 @@ export interface StoredTargets {
 }
 
 export type StoredRelationship = Pick<Relationship, "id" | "name" | "hidden"> & StoredTargets
+
+export type ListedRelationship = Omit<StoredRelationship, "character"> & {
+  characterId: number | null
+}
 
 export function toSentTarget({ character, category }: StoredTargets): RelationshipTarget | null {
   if (character) {

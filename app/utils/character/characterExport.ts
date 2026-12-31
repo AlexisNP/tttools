@@ -24,13 +24,34 @@ type ExportedCharacter = CharactersExport["characters"][number]
 type ExportedRelationship = NonNullable<ExportedCharacter["relationships"]>[number]
 type ExportedCalendar = CharactersExport["calendars"][number]
 
+export interface ExportWorld {
+  characters: Pick<Character, "hidden" | "categories" | "moderation">[]
+  calendars: Calendar[]
+}
+
 export interface CharactersExportOptions {
   withPrivate: boolean
   now?: Date
   portraits?: Map<number, string>
 }
 
-function characterInCopy(character: Character): Character | null {
+function unseenCategoryIds({ characters }: ExportWorld): Set<number | undefined> {
+  const seen = new Set<number | undefined>()
+  const used = new Set<number | undefined>()
+  for (const { hidden, categories = [], moderation } of characters) {
+    const isSeen = !isPrivateCharacter({ hidden, categories }) && !moderation?.hiddenAt
+    for (const { id, secret } of categories) {
+      used.add(id)
+      if (isSeen && !secret) seen.add(id)
+    }
+  }
+  return new Set([...used].filter((id) => !seen.has(id)))
+}
+
+function characterInCopy(
+  character: Character,
+  unseenCategories: Set<number | undefined>
+): Character | null {
   const shown = characterForVisitors(character)
   if (!shown) return null
   return {
@@ -40,7 +61,10 @@ function characterInCopy(character: Character): Character | null {
     hiddenDeath: false,
     sections: character.sections?.filter(({ hidden }) => !hidden),
     relationships: character.relationships?.filter(
-      ({ hidden, target }) => !hidden && !target.isPrivate
+      ({ hidden, target }) =>
+        !hidden &&
+        !target.isPrivate &&
+        !(target.type === "category" && unseenCategories.has(target.id))
     )
   }
 }
@@ -69,15 +93,16 @@ function monthNames({ months }: Calendar): string[] {
 
 export function toCharactersExport(
   characters: Character[],
-  calendars: Calendar[],
+  world: ExportWorld,
   { withPrivate, now = new Date(), portraits }: CharactersExportOptions
 ): CharactersExport {
+  const unseenCategories = unseenCategoryIds(world)
   const kept = withPrivate
     ? characters
-    : characters.flatMap((character) => characterInCopy(character) ?? [])
+    : characters.flatMap((character) => characterInCopy(character, unseenCategories) ?? [])
   const characterPlaces = new Map(kept.map(({ id }, place) => [id, place]))
   const calendarsById = new Map(
-    calendars
+    world.calendars
       .filter((calendar) => withPrivate || isPublicCalendar(calendar))
       .map((calendar) => [calendar.id, calendar])
   )

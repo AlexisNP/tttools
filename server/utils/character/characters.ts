@@ -54,6 +54,15 @@ export const CHARACTER_FIELDS = `
   world:worlds (${PAGE_WORLD_FIELDS})
 `
 
+export const FULL_CHARACTER_FIELDS = `
+  ${CHARACTER_CARD_FIELDS},
+  pronouns,
+  wiki,
+  moderation,
+  sections:character_sections (${SECTION_FIELDS}),
+  relationships:character_relationships!character_id (${LISTED_RELATIONSHIP_FIELDS})
+`
+
 export const PUBLIC_CHARACTER_FIELDS = `
   ${CHARACTER_FIELDS},
   calendar:calendars (
@@ -83,6 +92,7 @@ export type StoredCharacterPage = StoredCharacter & {
   relationships: StoredRelationship[]
   maps: { map: CharacterMap | null }[]
 }
+export type StoredFullCharacter = StoredCharacter & { relationships: ListedRelationship[] }
 
 export function toSentCharacter<T extends Omit<CalendarCharacter, "categories">>({
   hiddenDates,
@@ -114,6 +124,24 @@ export function toCharacterPage({
     relationships: toSentRelationships(relationships),
     maps: sortMaps(maps.flatMap(({ map }) => map ?? []))
   }
+}
+
+export function toFullCharacters(stored: StoredFullCharacter[]): Character[] {
+  const targets = new Map<number, StoredTargetCharacter>(
+    stored.map(({ id, shortId, name, hidden, portraitPath = null, categoryLinks }) => [
+      id,
+      { id, shortId, name, hidden, portraitPath, categoryLinks }
+    ])
+  )
+  return stored.map(({ relationships, ...character }) => ({
+    ...toSentCharacter(character),
+    relationships: toSentRelationships(
+      relationships.map(({ characterId, ...relationship }) => ({
+        ...relationship,
+        character: (characterId && targets.get(characterId)) || null
+      }))
+    )
+  }))
 }
 
 export function toCharacterCard(character: StoredCharacter): Character {

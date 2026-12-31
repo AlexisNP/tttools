@@ -84,7 +84,7 @@ const mira = character(32, "Mira", {
 const read = (file: CharactersExport) =>
   charactersExportSchema.parse(JSON.parse(JSON.stringify(file)))
 const exported = (characters: Character[], calendars = [calendar()], withPrivate = true) =>
-  toCharactersExport(characters, calendars, { withPrivate, now })
+  toCharactersExport(characters, { characters, calendars }, { withPrivate, now })
 
 const emptyWorld: ImportWorld = { characters: [], calendars: [], categories: [] }
 const plan = (
@@ -100,11 +100,15 @@ const plan = (
 
 describe("toCharactersExport", () => {
   it("writes everything, with places instead of ids", () => {
-    const file = toCharactersExport([joss, mira], [calendar()], {
-      withPrivate: true,
-      now,
-      portraits: new Map([[31, "portraits/1.webp"]])
-    })
+    const file = toCharactersExport(
+      [joss, mira],
+      { characters: [joss, mira], calendars: [calendar()] },
+      {
+        withPrivate: true,
+        now,
+        portraits: new Map([[31, "portraits/1.webp"]])
+      }
+    )
 
     expect(file).toEqual({
       format: "leim-tools/characters",
@@ -257,7 +261,9 @@ describe("toCharactersExport without private content", () => {
 
   it("tells none of the secrets", () => {
     const write = (withPrivate: boolean) =>
-      JSON.stringify(toCharactersExport(characters, calendars, { withPrivate, now, portraits }))
+      JSON.stringify(
+        toCharactersExport(characters, { characters, calendars }, { withPrivate, now, portraits })
+      )
     const [full, copy] = [write(true), write(false)]
 
     for (const [secret, word] of Object.entries(secrets)) {
@@ -271,7 +277,11 @@ describe("toCharactersExport without private content", () => {
   })
 
   it("keeps the rest, pointing at the characters that are left", () => {
-    const copy = toCharactersExport(characters, calendars, { withPrivate: false, now, portraits })
+    const copy = toCharactersExport(
+      characters,
+      { characters, calendars },
+      { withPrivate: false, now, portraits }
+    )
 
     expect(copy.calendars.map(({ name }) => name)).toEqual(["Comput des marées"])
     expect(copy.categories).toEqual([{ name: "Marchands", color: "emerald", hidden: false }])
@@ -291,6 +301,32 @@ describe("toCharactersExport without private content", () => {
       { name: "Datée", hidden: false, calendar: 0, birth: date(4, 0, 1402) }
     ])
     expect(charactersExportSchema.safeParse(copy).success).toBe(true)
+  })
+
+  it("names no category that visitors do not see, whoever is exported", () => {
+    const spy = character(51, "Espionne", { categories: [{ ...spies, secret: true }] })
+    const boss = character(52, "Chef", { hidden: true, categories: [spies] })
+    const banned = character(53, "Retiré", {
+      categories: [spies],
+      moderation: { hiddenAt: "2026-12-30T00:00:00Z" }
+    })
+    const friend = character(54, "Ami", {
+      relationships: [
+        towards("informateur", { type: "category", id: 22, name: "Espions", color: "red" })
+      ]
+    })
+    const copyOf = (others: Character[]) =>
+      toCharactersExport(
+        [friend],
+        { characters: [friend, ...others], calendars: [] },
+        { withPrivate: false, now }
+      )
+
+    expect(JSON.stringify(copyOf([spy, boss, banned]))).not.toMatch(/Espions|informateur/)
+    expect(copyOf([spy, character(55, "Connu", { categories: [spies] })]).categories).toEqual([
+      { name: "Espions", color: "red", hidden: false }
+    ])
+    expect(copyOf([]).categories).toHaveLength(1)
   })
 
   it("leaves nobody when they are all private", () => {
@@ -327,11 +363,15 @@ describe("planImport", () => {
   const world = { calendars: [calendar({ id: 71 })] }
 
   it("gives back every field, as the API takes them", () => {
-    const file = toCharactersExport([joss, mira], [calendar()], {
-      withPrivate: true,
-      now,
-      portraits: new Map([[31, "portraits/1.webp"]])
-    })
+    const file = toCharactersExport(
+      [joss, mira],
+      { characters: [joss, mira], calendars: [calendar()] },
+      {
+        withPrivate: true,
+        now,
+        portraits: new Map([[31, "portraits/1.webp"]])
+      }
+    )
     const { body, portraits, summary } = plan(file, world)
 
     expect(importCharactersSchema.parse(body)).toEqual(body)
