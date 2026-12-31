@@ -1609,9 +1609,9 @@ export default defineI18nConfig(() => ({
           seeProfile: "See the profile",
           reports: "Reports on this account, {count}",
           contentReports: "Reports on their content, {count}",
-          content: "Worlds, calendars and characters",
+          content: "Worlds, calendars, characters and maps",
           private:
-            "Private worlds, calendars and characters are not listed here, unless they were reported.",
+            "Private worlds, calendars and characters are not listed here, unless they were reported. Private maps are never listed.",
           someCharacters: "Characters, {shown} of {count}",
           hidden: "Hidden",
           dismiss: "Dismiss the reports",
@@ -3676,9 +3676,9 @@ export default defineI18nConfig(() => ({
           seeProfile: "Voir le profil",
           reports: "Signalements sur ce compte, {count}",
           contentReports: "Signalements sur son contenu, {count}",
-          content: "Mondes, calendriers et personnages",
+          content: "Mondes, calendriers, personnages et cartes",
           private:
-            "Les mondes, calendriers et personnages privés n'apparaissent pas ici, sauf s'ils ont été signalés.",
+            "Les mondes, calendriers et personnages privés n'apparaissent pas ici, sauf s'ils ont été signalés. Les cartes privées n'apparaissent jamais.",
           someCharacters: "Personnages, {shown} sur {count}",
           hidden: "Masqué",
           dismiss: "Classer les signalements",

@@ -359,6 +359,7 @@ export interface AccountWorld {
     moderation: Moderation | null
   }[]
   characterNb: number
+  maps: { id: number; shortId: string; name: string }[]
 }
 
 export interface AccountDetail {

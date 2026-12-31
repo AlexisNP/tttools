@@ -11,6 +11,7 @@ import {
   createCharacter,
   createCharacterCategory,
   createRelationship,
+  createRelationshipMap,
   createEvent,
   createSection,
   createUser,
@@ -534,6 +535,21 @@ describe("admin API", async () => {
       action: "restore",
       character: { id, name: "Ilse Varn" }
     })
+  })
+
+  it("lists the public maps of an account's published worlds, never the private ones", async () => {
+    const [world, draft] = await Promise.all([createWorld(gm), createWorld(gm, "draft")])
+    const [map] = await Promise.all([
+      createRelationshipMap(world.id, "Crew"),
+      createRelationshipMap(world.id, "Secret crew", [], { hidden: true }),
+      createRelationshipMap(draft.id, "Draft crew")
+    ])
+    const { body } = await call(moderator, "GET", `/api/admin/accounts/${gm.id}`)
+    expect(body.worlds.find(({ id }: { id: number }) => id === world.id).maps).toEqual([
+      { id: map.id, shortId: map.short_id, name: "Crew" }
+    ])
+    expect(JSON.stringify(body)).not.toMatch(/Secret crew|Draft crew/)
+    await admin.from("worlds").delete().in("id", [world.id, draft.id])
   })
 
   it("lists a reported character of a private category as private, without the category", async () => {

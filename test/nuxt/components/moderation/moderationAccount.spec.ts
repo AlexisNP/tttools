@@ -97,7 +97,8 @@ const full = (): AccountDetail => ({
         },
         { id: 32, shortId: "hask", name: "Hask", hidden: true, moderation: null }
       ],
-      characterNb: 2
+      characterNb: 2,
+      maps: [{ id: 8, shortId: "crew", name: "Crew and rivals" }]
     }
   ],
   reports: [report()],
@@ -227,9 +228,10 @@ describe("account page of the dashboard", () => {
     expect(ysolde!.getAttribute("href")).toBe("/admin/reports/character/31")
     expect(text(ysolde!.parentElement)).toBe("Ysolde Marrow Hidden")
     expect(text(hask!.parentElement)).toBe("Hask Private")
+    expect(byTestId("account-map")!.querySelector("a")!.getAttribute("href")).toBe("/maps/crew")
     expect(text(byTestId("account-world"))).toContain("Characters")
     expect(text(document.body)).toContain(
-      "Private worlds, calendars and characters are not listed here, unless they were reported."
+      "Private worlds, calendars and characters are not listed here, unless they were reported. Private maps are never listed."
     )
 
     const item = byTestId("account-reported-item")!
@@ -243,6 +245,13 @@ describe("account page of the dashboard", () => {
     expect(text(byTestId("removed-name"))).toBe('The name was "Crude <b>name</b>".')
     expect(byTestId("removed-name")!.querySelector("b")).toBeNull()
     expect(history.querySelector("b")!.textContent).toBe("link")
+  })
+
+  it("names the maps without a link when nobody can open them", async () => {
+    detail.worlds[0]!.moderation = { hiddenAt: "2026-12-20T10:00:00Z" }
+    await openPage()
+    expect(text(byTestId("account-map"))).toBe("Crew and rivals")
+    expect(byTestId("account-map")!.querySelector("a")).toBeNull()
   })
 
   it("says how many characters of a world are not listed", async () => {
