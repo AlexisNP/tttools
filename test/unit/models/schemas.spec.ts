@@ -10,6 +10,7 @@ import {
   postEventBodySchema,
   CALENDAR_EVENTS_LIMIT,
   EVENT_LOCATION_MAX,
+  deleteEventsSchema,
   patchEventsSchema
 } from "@@/models/CalendarEvent"
 import {
@@ -1022,7 +1023,9 @@ describe("patchEventsSchema", () => {
     { hidden: false },
     { location: "Gullhaven" },
     { location: null },
-    { category: 3, hidden: false, location: null }
+    { category: 3, hidden: false, location: null },
+    { shift: { amount: -2, unit: "weeks" } },
+    { hidden: true, shift: { amount: 1, unit: "years" } }
   ])("accepts %j, and adds nothing to it", (changes) => {
     expect(parse(changes).data?.changes).toEqual(changes)
   })
@@ -1041,6 +1044,16 @@ describe("patchEventsSchema", () => {
     expect(issuePaths(parse({ hidden: undefined }))).toEqual(["changes"])
   })
 
+  it("refuses a move of nothing, by part of a unit, too far or by an unknown unit", () => {
+    const shift = (amount: number, unit = "days") => issuePaths(parse({ shift: { amount, unit } }))
+
+    expect(shift(0)).toEqual(["changes.shift.amount"])
+    expect(shift(1.5)).toEqual(["changes.shift.amount"])
+    expect(shift(DATE_SHIFT_MAX)).toEqual([])
+    expect(shift(DATE_SHIFT_MAX + 1)).toEqual(["changes.shift.amount"])
+    expect(shift(1, "hours")).toEqual(["changes.shift.unit"])
+  })
+
   it("refuses the fields that cannot be changed for several events", () => {
     expect(issuePaths(parse({ hidden: true, title: "Same title" }))).toEqual(["changes"])
   })
@@ -1056,6 +1069,19 @@ describe("patchEventsSchema", () => {
     expect(parse({ hidden: true }, ids.slice(1)).success).toBe(true)
     expect(issuePaths(parse({ hidden: true }, ids))).toEqual(["ids"])
     expect(issuePaths(parse({ hidden: true }, [1, 0]))).toEqual(["ids.1"])
+  })
+})
+
+describe("deleteEventsSchema", () => {
+  it("takes from one event to all those a calendar can hold", () => {
+    const ids = Array.from({ length: CALENDAR_EVENTS_LIMIT + 1 }, (_, index) => index + 1)
+
+    expect(deleteEventsSchema.parse({ ids: [4, 2] })).toEqual({ ids: [4, 2] })
+    expect(deleteEventsSchema.safeParse({ ids: ids.slice(1) }).success).toBe(true)
+    expect(issuePaths(deleteEventsSchema.safeParse({ ids }))).toEqual(["ids"])
+    expect(issuePaths(deleteEventsSchema.safeParse({ ids: [] }))).toEqual(["ids"])
+    expect(issuePaths(deleteEventsSchema.safeParse({ ids: ["1"] }))).toEqual(["ids.0"])
+    expect(issuePaths(deleteEventsSchema.safeParse({}))).toEqual(["ids"])
   })
 })
 
