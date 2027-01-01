@@ -334,7 +334,10 @@ export function planImport(
   const privateCount = characters.filter(({ hidden, categories: links }) =>
     isPrivateCharacter({
       hidden,
-      categories: links.map(({ category }) => settledCategories[category]!)
+      categories: links.map(({ category, secret }) => ({
+        ...settledCategories[category]!,
+        secret
+      }))
     })
   ).length
   const portraits = imported.map(({ portrait }) => portrait)

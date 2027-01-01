@@ -155,11 +155,11 @@ export function isPrivateCharacter({
   hidden,
   categories
 }: Pick<Character, "hidden" | "categories">): boolean {
-  return hidden || !!categories?.some((category) => category.hidden)
+  return hidden || !!categories?.some((category) => category.hidden && !category.secret)
 }
 
-export function isSecretCategory({ hidden, secret }: CharacterCategory): boolean {
-  return !!secret && !hidden
+export function isSecretCategory({ secret }: CharacterCategory): boolean {
+  return !!secret
 }
 
 export function isYearOnly(date: RPGDate): boolean {
