@@ -8,8 +8,8 @@ export type StoredFullCalendar = Omit<Calendar, "events"> & { events: StoredEven
 
 /**
  * A calendar read in full, with all its events. PostgREST cuts embedded lists to `max_rows`
- * too, so a calendar with more events than that comes with only some of them: its events are
- * then read again, page by page. Its event count (`eventNb`, an aggregate, not cut) tells.
+ * too, so a calendar with more events than that comes with only the first ones, by id: the next
+ * ones are then read page by page. Its event count (`eventNb`, an aggregate, not cut) tells.
  */
 export async function withAllEvents(
   client: SupabaseClient,
@@ -20,14 +20,15 @@ export async function withAllEvents(
     return { ...calendar, events: calendar.events.map(toSentEvent) }
   }
 
-  const events: StoredEvent[] = []
+  const events = [...calendar.events]
   while (events.length < count) {
     const { data, error } = await client
       .from("calendar_events")
       .select(EVENT_FIELDS)
       .eq("calendar_id", calendar.id)
+      .gt("id", events.at(-1)?.id ?? 0)
       .order("id")
-      .range(events.length, events.length + EVENT_PAGE_SIZE - 1)
+      .limit(EVENT_PAGE_SIZE)
       .overrideTypes<StoredEvent[], { merge: false }>()
     if (error) throw unknownError()
     // A server giving fewer rows per page is read further on; none left ends it
