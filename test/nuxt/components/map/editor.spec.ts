@@ -6,9 +6,9 @@ import {
   registerEndpoint
 } from "@nuxt/test-utils/runtime"
 import { flushPromises } from "@vue/test-utils"
-import { createError, getMethod, readBody, type H3Event } from "h3"
+import { createError, getMethod, getQuery, readBody, type H3Event } from "h3"
 import { MAP_ITEMS_MAX, type MapItem, type RelationshipMap } from "@@/models/RelationshipMaps"
-import type { RelationshipTarget } from "@@/models/Relationships"
+import type { EventSearchPage, RelationshipTarget } from "@@/models/Relationships"
 import { useToast } from "~/components/ui/toast"
 import MapPage from "~/pages/my/maps/[id].vue"
 import { claims, GM_ID, OTHER_USER_ID } from "../../fixtures"
@@ -48,6 +48,19 @@ const target = (id: number, name: string, isPrivate = false): RelationshipTarget
 const ilse = target(1, "Ilse")
 const mira = target(2, "Mira")
 const rebels: RelationshipTarget = { type: "category", id: 1, name: "rebels", isPrivate: false }
+const siege = (isOrphaned = false): RelationshipTarget => ({
+  type: "event",
+  id: 1,
+  name: "Siege",
+  isPrivate: isOrphaned,
+  event: {
+    date: { day: 12, month: 0, year: 1204 },
+    writtenDate: "12 Frost 1204",
+    repeats: true,
+    isOrphaned,
+    calendar: { id: 9, shortId: "tides", name: "Tides" }
+  }
+})
 const at = (target: RelationshipTarget, x = 0): MapItem => ({ target, x, y: 0 })
 const world = { id: 7, name: "Léïm", gmId: GM_ID, state: "published" as const }
 const people = (count: number) =>
@@ -86,6 +99,17 @@ for (const id of [1, 2]) {
     }))
   })
 }
+
+let worldEvents: (search: string, page: number) => EventSearchPage
+registerEndpoint("/api/worlds/7/events", (event) => {
+  const { search, page } = getQuery(event)
+  return worldEvents(String(search), Number(page))
+})
+const listed = (...targets: RelationshipTarget[]): EventSearchPage => ({
+  data: targets,
+  hasMore: false,
+  hasSeveralCalendars: false
+})
 
 let mounted: { unmount: () => void } | undefined
 let nextId = 500
@@ -142,6 +166,7 @@ beforeEach(() => {
   user.value = claims(GM_ID)
   requests.length = 0
   failing = false
+  worldEvents = () => listed()
 })
 afterEach(() => {
   mounted?.unmount()
@@ -206,13 +231,55 @@ describe("the editor of a relationship map", () => {
     expect(document.querySelector('a[href="/my/characters/1"]')).not.toBeNull()
 
     await send("select", "category-1")
-    expect(text(byTestId("map-panel-category"))).toContain("not the other way round")
+    expect(text(byTestId("map-panel-note"))).toContain("not the other way round")
     for (const id of ["character-relationship-add", "map-panel-see"]) {
       expect(byTestId(id), id).toBeNull()
     }
     await click(byTestId("map-panel-close"))
     expect(byTestId("map-panel")).toBeNull()
     expect(canvas.current.props.selected).toBeUndefined()
+  })
+
+  it("shows the date of the chosen event, and the way to its day", async () => {
+    await mountPage({ items: [at(ilse), at(siege())] })
+    await send("select", "event-1")
+    expect([...byTestId("map-panel-event")!.querySelectorAll("p")].map(text)).toEqual([
+      "12 Frost 1204",
+      "Repeats",
+      "Tides"
+    ])
+    expect(text(byTestId("map-panel-note"))).toContain("with this event")
+    expect(byTestId("map-panel-lost")).toBeNull()
+    expect(byTestId("character-relationship-add")).toBeNull()
+    expect(text(byTestId("map-panel-see"))).toBe("See on the calendar")
+    expect(byTestId("map-panel-see")!.getAttribute("href")).toBe(
+      "/my/calendars/9?day=12&month=0&year=1204"
+    )
+    await click(byTestId("map-panel-remove"))
+    expect(canvas.current.props.items.map(({ target }) => target.name)).toEqual(["Ilse"])
+  })
+
+  it("says when the date of an event no longer exists, and where to fix it", async () => {
+    await mountPage({ items: [at(ilse), at(siege(true))] })
+    await send("select", "event-1")
+    expect(text(byTestId("map-panel-lost"))).toBe(
+      "This date no longer exists in the calendar. Visitors do not see this event."
+    )
+    expect(text(byTestId("map-panel-see"))).toBe("Fix the date")
+    expect(byTestId("map-panel-see")!.getAttribute("href")).toBe("/my/calendars/9/events/orphans")
+  })
+
+  it("lists the characters and the events of a character in two tabs", async () => {
+    await mountPage({
+      items: [at(ilse), at(mira), at(siege())],
+      relationships: [
+        { id: 1, name: "sister", hidden: false, sourceId: 1, target: mira },
+        { id: 2, name: "strategist", hidden: false, sourceId: 1, target: siege() }
+      ]
+    })
+    await send("select", "character-1")
+    expect(rows()).toEqual(["Mira, sister"])
+    expect(text(byTestId("character-relationships-tab-events"))).toBe("Events (1)")
   })
 
   it("adds a relationship from the panel, only towards what is on the map", async () => {
@@ -307,6 +374,80 @@ describe("the editor of a relationship map", () => {
     ])
     expect(arrows()).toEqual([])
     await vi.waitFor(() => expect(arrows()).toEqual([1]), 3000)
+  })
+
+  it("keeps what is ticked from one search to the next, and from one tab to the other", async () => {
+    const pact = { ...siege(), id: 2, name: "Pact" }
+    worldEvents = (search) =>
+      listed(...[siege(), pact].filter(({ name }) => name.toLowerCase().includes(search)))
+    await mountPage({ items: [at(ilse)], relationships: [] })
+    await click(byTestId("map-add"))
+    const options = () => allByTestId("map-add-option")
+    const tick = (index: number) => click(options()[index]!.querySelector("button"))
+    const openTab = async (kind: string) => {
+      byTestId(`map-add-tab-${kind}`)!.dispatchEvent(new MouseEvent("mousedown", { bubbles: true }))
+      await flushPromises()
+    }
+    await vi.waitFor(() => expect(options()).toHaveLength(3))
+    await tick(1)
+
+    await openTab("events")
+    await vi.waitFor(() => expect(options()).toHaveLength(2))
+    for (const words of ["sieg", "pac"]) {
+      await type(byTestId<HTMLInputElement>("map-add-search"), words)
+      await vi.waitFor(() => expect(options()).toHaveLength(1), 3000)
+      await vi.waitFor(() => expect(text(options()[0])?.toLowerCase()).toContain(words), 3000)
+      await tick(0)
+    }
+    await openTab("characters")
+    expect(
+      options().map((row) => row.querySelector("button")!.getAttribute("aria-checked"))
+    ).toEqual(["false", "true", "false"])
+    expect(text(byTestId("map-add-submit"))).toBe("Add 3 items")
+    await submit("map-add-form")
+    expect(canvas.current.props.items.map(({ target }) => target.name)).toEqual([
+      "Ilse",
+      "Mira",
+      "Pact",
+      "Siege"
+    ])
+  })
+
+  it("reads on when the first events are all on the map", async () => {
+    const pact = { ...siege(), id: 2, name: "Pact" }
+    worldEvents = (_, page) => ({ ...listed(page === 1 ? siege() : pact), hasMore: page === 1 })
+    await mountPage({ items: [at(ilse), at(siege())], relationships: [] })
+    await click(byTestId("map-add"))
+    byTestId("map-add-tab-events")!.dispatchEvent(new MouseEvent("mousedown", { bubbles: true }))
+    await vi.waitFor(() =>
+      expect(allByTestId("map-add-option").map(text)).toEqual(["Pact12 Frost 1204"])
+    )
+    mounted!.unmount()
+    document.body.innerHTML = ""
+
+    worldEvents = () => listed(siege())
+    await mountPage({ items: [at(ilse), at(siege())], relationships: [] })
+    await click(byTestId("map-add"))
+    byTestId("map-add-tab-events")!.dispatchEvent(new MouseEvent("mousedown", { bubbles: true }))
+    await vi.waitFor(() =>
+      expect(text(byTestId("map-add-none"))).toBe("All the events of this world are on the map.")
+    )
+  })
+
+  it("links only to the events of the map, and asks what happened during them", async () => {
+    worldEvents = () => {
+      throw createError({ statusCode: 500 })
+    }
+    await mountPage({ items: [at(ilse), at(siege())], relationships: [] })
+    await send("link", { start: ilse })
+    await vi.waitFor(() =>
+      expect(allByTestId("character-relationship-option").map(text)).toEqual(["Siege12 Frost 1204"])
+    )
+    expect(byTestId("character-relationship-tab-events")).toBeNull()
+    await click(byTestId("character-relationship-cancel"))
+
+    await send("link", { start: ilse, end: siege() })
+    await vi.waitFor(() => expect(document.body.textContent).toContain('During "Siege", Ilse is'))
   })
 
   it("invites to add characters when it is empty", async () => {

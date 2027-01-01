@@ -11,9 +11,10 @@ describe("relationshipSchema", () => {
   const accepts = (change: object) =>
     relationshipSchema.safeParse({ ...relationship, ...change }).success
 
-  it("accepts a relationship towards a character or a category", () => {
+  it("accepts a relationship towards a character, a category or an event", () => {
     expect(relationshipSchema.parse(relationship)).toEqual(relationship)
     expect(accepts({ target: { type: "category", id: 3 } })).toBe(true)
+    expect(accepts({ target: { type: "event", id: 3 } })).toBe(true)
   })
 
   it("trims the name, and needs one that is not blank or too long", () => {

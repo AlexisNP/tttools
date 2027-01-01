@@ -59,6 +59,7 @@ export interface Character {
   world?: World
   sections?: CharacterSection[]
   relationships?: Relationship[]
+  hasEventRelationships?: boolean
   maps?: CharacterMap[]
   categories?: LinkedCategory[]
   moderation?: Moderation | null

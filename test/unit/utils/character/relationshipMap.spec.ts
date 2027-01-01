@@ -4,7 +4,6 @@ import type { RelationshipTarget } from "@@/models/Relationships"
 import {
   groupRelationships,
   itemKey,
-  listRelationships,
   placeNew,
   relationshipsOf,
   replaceRelationships,
@@ -25,6 +24,7 @@ const onPage = (
 ): MapRelationship => ({ id: ++nextId, name, hidden, sourceId, target })
 const character = (id: number) => ({ type: "character" as const, id })
 const category = (id: number) => ({ type: "category" as const, id })
+const event = (id: number) => ({ type: "event" as const, id })
 
 describe("itemKey", () => {
   it("tells a character from a category with the same id", () => {
@@ -47,9 +47,12 @@ describe("groupRelationships", () => {
     ])
   })
 
-  it("goes from the character to the category", () => {
+  it("goes from the character to the category or the event", () => {
     expect(groupRelationships([onPage(MIRA, category(REBELS), "sympathisante")])).toMatchObject([
       { start: "character-2", end: "category-1", isMutual: false }
+    ])
+    expect(groupRelationships([onPage(MIRA, event(ILSE), "blessée")])).toMatchObject([
+      { start: "character-2", end: "event-1", isMutual: false }
     ])
   })
 
@@ -131,7 +134,9 @@ describe("toSourceAndTarget", () => {
     expect(toSourceAndTarget({ start: ilse, end: mira })).toEqual({ source: mira, target: ilse })
   })
 
-  it("saves an arrow towards a category on the character's page", () => {
+  it("saves an arrow towards a category or an event on the character's page", () => {
+    const siege = target("event", ILSE)
+    expect(toSourceAndTarget({ start: ilse, end: siege })).toEqual({ source: ilse, target: siege })
     expect(toSourceAndTarget({ start: ilse, end: rebels })).toEqual({
       source: ilse,
       target: rebels
@@ -184,52 +189,6 @@ describe("the relationships of one character on a map", () => {
       renamed,
       away,
       added
-    ])
-  })
-})
-
-describe("listRelationships", () => {
-  const person = (id: number, name: string): MapItem => ({
-    target: { ...character(id), name, isPrivate: false },
-    x: 0,
-    y: 0
-  })
-  const items: MapItem[] = [
-    { target: { ...category(REBELS), name: "rebels", isPrivate: false }, x: 0, y: 0 },
-    person(5, "Tobin"),
-    person(MIRA, "Mira"),
-    person(ILSE, "Ilse")
-  ]
-  const read = (relationships: MapRelationship[]) =>
-    listRelationships(items, relationships).map(({ target, links }) => [
-      target.name,
-      ...links.map(
-        (link) => `${link.target.name}: ${link.names.map(({ name }) => name).join(", ")}`
-      )
-    ])
-
-  it("says who counts for each one, by name, then who has nobody", () => {
-    expect(
-      read([
-        onPage(MIRA, character(5), "aunt"),
-        onPage(MIRA, character(ILSE), "big sister"),
-        onPage(MIRA, character(5), "teacher"),
-        onPage(ILSE, category(REBELS), "supporter")
-      ])
-    ).toEqual([
-      ["Ilse", "rebels: supporter"],
-      ["Mira", "Tobin: aunt, teacher", "Ilse: big sister"],
-      ["Tobin"],
-      ["rebels"]
-    ])
-  })
-
-  it("leaves out what is not on the map, like the drawing", () => {
-    expect(read([onPage(MIRA, character(99), "rival"), onPage(99, character(MIRA), "x")])).toEqual([
-      ["Ilse"],
-      ["Mira"],
-      ["Tobin"],
-      ["rebels"]
     ])
   })
 })

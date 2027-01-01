@@ -612,6 +612,8 @@ export default defineI18nConfig(() => ({
             deleteDialog: {
               title: "Delete this event",
               subtitle: "This event will be deleted permanently.",
+              relationships:
+                "Its relationships with characters and its places on maps will be deleted too. | Their relationships with characters and their places on maps will be deleted too.",
               seriesNote: "This event repeats. Every occurrence will be deleted."
             },
             deletedToast: {
@@ -738,7 +740,9 @@ export default defineI18nConfig(() => ({
           },
           deleteDialog: {
             title: "Delete this calendar?",
-            subtitle: "This calendar and its events will be deleted permanently."
+            subtitle: "This calendar and its events will be deleted permanently.",
+            relationships:
+              "The events' relationships with characters and their places on maps will be deleted too."
           },
           deletedToast: {
             title: 'Calendar "{calendar}" was deleted.'
@@ -967,28 +971,35 @@ export default defineI18nConfig(() => ({
           public: "Public",
           publicLater: "Public once {world} is public",
           items: "{count} item | {count} items",
-          empty: "This map is empty. Add the characters it is about.",
-          add: "Add characters",
-          addHelp: "Categories can go on a map too.",
+          empty: "This map is empty. Add the characters and the events it is about.",
+          add: "Add to the map",
+          addHelp: "Characters and their categories, or events from your calendars.",
           addChosen: "Add | Add {count} item | Add {count} items",
-          nothingLeft: "Everything in this world is already on the map.",
+          charactersOnMap: "All the characters and categories of this world are on the map.",
+          eventsOnMap: "All the events of this world are on the map.",
           full: "A map has {max} items at most.",
           tooMany: "A world has {max} maps at most.",
           listError: "Your maps could not be loaded.",
-          list: "The same relationships, as a list",
           nothing: "There is nothing to see on this map yet.",
           own: "This is your map, as everyone sees it.",
           onMaps: "On the map {maps} | On the maps {maps}",
-          hint: "Drag a character's + to another one to link them.",
+          hint: "Drag a character's + to another one, or to an event, to link them.",
           link: "Link {name}",
           arrow: "{described} is {name} to {other}",
+          arrowToEvent: '{described}, {name} during "{other}"',
           arrowsError: "The arrows could not be loaded. Reload the page.",
           none: "{name} has no relationship with what is on this map.",
           remove: "Remove from the map",
           removeHint: "Their relationships stay.",
           see: "See the character",
+          seeOnCalendar: "See on the calendar",
+          fixDate: "Fix the date",
+          lostDate: "This date no longer exists in the calendar. Visitors do not see this event.",
+          repeats: "Repeats",
           categoryNote:
             "A character can have a relationship with this category, but not the other way round.",
+          eventNote:
+            "A character can have a relationship with this event, but not the other way round.",
           autoSave: "Moves are saved automatically.",
           saving: "Saving",
           saved: "Saved",
@@ -999,7 +1010,7 @@ export default defineI18nConfig(() => ({
           fit: "See everything",
           delete: "Delete the map",
           deleteText:
-            '"{name}" will be deleted. The characters and their relationships stay. You cannot undo this.',
+            '"{name}" will be deleted. The characters, the events and their relationships stay. You cannot undo this.',
           deleted: '"{name}" was deleted.',
           notFound: "Map not found",
           notFoundText: "It does not exist, or its author has not made it public."
@@ -1217,7 +1228,7 @@ export default defineI18nConfig(() => ({
           },
           relationship: {
             title: "Relationships",
-            empty: "Who matters to {name}? Add a character or a category.",
+            empty: "Who matters to {name}? Add a character, a category or an event.",
             add: "Add a relationship",
             editTitle: "Edit the relationship",
             actions: "Actions for the relationship with {name}",
@@ -1226,24 +1237,35 @@ export default defineI18nConfig(() => ({
             show: "Show to visitors",
             targetCharacter: "Private character",
             targetCategory: "Private category",
+            targetEvent: "Private event",
+            lostDate: "{date}, no longer in the calendar",
+            tabs: { characters: "Characters ({count})", events: "Events ({count})" },
             full: "A character has {max} relationships at most.",
             delete: "Delete the relationship",
             deleteText: '"{name}", towards {target}, will be deleted. You cannot undo this.',
+            deleteEventText: '"{name}", during "{target}", will be deleted. You cannot undo this.',
             saveError: "The relationship could not be saved. Try again.",
             form: {
-              help: "Choose a character or a category, then say what links it to {name}.",
-              target: "Character or category",
+              help: "Choose a character, a category or an event, then say what links it to {name}.",
+              target: "Character, category or event",
               search: "Search",
               none: "Nothing has this name.",
+              noEvents: "This world has no events to choose from. Add some to {calendars}.",
+              itsCalendars: "its calendars",
               loadError: "the characters could not be loaded.",
+              eventsLoadError: "the events could not be loaded.",
               change: "Change",
               privateCharacter:
                 "This character is private, so only you will see this relationship.",
               privateCategory: "This category is private, so only you will see this relationship.",
+              privateEvent:
+                "Visitors do not see this event, so they will not see this relationship.",
               isTo: "To {source}, {target} is",
               isIn: "To {target}, {source} is",
+              isDuring: 'During "{target}", {source} is',
               exampleTo: "For example: sister, mentor, rival.",
               exampleIn: "For example: supporter, treasurer, sworn enemy.",
+              exampleDuring: "For example: wounded, witness, organiser.",
               hideHint: "Nothing tells them that a relationship is hidden."
             }
           },
@@ -1339,6 +1361,9 @@ export default defineI18nConfig(() => ({
             withoutPrivateHint:
               "Leaves out private characters. For the others, leaves out the dates, sections, relationships and categories hidden from visitors.",
             partial: "Relationships with characters that are not in the file are not exported.",
+            events: "Relationships with events are not exported.",
+            partialAndEvents:
+              "Relationships with events, or with characters that are not in the file, are not exported.",
             nothing:
               "This character is private. There is nothing to export. | All these characters are private. There is nothing to export.",
             zip: "With portraits (.zip)",
@@ -2802,6 +2827,8 @@ export default defineI18nConfig(() => ({
             deleteDialog: {
               title: "Supprimer l'évènement",
               subtitle: "Cet évènement sera supprimé définitivement.",
+              relationships:
+                "Ses relations avec des personnages et ses places sur les cartes seront aussi supprimées. | Leurs relations avec des personnages et leurs places sur les cartes seront aussi supprimées.",
               seriesNote: "Cet évènement se répète. Toutes ses occurrences seront supprimées."
             },
             deletedToast: {
@@ -2931,7 +2958,9 @@ export default defineI18nConfig(() => ({
           },
           deleteDialog: {
             title: "Supprimer ce calendrier ?",
-            subtitle: "Ce calendrier et ses évènements seront supprimés définitivement."
+            subtitle: "Ce calendrier et ses évènements seront supprimés définitivement.",
+            relationships:
+              "Les relations des évènements avec des personnages et leurs places sur les cartes seront aussi supprimées."
           },
           deletedToast: {
             title: 'Le calendrier "{calendar}" a été supprimé.'
@@ -3164,28 +3193,37 @@ export default defineI18nConfig(() => ({
           public: "Publique",
           publicLater: "Publique dès que {world} le sera",
           items: "{count} élément | {count} éléments",
-          empty: "Cette carte est vide. Ajoutez les personnages dont elle parle.",
-          add: "Ajouter des personnages",
-          addHelp: "Les catégories peuvent aussi aller sur une carte.",
+          empty: "Cette carte est vide. Ajoutez les personnages et les évènements dont elle parle.",
+          add: "Ajouter à la carte",
+          addHelp: "Des personnages et leurs catégories, ou des évènements de vos calendriers.",
           addChosen: "Ajouter | Ajouter {count} élément | Ajouter {count} éléments",
-          nothingLeft: "Tout ce que contient ce monde est déjà sur la carte.",
+          charactersOnMap:
+            "Tous les personnages et toutes les catégories de ce monde sont sur la carte.",
+          eventsOnMap: "Tous les évènements de ce monde sont sur la carte.",
           full: "Une carte a {max} éléments au plus.",
           tooMany: "Un monde a {max} cartes au plus.",
           listError: "Vos cartes n'ont pas pu être chargées.",
-          list: "Les mêmes relations, en liste",
           nothing: "Il n'y a encore rien à voir sur cette carte.",
           own: "Voici votre carte, telle que tout le monde la voit.",
           onMaps: "Sur la carte {maps} | Sur les cartes {maps}",
-          hint: "Tirez le + d'un personnage jusqu'à un autre pour les lier.",
+          hint: "Tirez le + d'un personnage jusqu'à un autre, ou jusqu'à un évènement, pour les lier.",
           link: "Lier {name}",
           arrow: "{described}, {name} de {other}",
+          arrowToEvent: "{described}, {name} lors de «\u00a0{other}\u00a0»",
           arrowsError: "Les flèches n'ont pas pu être chargées. Rechargez la page.",
           none: "{name} n'a pas de relation avec ce qui est sur cette carte.",
           remove: "Retirer de la carte",
           removeHint: "Ses relations restent.",
           see: "Voir le personnage",
+          seeOnCalendar: "Voir sur le calendrier",
+          fixDate: "Corriger la date",
+          lostDate:
+            "Cette date n'existe plus dans le calendrier. Les visiteurs ne voient pas cet évènement.",
+          repeats: "Se répète",
           categoryNote:
             "Un personnage peut avoir une relation avec cette catégorie, mais pas l'inverse.",
+          eventNote:
+            "Un personnage peut avoir une relation avec cet évènement, mais pas l'inverse.",
           autoSave: "Les déplacements sont enregistrés tout seuls.",
           saving: "Enregistrement",
           saved: "Enregistré",
@@ -3196,7 +3234,7 @@ export default defineI18nConfig(() => ({
           fit: "Tout voir",
           delete: "Supprimer la carte",
           deleteText:
-            "« {name} » sera supprimée. Les personnages et leurs relations restent. Cette action est définitive.",
+            "« {name} » sera supprimée. Les personnages, les évènements et leurs relations restent. Cette action est définitive.",
           deleted: "« {name} » a été supprimée.",
           notFound: "Carte introuvable",
           notFoundText: "Elle n'existe pas, ou son auteur ne l'a pas rendue publique."
@@ -3417,7 +3455,8 @@ export default defineI18nConfig(() => ({
           },
           relationship: {
             title: "Relations",
-            empty: "Qui compte pour {name}\u00a0? Ajoutez un personnage ou une catégorie.",
+            empty:
+              "Qui compte pour {name}\u00a0? Ajoutez un personnage, une catégorie ou un évènement.",
             add: "Ajouter une relation",
             editTitle: "Modifier la relation",
             actions: "Actions pour la relation avec {name}",
@@ -3426,23 +3465,35 @@ export default defineI18nConfig(() => ({
             show: "Montrer aux visiteurs",
             targetCharacter: "Personnage privé",
             targetCategory: "Catégorie privée",
+            targetEvent: "Évènement privé",
+            lostDate: "{date}, absente du calendrier",
+            tabs: { characters: "Personnages ({count})", events: "Évènements ({count})" },
             full: "Un personnage a {max} relations au plus.",
             delete: "Supprimer la relation",
             deleteText: "« {name} », envers {target}, sera supprimée. Cette action est définitive.",
+            deleteEventText:
+              "« {name} », lors de « {target} », sera supprimée. Cette action est définitive.",
             saveError: "La relation n'a pas pu être enregistrée. Réessayez.",
             form: {
-              help: "Choisissez un personnage ou une catégorie, puis dites ce qui le lie à {name}.",
-              target: "Personnage ou catégorie",
+              help: "Choisissez un personnage, une catégorie ou un évènement, puis dites ce qui le lie à {name}.",
+              target: "Personnage, catégorie ou évènement",
               search: "Rechercher",
               none: "Rien ne porte ce nom.",
+              noEvents: "Ce monde n'a pas d'évènement à choisir. Ajoutez-en dans {calendars}.",
+              itsCalendars: "ses calendriers",
               loadError: "les personnages n'ont pas pu être chargés.",
+              eventsLoadError: "les évènements n'ont pas pu être chargés.",
               change: "Changer",
               privateCharacter: "Ce personnage est privé, donc vous seul verrez cette relation.",
               privateCategory: "Cette catégorie est privée, donc vous seul verrez cette relation.",
+              privateEvent:
+                "Les visiteurs ne voient pas cet évènement, donc ils ne verront pas cette relation.",
               isTo: "Pour {source}, {target} est",
               isIn: "Pour {target}, {source} est",
+              isDuring: "Lors de «\u00a0{target}\u00a0», {source} est",
               exampleTo: "Par exemple\u00a0: sœur, mentor, rivale.",
               exampleIn: "Par exemple\u00a0: sympathisante, trésorière, ennemie jurée.",
+              exampleDuring: "Par exemple\u00a0: blessée, témoin, organisatrice.",
               hideHint: "Rien ne leur dit qu'une relation est cachée."
             }
           },
@@ -3540,6 +3591,9 @@ export default defineI18nConfig(() => ({
             withoutPrivateHint:
               "Laisse de côté les personnages privés. Pour les autres, laisse de côté les dates, sections, relations et catégories cachées aux visiteurs.",
             partial: "Les relations avec des personnages absents du fichier ne sont pas exportées.",
+            events: "Les relations avec des évènements ne sont pas exportées.",
+            partialAndEvents:
+              "Les relations avec des évènements ou avec des personnages absents du fichier ne sont pas exportées.",
             nothing:
               "Ce personnage est privé. Il n'y a rien à exporter. | Tous ces personnages sont privés. Il n'y a rien à exporter.",
             zip: "Avec les portraits (.zip)",

@@ -73,6 +73,7 @@ async function submit() {
     <UiAlertDialogContent class="max-w-lg" @close-auto-focus="emit('close-auto-focus', $event)">
       <UiAlertDialogTitle>{{ title }}</UiAlertDialogTitle>
       <UiAlertDialogDescription>
+        {{ t("entity.calendar.event.deleteDialog.relationships", deleted.length) }}
         {{ t("entity.calendar.events.bulk.delete.text") }}
       </UiAlertDialogDescription>
 

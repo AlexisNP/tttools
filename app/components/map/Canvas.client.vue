@@ -24,7 +24,12 @@ import {
 } from "~/utils/character/relationshipMap"
 
 type ItemNode = Node<{ target: RelationshipTarget }>
-type ArrowEdge = Edge<{ arrow: RelationshipArrow; startName: string; endName: string }>
+type ArrowEdge = Edge<{
+  arrow: RelationshipArrow
+  startName: string
+  endName: string
+  isAtEvent: boolean
+}>
 
 const FIT = { padding: "8%", maxZoom: 1 } as const
 const FIRST_VIEW = { ...FIT, minZoom: 0.7 } as const
@@ -121,7 +126,12 @@ const edges = computed(() =>
         markerEnd: { type: MarkerType.ArrowClosed, width: 18, height: 18 },
         ariaLabel: "",
         domAttributes: { "aria-hidden": true },
-        data: { arrow, startName: targetName(start), endName: targetName(end) }
+        data: {
+          arrow,
+          startName: targetName(start),
+          endName: targetName(end),
+          isAtEvent: end.type === "event"
+        }
       }
     ]
   })

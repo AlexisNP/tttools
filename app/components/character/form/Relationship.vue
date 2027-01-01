@@ -8,19 +8,22 @@ import {
   type RelationshipTarget
 } from "@@/models/Relationships"
 import {
-  isSameTarget,
   isValidFormRelationship,
   targetName,
   toFormRelationship,
-  toRelationship
+  toRelationship,
+  type TargetKind
 } from "~/utils/character/relationshipForm"
+import { itemKey } from "~/utils/character/relationshipMap"
 import { isLimitReached } from "~/utils/errors/errorIssues"
 
-const { source, relationship, target, targets } = defineProps<{
+const { source, relationship, target } = defineProps<{
   source: { id: number; name: string }
   relationship: Relationship | null
   target?: RelationshipTarget | null
   targets?: RelationshipTarget[]
+  worldId?: number
+  startKind?: TargetKind
   hasFailed?: boolean
 }>()
 
@@ -37,23 +40,25 @@ const { t } = useI18n()
 const { tellIfBanned } = useAccountBan()
 
 const form = ref(toFormRelationship(relationship, target))
-const otherTargets = computed(() =>
-  targets?.filter((target) => !isSameTarget(target, { type: "character", id: source.id }))
-)
+const excluded = computed(() => new Set([itemKey({ type: "character", id: source.id })]))
+
+const WORDINGS = {
+  character: { label: "isTo", example: "exampleTo" },
+  category: { label: "isIn", example: "exampleIn" },
+  event: { label: "isDuring", example: "exampleDuring" }
+} as const
 
 const wording = computed(() => {
   const { target } = form.value
   if (!target) return null
-  const names = { source: source.name, target: targetName(target) }
-  return target.type === "character"
-    ? {
-        label: t("entity.character.relationship.form.isTo", names),
-        example: t("entity.character.relationship.form.exampleTo")
-      }
-    : {
-        label: t("entity.character.relationship.form.isIn", names),
-        example: t("entity.character.relationship.form.exampleIn")
-      }
+  const { label, example } = WORDINGS[target.type]
+  return {
+    label: t(`entity.character.relationship.form.${label}`, {
+      source: source.name,
+      target: targetName(target)
+    }),
+    example: t(`entity.character.relationship.form.${example}`)
+  }
 })
 
 const nameField = useTemplateRef<ComponentPublicInstance>("nameField")
@@ -107,7 +112,10 @@ async function submit() {
     <CharacterInputRelationshipTarget
       ref="targetField"
       v-model="form.target"
-      :targets="otherTargets"
+      :targets
+      :world-id
+      :excluded
+      :start-kind
       :has-failed
       @retry="emit('retry')"
     />

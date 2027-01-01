@@ -58,11 +58,12 @@ describe("accessibility", async () => {
     const tobin = await createCharacter(worldId, "Tobin", { hidden: true })
     const mira = await createCharacter(worldId, "Mira")
     await createRelationship(characterId, { characterId: mira.id }, "rival")
-    map = await createRelationshipMap(
-      worldId,
-      "Crew",
-      [characterId, mira.id, tobin.id].map((id) => ({ characterId: id }))
-    )
+    const siege = await createEvent(calendar.id, "Siege", { day: 9, month: 1, year: 5 })
+    await createRelationship(characterId, { eventId: siege.id }, "strategist")
+    map = await createRelationshipMap(worldId, "Crew", [
+      ...[characterId, mira.id, tobin.id].map((id) => ({ characterId: id })),
+      { eventId: siege.id }
+    ])
     const born = { day: 12, month: 1, year: 5 }
     await Promise.all([
       createCharacter(worldId, "Newborn", { calendar_id: calendar.id, birth: born }),

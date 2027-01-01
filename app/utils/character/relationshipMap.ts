@@ -1,6 +1,5 @@
 import type { MapItem, MapRelationship } from "@@/models/RelationshipMaps"
 import type { Relationship, RelationshipTarget } from "@@/models/Relationships"
-import { sortTargets } from "~/utils/character/relationshipForm"
 import type { Point } from "~/utils/character/relationshipPath"
 
 export interface RelationshipArrow {
@@ -20,7 +19,7 @@ export function groupRelationships(relationships: MapRelationship[]): Relationsh
   for (const { id, name, hidden, sourceId, target } of relationships) {
     const source = itemKey({ type: "character", id: sourceId })
     const [start, end] =
-      target.type === "category" ? [source, itemKey(target)] : [itemKey(target), source]
+      target.type === "character" ? [itemKey(target), source] : [source, itemKey(target)]
     const key = `${start}>${end}`
     const arrow = arrows.get(key) ?? { start, end, names: [], isHidden: true, isMutual: false }
     arrow.names.push({ id, name, hidden })
@@ -40,7 +39,7 @@ export function toSourceAndTarget({
   start: RelationshipTarget
   end: RelationshipTarget
 }): { source: RelationshipTarget; target: RelationshipTarget } {
-  return end.type === "category" ? { source: start, target: end } : { source: end, target: start }
+  return end.type === "character" ? { source: end, target: start } : { source: start, target: end }
 }
 
 export function toMapRelationship(
@@ -71,35 +70,6 @@ export function replaceRelationships(
 ): MapRelationship[] {
   const ids = new Set([...removed, ...added].map(({ id }) => id))
   return [...relationships.filter(({ id }) => !ids.has(id)), ...added].sort((a, b) => a.id - b.id)
-}
-
-export interface ListedItem {
-  target: RelationshipTarget
-  links: { target: RelationshipTarget; names: RelationshipArrow["names"] }[]
-}
-
-export function listRelationships(
-  items: MapItem[],
-  relationships: MapRelationship[],
-  locale?: string
-): ListedItem[] {
-  const targets = new Map(items.map(({ target }) => [itemKey(target), target]))
-  const links = new Map<string, ListedItem["links"]>()
-  for (const { start, end, names } of groupRelationships(relationships)) {
-    const [from, to] = [targets.get(start), targets.get(end)]
-    if (!from || !to) continue
-    const { source, target } = toSourceAndTarget({ start: from, end: to })
-    const key = itemKey(source)
-    links.set(key, [...(links.get(key) ?? []), { target, names }])
-  }
-  const listed = sortTargets([...targets.values()], locale).map((target) => ({
-    target,
-    links: links.get(itemKey(target)) ?? []
-  }))
-  return [
-    ...listed.filter(({ links }) => links.length),
-    ...listed.filter(({ links }) => !links.length)
-  ]
 }
 
 const COLUMNS = 4

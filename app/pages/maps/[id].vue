@@ -83,18 +83,13 @@ if (import.meta.server && map.value) {
         </ModerationReportButton>
       </header>
 
-      <template v-if="items.length">
-        <div
-          class="h-[min(70svh,38.75rem)] overflow-hidden rounded-lg border"
-          data-testid="map-drawing"
-        >
-          <LazyMapCanvas :items :relationships read-only />
-        </div>
-        <section class="mt-10 grid grid-cols-1 gap-4">
-          <Heading level="h2">{{ $t("entity.map.list") }}</Heading>
-          <MapRelationshipList :items :relationships />
-        </section>
-      </template>
+      <div
+        v-if="items.length"
+        class="h-[min(70svh,38.75rem)] overflow-hidden rounded-lg border"
+        data-testid="map-drawing"
+      >
+        <LazyMapCanvas :items :relationships read-only />
+      </div>
       <p v-else class="text-muted-foreground" data-testid="map-nothing">
         {{ $t("entity.map.nothing") }}
       </p>

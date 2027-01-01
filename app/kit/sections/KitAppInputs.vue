@@ -34,6 +34,7 @@ import KitSection from "../components/KitSection.vue"
 import KitSpecimen from "../components/KitSpecimen.vue"
 import KitThemed from "../components/KitThemed.vue"
 import { findKitMention, kitMention, kitMentioned, kitPeople } from "../kitMentions"
+import { kitEvents } from "../kitMap"
 
 const characterCategories: Category[] = [
   { id: 1, name: "crew of the Grey Heron", color: "sky", hidden: false },
@@ -87,7 +88,10 @@ const relationshipTargets: RelationshipTarget[] = [
   },
   { type: "character", id: -3, name: "Nene Adair", isPrivate: false },
   { type: "category", id: -4, name: "port merchants", color: "emerald", isPrivate: false },
-  { type: "category", id: -5, name: "forgers", color: "violet", isPrivate: true }
+  { type: "category", id: -5, name: "forgers", color: "violet", isPrivate: true },
+  kitEvents.siege,
+  kitEvents.feast,
+  kitEvents.pact
 ]
 
 const [crew, , house] = characterCategories as [Category, Category, Category]
@@ -173,7 +177,7 @@ function sampleValues() {
     privateEventInForm: sampleEvent(ofColour("sky"), privateCategory),
     droppedFile: null as string | null,
     noTarget: null as RelationshipTarget | null,
-    target: relationshipTargets[0]! as RelationshipTarget | null,
+    target: kitEvents.siege as RelationshipTarget | null,
     privateTarget: relationshipTargets[1]! as RelationshipTarget | null,
     // Two with the same name, so that the list shows its issue
     categories: toFormCategories([
@@ -521,8 +525,8 @@ const values = reactive({ page: sampleValues(), dark: sampleValues() })
 
     <div class="space-y-2">
       <h3 class="text-sm font-semibold">
-        The other end of a relationship (nothing chosen, chosen, chosen and private; loading, not
-        loaded)
+        The other end of a relationship (nothing chosen, an event chosen, chosen and private;
+        loading, not loaded). The tabs show when there are events to choose.
       </h3>
       <KitThemed>
         <template #default="{ theme }">

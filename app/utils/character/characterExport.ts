@@ -172,6 +172,7 @@ export function toCharactersExport(
           const category = categoryPlace({ name: categoryName, color, hidden: isPrivate })
           return [{ name, hidden, category }]
         }
+        if (target.type !== "character") return []
         const place = characterPlaces.get(target.id)
         return place === undefined ? [] : [{ name, hidden, character: place }]
       }

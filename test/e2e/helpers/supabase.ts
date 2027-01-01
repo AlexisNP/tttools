@@ -236,18 +236,20 @@ export async function createSection(
   })
 }
 
+type StoredTestTarget = { characterId?: number; categoryId?: number; eventId?: number }
+
 export async function createRelationship(
   characterId: number,
-  target: { characterId: number } | { categoryId: number },
+  target: StoredTestTarget,
   name: string,
   extra: Record<string, unknown> = {}
 ) {
   return insert<{ id: number; name: string }>("character_relationships", {
     name,
     character_id: characterId,
-    ...("characterId" in target
-      ? { target_character_id: target.characterId }
-      : { target_category_id: target.categoryId }),
+    target_character_id: target.characterId,
+    target_category_id: target.categoryId,
+    target_event_id: target.eventId,
     ...extra
   })
 }
@@ -255,7 +257,7 @@ export async function createRelationship(
 export async function createRelationshipMap(
   worldId: number,
   name: string,
-  targets: ({ characterId: number } | { categoryId: number })[] = [],
+  targets: StoredTestTarget[] = [],
   extra: Record<string, unknown> = {}
 ) {
   const map = await insert<{ id: number; short_id: string; name: string }>("relationship_maps", {
@@ -268,8 +270,9 @@ export async function createRelationshipMap(
   const { error } = await admin.from("relationship_map_items").insert(
     targets.map((target, index) => ({
       map_id: map.id,
-      character_id: "characterId" in target ? target.characterId : null,
-      category_id: "categoryId" in target ? target.categoryId : null,
+      character_id: target.characterId ?? null,
+      category_id: target.categoryId ?? null,
+      event_id: target.eventId ?? null,
       x: index * 100,
       y: 0
     }))

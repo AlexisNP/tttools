@@ -550,7 +550,7 @@ describe("the pages of a world", () => {
     byTestId("characters-export-all")!.click()
     await vi.waitFor(() => expect(byTestId("characters-export")).not.toBeNull())
     expect(dialogTitle()).toBe("Export 5 characters")
-    expect(byTestId("characters-export-partial")).toBeNull()
+    expect(byTestId("characters-export-left-out")).toBeNull()
   })
 
   it("imports from the menu, and from an empty page, which has nothing to export", async () => {

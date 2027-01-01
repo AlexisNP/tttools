@@ -6,11 +6,12 @@ import { relationshipPath, type Box } from "~/utils/character/relationshipPath"
 
 defineOptions({ inheritAttrs: false })
 
-const { arrow } = defineProps<{
+const { arrow, isAtEvent = false } = defineProps<{
   id: string
   arrow: RelationshipArrow
   startName: string
   endName: string
+  isAtEvent?: boolean
   markerEnd?: string
 }>()
 
@@ -53,7 +54,13 @@ const drawn = computed(() => {
             <PhEyeClosed v-if="hidden" size="14" class="mr-1 inline align-[-2px]" />{{ name }}
           </span>
           <span class="sr-only">
-            {{ $t("entity.map.arrow", { described: startName, name, other: endName }) }}
+            {{
+              $t(`entity.map.${isAtEvent ? "arrowToEvent" : "arrow"}`, {
+                described: startName,
+                name,
+                other: endName
+              })
+            }}
             <template v-if="hidden">({{ $t("entity.character.relationship.hidden") }})</template>
           </span>
         </li>

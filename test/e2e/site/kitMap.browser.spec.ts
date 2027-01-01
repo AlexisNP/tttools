@@ -86,11 +86,11 @@ describe("the drawing of a relationship map, in the kit", async () => {
 
     await page.keyboard.press("Delete")
     await page.keyboard.press("Backspace")
-    expect(await map.getByTestId("map-item").count()).toBe(6)
+    expect(await map.getByTestId("map-item").count()).toBe(10)
     await page.close()
   })
 
-  it("links two characters, or one to a category, by dragging a +", async () => {
+  it("links a character to another, to a category or to an event by dragging a +", async () => {
     const { page, map, errors } = await open("kit-map-page")
     expect(await arrows(map)).toContain("Ilse Marrow is big sister to Mira Marrow")
     const plus = map.locator(".vue-flow__node").filter({ hasText: "Oana" }).getByTestId("map-link")
@@ -101,6 +101,11 @@ describe("the drawing of a relationship map, in the kit", async () => {
       .toContain("Captain Oana is new link to Joss the Meek, keeper of the third bridge")
     await drag(page, await middle(plus), await middle(item(map, "Rebels")))
     await expect.poll(() => arrows(map)).toContain("Captain Oana is new link to Rebels")
+    await drag(page, await middle(plus), await middle(item(map, "Feast")))
+    await expect
+      .poll(async () => (await arrows(map)).join())
+      .toContain('Captain Oana, new link during "Feast of the lamplighters')
+    expect(await map.getByTestId("map-item-event").first().getByTestId("map-link").count()).toBe(0)
 
     const nb = (await arrows(map)).length
     const [x, y] = await middle(plus)
@@ -152,13 +157,16 @@ describe("the drawing of a relationship map, in the kit", async () => {
     await page.close()
   })
 
-  it("only links to the characters for visitors, and lets the page scroll", async () => {
+  it("only links to the characters and the events for visitors, and lets the page scroll", async () => {
     const { page, map, errors } = await open("kit-map-visitor-page")
     expect(await map.getByTestId("map-link").count()).toBe(0)
-    expect(await map.getByTestId("map-item").count()).toBe(5)
+    expect(await map.getByTestId("map-item").count()).toBe(7)
     expect(await map.getByRole("button").count()).toBe(3)
     expect(await map.getByRole("link", { name: "Ilse Marrow" }).getAttribute("href")).toBe(
       "/characters/kit-1"
+    )
+    expect(await map.getByRole("link", { name: "Siege of Port-Cendre" }).getAttribute("href")).toBe(
+      "/calendars/kit-tides?day=12&month=2&year=1204"
     )
 
     const from = await middle(item(map, "Mira Marrow"))

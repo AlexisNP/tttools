@@ -1,6 +1,7 @@
 <script lang="ts" setup>
 import { PhX } from "@phosphor-icons/vue"
 import type { Relationship, RelationshipTarget } from "@@/models/Relationships"
+import type { TargetKind } from "~/utils/character/relationshipForm"
 
 defineProps<{
   open: boolean
@@ -8,6 +9,8 @@ defineProps<{
   relationship: Relationship | null
   target?: RelationshipTarget | null
   targets?: RelationshipTarget[]
+  worldId?: number
+  startKind?: TargetKind
   hasFailed?: boolean
 }>()
 
@@ -62,6 +65,8 @@ function handleClosed(event: Event) {
         :relationship
         :target
         :targets
+        :world-id
+        :start-kind
         :has-failed
         @saved="(saved) => emit('saved', saved)"
         @retry="emit('retry')"

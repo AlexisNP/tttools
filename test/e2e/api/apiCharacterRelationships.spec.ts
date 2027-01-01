@@ -1,12 +1,15 @@
 import { afterAll, beforeAll, describe, expect, inject, it } from "vitest"
 import { setup } from "@nuxt/test-utils/e2e"
+import type { Character } from "@@/models/Characters"
 import type { Relationship } from "@@/models/Relationships"
 import { call } from "../helpers/api"
 import {
   admin,
   createCalendar,
+  createCategory,
   createCharacter,
   createCharacterCategory,
+  createEvent,
   createRelationship,
   createUser,
   createWorld,
@@ -26,7 +29,7 @@ describe("relationships of characters in the API", async () => {
   let mira: { id: number; short_id: string }
   let rebels: { id: number }
 
-  const towards = (type: "character" | "category", id: number, extra: object = {}) => ({
+  const towards = (type: "character" | "category" | "event", id: number, extra: object = {}) => ({
     target: { type, id },
     name: "sister",
     hidden: false,
@@ -112,12 +115,73 @@ describe("relationships of characters in the API", async () => {
     ])
   })
 
+  it("links a character to an event, with its date written out", async () => {
+    const { id, short_id } = await createCharacter(world.id, "Tobrine")
+    const moons = {
+      name: "Moons",
+      acronym: "AL",
+      start: { day: 1, month: 0, year: 1200 },
+      resetYears: true,
+      endsYear: false
+    }
+    const calendar = await createCalendar(world.id, "published", { eras: [moons] })
+    const war = await createCategory(calendar.id, "War", "red")
+    const date = { day: 12, month: 2, year: 1204 }
+    const siege = await createEvent(calendar.id, "Siege", date, {
+      categoryIds: [war.id],
+      repeat: { unit: "year", every: 1 }
+    })
+    const toSiege = {
+      type: "event",
+      id: siege.id,
+      name: "Siege",
+      color: "red",
+      isPrivate: false,
+      event: {
+        date,
+        writtenDate: "12 Tertio 5 AL",
+        repeats: true,
+        isOrphaned: false,
+        calendar: { id: calendar.id, shortId: calendar.short_id, name: calendar.name }
+      }
+    }
+
+    const added = await add(gm, id, towards("event", siege.id, { name: "wounded" }))
+    expect(added.status).toBe(200)
+    expect(added.body).toEqual({
+      id: expect.any(Number),
+      name: "wounded",
+      hidden: false,
+      target: toSiege
+    })
+    expect(await read(gm, `id=${id}`)).toEqual([added.body])
+    expect(await read(null, `shortId=${short_id}`)).toEqual([added.body])
+
+    const toMira = { target: { type: "character", id: mira.id } }
+    expect((await change(gm, added.body.id, toMira)).body.target).toMatchObject({ name: "Mira" })
+    const back = { target: { type: "event", id: siege.id } }
+    expect((await change(gm, added.body.id, back)).body).toEqual(added.body)
+    expect((await change(gm, added.body.id, { name: "witness" })).body).toEqual({
+      ...added.body,
+      name: "witness"
+    })
+
+    const res = await call(gm, "GET", `/api/characters/query?worldId=${world.id}&full=true`)
+    const full = res.body.data.find((character: { id: number }) => character.id === id)
+    expect(full.relationships).toEqual([])
+    const list = await call(gm, "GET", `/api/characters/query?worldId=${world.id}`)
+    const linked = (character: number) =>
+      list.body.data.find(({ id }: Character) => id === character).hasEventRelationships
+    expect([linked(id), linked(mira.id)]).toEqual([true, false])
+  })
+
   it("refuses a relationship that is not valid", async () => {
     const { id } = await createCharacter(world.id, "Joss")
     const stored = await createRelationship(id, { characterId: mira.id }, "friend")
     const elsewhere = await createWorld(gm)
     const stranger = await createCharacter(elsewhere.id, "Stranger")
     const strangers = await createCharacterCategory(elsewhere.id, "Strangers")
+    const strange = await createEvent((await createCalendar(elsewhere.id)).id, "Strange")
 
     for (const extra of [{ name: " " }, { name: "x".repeat(81) }, { hidden: null }]) {
       const body = towards("character", mira.id, extra)
@@ -131,6 +195,8 @@ describe("relationships of characters in the API", async () => {
       towards("character", id),
       towards("character", stranger.id),
       towards("category", strangers.id),
+      towards("event", strange.id),
+      towards("event", UNKNOWN),
       towards("character", UNKNOWN)
     ]) {
       expect(errors(await add(gm, id, body))).toEqual([["target", "unknown_target"]])
@@ -190,6 +256,26 @@ describe("relationships of characters in the API", async () => {
     await createRelationship(source.id, { categoryId: secretCategory.id }, "Secret treasurer")
     await createRelationship(source.id, { categoryId: open.id }, "captain")
     await createRelationship(hiddenOne.id, { characterId: source.id }, "Secret pupil")
+    const draft = await createCalendar(own.id, "draft", { name: "Secret calendar" })
+    const tides = await createCalendar(own.id)
+    const plot = await createCategory(calendar.id, "Secret plot", "violet", true)
+    const [feast, ...unseenEvents] = await Promise.all([
+      createEvent(calendar.id, "Feast", undefined, {
+        categoryIds: [plot.id],
+        secretCategoryIds: [plot.id]
+      }),
+      createEvent(calendar.id, "Secret ambush", undefined, { hidden: true }),
+      createEvent(calendar.id, "Secret council", undefined, { categoryIds: [plot.id] }),
+      createEvent(draft.id, "Secret landing"),
+      createEvent(tides.id, "Secret lost day", undefined, { orphaned: true })
+    ])
+    await createRelationship(friend.id, { eventId: feast.id }, "Secret guest", { hidden: true })
+    await createRelationship(friend.id, { eventId: unseenEvents[0]!.id }, "Secret traitor")
+    await createRelationship(source.id, { eventId: feast.id }, "cook")
+    await createRelationship(source.id, { eventId: feast.id }, "Secret poisoner", { hidden: true })
+    for (const { id } of unseenEvents) {
+      await createRelationship(source.id, { eventId: id }, "Secret witness")
+    }
 
     const pages = [
       `/api/characters/query?id=${source.id}`,
@@ -215,9 +301,22 @@ describe("relationships of characters in the API", async () => {
       for (const { body } of answers.slice(0, pages.length)) {
         expect(body.data.relationships.map(({ name }: Relationship) => name)).toEqual([
           "friend",
-          "captain"
+          "captain",
+          "cook"
         ])
+        expect(JSON.stringify(body)).not.toContain("violet")
       }
+      const list = answers[routes.indexOf(`/api/characters/query?worldId=${own.id}`)]!.body.data
+      const flags = list.map(({ id, hasEventRelationships }: Character) => [
+        id,
+        hasEventRelationships
+      ])
+      expect(new Map(flags)).toEqual(
+        new Map([
+          [source.id, true],
+          [friend.id, false]
+        ])
+      )
     }
 
     const mine = await read(gm, `id=${source.id}`)
@@ -227,8 +326,14 @@ describe("relationships of characters in the API", async () => {
       ["Secret mentor", false, true],
       ["Secret supplier", false, true],
       ["Secret treasurer", false, true],
-      ["captain", false, false]
+      ["captain", false, false],
+      ["cook", false, false],
+      ["Secret poisoner", true, false],
+      ["Secret witness", false, true],
+      ["Secret witness", false, true],
+      ["Secret witness", false, true],
+      ["Secret witness", false, true]
     ])
-    expect(await read(gm, `shortId=${source.short_id}`)).toHaveLength(2)
+    expect(await read(gm, `shortId=${source.short_id}`)).toHaveLength(3)
   })
 })
