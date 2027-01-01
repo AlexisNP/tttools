@@ -277,6 +277,8 @@ Notes:
   misses it. It is the one place where green is not an action.
 - **The "today" day number** is a terracotta circle with white text (light) or night text
   (dark), and carries `aria-current="date"`.
+- **A list's "add" button sits on the right of its title,** never among the cards. It is an outline
+  button, since a page can have several. An empty list has it in its sheet, under the sentence.
 - **The pressed state is new.** The kit lists "Nothing looks pressed" as an incoherence; this
   settles it.
 - **Error messages start with "Error:"** in text, so they don't rely on colour (RGAA 3.1 and

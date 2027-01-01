@@ -9,9 +9,11 @@ import {
   CharacterPreviewCard,
   CharacterRelationshipRow,
   LazyMapCanvas,
+  ListSection,
   MapPreviewCard,
   WorldPreviewCard
 } from "#components"
+import { PhPlus } from "@phosphor-icons/vue"
 import type { Calendar } from "@@/models/CalendarConfig"
 import type { Character } from "@@/models/Characters"
 import type { RelationshipMap } from "@@/models/RelationshipMaps"
@@ -481,6 +483,54 @@ const exploreCards = WORLD_SCENES.map((scene, index) => ({
               </div>
             </div>
           </KitSpecimen>
+        </div>
+      </KitThemed>
+    </div>
+
+    <div class="space-y-2" data-testid="kit-list-sections">
+      <h3 class="text-sm font-semibold">List with its button</h3>
+      <p class="max-w-prose text-xs text-muted-foreground">
+        <code>ListSection</code>, for the lists of the dashboard and of a world: the title, an
+        outline button on its right, then the cards. A link to the whole list sits beside the title,
+        or under the cards when the section is narrower than 576px. An empty list has its button in
+        the sheet instead.
+      </p>
+      <KitThemed>
+        <div class="space-y-10">
+          <ListSection title="Calendars">
+            <template #action>
+              <UiButton type="button" variant="outline" class="gap-1.5">
+                <PhPlus size="18" />
+                Add a calendar
+              </UiButton>
+            </template>
+            <template #hint>{{ $t("entity.calendar.main.hint") }}</template>
+            <ul class="grid gap-2 @xl:grid-cols-2">
+              <li><CalendarPreviewCard :calendar="calendar" /></li>
+              <li><CalendarPreviewCard :calendar="{ ...calendar, color: 'amber' }" /></li>
+            </ul>
+          </ListSection>
+          <ListSection title="Personnages" :all="{ to: '#', label: 'Voir les 12 personnages' }">
+            <template #action>
+              <UiButton type="button" variant="outline" class="gap-1.5">
+                <PhPlus size="18" />
+                Nouveau personnage
+              </UiButton>
+            </template>
+            <ul class="grid gap-2 @xl:grid-cols-2">
+              <li><CharacterPreviewCard :character="withPortrait!" /></li>
+              <li><CharacterPreviewCard :character="withoutPortrait!" /></li>
+            </ul>
+          </ListSection>
+          <ListSection title="Calendars">
+            <CardEmpty class="max-w-xl">
+              <p>This world has no calendar yet. Start from a template or a blank calendar.</p>
+              <UiButton type="button" variant="outline" class="gap-1.5">
+                <PhPlus size="18" />
+                Add a calendar
+              </UiButton>
+            </CardEmpty>
+          </ListSection>
         </div>
       </KitThemed>
     </div>
