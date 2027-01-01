@@ -88,6 +88,7 @@ describe("API", async () => {
       await call(gm, "PATCH", "/api/worlds/0/main-calendar", { calendarId: 1 }),
       await call(gm, "PATCH", "/api/calendars/0", calendar),
       await call(gm, "PATCH", "/api/calendars/0/events", { ids: [1], changes: { hidden: true } }),
+      await call(gm, "DELETE", "/api/calendars/0/events", { ids: [1] }),
       await call(gm, "DELETE", "/api/calendars/0"),
       await call(gm, "PATCH", "/api/calendars/months/0", month),
       await call(gm, "DELETE", "/api/calendars/months/0"),
@@ -1958,6 +1959,139 @@ describe("API", async () => {
       expect(await saved()).toEqual(unchanged)
     })
 
+    describe("moved together", () => {
+      const day = (day: number, month: number, year = today.year) => ({ day, month, year })
+      const dates = async (eventIds = ids) => {
+        const { data, error } = await admin
+          .from("calendar_events")
+          .select("start_date, end_date, repeat, orphaned, removed_months")
+          .in("id", eventIds)
+          .order("id")
+        expect(error).toBeNull()
+        return data!.map((event) => Object.values(event))
+      }
+      const refusal = [
+        { path: ["changes", "shift"], code: "cannot_move", message: expect.any(String) }
+      ]
+
+      it("moves each event by the same amount, with its end and its repeat's", async () => {
+        const moving = [
+          (await createEvent(calendar.id, "Long", day(30, 0), { end_date: day(2, 1) })).id,
+          (
+            await createEvent(calendar.id, "Monthly", day(5, 0), {
+              repeat: { unit: "month", every: 1, until: day(31, 2) }
+            })
+          ).id
+        ]
+
+        const res = await update(gm, moving, { shift: { amount: 1, unit: "months" } })
+        expect(res.status).toBe(200)
+        expect(res.body).toEqual({ updated: 2 })
+        expect(await dates(moving)).toEqual([
+          [day(28, 1), day(2, 2), null, false, null],
+          [
+            day(5, 1),
+            null,
+            { unit: "month", every: 1, until: day(30, 0, today.year + 1) },
+            false,
+            null
+          ]
+        ])
+      })
+
+      it("moves and changes them in one save", async () => {
+        const res = await update(gm, ids, { hidden: true, shift: { amount: -1, unit: "years" } })
+        expect(res.status).toBe(200)
+        const moved = { ...today, year: today.year - 1 }
+        expect(await dates()).toEqual(ids.map(() => [moved, null, null, false, null]))
+        expect((await saved()).map(([, , hidden]) => hidden)).toEqual([true, true, true])
+      })
+
+      it("moves none when one cannot be moved", async () => {
+        const broken = await createEvent(calendar.id, "Broken", day(5, 1), { end_date: day(4, 1) })
+        const orphan = await createEvent(calendar.id, "Orphan", day(5, -1), { orphaned: true })
+        const before = await dates()
+
+        for (const { id } of [broken, orphan]) {
+          const res = await update(gm, [...ids, id], {
+            hidden: true,
+            shift: { amount: 1, unit: "days" }
+          })
+          expect(res.status).toBe(401)
+          expect(res.body.data.errors).toEqual(refusal)
+        }
+        const far = await update(gm, ids, { shift: { amount: 1_000_000, unit: "years" } })
+        expect(far.body.data.errors).toEqual(refusal)
+        expect(await dates()).toEqual(before)
+        expect(await saved()).toEqual(unchanged)
+      })
+
+      it("moves by weeks only in a calendar that has them", async () => {
+        const shift = { amount: 2, unit: "weeks" }
+        expect((await update(gm, ids, { shift })).body.data.errors).toEqual(refusal)
+
+        const weekly = await createCalendar((await createWorld(gm)).id, "published", {
+          weekdays: ["Un", "Deux", "Trois"]
+        })
+        const event = await createEvent(weekly.id, "Market", day(5, 0))
+        const res = await call(gm, "PATCH", `/api/calendars/${weekly.id}/events`, {
+          ids: [event.id],
+          changes: { shift }
+        })
+        expect(res.status).toBe(200)
+        expect(await dates([event.id])).toEqual([[day(11, 0), null, null, false, null]])
+      })
+
+      it("refuses another calendar's event, another user and a visitor", async () => {
+        const shift = { amount: 1, unit: "days" }
+        const otherEvent = await createEvent(elsewhere.id, "Elsewhere")
+        const before = await dates()
+
+        for (const res of [
+          await update(gm, [...ids, otherEvent.id], { shift }),
+          await update(other, ids, { shift })
+        ]) {
+          expect(res.status).toBe(401)
+          expect(res.body.data.errors).toEqual([
+            { path: ["ids"], code: "unknown_event", message: expect.any(String) }
+          ])
+        }
+        expect((await update(null, ids, { shift })).status).toBe(403)
+        expect(await dates()).toEqual(before)
+      })
+    })
+
+    describe("deleted together", () => {
+      const remove = (user: TestUser | null, eventIds: unknown) =>
+        call(user, "DELETE", `/api/calendars/${calendar.id}/events`, { ids: eventIds })
+
+      it("deletes the events given, and no other", async () => {
+        const res = await remove(gm, [ids[0], ids[2], ids[0]])
+        expect(res.status).toBe(200)
+        expect(res.body).toEqual({ deleted: 2 })
+        expect(await saved()).toEqual([unchanged[1]])
+      })
+
+      it("deletes none when one is not the calendar's", async () => {
+        const otherEvent = await createEvent(elsewhere.id, "Elsewhere")
+        const res = await remove(gm, [...ids, otherEvent.id])
+        expect(res.status).toBe(401)
+        expect(res.body.data.errors).toEqual([
+          { path: ["ids"], code: "unknown_event", message: expect.any(String) }
+        ])
+        expect(await saved()).toEqual(unchanged)
+        expect(await exists("calendar_events", otherEvent.id)).toBe(true)
+      })
+
+      it("refuses a bad body, another user and a visitor", async () => {
+        expect((await remove(gm, [])).body.data.errors[0].path).toEqual(["ids"])
+        expect((await remove(gm, undefined)).status).toBe(401)
+        expect((await remove(other, ids)).body.data.errors[0].code).toBe("unknown_event")
+        expect((await remove(null, ids)).status).toBe(403)
+        expect(await saved()).toEqual(unchanged)
+      })
+    })
+
     it("takes more events than a query returns", async () => {
       const insert = async () => {
         const { data, error } = await admin
@@ -1983,6 +2117,18 @@ describe("API", async () => {
         .eq("calendar_id", calendar.id)
         .eq("location", "Everywhere")
       expect(count).toBe(1800)
+
+      const moved = await update(gm, all, { shift: { amount: 1, unit: "years" } })
+      expect(moved.body).toEqual({ updated: 1800 })
+      const { count: movedCount } = await admin
+        .from("calendar_events")
+        .select("id", { count: "exact", head: true })
+        .eq("calendar_id", calendar.id)
+        .eq("start_date->>year", String(today.year + 1))
+      expect(movedCount).toBe(1800)
+
+      const removal = await call(gm, "DELETE", `/api/calendars/${calendar.id}/events`, { ids: all })
+      expect(removal.body).toEqual({ deleted: 1800 })
     })
   })
 
