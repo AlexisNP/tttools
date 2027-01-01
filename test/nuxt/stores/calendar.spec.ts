@@ -1844,6 +1844,35 @@ describe("event requests", () => {
       expect(find(store, 2)?.location).toBeUndefined()
     })
 
+    it("moves the events' dates as the API does, and makes them exist again", async () => {
+      const store = setup()
+      const third = structuredClone(toRaw(find(store, 3)!))
+      Object.assign(find(store, 1)!, {
+        startDate: { day: 30, month: 0, year: 5 },
+        orphaned: true,
+        removedMonths: { startDate: "Quarto" }
+      })
+      const shift = { amount: 1, unit: "months" as const }
+
+      await store.updateEvents([1, 2], { shift })
+
+      expect(received).toEqual([{ ids: [1, 2], changes: { shift } }])
+      expect(find(store, 1)).toMatchObject({
+        startDate: { day: 28, month: 1, year: 5 },
+        endDate: null,
+        orphaned: false,
+        removedMonths: null
+      })
+      expect(find(store, 2)).toMatchObject({
+        startDate: { day: 20, month: 1, year: 5 },
+        endDate: { day: 7, month: 2, year: 5 }
+      })
+      expect(find(store, 3)).toEqual(third)
+      for (const event of store.keptEvents) {
+        expect(() => structuredClone(toRaw(event))).not.toThrow()
+      }
+    })
+
     it("changes nothing and rejects when the save fails", async () => {
       answer(() => {
         throw createError({ status: 401 })
@@ -1855,6 +1884,38 @@ describe("event requests", () => {
 
       expect(store.baseEvents).toEqual(before)
       expect(store.isUpdatingEvent).toBe(false)
+    })
+  })
+
+  describe("deleting several events", () => {
+    const answer = (handler: () => unknown) =>
+      registerEndpoint("/api/calendars/42/events", { method: "DELETE", handler })
+    const ids = (store: ReturnType<typeof setup>) => store.baseEvents.map(({ id }) => id)
+
+    it("removes them together, and no other", async () => {
+      answer(() => ({ deleted: 2 }))
+      const store = setup()
+      const kept = ids(store).filter((id) => id !== 1 && id !== 2)
+
+      const request = store.deleteEvents([1, 2])
+      expect(store.isDeletingEvent).toBe(true)
+      await request
+
+      expect(ids(store)).toEqual(kept)
+      expect(store.isDeletingEvent).toBe(false)
+    })
+
+    it("removes nothing and rejects when the deletion fails", async () => {
+      answer(() => {
+        throw createError({ status: 401 })
+      })
+      const store = setup()
+      const before = ids(store)
+
+      await expect(store.deleteEvents([1, 2])).rejects.toThrow()
+
+      expect(ids(store)).toEqual(before)
+      expect(store.isDeletingEvent).toBe(false)
     })
   })
 

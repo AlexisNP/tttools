@@ -468,15 +468,15 @@ describe("the pages of a world", () => {
   }
 
   it("shows the last characters edited on the world's page, three on a phone", async () => {
-    answer = () => ({ data: many(5), count: 8 })
+    answer = () => ({ data: many(6), count: 8 })
     const id = await mountPage(WorldPage)
-    await vi.waitFor(() => expect(cards()).toHaveLength(5))
+    await vi.waitFor(() => expect(cards()).toHaveLength(6))
 
-    expect(asked).toEqual([{ worldId: String(id), latest: "5" }])
+    expect(asked).toEqual([{ worldId: String(id), latest: "6" }])
     const hidden = allByTestId("character-card").map((card) =>
       card.closest("li")!.classList.contains("max-lg:hidden")
     )
-    expect(hidden).toEqual([false, false, false, true, true])
+    expect(hidden).toEqual([false, false, false, true, true, true])
     const all = byTestId("list-section-all")!
     expect(text(all)).toBe("See all 8 characters")
     expect(all.getAttribute("href")).toBe(`/my/worlds/${id}/characters`)

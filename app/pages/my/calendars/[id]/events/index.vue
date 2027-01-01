@@ -41,6 +41,15 @@ const breadcrumbs = computed<BreadcrumbItem[]>(() => {
 
 const isSelecting = ref(false)
 
+const emptyState = useTemplateRef("emptyState")
+watch(
+  () => keptEvents.value.length,
+  (count, before) => {
+    if (before && !count) setTimeout(() => emptyState.value?.focus())
+  },
+  { flush: "post" }
+)
+
 const toFixCount = computed(() => orphanedEvents.value.length + brokenEvents.value.length)
 </script>
 
@@ -103,7 +112,9 @@ const toFixCount = computed(() => orphanedEvents.value.length + brokenEvents.val
       <CalendarEventsList v-if="keptEvents.length" @selecting="isSelecting = $event" />
       <div
         v-else
-        class="grid justify-items-center gap-2 py-12 text-center"
+        ref="emptyState"
+        tabindex="-1"
+        class="grid justify-items-center gap-2 py-12 text-center outline-none"
         data-testid="events-empty"
       >
         <PhCalendarBlank size="60" class="opacity-60" aria-hidden="true" />

@@ -7,6 +7,7 @@ defineProps<{
   selectedText: string
   clearText: string
   editText: string
+  editShortText?: string
 }>()
 
 const emit = defineEmits<{ clear: []; edit: [] }>()
@@ -38,7 +39,8 @@ const emit = defineEmits<{ clear: []; edit: [] }>()
         @click="emit('edit')"
       >
         <PhPencilSimple size="16" aria-hidden="true" />
-        {{ editText }}
+        <span v-if="editShortText" class="md:hidden">{{ editShortText }}</span>
+        <span :class="{ 'max-md:hidden': editShortText }">{{ editText }}</span>
       </UiButton>
     </div>
   </div>

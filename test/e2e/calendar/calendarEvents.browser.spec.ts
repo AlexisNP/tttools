@@ -168,6 +168,96 @@ describe("calendar events page", async () => {
     await page.close()
   })
 
+  it("moves events to other dates, on the calendar at once and after a reload", async () => {
+    const { calendar } = await createFilledCalendar()
+    const datesOf = async () => {
+      const { data, error } = await admin
+        .from("calendar_events")
+        .select("title, start_date, end_date")
+        .eq("calendar_id", calendar.id)
+        .order("title")
+      if (error) throw error
+      return data
+    }
+    const before = await datesOf()
+    const shown = async (page: Page, title: string, count: number) =>
+      expect.poll(() => page.locator("button.event-button", { hasText: title }).count()).toBe(count)
+    const page = await openPage(`/my/calendars/${calendar.id}/events`)
+    await row(page, "Siege of the keep").getByTestId("event-row-select").click()
+    await row(page, "Salt caravan").getByTestId("event-row-select").click()
+
+    await page.getByTestId("events-bulk-edit").click()
+    await page.getByTestId("bulk-dates-later").click()
+    await pick(page, "bulk-shift-unit", "month")
+    await page.getByTestId("bulk-dates-preview").waitFor()
+    await page.getByTestId("bulk-save").click()
+    await page.getByTestId("events-bulk-form").waitFor({ state: "detached" })
+
+    const after = await datesOf()
+    for (const [index, { title, start_date }] of after.entries()) {
+      const { month, ...rest } = before[index]!.start_date as { month: number }
+      const moves = ["Salt caravan", "Siege of the keep"].includes(title)
+      expect(start_date, title).toEqual({ ...rest, month: month + (moves ? 1 : 0) })
+    }
+
+    await page
+      .locator("nav[aria-label='Breadcrumb']")
+      .getByRole("link", { name: calendar.name })
+      .click()
+    await shown(page, "Lantern Night", 1)
+    await shown(page, "Salt caravan", 0)
+    await page.goto(page.url(), { waitUntil: "hydration" })
+    await shown(page, "Lantern Night", 1)
+    await shown(page, "Salt caravan", 0)
+    await page.close()
+  })
+
+  it("deletes the events chosen, once it is confirmed", async () => {
+    const { calendar } = await createFilledCalendar()
+    await createEvent(calendar.id, "Moon market", undefined, {
+      repeat: { every: 1, unit: "month" }
+    })
+    const titles = async () => (await rowsOf(calendar.id)).map(({ title }) => title)
+    const before = await titles()
+    const page = await openPage(`/my/calendars/${calendar.id}/events`)
+    await row(page, "Moon market").getByTestId("event-row-select").click()
+    await row(page, "Siege of the keep").getByTestId("event-row-select").click()
+
+    await page.getByTestId("events-bulk-delete").click()
+    const dialog = page.getByRole("alertdialog", { name: "Delete 2 events" })
+    await dialog.waitFor()
+    expect(await dialog.locator(".event-button").count()).toBe(2)
+    expect(await page.getByTestId("events-delete-repeats").textContent()).toContain(
+      "1 of them repeats."
+    )
+    await page.keyboard.press("Escape")
+    await dialog.waitFor({ state: "detached" })
+    expect(await titles()).toEqual(before)
+    expect(await page.getByTestId("events-selected").textContent()).toContain("2 events selected")
+
+    await page.getByTestId("events-bulk-delete").click()
+    await page.getByTestId("events-delete-confirm").click()
+    await dialog.waitFor({ state: "detached" })
+    await page.getByText("2 events were deleted.").first().waitFor()
+    expect(await titles()).toEqual(["Blessing of the nets", "Lantern Night", "Salt caravan"])
+    expect(await page.getByTestId("event-row").count()).toBe(3)
+    await expect
+      .poll(() => page.evaluate(() => document.activeElement?.getAttribute("data-testid")))
+      .toBe("events-select-all")
+
+    await page.getByTestId("events-select-all").click()
+    await page.getByTestId("events-bulk-delete").click()
+    await page.getByTestId("events-delete-confirm").click()
+    await page.getByTestId("events-empty").waitFor()
+    expect(await titles()).toEqual([])
+    await expect
+      .poll(() => page.evaluate(() => document.activeElement?.getAttribute("data-testid")))
+      .toBe("events-empty")
+    await page.getByRole("button", { name: "New event" }).click()
+    await page.getByRole("dialog").waitFor()
+    await page.close()
+  })
+
   it("lists 60 events on two pages, kept in the address, and selects them all", async () => {
     const calendar = await createCalendar(world.id)
     const { error } = await admin.from("calendar_events").insert(
@@ -246,12 +336,22 @@ describe("calendar events page", async () => {
     await row(page, "Salt caravan").getByTestId("event-row-select").click()
     await row(page, "Lantern Night").getByTestId("event-row-select").click()
     await page.getByTestId("events-bulk-bar").waitFor()
+    const [edit, remove] = await Promise.all(
+      ["events-bulk-edit", "events-bulk-delete"].map((id) => page.getByTestId(id).boundingBox())
+    )
+    expect(edit!.y).toBe(remove!.y)
+    expect(await page.getByRole("button", { name: "Edit", exact: true }).isVisible()).toBe(true)
     expect(await page.getByRole("button", { name: "New event" }).isVisible()).toBe(false)
     expect(await sidewaysScroll(page)).toBeLessThanOrEqual(0)
 
     await page.getByTestId("events-bulk-edit").click()
     await page.getByTestId("bulk-place-change").click()
     await page.getByTestId("bulk-new-place").fill("Ford")
+    await page.getByTestId("bulk-dates-later").click()
+    await page.getByTestId("bulk-dates-preview").waitFor()
+    expect(
+      await page.getByRole("dialog").evaluate((el) => el.scrollWidth - el.clientWidth)
+    ).toBeLessThanOrEqual(0)
     const dialog = (await page.getByRole("dialog").boundingBox())!
     expect(dialog.x).toBeGreaterThanOrEqual(0)
     expect(dialog.x + dialog.width).toBeLessThanOrEqual(375)

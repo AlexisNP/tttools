@@ -1,4 +1,5 @@
 import type { CalendarEvent, EventChanges } from "@@/models/CalendarEvent"
+import { movedEventDates } from "#shared/utils/calendar"
 import type { CalendarEvents } from "./events"
 import type { CalendarStructure } from "./structure"
 
@@ -7,8 +8,13 @@ export function useCalendarEventEditing({
   activeCalendar,
   categories,
   defaultDate,
+  frame,
+  weekLength,
   baseEvents
-}: Pick<CalendarStructure, "activeCalendar" | "categories" | "defaultDate"> &
+}: Pick<
+  CalendarStructure,
+  "activeCalendar" | "categories" | "defaultDate" | "frame" | "weekLength"
+> &
   Pick<CalendarEvents, "baseEvents">) {
   const lastActiveEvent = ref<CalendarEvent | null>()
   const isCreatingEvent = ref<boolean>(false)
@@ -83,7 +89,7 @@ export function useCalendarEventEditing({
         body: { ids, changes }
       })
 
-      const { category, hidden, location } = changes
+      const { category, hidden, location, shift } = changes
       const changed: Partial<CalendarEvent> = {
         ...(category !== undefined && {
           category: toRaw(categories.value.find(({ id }) => id === category)) ?? null
@@ -91,10 +97,18 @@ export function useCalendarEventEditing({
         ...(hidden !== undefined && { hidden }),
         ...(location !== undefined && { location: location ?? undefined })
       }
+      const newDates = (event: CalendarEvent): Partial<CalendarEvent> => {
+        const moved = shift && movedEventDates(event, shift, frame.value, weekLength.value)
+        return moved && "dates" in moved
+          ? { ...moved.dates, orphaned: false, removedMonths: null }
+          : {}
+      }
       const updated = new Set(ids)
-      baseEvents.value = toRaw(baseEvents.value).map((event) =>
-        event.id && updated.has(event.id) ? { ...toRaw(event), ...changed } : event
-      )
+      baseEvents.value = toRaw(baseEvents.value).map((event) => {
+        if (!event.id || !updated.has(event.id)) return event
+        const saved = toRaw(event)
+        return { ...saved, ...changed, ...newDates(saved) }
+      })
     } finally {
       isUpdatingEvent.value = false
     }
@@ -121,6 +135,22 @@ export function useCalendarEventEditing({
     }
   }
 
+  async function deleteEvents(ids: number[]) {
+    isDeletingEvent.value = true
+
+    try {
+      await $fetch(`/api/calendars/${activeCalendar.value?.id}/events`, {
+        method: "DELETE",
+        body: { ids }
+      })
+
+      const deleted = new Set(ids)
+      baseEvents.value = toRaw(baseEvents.value).filter(({ id }) => !id || !deleted.has(id))
+    } finally {
+      isDeletingEvent.value = false
+    }
+  }
+
   function cancelLatestRequest() {
     if (abortController) {
       abortController.abort()
@@ -140,6 +170,7 @@ export function useCalendarEventEditing({
     updateEventFromSkeleton,
     updateEvents,
     deleteEventFromSkeleton,
+    deleteEvents,
     cancelLatestRequest
   }
 }

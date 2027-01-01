@@ -1,11 +1,12 @@
 <script setup lang="ts">
 import { PopoverAnchor } from "reka-ui"
 import {
-  CalendarEvent as CalendarEventTile,
+  CalendarEvent as CalendarEventButton,
   CalendarEventCard,
   CalendarEventCharacter,
   CalendarEventCharacterDetails,
   CalendarEventDetails,
+  CalendarEventTile,
   CalendarMoon,
   CalendarOrphansEventCard,
   CalendarSearchListsEventCallout,
@@ -126,11 +127,11 @@ const detailsOpen = ref(false)
     >
       <template #default="{ row }">
         <div class="grid w-32 gap-1">
-          <CalendarEventTile :event="colourEvent(row.key as RPGColor | 'none')" />
-          <CalendarEventTile
+          <CalendarEventButton :event="colourEvent(row.key as RPGColor | 'none')" />
+          <CalendarEventButton
             :event="{ ...colourEvent(row.key as RPGColor | 'none'), hidden: true }"
           />
-          <CalendarEventTile
+          <CalendarEventButton
             :event="{
               ...colourEvent(row.key as RPGColor | 'none'),
               moderation: { hiddenAt: '2026-06-15T10:00:00Z' }
@@ -139,6 +140,31 @@ const detailsOpen = ref(false)
         </div>
       </template>
     </KitMatrix>
+
+    <div class="space-y-2">
+      <h3 class="text-sm font-semibold">
+        Event tile without its details, in a list of events to delete
+      </h3>
+      <KitThemed>
+        <ul class="grid max-w-md gap-1" data-testid="kit-event-tiles">
+          <li v-for="color in cardColours" :key="color" class="min-w-0">
+            <CalendarEventTile :event="colourEvent(color)" />
+          </li>
+          <li class="min-w-0"><CalendarEventTile :event="colourEvent('none')" /></li>
+          <li class="min-w-0">
+            <CalendarEventTile :event="{ ...colourEvent('sky'), hidden: true }" />
+          </li>
+          <li class="min-w-0">
+            <CalendarEventTile
+              :event="{
+                ...colourEvent('sky'),
+                moderation: { hiddenAt: '2026-06-15T10:00:00Z' }
+              }"
+            />
+          </li>
+        </ul>
+      </KitThemed>
+    </div>
 
     <KitMatrix
       :rows="characterRows"

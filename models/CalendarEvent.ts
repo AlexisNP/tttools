@@ -1,7 +1,7 @@
 import { z } from "zod"
 import type { Category } from "./Category"
 import type { Moderation } from "./Moderation"
-import { dateSchema, type RPGDate } from "./Date"
+import { dateSchema, dateShiftSchema, type RPGDate } from "./Date"
 
 /** Step between two occurrences of a repeated event */
 export type RepeatUnit = "day" | "month" | "year"
@@ -144,11 +144,19 @@ export const CALENDAR_EVENTS_MAX = 2000
 
 export const CALENDAR_EVENTS_LIMIT = 5000
 
+const eventIdsSchema = z.array(z.number().int().positive()).min(1).max(CALENDAR_EVENTS_LIMIT)
+
 export const eventChangesSchema = z
   .strictObject({
     category: z.number().int().positive().nullable().optional(),
     hidden: z.boolean().optional(),
-    location: z.string().trim().min(1).max(EVENT_LOCATION_MAX).nullable().optional()
+    location: z.string().trim().min(1).max(EVENT_LOCATION_MAX).nullable().optional(),
+    shift: dateShiftSchema
+      .refine(({ amount }) => amount !== 0, {
+        message: "The dates must move",
+        path: ["amount"]
+      })
+      .optional()
   })
   .refine((changes) => Object.values(changes).some((value) => value !== undefined), {
     message: "At least one field must change"
@@ -157,9 +165,11 @@ export const eventChangesSchema = z
 export type EventChanges = z.infer<typeof eventChangesSchema>
 
 export const patchEventsSchema = z.object({
-  ids: z.array(z.number().int().positive()).min(1).max(CALENDAR_EVENTS_LIMIT),
+  ids: eventIdsSchema,
   changes: eventChangesSchema
 })
+
+export const deleteEventsSchema = z.object({ ids: eventIdsSchema })
 
 /**
  * A link to an event's wiki page. Only web addresses: the link is shown to viewers, and an
