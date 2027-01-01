@@ -1926,7 +1926,7 @@ describe("API", async () => {
       const badCategory = await update(gm, ids, { category: otherCategory.id, hidden: true })
       expect(badCategory.status).toBe(401)
       expect(badCategory.body.data.errors).toEqual([
-        { path: ["changes", "category"], code: "unknown_category", message: expect.any(String) }
+        { path: ["changes"], code: "unknown_category", message: expect.any(String) }
       ])
 
       const badEvent = await update(gm, [...ids, otherEvent.id], { hidden: true })
@@ -2410,6 +2410,239 @@ describe("API", async () => {
       expect(
         gmView.events.find((e: { title: string }) => e.title === "Death").category
       ).toMatchObject({ id: death.id, hidden: true })
+    })
+  })
+
+  describe("several categories per event", () => {
+    afterAll(deleteWorlds)
+
+    interface SentCategory {
+      id: number
+      name: string
+      hidden: boolean
+      secret?: boolean
+    }
+    interface SentEvent {
+      id: number
+      title: string
+      category: SentCategory | null
+      secondaryCategories: SentCategory[]
+    }
+    const named = ({ category, secondaryCategories }: SentEvent) => [
+      category?.name ?? null,
+      ...secondaryCategories.map(({ name, secret }) => (secret ? `${name} (eye closed)` : name))
+    ]
+    const errors = (res: { body: { data?: { errors?: { path: string[]; code: string }[] } } }) =>
+      res.body.data?.errors?.map(({ path, code }) => [path.join("."), code])
+    const setUp = async () => {
+      const world = await createWorld(gm)
+      const calendar = await createCalendar(world.id)
+      const [feast, war, plot, notes] = await Promise.all([
+        createCategory(calendar.id, "Feast"),
+        createCategory(calendar.id, "War"),
+        createCategory(calendar.id, "Plot"),
+        createCategory(calendar.id, "Notes", "black", true)
+      ])
+      const save = (event: object, id?: number, user: TestUser | null = gm) =>
+        call(
+          user,
+          id ? "PATCH" : "POST",
+          id ? `/api/calendars/events/${id}` : "/api/calendars/events/create",
+          { event: { title: "Raid", startDate: today, ...event }, calendarId: calendar.id }
+        )
+      const change = (ids: number[], changes: object) =>
+        call(gm, "PATCH", `/api/calendars/${calendar.id}/events`, { ids, changes })
+      const stored = async (id: number) => {
+        const { body } = await call(gm, "GET", `/api/calendars/query?id=${calendar.id}&full=true`)
+        return named(body.data.events.find((event: SentEvent) => event.id === id))
+      }
+      return { world, calendar, feast, war, plot, notes, save, change, stored }
+    }
+
+    it("saves them on creation: the first one shown first, then the others by name", async () => {
+      const { feast, war, plot, save, stored } = await setUp()
+      const res = await save({
+        categoryIds: [plot.id, war.id, feast.id],
+        secretCategoryIds: [plot.id]
+      })
+
+      expect(res.status).toBe(200)
+      expect(res.body).not.toHaveProperty("categoryLinks")
+      expect(res.body.category).toEqual({ id: war.id, name: "War", color: "red", hidden: false })
+      expect(res.body.secondaryCategories).toEqual([
+        { id: feast.id, name: "Feast", color: "red", hidden: false },
+        { id: plot.id, name: "Plot", color: "red", hidden: false, secret: true }
+      ])
+      expect(await stored(res.body.id)).toEqual(["War", "Feast", "Plot (eye closed)"])
+    })
+
+    it("replaces them on an update, keeps them when none are sent, and removes them with []", async () => {
+      const { calendar, feast, war, plot, save } = await setUp()
+      const { id } = await createEvent(calendar.id, "Raid", today, {
+        categoryIds: [war.id, plot.id],
+        secretCategoryIds: [plot.id]
+      })
+      const saved = async (event: object) => named((await save(event, id)).body)
+
+      expect(await saved({ title: "Renamed" })).toEqual(["War", "Plot (eye closed)"])
+      expect(await saved({ categoryIds: [plot.id, feast.id] })).toEqual(["Plot", "Feast"])
+      expect(await saved({ categoryIds: [plot.id], secretCategoryIds: [plot.id] })).toEqual([
+        null,
+        "Plot (eye closed)"
+      ])
+      expect(await saved({ categoryIds: [] })).toEqual([null])
+    })
+
+    it("still takes one category from the version already online, and keeps the others", async () => {
+      const { calendar, feast, war, plot, save } = await setUp()
+      const { id } = await createEvent(calendar.id, "Raid", today, {
+        categoryIds: [war.id, feast.id, plot.id],
+        secretCategoryIds: [plot.id]
+      })
+
+      const res = await save({ category: { id: feast.id, name: "Feast", color: "red" } }, id)
+      expect(named(res.body)).toEqual(["Feast", "Plot (eye closed)"])
+    })
+
+    it("refuses another calendar's category, one sent twice and an 11th, saving nothing", async () => {
+      const { world, calendar, feast, save, change, stored } = await setUp()
+      const elsewhere = await createCategory((await createCalendar(world.id)).id, "Elsewhere")
+      const { id } = await createEvent(calendar.id, "Raid", today, { categoryIds: [feast.id] })
+      const more = await Promise.all(
+        Array.from({ length: 10 }, (_, index) => createCategory(calendar.id, `C${index}`))
+      )
+      const moreIds = more.map((category) => category.id)
+
+      for (const [res, issue] of [
+        [
+          await save({ title: "New", categoryIds: [feast.id, elsewhere.id] }),
+          ["event.categoryIds", "unknown_category"]
+        ],
+        [
+          await save({ title: "New", category: { id: elsewhere.id, name: "Elsewhere" } }, id),
+          ["event.categoryIds", "unknown_category"]
+        ],
+        [await save({ categoryIds: [feast.id, feast.id] }, id), ["event.categoryIds", "custom"]],
+        [await save({ categoryIds: [feast.id, ...moreIds] }, id), ["event.categoryIds", "too_big"]],
+        [await change([id], { addCategoryIds: [elsewhere.id] }), ["changes", "unknown_category"]],
+        [
+          await change([id], { addCategoryIds: moreIds }),
+          ["changes.addCategoryIds", "too_many_event_categories"]
+        ]
+      ] as const) {
+        expect(res.status).toBe(401)
+        expect(errors(res)).toEqual([issue])
+      }
+      expect(await stored(id)).toEqual(["Feast"])
+      expect(await exists("calendar_events", id)).toBe(true)
+      const { count } = await admin
+        .from("calendar_events")
+        .select("id", { count: "exact", head: true })
+        .eq("calendar_id", calendar.id)
+      expect(count).toBe(1)
+    })
+
+    it("refuses more than 10 for an event that already has several", async () => {
+      const { calendar, feast, war, change } = await setUp()
+      const more = await Promise.all(
+        Array.from({ length: 10 }, (_, index) => createCategory(calendar.id, `C${index}`))
+      )
+      const { id } = await createEvent(calendar.id, "Raid", today, {
+        categoryIds: [feast.id, war.id]
+      })
+      const res = await change([id], { addCategoryIds: more.map((category) => category.id) })
+      expect(res.status).toBe(401)
+      expect(errors(res)).toEqual([["changes.addCategoryIds", "too_many_event_categories"]])
+    })
+
+    it("adds and removes them for several events, a secret one staying secret", async () => {
+      const { calendar, feast, war, plot, change, stored } = await setUp()
+      const [raid, secretive, plain] = await Promise.all([
+        createEvent(calendar.id, "Raid", today, { categoryIds: [war.id, feast.id] }),
+        createEvent(calendar.id, "Fire", today, {
+          categoryIds: [plot.id],
+          secretCategoryIds: [plot.id]
+        }),
+        createEvent(calendar.id, "Plain")
+      ])
+      const res = await change([raid.id, secretive.id, plain.id], {
+        addCategoryIds: [plot.id],
+        removeCategoryIds: [war.id]
+      })
+
+      expect(res.body).toEqual({ updated: 3 })
+      expect(await stored(raid.id)).toEqual(["Feast", "Plot"])
+      expect(await stored(secretive.id)).toEqual([null, "Plot (eye closed)"])
+      expect(await stored(plain.id)).toEqual(["Plot"])
+    })
+
+    it("gives an event the next category shown when its main one is deleted", async () => {
+      const { calendar, feast, war, plot, stored } = await setUp()
+      const { id } = await createEvent(calendar.id, "Raid", today, {
+        categoryIds: [war.id, plot.id, feast.id],
+        secretCategoryIds: [feast.id]
+      })
+      await admin.from("calendar_event_categories").delete().eq("id", war.id)
+      expect(await stored(id)).toEqual(["Plot", "Feast (eye closed)"])
+    })
+
+    it("shows visitors the events without their secret categories, on every route", async () => {
+      const { calendar, feast, war, plot, notes } = await setUp()
+      const [raid, , , unseen] = await Promise.all([
+        createEvent(calendar.id, "Raid", today, {
+          categoryIds: [war.id, feast.id, plot.id, notes.id],
+          secretCategoryIds: [plot.id, notes.id]
+        }),
+        createEvent(calendar.id, "Fire", today, {
+          categoryIds: [plot.id],
+          secretCategoryIds: [plot.id]
+        }),
+        createEvent(calendar.id, "Wake", today, {
+          categoryIds: [notes.id],
+          secretCategoryIds: [notes.id]
+        }),
+        createEvent(calendar.id, "Unseen", today, { categoryIds: [feast.id, notes.id] })
+      ])
+      const routes = [
+        `/api/calendars/query?id=${calendar.id}&full=true`,
+        `/api/calendars/query?shortId=${calendar.short_id}&full=true`,
+        `/api/calendars/events/query?calendarId=${calendar.id}`
+      ]
+      const eventsOf = ({ data }: { data: SentEvent[] | { events: SentEvent[] } }) =>
+        Array.isArray(data) ? data : data.events
+
+      for (const user of [null, other]) {
+        for (const route of routes) {
+          const { status, body } = await call(user, "GET", route)
+          expect(status, route).toBe(200)
+          expect(
+            Object.fromEntries(eventsOf(body).map((event) => [event.title, named(event)])),
+            route
+          ).toEqual({ Raid: ["War", "Feast"], Fire: [null], Wake: [null] })
+          expect(JSON.stringify(body), route).not.toMatch(/secret|Plot|Notes|Unseen/)
+        }
+      }
+
+      for (const route of routes) {
+        const events = eventsOf((await call(gm, "GET", route)).body)
+        expect(named(events.find(({ id }) => id === raid.id)!), route).toEqual([
+          "War",
+          "Feast",
+          "Notes (eye closed)",
+          "Plot (eye closed)"
+        ])
+        expect(named(events.find(({ id }) => id === unseen.id)!), route).toEqual(["Feast", "Notes"])
+      }
+    })
+
+    it("does not let another user or a visitor change them", async () => {
+      const { calendar, feast, war, save, stored } = await setUp()
+      const { id } = await createEvent(calendar.id, "Raid", today, { categoryIds: [war.id] })
+
+      expect((await save({ categoryIds: [feast.id] }, id, other)).status).toBe(500)
+      expect((await save({ categoryIds: [feast.id] }, id, null)).status).toBe(403)
+      expect((await save({ categoryIds: [feast.id] }, undefined, other)).status).toBe(500)
+      expect(await stored(id)).toEqual(["War"])
     })
   })
 

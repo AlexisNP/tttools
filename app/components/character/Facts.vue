@@ -1,7 +1,8 @@
 <script lang="ts" setup>
 import { PhArrowSquareOut, PhEyeClosed } from "@phosphor-icons/vue"
 import { isWebLink } from "@@/models/CalendarEvent"
-import { isSecretCategory, type Character } from "@@/models/Characters"
+import { isSecretCategory } from "@@/models/Category"
+import type { Character } from "@@/models/Characters"
 
 const { character, readOnly = false } = defineProps<{
   character: Character

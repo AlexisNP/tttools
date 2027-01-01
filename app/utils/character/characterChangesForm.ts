@@ -1,9 +1,8 @@
-import type { Category } from "@@/models/Category"
+import type { Category, LinkedCategory } from "@@/models/Category"
 import {
   CHARACTER_CATEGORIES_MAX,
   characterChangesSchema,
   type Character,
-  type CharacterCategory,
   type CharacterChanges
 } from "@@/models/Characters"
 
@@ -68,7 +67,7 @@ export function categoriesAfter(
   { categories: changes }: FormCharacterChanges,
   character: Pick<Character, "categories">,
   known: Category[]
-): CharacterCategory[] {
+): LinkedCategory[] {
   const owned = new Map(character.categories?.map((category) => [category.id, category]))
   return known.flatMap((category) => {
     const { id } = category

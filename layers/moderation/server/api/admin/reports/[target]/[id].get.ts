@@ -1,5 +1,6 @@
 import { serverSupabaseClient } from "#supabase/server"
 import { z } from "zod"
+import type { Category } from "@@/models/Category"
 import { CONTENT_TARGETS, type ReportedRelationship } from "@@/models/Moderation"
 
 const paramsSchema = z.object({
@@ -72,6 +73,8 @@ const ITEM_TABLES = {
 } as const
 
 interface StoredItem extends Record<string, unknown> {
+  category?: Category | null
+  categoryLinks?: StoredCategoryLink[]
   relationships?: {
     name: string
     character: { name: string } | null
@@ -79,7 +82,8 @@ interface StoredItem extends Record<string, unknown> {
   }[]
 }
 
-function toReportedItem({ relationships, ...item }: StoredItem) {
+function toReportedItem({ relationships, categoryLinks, ...item }: StoredItem) {
+  if (categoryLinks) return toSentEvent({ ...item, categoryLinks })
   if (!relationships) return item
   return {
     ...item,

@@ -1,6 +1,7 @@
 <script lang="ts" setup>
 import { PhEyeClosed } from "@phosphor-icons/vue"
-import { isPrivateCharacter, isSecretCategory, type Character } from "@@/models/Characters"
+import { isSecretCategory } from "@@/models/Category"
+import { isPrivateCharacter, type Character } from "@@/models/Characters"
 
 const { character, gmId } = defineProps<{
   character: Character

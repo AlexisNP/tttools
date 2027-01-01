@@ -1,4 +1,4 @@
-import { postEventBodySchema, type CalendarEvent, type EventRepeat } from "@@/models/CalendarEvent"
+import { postEventBodySchema, type EventRepeat } from "@@/models/CalendarEvent"
 
 export default defineEventHandler(async (event) => {
   const client = await postingClient(event)
@@ -23,33 +23,5 @@ export default defineEventHandler(async (event) => {
 
   await assertValidEventDates(client, bodyData.calendarId, { ...bodyData.event, repeat })
 
-  try {
-    const { data, error } = await client
-      .from("calendar_events")
-      .update({
-        start_date: bodyData?.event.startDate,
-        end_date: bodyData.event.endDate,
-        title: bodyData?.event.title,
-        description: bodyData.event.description,
-        location: bodyData.event.location,
-        hidden: bodyData.event.hidden,
-        ...(bodyData.event.category !== undefined && {
-          category: bodyData.event.category?.id ?? null
-        }),
-        ...(bodyData.event.repeat !== undefined && { repeat: bodyData.event.repeat }),
-        // Its dates were just checked against the calendar: they exist, none in a deleted month
-        orphaned: false,
-        removed_months: null,
-        calendar_id: bodyData?.calendarId
-      } as never)
-      .eq("id", params.id)
-      .select(EVENT_FIELDS)
-      .single<CalendarEvent>()
-
-    if (error) throw error
-
-    return data
-  } catch {
-    throw unknownError()
-  }
+  return saveEvent(client, bodyData, params.id)
 })

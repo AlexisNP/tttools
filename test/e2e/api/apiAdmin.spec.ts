@@ -5,9 +5,11 @@ import { DEFINITIVE_BAN_ROLES, MODERATOR_ROLES } from "@@/models/Moderation"
 import { call } from "../helpers/api"
 import {
   addCharacterCategories,
+  addEventCategories,
   admin,
   clearModeration,
   createCalendar,
+  createCategory,
   createCharacter,
   createCharacterCategory,
   createRelationship,
@@ -550,6 +552,44 @@ describe("admin API", async () => {
     ])
     expect(JSON.stringify(body)).not.toMatch(/Secret crew|Draft crew/)
     await admin.from("worlds").delete().in("id", [world.id, draft.id])
+  })
+
+  it("shows a moderator an event without its secret categories", async () => {
+    const calendar = await createCalendar(worldId)
+    const [war, feast, plot, notes] = await Promise.all([
+      createCategory(calendar.id, "War"),
+      createCategory(calendar.id, "Feast"),
+      createCategory(calendar.id, "Plot"),
+      createCategory(calendar.id, "Notes", "black", true)
+    ])
+    const [raid] = await Promise.all([
+      createEvent(calendar.id, "Raid", undefined, {
+        categoryIds: [war.id, feast.id, plot.id, notes.id],
+        secretCategoryIds: [plot.id, notes.id]
+      }),
+      createEvent(calendar.id, "Unseen", undefined, { categoryIds: [feast.id, notes.id] })
+    ])
+    const report = { target: "event", targetId: raid.id, reason: "spam" }
+    expect((await call(reporter, "POST", "/api/reports/create", report)).status).toBe(200)
+
+    const [detail, review, read] = await Promise.all([
+      call(moderator, "GET", `/api/admin/reports/event/${raid.id}`),
+      call(moderator, "GET", `/api/admin/calendars/${calendar.id}`),
+      call(moderator, "GET", `/api/calendars/query?id=${calendar.id}&full=true`)
+    ])
+    const sent = { category: { name: "War" }, secondaryCategories: [{ name: "Feast" }] }
+    expect(detail.body.item).toMatchObject({ id: raid.id, ...sent })
+    expect(review.body.events).toMatchObject([{ id: raid.id, ...sent }])
+    expect(read.body.data.events).toMatchObject([{ id: raid.id, ...sent }])
+    for (const { body } of [detail, review, read]) {
+      expect(JSON.stringify(body)).not.toMatch(/secret|categoryLinks|Plot|Notes|Unseen/)
+    }
+
+    await addEventCategories(raid.id, [(await createCategory(calendar.id, "Late", "red", true)).id])
+    const hidden = await call(moderator, "GET", `/api/admin/reports/event/${raid.id}`)
+    expect(hidden.body.item).toMatchObject({ id: raid.id, title: "Raid" })
+    expect(JSON.stringify(hidden.body)).not.toMatch(/secret|Plot|Notes|Late/)
+    await admin.from("calendars").delete().eq("id", calendar.id)
   })
 
   it("lists a reported character of a private category as private, without the category", async () => {

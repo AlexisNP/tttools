@@ -2,10 +2,14 @@ import { describe, expect, it } from "vitest"
 import {
   CATEGORY_NAME_MAX,
   calendarCategorySchema,
+  categoryIdsSchema,
   categoryIssues,
   categoryNameKey,
+  eventCategories,
   isPrivateEvent,
-  sortCategories
+  isSecretCategory,
+  sortCategories,
+  type LinkedCategory
 } from "@@/models/Category"
 
 describe("calendarCategorySchema", () => {
@@ -92,6 +96,37 @@ describe("sortCategories", () => {
   })
 })
 
+describe("isSecretCategory", () => {
+  it("is a category hidden in one place, public or private", () => {
+    const isSecret = (extra: object) => isSecretCategory({ name: "Rebels", ...extra })
+    expect(isSecret({ secret: true })).toBe(true)
+    expect(isSecret({})).toBe(false)
+    expect(isSecret({ hidden: true })).toBe(false)
+    expect(isSecret({ hidden: true, secret: true })).toBe(true)
+  })
+})
+
+describe("categoryIdsSchema", () => {
+  it("takes each id once", () => {
+    expect(categoryIdsSchema.parse([3, 1])).toEqual([3, 1])
+    expect(categoryIdsSchema.parse([])).toEqual([])
+    expect(categoryIdsSchema.safeParse([3, 3]).success).toBe(false)
+    expect(categoryIdsSchema.safeParse([0]).success).toBe(false)
+  })
+})
+
+describe("eventCategories", () => {
+  const war = { id: 1, name: "War" }
+  const feast = { id: 2, name: "Feast", secret: true }
+
+  it("gives the main category, then the others", () => {
+    expect(eventCategories({ category: war, secondaryCategories: [feast] })).toEqual([war, feast])
+    expect(eventCategories({ category: null, secondaryCategories: [feast] })).toEqual([feast])
+    expect(eventCategories({ category: war })).toEqual([war])
+    expect(eventCategories({})).toEqual([])
+  })
+})
+
 describe("isPrivateEvent", () => {
   it("is private when hidden, or when its category is", () => {
     expect(isPrivateEvent({})).toBe(false)
@@ -99,5 +134,18 @@ describe("isPrivateEvent", () => {
     expect(isPrivateEvent({ hidden: true })).toBe(true)
     expect(isPrivateEvent({ category: { name: "Décès", hidden: true } })).toBe(true)
     expect(isPrivateEvent({ category: null })).toBe(false)
+  })
+
+  it("is private when any of its categories is, unless that one is secret", () => {
+    const category = { name: "War" }
+    const notes = { name: "Notes", hidden: true }
+    const isPrivate = (...secondaryCategories: object[]) =>
+      isPrivateEvent({ category, secondaryCategories: secondaryCategories as LinkedCategory[] })
+
+    expect(isPrivate({ name: "Feast" })).toBe(false)
+    expect(isPrivate({ name: "Feast", secret: true })).toBe(false)
+    expect(isPrivate(notes)).toBe(true)
+    expect(isPrivate({ ...notes, secret: true })).toBe(false)
+    expect(isPrivate({ ...notes, secret: true }, notes)).toBe(true)
   })
 })

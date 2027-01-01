@@ -3,7 +3,8 @@ import type { ComponentPublicInstance } from "vue"
 import { PhEyeClosed, PhPencilSimple, PhTrash } from "@phosphor-icons/vue"
 import { focusRing, ghostHover } from "@/lib/interactive"
 import { cn } from "@/lib/utils"
-import { isPrivateCharacter, isSecretCategory, type Character } from "@@/models/Characters"
+import { isSecretCategory } from "@@/models/Category"
+import { isPrivateCharacter, type Character } from "@@/models/Characters"
 import type { CharacterGroup } from "~/utils/character/characterList"
 
 const {

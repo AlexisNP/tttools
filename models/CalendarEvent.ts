@@ -1,5 +1,5 @@
 import { z } from "zod"
-import type { Category } from "./Category"
+import { CATEGORY_MAX, categoryIdsSchema, type Category, type LinkedCategory } from "./Category"
 import type { Moderation } from "./Moderation"
 import { dateSchema, dateShiftSchema, type RPGDate } from "./Date"
 
@@ -48,7 +48,7 @@ export interface CalendarEvent {
   endDate?: RPGDate | null
   description?: string
   category?: Category | null
-  secondaryCategories?: Category[]
+  secondaryCategories?: LinkedCategory[]
   hidden?: boolean
   wiki?: string
   repeat?: EventRepeat | null
@@ -109,6 +109,7 @@ export const EVENT_TITLE_MAX = 120
 export const EVENT_DESCRIPTION_MAX = 2400
 export const EVENT_LOCATION_MAX = 160
 export const EVENT_WIKI_MAX = 2048
+export const EVENT_CATEGORIES_MAX = 10
 
 /**
  * Body validation schema for post requests (insert and update)
@@ -129,10 +130,13 @@ export const postEventBodySchema = z.object({
         color: z.string().nullable().default("black")
       })
       .optional()
-      .nullable()
+      .nullable(),
+    categoryIds: categoryIdsSchema.max(EVENT_CATEGORIES_MAX).optional(),
+    secretCategoryIds: categoryIdsSchema.max(EVENT_CATEGORIES_MAX).optional()
   }),
   calendarId: z.coerce.number().int().positive()
 })
+export type PostEventRequest = z.infer<typeof postEventBodySchema>
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 export function isCalendarEvent(object: any): object is CalendarEvent {
@@ -149,6 +153,8 @@ const eventIdsSchema = z.array(z.number().int().positive()).min(1).max(CALENDAR_
 export const eventChangesSchema = z
   .strictObject({
     category: z.number().int().positive().nullable().optional(),
+    addCategoryIds: categoryIdsSchema.max(EVENT_CATEGORIES_MAX).optional(),
+    removeCategoryIds: categoryIdsSchema.max(CATEGORY_MAX).optional(),
     hidden: z.boolean().optional(),
     location: z.string().trim().min(1).max(EVENT_LOCATION_MAX).nullable().optional(),
     shift: dateShiftSchema
@@ -158,9 +164,18 @@ export const eventChangesSchema = z
       })
       .optional()
   })
-  .refine((changes) => Object.values(changes).some((value) => value !== undefined), {
-    message: "At least one field must change"
-  })
+  .refine(
+    (changes) =>
+      Object.values(changes).some((value) =>
+        Array.isArray(value) ? value.length > 0 : value !== undefined
+      ),
+    { message: "At least one field must change" }
+  )
+  .refine(
+    ({ addCategoryIds, removeCategoryIds }) =>
+      !addCategoryIds?.some((id) => removeCategoryIds?.includes(id)),
+    { message: "A category is both added and removed", path: ["removeCategoryIds"] }
+  )
 
 export type EventChanges = z.infer<typeof eventChangesSchema>
 

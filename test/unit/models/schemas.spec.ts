@@ -9,6 +9,7 @@ import {
   isWebLink,
   postEventBodySchema,
   CALENDAR_EVENTS_LIMIT,
+  EVENT_CATEGORIES_MAX,
   EVENT_LOCATION_MAX,
   deleteEventsSchema,
   patchEventsSchema
@@ -961,6 +962,21 @@ describe("postEventBodySchema", () => {
     expect(postEventBodySchema.parse(withCategory).event.category?.color).toBe("black")
   })
 
+  it("takes up to 10 categories, each once, and adds none to a body without", () => {
+    const withIds = (ids: object) => ({ ...body, event: { ...body.event, ...ids } })
+    const ids = Array.from({ length: EVENT_CATEGORIES_MAX + 1 }, (_, index) => index + 1)
+    const paths = (sent: object) => issuePaths(postEventBodySchema.safeParse(withIds(sent)))
+
+    expect(postEventBodySchema.parse(body).event).not.toHaveProperty("categoryIds")
+    expect(paths({ categoryIds: [], secretCategoryIds: [] })).toEqual([])
+    expect(paths({ categoryIds: ids.slice(1), secretCategoryIds: ids.slice(1) })).toEqual([])
+    expect(paths({ categoryIds: ids, secretCategoryIds: ids })).toEqual([
+      "event.categoryIds",
+      "event.secretCategoryIds"
+    ])
+    expect(paths({ categoryIds: [3, 3] })).toEqual(["event.categoryIds"])
+  })
+
   it("accepts the calendar id as a numeric string", () => {
     expect(postEventBodySchema.parse({ ...body, calendarId: "12" }).calendarId).toBe(12)
   })
@@ -1025,7 +1041,9 @@ describe("patchEventsSchema", () => {
     { location: null },
     { category: 3, hidden: false, location: null },
     { shift: { amount: -2, unit: "weeks" } },
-    { hidden: true, shift: { amount: 1, unit: "years" } }
+    { hidden: true, shift: { amount: 1, unit: "years" } },
+    { addCategoryIds: [1, 2], removeCategoryIds: [3] },
+    { removeCategoryIds: [3] }
   ])("accepts %j, and adds nothing to it", (changes) => {
     expect(parse(changes).data?.changes).toEqual(changes)
   })
@@ -1042,6 +1060,7 @@ describe("patchEventsSchema", () => {
   it("refuses changes that change nothing", () => {
     expect(issuePaths(parse({}))).toEqual(["changes"])
     expect(issuePaths(parse({ hidden: undefined }))).toEqual(["changes"])
+    expect(issuePaths(parse({ addCategoryIds: [], removeCategoryIds: [] }))).toEqual(["changes"])
   })
 
   it("refuses a move of nothing, by part of a unit, too far or by an unknown unit", () => {
@@ -1056,6 +1075,17 @@ describe("patchEventsSchema", () => {
 
   it("refuses the fields that cannot be changed for several events", () => {
     expect(issuePaths(parse({ hidden: true, title: "Same title" }))).toEqual(["changes"])
+  })
+
+  it("refuses a category added and removed, added twice, or more than an event can have", () => {
+    const ids = Array.from({ length: EVENT_CATEGORIES_MAX + 1 }, (_, index) => index + 1)
+
+    expect(issuePaths(parse({ addCategoryIds: [1, 2], removeCategoryIds: [2] }))).toEqual([
+      "changes.removeCategoryIds"
+    ])
+    expect(issuePaths(parse({ addCategoryIds: [1, 1] }))).toEqual(["changes.addCategoryIds"])
+    expect(issuePaths(parse({ addCategoryIds: ids }))).toEqual(["changes.addCategoryIds"])
+    expect(parse({ removeCategoryIds: ids }).success).toBe(true)
   })
 
   it("refuses a visibility that is neither public nor hidden", () => {
