@@ -1,17 +1,17 @@
-import { calendarExportFileName } from "~/utils/calendar/calendarExport"
+import { exportFileName } from "~/utils/browser/exportFile"
 
 export function accountExportFileName(now: Date): string {
-  return calendarExportFileName("tttools-data", now, "zip")
+  return exportFileName("tttools-data", now, "zip", "tttools-data")
 }
 
 export function accountCalendarPath(id: number, name: string, now: Date): string {
-  return `calendars/${id}-${calendarExportFileName(name, now, "json")}`
+  return `calendars/${id}-${exportFileName(name, now, "json", "calendar")}`
 }
 
 export function accountBannerPath(worldId: number, storedPath: string): string {
   return `banners/${worldId}.${storedPath.split(".").pop()}`
 }
 
-export function accountPortraitPath(characterId: number, storedPath: string): string {
-  return `portraits/${characterId}.${storedPath.split(".").pop()}`
+export function accountCharactersPath(worldId: number, name: string, now: Date): string {
+  return `characters/${worldId}-${exportFileName(name, now, "zip", "world")}`
 }

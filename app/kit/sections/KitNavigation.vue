@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { PhCaretRight } from "@phosphor-icons/vue"
+import { PhCaretRight, PhDownloadSimple } from "@phosphor-icons/vue"
 import {
   ListBulkBar,
   ListCategoryHeader,
@@ -155,6 +155,20 @@ const categories = [
           clear-text="Clear the selection"
           edit-text="Edit 3 characters"
         />
+        <ListBulkBar
+          kind="characters"
+          :region-label="`Edit or export several characters, ${theme}`"
+          selected-text="3 characters selected"
+          clear-text="Clear the selection"
+          edit-text="Edit 3 characters"
+        >
+          <template #actions>
+            <UiButton type="button" variant="outline" class="gap-1.5 max-md:flex-auto">
+              <PhDownloadSimple size="16" aria-hidden="true" />
+              Export
+            </UiButton>
+          </template>
+        </ListBulkBar>
       </KitThemed>
     </div>
   </KitSection>

@@ -12,6 +12,7 @@ import {
   InputColor,
   InputContentState,
   InputEditor,
+  InputFileDrop,
   InputHexColor,
   RichText,
   UiLabel,
@@ -116,6 +117,7 @@ function sampleValues() {
     characterCategories: [1, 2, 3],
     secretCategories: [3],
     noCategories: [] as number[],
+    droppedFile: null as string | null,
     noTarget: null as RelationshipTarget | null,
     target: relationshipTargets[0]! as RelationshipTarget | null,
     privateTarget: relationshipTargets[1]! as RelationshipTarget | null,
@@ -134,7 +136,7 @@ const values = reactive({ page: sampleValues(), dark: sampleValues() })
   <KitSection
     id="app-inputs"
     title="App inputs"
-    description="The app's own inputs: colours, visibility, world landscape, rich text, calendar dates, event categories and a character's categories."
+    description="The app's own inputs: colours, visibility, world landscape, rich text, calendar dates, files to import, event categories and a character's categories."
   >
     <div class="space-y-2">
       <h3 class="text-sm font-semibold">Colour and hex colour</h3>
@@ -310,6 +312,40 @@ const values = reactive({ page: sampleValues(), dark: sampleValues() })
           <div class="flex flex-wrap gap-4">
             <CalendarInputRPGDate v-model="values[theme].date" />
             <CalendarInputRPGDate v-model="values[theme].emptyDate" placeholder="Pick a date" />
+          </div>
+        </template>
+      </KitThemed>
+    </div>
+
+    <div class="space-y-2">
+      <h3 class="text-sm font-semibold">File to import (pick or drop one; reading it; disabled)</h3>
+      <KitThemed>
+        <template #default="{ theme }">
+          <div class="grid gap-4" :data-testid="`kit-file-drop-${theme}`">
+            <div class="grid gap-1.5">
+              <InputFileDrop
+                label="Choose a file or drop it here"
+                hint="A characters file exported from TTTools."
+                :test-id="`kit-file-${theme}`"
+                @file="values[theme].droppedFile = $event.name"
+              />
+              <p v-if="values[theme].droppedFile" class="text-caption text-muted-foreground">
+                File received: {{ values[theme].droppedFile }}
+              </p>
+            </div>
+            <InputFileDrop
+              label="Choose a file or drop it here"
+              hint="A characters file exported from TTTools."
+              loading
+              loading-text="Reading the file…"
+              :test-id="`kit-file-loading-${theme}`"
+            />
+            <InputFileDrop
+              label="Choose a file or drop it here"
+              hint="A characters file exported from TTTools."
+              disabled
+              :test-id="`kit-file-disabled-${theme}`"
+            />
           </div>
         </template>
       </KitThemed>

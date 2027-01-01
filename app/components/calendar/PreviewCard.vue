@@ -57,7 +57,7 @@ const calendarLink = computed(() =>
 const hasActions = computed(() => isOwner.value && props.showActions)
 
 /** Downloads the calendar as a file, everything in it: only its GM has this menu */
-async function exportAs(format: CalendarExportFormat) {
+async function exportAs(format: ExportFormat) {
   const { error } = await tryCatch(exportCalendar(props.calendar, { format, withPrivate: true }))
   if (error) {
     toast({
@@ -144,7 +144,7 @@ async function exportAs(format: CalendarExportFormat) {
           <UiDropdownMenuSeparator />
 
           <UiDropdownMenuItem
-            v-for="format in calendarExportFormats"
+            v-for="format in exportFormats"
             :key="format"
             class="flex gap-[1ch] items-center"
             :disabled="!!exporting"

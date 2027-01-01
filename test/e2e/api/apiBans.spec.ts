@@ -118,6 +118,14 @@ describe("banned accounts in the API", async () => {
         { ids: [characterId], changes: { hidden: true } },
         world.id
       ],
+      [
+        "POST /api/worlds/[id]/characters",
+        {
+          categories: [],
+          characters: [{ ...character(), categories: [], sections: [], relationships: [] }]
+        },
+        world.id
+      ],
       ["PATCH /api/characters/[id]", character(), characterId],
       ["POST /api/characters/[id]/portrait", undefined, characterId],
       ["DELETE /api/characters/[id]/portrait", undefined, characterId],

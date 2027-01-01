@@ -1,10 +1,11 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { mountSuspended, registerEndpoint } from "@nuxt/test-utils/runtime"
 import { strFromU8, unzipSync } from "fflate"
-import { createError } from "h3"
+import { createError, getQuery } from "h3"
 import { defineComponent, h } from "vue"
 import type { AccountExport } from "@@/models/Account"
 import { CALENDAR_EXPORT_FORMAT } from "@@/models/CalendarExport"
+import type { Character } from "@@/models/Characters"
 import { calendar } from "../fixtures"
 import { spyDownloads, type Download } from "../helpers"
 
@@ -35,10 +36,7 @@ const account = {
         { id: 41, name: "Test calendar" },
         { id: 42, name: "Test calendar" }
       ],
-      characters: [
-        { id: 9, portrait_path: "9/7c1d.png" },
-        { id: 10, portrait_path: null }
-      ]
+      characters: [{ id: 9 }, { id: 10 }]
     },
     { id: 4, name: "Empty", banner_path: null, calendars: [], characters: [] }
   ]
@@ -49,6 +47,32 @@ const CALENDARS = [
   "calendars/42-test-calendar-2026-12-22.json"
 ]
 
+const CHARACTERS = "characters/3-leim-2026-12-22.zip"
+
+const character = (id: number, name: string, extra: Partial<Character> = {}): Character => ({
+  id,
+  shortId: `c${id}`,
+  name,
+  hidden: false,
+  calendarId: null,
+  sections: [],
+  relationships: [],
+  categories: [],
+  ...extra
+})
+const cast = () => [
+  character(9, "Mira", {
+    hidden: true,
+    portraitPath: "9/7c1d.png",
+    calendarId: 41,
+    birth: { day: 1, month: 0, year: 3 },
+    sections: [{ id: 1, title: "Secrets", content: "<p>She sank it.</p>", hidden: true }]
+  }),
+  character(10, "Joss")
+]
+
+let characterAnswer: () => unknown
+let asked: object[] = []
 let downloads: Download[] = []
 let unreadable: number[] = []
 let imageStatus = 200
@@ -61,10 +85,17 @@ beforeEach(() => {
   downloads = spyDownloads()
   unreadable = []
   imageStatus = 200
+  asked = []
+  characterAnswer = () => ({ data: cast() })
   vi.useFakeTimers({ toFake: ["Date"], now: new Date(2026, 11, 22, 10, 30) })
 
   registerEndpoint("/api/account/export", () => account)
+  registerEndpoint("/api/characters/query", (event) => {
+    asked.push(getQuery(event))
+    return characterAnswer()
+  })
   registerEndpoint("/api/calendars/query", (event) => {
+    if (getQuery(event).worldId) return { data: [calendar({ id: 41 })] }
     const id = Number(new URL(event.path, "http://x").searchParams.get("id"))
     return { data: unreadable.includes(id) ? null : calendar({ id, moons: [] }) }
   })
@@ -83,7 +114,7 @@ afterEach(async () => {
 })
 
 describe("useAccountExport", () => {
-  it("downloads the data, the calendars, the banners and the portraits in one archive", async () => {
+  it("downloads the data, the calendars, the characters and the banners in one archive", async () => {
     const { exportAccount, exporting } = await setup()
 
     const done = exportAccount()
@@ -95,7 +126,7 @@ describe("useAccountExport", () => {
     expect(downloads[0]!.blob.type).toBe("application/zip")
     const archive = await files()
     expect(Object.keys(archive).sort()).toEqual(
-      ["README.txt", "banners/3.webp", ...CALENDARS, "data.json", "portraits/9.png"].sort()
+      ["README.txt", "banners/3.webp", ...CALENDARS, CHARACTERS, "data.json"].sort()
     )
     expect(JSON.parse(strFromU8(archive["data.json"]!))).toEqual(account)
     expect([...archive["banners/3.webp"]!]).toEqual([1, 2, 3])
@@ -113,6 +144,41 @@ describe("useAccountExport", () => {
       "Ancient times"
     )
     expect(fromCalendarExport(file, 1).success).toBe(true)
+  })
+
+  it("saves the characters of each world as a file to import, with everything private", async () => {
+    const { exportAccount } = await setup()
+    await exportAccount()
+
+    expect(asked).toEqual([{ worldId: "3", full: "true" }])
+    const bytes = (await files())[CHARACTERS]! as Uint8Array<ArrayBuffer>
+    const { data, images } = await readCharactersFile(new File([bytes], "cast.zip"))
+    expect(data.characters).toMatchObject([
+      {
+        name: "Mira",
+        hidden: true,
+        birth: { day: 1, month: 0, year: 3 },
+        portrait: "portraits/1.png",
+        sections: [{ title: "Secrets", content: "<p>She sank it.</p>", hidden: true }]
+      },
+      { name: "Joss", portrait: null }
+    ])
+    expect(images.get("portraits/1.png")!.size).toBe(3)
+  })
+
+  it("leaves out the characters it cannot read, and says so", async () => {
+    const { exportAccount } = await setup()
+    for (const answer of [
+      () => ({ data: [] }),
+      () => {
+        throw createError({ statusCode: 500 })
+      }
+    ]) {
+      characterAnswer = answer
+      downloads.length = 0
+      expect(await exportAccount()).toEqual({ skipped: [CHARACTERS] })
+      expect(Object.keys(await files())).not.toContain(CHARACTERS)
+    }
   })
 
   it("explains the files in the reader's language", async () => {
@@ -136,9 +202,14 @@ describe("useAccountExport", () => {
     imageStatus = 404
 
     expect(await exportAccount()).toEqual({
-      skipped: [CALENDARS[1], "banners/3.webp", "portraits/9.png"]
+      skipped: [CALENDARS[1], `${CHARACTERS} (portrait: Mira)`, "banners/3.webp"]
     })
-    expect(Object.keys(await files()).sort()).toEqual(["README.txt", CALENDARS[0], "data.json"])
+    expect(Object.keys(await files()).sort()).toEqual([
+      "README.txt",
+      CALENDARS[0],
+      CHARACTERS,
+      "data.json"
+    ])
   })
 
   it("makes one archive at a time", async () => {

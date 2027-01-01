@@ -71,6 +71,7 @@ describe("ages tab", () => {
       "Hask Died at 4, on 18 Secundo 4",
       "Mira Vale 2",
       "Nene Under 1",
+      "No birth Birth date unknown",
       "Orsel Birth year only 3 or 4"
     ])
 
@@ -170,7 +171,16 @@ describe("ages tab", () => {
     expect(rows()).toEqual([])
     expect(text(byTestId("calendar-ages-none"))).toBe("No character has this name.")
     await search("")
-    expect(rows()).toHaveLength(5)
+    expect(rows()).toHaveLength(6)
+  })
+
+  it("finds a character without a known birth, who has no pin", async () => {
+    await mountAges([...people(), character(7, "Undated", { birth: null, death: null })])
+    await search("no birth")
+    expect(rows()).toEqual(["No birth Birth date unknown"])
+    expect(pin("No birth")).toBeNull()
+    await search("undated")
+    expect(rows()).toEqual(["Undated Birth date unknown"])
   })
 
   it("shows fifty characters at a time", async () => {
@@ -253,6 +263,6 @@ describe("ages tab", () => {
     useCalendar().selectDate(day(10, 1, 5))
     useCalendar().setGuestPreview(true)
     await flushPromises()
-    expect(rows()).toEqual(["C 4"])
+    expect(rows()).toEqual(["B Birth date unknown", "C 4"])
   })
 })

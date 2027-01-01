@@ -30,13 +30,16 @@ const emit = defineEmits<{ clear: []; edit: [] }>()
     >
       {{ clearText }}
     </UiButton>
-    <UiButton
-      class="gap-1.5 max-md:w-full"
-      :data-testid="`${kind}-bulk-edit`"
-      @click="emit('edit')"
-    >
-      <PhPencilSimple size="16" aria-hidden="true" />
-      {{ editText }}
-    </UiButton>
+    <div class="flex gap-2 max-md:w-full">
+      <slot name="actions" />
+      <UiButton
+        class="gap-1.5 max-md:flex-auto"
+        :data-testid="`${kind}-bulk-edit`"
+        @click="emit('edit')"
+      >
+        <PhPencilSimple size="16" aria-hidden="true" />
+        {{ editText }}
+      </UiButton>
+    </div>
   </div>
 </template>

@@ -526,8 +526,44 @@ describe("the pages of a world", () => {
 
     answer = () => ({ data: [] })
     await mountPage(CharactersPage)
-    expect(text(byTestId("card-empty"))).toBe("This world has no characters yet.")
+    expect(text(byTestId("card-empty"))).toBe("This world has no characters yet. Import characters")
     expect(byTestId("characters-search")).toBeNull()
     expect(byTestId("character-new")).not.toBeNull()
+  })
+
+  async function openMenu() {
+    const menu = byTestId("characters-menu")!
+    expect(menu.getAttribute("aria-label")).toBe("Import or export")
+    menu.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true }))
+    await vi.waitFor(() => expect(byTestId("characters-import-open")).not.toBeNull())
+  }
+  const dialogTitle = () => text(document.querySelector('[role="dialog"] h2'))
+
+  it("exports them all from the menu", async () => {
+    answer = () => ({ data: many(5) })
+    await mountPage(CharactersPage)
+    await openMenu()
+    byTestId("characters-export-all")!.click()
+    await vi.waitFor(() => expect(byTestId("characters-export")).not.toBeNull())
+    expect(dialogTitle()).toBe("Export 5 characters")
+    expect(byTestId("characters-export-partial")).toBeNull()
+  })
+
+  it("imports from the menu, and from an empty page, which has nothing to export", async () => {
+    answer = () => ({ data: many(5) })
+    await mountPage(CharactersPage)
+    await openMenu()
+    byTestId("characters-import-open")!.click()
+    await vi.waitFor(() => expect(byTestId("characters-import")).not.toBeNull())
+    expect(dialogTitle()).toBe("Import characters")
+    mounted!.unmount()
+    document.body.innerHTML = ""
+
+    answer = () => ({ data: [] })
+    await mountPage(CharactersPage)
+    await openMenu()
+    expect(byTestId("characters-export-all")).toBeNull()
+    byTestId("characters-import-empty")!.click()
+    await vi.waitFor(() => expect(byTestId("characters-import")).not.toBeNull())
   })
 })

@@ -52,7 +52,7 @@ export async function calendarCharacters(
       .range(from, to)
       .overrideTypes<StoredCalendarCharacter[], { merge: false }>()
   )
-  return characters.map(toSentCharacter).filter(({ birth, death }) => birth || death)
+  return characters.map(toSentCharacter)
 }
 
 const MENTIONS_PER_REQUEST = 100

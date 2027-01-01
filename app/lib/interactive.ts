@@ -190,3 +190,10 @@ export const sidebarLink =
 
 export const accordionRowTrigger =
   "size-auto min-h-9 min-w-0 flex-1 justify-start gap-2.5 border-transparent px-2 text-left"
+
+export const choiceTile = [
+  "relative flex h-full w-full flex-col items-start gap-1 rounded-lg border bg-card p-4 text-left transition-colors hover:border-primary",
+  clickable,
+  focusRing,
+  disabledState
+].join(" ")
