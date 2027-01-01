@@ -28,6 +28,15 @@ watch(
 
 const isEmpty = computed(() => withoutPrivate.value && !characters.some(isSeenByVisitors))
 
+const leftOut = computed(() => {
+  const hasEvents = characters.some(
+    ({ hasEventRelationships, relationships }) =>
+      hasEventRelationships || relationships?.some(({ target }) => target.type === "event")
+  )
+  if (isWhole) return hasEvents ? "events" : null
+  return hasEvents ? "partialAndEvents" : "partial"
+})
+
 const formats = computed(() => [
   { format: "zip" as const, icon: PhFileZip, label: t("entity.character.export.zip") },
   { format: "json" as const, icon: PhFileJs, label: t("entity.character.export.json") }
@@ -103,11 +112,11 @@ async function exportAs(format: ExportFormat) {
           {{ t("entity.character.export.nothing", characters.length) }}
         </p>
         <p
-          v-else-if="!isWhole"
+          v-else-if="leftOut"
           class="text-caption text-muted-foreground"
-          data-testid="characters-export-partial"
+          data-testid="characters-export-left-out"
         >
-          {{ t("entity.character.export.partial") }}
+          {{ t(`entity.character.export.${leftOut}`) }}
         </p>
 
         <div class="flex gap-2 max-md:grid">

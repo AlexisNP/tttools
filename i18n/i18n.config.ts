@@ -1361,6 +1361,9 @@ export default defineI18nConfig(() => ({
             withoutPrivateHint:
               "Leaves out private characters. For the others, leaves out the dates, sections, relationships and categories hidden from visitors.",
             partial: "Relationships with characters that are not in the file are not exported.",
+            events: "Relationships with events are not exported.",
+            partialAndEvents:
+              "Relationships with events, or with characters that are not in the file, are not exported.",
             nothing:
               "This character is private. There is nothing to export. | All these characters are private. There is nothing to export.",
             zip: "With portraits (.zip)",
@@ -3588,6 +3591,9 @@ export default defineI18nConfig(() => ({
             withoutPrivateHint:
               "Laisse de côté les personnages privés. Pour les autres, laisse de côté les dates, sections, relations et catégories cachées aux visiteurs.",
             partial: "Les relations avec des personnages absents du fichier ne sont pas exportées.",
+            events: "Les relations avec des évènements ne sont pas exportées.",
+            partialAndEvents:
+              "Les relations avec des évènements ou avec des personnages absents du fichier ne sont pas exportées.",
             nothing:
               "Ce personnage est privé. Il n'y a rien à exporter. | Tous ces personnages sont privés. Il n'y a rien à exporter.",
             zip: "Avec les portraits (.zip)",

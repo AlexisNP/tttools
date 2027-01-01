@@ -9,6 +9,7 @@ import {
   createCalendar,
   createCharacter,
   createCharacterCategory,
+  createEvent,
   createRelationship,
   createSection,
   createUser,
@@ -344,6 +345,37 @@ describe("character import and export", async () => {
     const ysolde = characters.find(({ name }) => name === "Ysolde Marrow")!
     expect(ysolde).not.toHaveProperty("death")
     expect(ysolde.relationships!.map(({ name }) => name)).toEqual(["brother"])
+  })
+
+  it.each([1440, 375])("leaves out the links to events, and says so, at %ipx", async (width) => {
+    const world = await createWorld(gm)
+    const calendar = await createCalendar(world.id)
+    const siege = await createEvent(calendar.id, "Siege of Port-Cendre")
+    const ilse = await createCharacter(world.id, "Ilse")
+    const mira = await createCharacter(world.id, "Mira")
+    await createRelationship(ilse.id, { characterId: mira.id }, "sister")
+    await createRelationship(ilse.id, { eventId: siege.id }, "strategist")
+    const note = (page: Page) => page.getByTestId("characters-export-left-out")
+
+    const list = await openCast(world.id, width)
+    await list.getByTestId("characters-menu").click()
+    await list.getByTestId("characters-export-all").click()
+    await note(list).waitFor()
+    expect(await note(list).innerText()).toBe("Relationships with events are not exported.")
+    expect(await violations(list)).toEqual([])
+    const text = strFromU8((await download(list, "characters-export-json")).bytes)
+    await list.close()
+    expect(text).toContain("sister")
+    expect(text).not.toContain("strategist")
+    expect(text).not.toContain("Siege")
+
+    const page = await openPage(`/my/characters/${ilse.id}`, width)
+    await page.getByTestId("character-export").click()
+    await note(page).waitFor()
+    expect(await note(page).innerText()).toBe(
+      "Relationships with events, or with characters that are not in the file, are not exported."
+    )
+    await page.close()
   })
 
   it("refuses a wrong file on a phone, then takes the right one", async () => {

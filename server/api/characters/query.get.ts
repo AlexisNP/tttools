@@ -38,7 +38,7 @@ export default defineEventHandler(async (event) => {
   const client = asVisitor ? visitorSupabaseClient(event) : await serverSupabaseClient(event)
   const isSignedIn = !asVisitor && Boolean(await serverSupabaseUser(event))
   const hiddenDates = isSignedIn ? `, ${HIDDEN_DATES_FIELDS}` : ""
-  const cardFields = `${CHARACTER_CARD_FIELDS}${isSignedIn ? ", moderation" : ""}${hiddenDates}`
+  const ownFields = `${isSignedIn ? ", moderation" : ""}${hiddenDates}`
 
   if (id) {
     const { data, error } = await client
@@ -57,7 +57,7 @@ export default defineEventHandler(async (event) => {
     const readLatest = () =>
       client
         .from("characters")
-        .select(cardFields, { count: "exact" })
+        .select(CHARACTER_CARD_FIELDS + ownFields, { count: "exact" })
         .eq("world_id", worldId!)
         .limit(latest)
     const results = await Promise.all([
@@ -100,14 +100,16 @@ export default defineEventHandler(async (event) => {
     return { data: toFullCharacters(characters) }
   }
 
-  const characters = await allRows<StoredCharacter>((from, to) =>
+  const characters = await allRows<StoredListedCharacter>((from, to) =>
     client
       .from("characters")
-      .select(cardFields, { count: "exact" })
+      .select(LISTED_CHARACTER_FIELDS + ownFields, { count: "exact" })
       .eq("world_id", worldId!)
+      .not("eventRelationships.target_event_id", "is", null)
+      .limit(1, { referencedTable: "eventRelationships" })
       .order("id")
       .range(from, to)
-      .overrideTypes<StoredCharacter[], { merge: false }>()
+      .overrideTypes<StoredListedCharacter[], { merge: false }>()
   )
-  return { data: characters.map(toCharacterCard) }
+  return { data: characters.map(toListedCharacter) }
 })

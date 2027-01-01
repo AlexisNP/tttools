@@ -1,5 +1,6 @@
 import { afterAll, beforeAll, describe, expect, inject, it } from "vitest"
 import { setup } from "@nuxt/test-utils/e2e"
+import type { Character } from "@@/models/Characters"
 import type { Relationship } from "@@/models/Relationships"
 import { call } from "../helpers/api"
 import {
@@ -168,6 +169,10 @@ describe("relationships of characters in the API", async () => {
     const res = await call(gm, "GET", `/api/characters/query?worldId=${world.id}&full=true`)
     const full = res.body.data.find((character: { id: number }) => character.id === id)
     expect(full.relationships).toEqual([])
+    const list = await call(gm, "GET", `/api/characters/query?worldId=${world.id}`)
+    const linked = (character: number) =>
+      list.body.data.find(({ id }: Character) => id === character).hasEventRelationships
+    expect([linked(id), linked(mira.id)]).toEqual([true, false])
   })
 
   it("refuses a relationship that is not valid", async () => {
@@ -264,6 +269,8 @@ describe("relationships of characters in the API", async () => {
       createEvent(draft.id, "Secret landing"),
       createEvent(tides.id, "Secret lost day", undefined, { orphaned: true })
     ])
+    await createRelationship(friend.id, { eventId: feast.id }, "Secret guest", { hidden: true })
+    await createRelationship(friend.id, { eventId: unseenEvents[0]!.id }, "Secret traitor")
     await createRelationship(source.id, { eventId: feast.id }, "cook")
     await createRelationship(source.id, { eventId: feast.id }, "Secret poisoner", { hidden: true })
     for (const { id } of unseenEvents) {
@@ -299,6 +306,17 @@ describe("relationships of characters in the API", async () => {
         ])
         expect(JSON.stringify(body)).not.toContain("violet")
       }
+      const list = answers[routes.indexOf(`/api/characters/query?worldId=${own.id}`)]!.body.data
+      const flags = list.map(({ id, hasEventRelationships }: Character) => [
+        id,
+        hasEventRelationships
+      ])
+      expect(new Map(flags)).toEqual(
+        new Map([
+          [source.id, true],
+          [friend.id, false]
+        ])
+      )
     }
 
     const mine = await read(gm, `id=${source.id}`)

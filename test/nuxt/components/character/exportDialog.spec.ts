@@ -53,7 +53,7 @@ describe("the dialog that exports characters", () => {
   it("exports everything with the portraits, then closes without a word", async () => {
     await mountDialog([character(1), character(2, { hidden: true })])
     expect(text(document.querySelector('[role="dialog"] h2'))).toBe("Export 2 characters")
-    expect(text(byTestId("characters-export-partial"))).toBe(
+    expect(text(byTestId("characters-export-left-out"))).toBe(
       "Relationships with characters that are not in the file are not exported."
     )
 
@@ -68,7 +68,7 @@ describe("the dialog that exports characters", () => {
 
   it("exports a copy without private content as text", async () => {
     await mountDialog([character(1), character(2, { hidden: true })], true)
-    expect(byTestId("characters-export-partial")).toBeNull()
+    expect(byTestId("characters-export-left-out")).toBeNull()
 
     await click(byTestId("characters-export-without-private")!)
     await click(button("json"))
@@ -76,6 +76,35 @@ describe("the dialog that exports characters", () => {
       format: "json",
       withPrivate: false
     })
+  })
+
+  it("says that relationships with events stay out, only when there are some", async () => {
+    const note = () => text(byTestId("characters-export-left-out"))
+    const towards = (type: "category" | "event") => [
+      {
+        id: 1,
+        name: "witness",
+        hidden: false,
+        target: { type, id: 9, name: "War", isPrivate: false }
+      }
+    ]
+
+    await mountDialog([character(1), character(2, { hasEventRelationships: true })], true)
+    expect(note()).toBe("Relationships with events are not exported.")
+
+    await mounted!.setProps({ characters: [character(1, { hasEventRelationships: false })] })
+    expect(byTestId("characters-export-left-out")).toBeNull()
+
+    await mounted!.setProps({
+      characters: [character(1, { relationships: towards("event") })],
+      isWhole: false
+    })
+    expect(note()).toBe(
+      "Relationships with events, or with characters that are not in the file, are not exported."
+    )
+
+    await mounted!.setProps({ characters: [character(1, { relationships: towards("category") })] })
+    expect(note()).toBe("Relationships with characters that are not in the file are not exported.")
   })
 
   it("has nothing to export when visitors see none of them", async () => {

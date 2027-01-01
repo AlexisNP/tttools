@@ -63,6 +63,11 @@ export const FULL_CHARACTER_FIELDS = `
   relationships:character_relationships!character_id (${LISTED_RELATIONSHIP_FIELDS})
 `
 
+export const LISTED_CHARACTER_FIELDS = `
+  ${CHARACTER_CARD_FIELDS},
+  eventRelationships:character_relationships!character_id (id)
+`
+
 export const PUBLIC_CHARACTER_FIELDS = `
   ${CHARACTER_FIELDS},
   calendar:calendars (
@@ -92,6 +97,7 @@ export type StoredCharacterPage = StoredCharacter & {
   relationships: StoredRelationship[]
   maps: { map: CharacterMap | null }[]
 }
+export type StoredListedCharacter = StoredCharacter & { eventRelationships: { id: number }[] }
 export type StoredFullCharacter = StoredCharacter & { relationships: ListedRelationship[] }
 
 export function toSentCharacter<T extends Omit<CalendarCharacter, "categories">>({
@@ -146,6 +152,13 @@ export function toFullCharacters(stored: StoredFullCharacter[]): Character[] {
 
 export function toCharacterCard(character: StoredCharacter): Character {
   return { ...toSentCharacter(character), updatedAt: character.updatedAt ?? character.createdAt }
+}
+
+export function toListedCharacter({
+  eventRelationships,
+  ...character
+}: StoredListedCharacter): Character {
+  return { ...toCharacterCard(character), hasEventRelationships: eventRelationships.length > 0 }
 }
 
 const CHARACTER_ISSUE_MESSAGES: Record<CharacterIssue["code"], string> = {
