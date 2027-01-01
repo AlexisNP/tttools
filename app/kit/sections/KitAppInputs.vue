@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import {
   CalendarInputCategories,
+  CalendarInputDateShift,
   CalendarInputMentionEditor,
   CalendarInputMentionList,
   CalendarInputRPGDate,
@@ -21,7 +22,7 @@ import {
 import type { Category } from "@@/models/Category"
 import type { CalendarCharacter } from "@@/models/Characters"
 import type { RPGColor } from "@@/models/Color"
-import type { RPGDate } from "@@/models/Date"
+import type { DateShiftUnit, RPGDate } from "@@/models/Date"
 import type { ContentState } from "@@/models/Entity"
 import type { RelationshipTarget } from "@@/models/Relationships"
 import type { WorldScene } from "@@/models/World"
@@ -110,6 +111,9 @@ function sampleValues() {
     publicCalendar: { state: "published" as ContentState, listOnExplore: true },
     scene: "tide" as WorldScene,
     date: { ...defaultDate.value } as RPGDate | null,
+    amount: "3",
+    badAmount: "0",
+    unit: "months" as DateShiftUnit,
     emptyDate: null as RPGDate | null,
     html: sampleHtml,
     line: sampleLine,
@@ -312,6 +316,28 @@ const values = reactive({ page: sampleValues(), dark: sampleValues() })
           <div class="flex flex-wrap gap-4">
             <CalendarInputRPGDate v-model="values[theme].date" />
             <CalendarInputRPGDate v-model="values[theme].emptyDate" placeholder="Pick a date" />
+          </div>
+        </template>
+      </KitThemed>
+    </div>
+
+    <div class="space-y-2">
+      <h3 class="text-sm font-semibold">Amount of time (valid, then refused)</h3>
+      <KitThemed>
+        <template #default="{ theme }">
+          <div class="grid max-w-80 gap-4">
+            <CalendarInputDateShift
+              v-model:amount="values[theme].amount"
+              v-model:unit="values[theme].unit"
+              :test-id="`kit-shift-${theme}`"
+            />
+            <CalendarInputDateShift
+              v-model:amount="values[theme].badAmount"
+              v-model:unit="values[theme].unit"
+              :min="1"
+              error="A whole number from 1 to 1,000,000."
+              :test-id="`kit-bad-shift-${theme}`"
+            />
           </div>
         </template>
       </KitThemed>

@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest"
 import { EVENT_LOCATION_MAX } from "@@/models/CalendarEvent"
+import { DATE_SHIFT_MAX } from "@@/models/Date"
 import {
   isValidFormEventChanges,
   toEventChanges,
@@ -34,5 +35,26 @@ describe("changes to several events, as the form holds them", () => {
     expect(place("   ")).toBe(false)
     expect(place("a".repeat(EVENT_LOCATION_MAX))).toBe(true)
     expect(place("a".repeat(EVENT_LOCATION_MAX + 1))).toBe(false)
+  })
+
+  it("moves the dates later or earlier", () => {
+    expect(toEventChanges(form({ dates: "later", amount: "2", unit: "months" }))).toEqual({
+      shift: { amount: 2, unit: "months" }
+    })
+    expect(toEventChanges(form({ dates: "earlier", amount: " 10 " }))).toEqual({
+      shift: { amount: -10, unit: "days" }
+    })
+    expect(isValidFormEventChanges(form({ dates: "earlier" }))).toBe(true)
+  })
+
+  it("needs a whole amount from 1 to move the dates, even when something else changes", () => {
+    const amount = (value: string) =>
+      isValidFormEventChanges(form({ visibility: "hidden", dates: "later", amount: value }))
+
+    expect(amount(String(DATE_SHIFT_MAX))).toBe(true)
+    for (const refused of ["", " ", "0", "-3", "1.5", "abc", String(DATE_SHIFT_MAX + 1)]) {
+      expect(amount(refused), refused).toBe(false)
+    }
+    expect(isValidFormEventChanges(form({ visibility: "hidden", amount: "" }))).toBe(true)
   })
 })

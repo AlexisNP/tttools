@@ -4,8 +4,6 @@ import type { CalendarEvent } from "@@/models/CalendarEvent"
 import { useToast } from "~/components/ui/toast"
 import { ToastLifetime } from "~/components/ui/toast/use-toast"
 
-const SHOWN_MAX = 5
-
 const props = defineProps<{ events: CalendarEvent[] }>()
 
 const emit = defineEmits<{ deleted: []; "close-auto-focus": [event: Event] }>()
@@ -37,8 +35,6 @@ const title = computed(() =>
     deleted.value.length
   )
 )
-const shown = computed(() => deleted.value.slice(0, SHOWN_MAX))
-const otherCount = computed(() => deleted.value.length - shown.value.length)
 const repeatsText = computed(() => {
   const count = deleted.value.filter((event) => event.repeat).length
   if (!count) return ""
@@ -80,20 +76,7 @@ async function submit() {
         {{ t("entity.calendar.events.bulk.delete.text") }}
       </UiAlertDialogDescription>
 
-      <div class="grid min-w-0 gap-1">
-        <ul class="grid min-w-0 gap-1" data-testid="events-delete-list">
-          <li v-for="event in shown" :key="event.id" class="min-w-0">
-            <CalendarEventTile :event />
-          </li>
-        </ul>
-        <p
-          v-if="otherCount"
-          class="text-sm text-muted-foreground"
-          data-testid="events-delete-others"
-        >
-          {{ t("entity.calendar.events.bulk.delete.others", { count: otherCount }, otherCount) }}
-        </p>
-      </div>
+      <CalendarEventsTileList :events="deleted" test-id="events-delete" />
       <p v-if="repeatsText" class="text-sm" data-testid="events-delete-repeats">
         {{ repeatsText }}
       </p>

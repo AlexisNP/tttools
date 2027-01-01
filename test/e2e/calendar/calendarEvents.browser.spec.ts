@@ -168,6 +168,50 @@ describe("calendar events page", async () => {
     await page.close()
   })
 
+  it("moves events to other dates, on the calendar at once and after a reload", async () => {
+    const { calendar } = await createFilledCalendar()
+    const datesOf = async () => {
+      const { data, error } = await admin
+        .from("calendar_events")
+        .select("title, start_date, end_date")
+        .eq("calendar_id", calendar.id)
+        .order("title")
+      if (error) throw error
+      return data
+    }
+    const before = await datesOf()
+    const shown = async (page: Page, title: string, count: number) =>
+      expect.poll(() => page.locator("button.event-button", { hasText: title }).count()).toBe(count)
+    const page = await openPage(`/my/calendars/${calendar.id}/events`)
+    await row(page, "Siege of the keep").getByTestId("event-row-select").click()
+    await row(page, "Salt caravan").getByTestId("event-row-select").click()
+
+    await page.getByTestId("events-bulk-edit").click()
+    await page.getByTestId("bulk-dates-later").click()
+    await pick(page, "bulk-shift-unit", "month")
+    await page.getByTestId("bulk-dates-preview").waitFor()
+    await page.getByTestId("bulk-save").click()
+    await page.getByTestId("events-bulk-form").waitFor({ state: "detached" })
+
+    const after = await datesOf()
+    for (const [index, { title, start_date }] of after.entries()) {
+      const { month, ...rest } = before[index]!.start_date as { month: number }
+      const moves = ["Salt caravan", "Siege of the keep"].includes(title)
+      expect(start_date, title).toEqual({ ...rest, month: month + (moves ? 1 : 0) })
+    }
+
+    await page
+      .locator("nav[aria-label='Breadcrumb']")
+      .getByRole("link", { name: calendar.name })
+      .click()
+    await shown(page, "Lantern Night", 1)
+    await shown(page, "Salt caravan", 0)
+    await page.goto(page.url(), { waitUntil: "hydration" })
+    await shown(page, "Lantern Night", 1)
+    await shown(page, "Salt caravan", 0)
+    await page.close()
+  })
+
   it("deletes the events chosen, once it is confirmed", async () => {
     const { calendar } = await createFilledCalendar()
     await createEvent(calendar.id, "Moon market", undefined, {
@@ -303,6 +347,11 @@ describe("calendar events page", async () => {
     await page.getByTestId("events-bulk-edit").click()
     await page.getByTestId("bulk-place-change").click()
     await page.getByTestId("bulk-new-place").fill("Ford")
+    await page.getByTestId("bulk-dates-later").click()
+    await page.getByTestId("bulk-dates-preview").waitFor()
+    expect(
+      await page.getByRole("dialog").evaluate((el) => el.scrollWidth - el.clientWidth)
+    ).toBeLessThanOrEqual(0)
     const dialog = (await page.getByRole("dialog").boundingBox())!
     expect(dialog.x).toBeGreaterThanOrEqual(0)
     expect(dialog.x + dialog.width).toBeLessThanOrEqual(375)

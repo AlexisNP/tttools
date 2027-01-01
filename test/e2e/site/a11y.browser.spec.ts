@@ -261,6 +261,8 @@ describe("accessibility", async () => {
       await page.getByTestId("events-bulk-edit").click()
       await page.getByTestId("bulk-place-change").click()
       await page.getByTestId("bulk-new-place").waitFor()
+      await page.getByTestId("bulk-dates-later").click()
+      await page.getByTestId("bulk-dates-preview").waitFor()
       expect(await violations(page, '[role="dialog"]')).toEqual([])
       await page.close()
     })

@@ -298,6 +298,134 @@ describe("editing several events", () => {
     expect(byTestId("bulk-stays-hidden")).toBeNull()
   })
 
+  describe("moving their dates", () => {
+    const preview = () =>
+      [...byTestId("bulk-dates-preview")!.querySelectorAll("dt, dd")].map((element) =>
+        text(element)
+      )
+    const stuck = () =>
+      [...byTestId("bulk-cannot-move-list")!.querySelectorAll(".event-button")].map((element) =>
+        text(element)
+      )
+
+    it("shows the first and the last event's dates, then saves", async () => {
+      const store = await mountList()
+      await openDialog("Harvest", "Founding", "Far future")
+      expect(byTestId("bulk-shift-amount")).toBeNull()
+
+      await click(byTestId("bulk-dates-later"))
+      expect(preview()).toEqual([
+        "First event: Founding",
+        "1 Primo 5 becomes 2 Primo 5",
+        "Last event: Far future",
+        "3 Tertio 7 becomes 4 Tertio 7"
+      ])
+      await type("bulk-shift-amount", "2")
+      await choose("bulk-shift-unit", "years")
+      await click(byTestId("bulk-dates-earlier"))
+      expect(preview()[1]).toBe("1 Primo 5 becomes 1 Primo 3")
+      expect(byTestId("bulk-fitted")).toBeNull()
+      await save()
+
+      expect(received).toEqual([
+        { ids: [1, 3, 5], changes: { shift: { amount: -2, unit: "years" } } }
+      ])
+      expect(store.baseEvents.find(({ id }) => id === 3)?.startDate.year).toBe(3)
+      expect(store.baseEvents.find(({ id }) => id === 2)?.startDate.year).toBe(5)
+    })
+
+    it("names a lone event without calling it the first", async () => {
+      await mountList()
+      await openDialog("Harvest")
+      await click(byTestId("bulk-dates-later"))
+
+      expect(preview()).toEqual(["Harvest", "10 Secundo 5 becomes 11 Secundo 5"])
+    })
+
+    it("offers weeks only in a calendar that has them", async () => {
+      await mountList({ weekdays: ["Un", "Deux", "Trois"] })
+      await openDialog("Harvest")
+      await click(byTestId("bulk-dates-later"))
+      await choose("bulk-shift-unit", "week")
+      expect(preview()[1]).toBe("10 Secundo 5 becomes 13 Secundo 5")
+      await click(byTestId("bulk-cancel"))
+      mounted!.unmount()
+
+      await mountList()
+      await openDialog("Harvest")
+      await click(byTestId("bulk-dates-later"))
+      expect(text(byTestId("bulk-shift-unit"))).toBe("day")
+      await expect(choose("bulk-shift-unit", "week")).rejects.toThrow()
+    })
+
+    it("needs a whole amount from 1", async () => {
+      await mountList()
+      await openDialog("Harvest")
+      await click(byTestId("bulk-visibility-hidden"))
+      await click(byTestId("bulk-dates-later"))
+      expect(isSaveDisabled()).toBe(false)
+
+      await type("bulk-shift-amount", "0")
+      expect(text(byTestId("bulk-shift-error"))).toBe("Error: A whole number from 1 to 1,000,000.")
+      expect(byTestId("bulk-dates-preview")).toBeNull()
+      expect(isSaveDisabled()).toBe(true)
+      await type("bulk-shift-amount", "")
+      expect(byTestId("bulk-shift-error")).toBeNull()
+      expect(isSaveDisabled()).toBe(true)
+
+      await click(byTestId("bulk-dates-keep"))
+      expect(isSaveDisabled()).toBe(false)
+    })
+
+    it("says how many events go to the nearest day", async () => {
+      const [harvest, , founding] = events()
+      await mountList({
+        events: [{ ...founding!, startDate: { day: 30, month: 0, year: 5 } }, harvest!]
+      })
+      await click(byTestId("events-select-all"))
+      await click(byTestId("events-bulk-edit"))
+      await click(byTestId("bulk-dates-later"))
+      await choose("bulk-shift-unit", "month")
+
+      expect(preview()[1]).toBe("30 Primo 5 becomes 28 Secundo 5")
+      expect(text(byTestId("bulk-fitted"))).toBe(
+        "1 event falls on a day that does not exist there. It will go to the nearest day."
+      )
+      expect(isSaveDisabled()).toBe(false)
+    })
+
+    it("shows the events that cannot be moved, and saves nothing", async () => {
+      const broken = Array.from({ length: 7 }, (_, index) => ({
+        id: 100 + index,
+        title: `Broken ${index + 1}`,
+        startDate: { day: 25, month: 1, year: 5 },
+        endDate: { day: 3, month: 0, year: 5 }
+      }))
+      await mountList({ events: [...events(), ...broken] })
+      await openDialog("Harvest", "Broken 1")
+      await click(byTestId("bulk-dates-later"))
+
+      expect(text(byTestId("bulk-cannot-move"))).toBe(
+        "This event cannot be moved there. Uncheck it, or fix its dates:"
+      )
+      expect(stuck()).toEqual(["Broken 1"])
+      expect(byTestId("bulk-dates-preview")).toBeNull()
+      expect(isSaveDisabled()).toBe(true)
+
+      await click(byTestId("bulk-dates-keep"))
+      await click(byTestId("bulk-visibility-hidden"))
+      expect(isSaveDisabled()).toBe(false)
+      await click(byTestId("bulk-cancel"))
+
+      await click(byTestId("events-select-all"))
+      await click(byTestId("events-bulk-edit"))
+      await click(byTestId("bulk-dates-later"))
+      expect(text(byTestId("bulk-cannot-move"))).toContain("These events cannot be moved there.")
+      expect(stuck()).toHaveLength(5)
+      expect(text(byTestId("bulk-cannot-move-others"))).toBe("and 2 others")
+    })
+  })
+
   it("forgets the changes of a dialog that was cancelled, keeping the selection", async () => {
     await mountList()
     await openDialog("Founding")

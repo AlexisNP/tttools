@@ -379,10 +379,21 @@ export default defineI18nConfig(() => ({
                 "{count} event will stay hidden, because its category is hidden. | {count} events will stay hidden, because their category is hidden.",
               done: "{count} event was updated. | {count} events were updated.",
               error: "No event was changed. Reload the page and try again.",
+              dates: "Dates",
+              later: "Later",
+              earlier: "Earlier",
+              amountError: "A whole number from 1 to {max}.",
+              first: "First event: {event}",
+              last: "Last event: {event}",
+              becomes: "{before} becomes {after}",
+              fitted:
+                "{count} event falls on a day that does not exist there. It will go to the nearest day. | {count} events fall on a day that does not exist there. They will go to the nearest day.",
+              cannotMove:
+                "This event cannot be moved there. Uncheck it, or fix its dates: | These events cannot be moved there. Uncheck them, or fix their dates:",
+              others: "and {count} other | and {count} others",
               delete: {
                 title: "Delete {count} event | Delete {count} events",
                 text: "This cannot be undone.",
-                others: "and {count} other | and {count} others",
                 repeats:
                   "{count} of them repeats. Every occurrence will be deleted. | {count} of them repeat. Every occurrence will be deleted.",
                 done: "{count} event was deleted. | {count} events were deleted.",
@@ -2543,10 +2554,21 @@ export default defineI18nConfig(() => ({
                 "{count} évènement restera privé, car sa catégorie est privée. | {count} évènements resteront privés, car leur catégorie est privée.",
               done: "{count} évènement a été modifié. | {count} évènements ont été modifiés.",
               error: "Aucun évènement n'a été modifié. Rechargez la page et réessayez.",
+              dates: "Dates",
+              later: "Plus tard",
+              earlier: "Plus tôt",
+              amountError: "Un nombre entier de 1 à {max}.",
+              first: "Premier évènement : {event}",
+              last: "Dernier évènement : {event}",
+              becomes: "{before} devient {after}",
+              fitted:
+                "{count} évènement tombe un jour qui n'existe pas à cette date. Il ira au jour le plus proche. | {count} évènements tombent un jour qui n'existe pas à cette date. Ils iront au jour le plus proche.",
+              cannotMove:
+                "Cet évènement ne peut pas être déplacé à cette date. Décochez-le, ou corrigez ses dates : | Ces évènements ne peuvent pas être déplacés à cette date. Décochez-les, ou corrigez leurs dates :",
+              others: "et {count} autre | et {count} autres",
               delete: {
                 title: "Supprimer {count} évènement | Supprimer {count} évènements",
                 text: "Cette action est définitive.",
-                others: "et {count} autre | et {count} autres",
                 repeats:
                   "{count} d'entre eux se répète. Toutes ses occurrences seront supprimées. | {count} d'entre eux se répètent. Toutes leurs occurrences seront supprimées.",
                 done: "{count} évènement a été supprimé. | {count} évènements ont été supprimés.",
