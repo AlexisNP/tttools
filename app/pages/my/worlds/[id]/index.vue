@@ -251,6 +251,7 @@ async function handleWorldSaved() {
               </div>
 
               <UiButton
+                v-if="isOwner"
                 size="icon-xs"
                 class="rounded-full"
                 :aria-label="$t('entity.world.editSingle')"
@@ -299,7 +300,7 @@ async function handleWorldSaved() {
           <Breadcrumb :items="[{ label: world.data.name }]" />
 
           <SceneBand v-if="band" :drawing="band">
-            <WorldTitle :name="world.data.name" @on-edit="deployEditModal" />
+            <WorldTitle :name="world.data.name" :editable="isOwner" @on-edit="deployEditModal" />
             <p class="text-muted-foreground" data-testid="world-meta">{{ meta }}</p>
           </SceneBand>
 
@@ -308,6 +309,7 @@ async function handleWorldSaved() {
               v-if="!band"
               class="mb-2"
               :name="world.data.name"
+              :editable="isOwner"
               @on-edit="deployEditModal"
             />
 

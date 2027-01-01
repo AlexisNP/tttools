@@ -41,6 +41,16 @@ describe("world page", async () => {
     expect(html).toContain('aria-label="Edit world"')
   })
 
+  it("shows a public world to other users without its edit button", async () => {
+    const [owned, visited] = await Promise.all(
+      [gm, other].map(async (user) => (await load(user, sibling.id)).text())
+    )
+
+    expect(owned).toContain('aria-label="Edit world"')
+    expect(visited).toContain(`<title>${sibling.name}`)
+    expect(visited).not.toContain('aria-label="Edit world"')
+  })
+
   it("tells other users the world does not exist", async () => {
     const res = await load(other, draft.id)
 
