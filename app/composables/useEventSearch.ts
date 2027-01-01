@@ -1,4 +1,4 @@
-import type { RelationshipTarget } from "@@/models/Relationships"
+import type { EventSearchPage, RelationshipTarget } from "@@/models/Relationships"
 
 const SEARCH_DELAY = 250
 
@@ -6,6 +6,7 @@ export function useEventSearch(worldId: MaybeRefOrGetter<number | undefined>) {
   const query = ref("")
   const events = shallowRef<RelationshipTarget[]>()
   const hasMore = ref(false)
+  const hasSeveralCalendars = ref(false)
   const hasFailed = ref(false)
   const isLoading = ref(false)
   let pagesRead = 0
@@ -17,20 +18,21 @@ export function useEventSearch(worldId: MaybeRefOrGetter<number | undefined>) {
     isLoading.value = true
     hasFailed.value = false
     const { data: answer, error } = await tryCatch(
-      $fetch<{ data: RelationshipTarget[]; hasMore: boolean }>(
-        `/api/worlds/${toValue(worldId)}/events`,
-        { query: { search: query.value, page } }
-      )
+      $fetch<EventSearchPage>(`/api/worlds/${toValue(worldId)}/events`, {
+        query: { search: query.value, page }
+      })
     )
     if (request !== lastRequest) return
 
     isLoading.value = false
     if (error) {
       hasFailed.value = true
+      if (page === 1) events.value = undefined
       return
     }
     events.value = page === 1 ? answer.data : [...(events.value ?? []), ...answer.data]
     hasMore.value = answer.hasMore
+    hasSeveralCalendars.value = answer.hasSeveralCalendars
     pagesRead = page
   }
 
@@ -51,5 +53,15 @@ export function useEventSearch(worldId: MaybeRefOrGetter<number | undefined>) {
     if (hasMore.value && !isLoading.value) await readNext()
   }
 
-  return { query, events, hasMore, hasFailed, isLoading, load, loadMore, retry: readNext }
+  return {
+    query,
+    events,
+    hasMore,
+    hasSeveralCalendars,
+    hasFailed,
+    isLoading,
+    load,
+    loadMore,
+    retry: readNext
+  }
 }

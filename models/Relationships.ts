@@ -26,6 +26,12 @@ export interface RelationshipTarget {
   event?: TargetEvent
 }
 
+export interface EventSearchPage {
+  data: RelationshipTarget[]
+  hasMore: boolean
+  hasSeveralCalendars: boolean
+}
+
 export interface Relationship {
   id: number
   name: string

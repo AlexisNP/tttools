@@ -6,9 +6,9 @@ import {
   registerEndpoint
 } from "@nuxt/test-utils/runtime"
 import { flushPromises } from "@vue/test-utils"
-import { createError, getMethod, readBody, type H3Event } from "h3"
+import { createError, getMethod, getQuery, readBody, type H3Event } from "h3"
 import { MAP_ITEMS_MAX, type MapItem, type RelationshipMap } from "@@/models/RelationshipMaps"
-import type { RelationshipTarget } from "@@/models/Relationships"
+import type { EventSearchPage, RelationshipTarget } from "@@/models/Relationships"
 import { useToast } from "~/components/ui/toast"
 import MapPage from "~/pages/my/maps/[id].vue"
 import { claims, GM_ID, OTHER_USER_ID } from "../../fixtures"
@@ -100,6 +100,17 @@ for (const id of [1, 2]) {
   })
 }
 
+let worldEvents: (search: string, page: number) => EventSearchPage
+registerEndpoint("/api/worlds/7/events", (event) => {
+  const { search, page } = getQuery(event)
+  return worldEvents(String(search), Number(page))
+})
+const listed = (...targets: RelationshipTarget[]): EventSearchPage => ({
+  data: targets,
+  hasMore: false,
+  hasSeveralCalendars: false
+})
+
 let mounted: { unmount: () => void } | undefined
 let nextId = 500
 async function mountPage(overrides: Partial<RelationshipMap> = {}) {
@@ -155,6 +166,7 @@ beforeEach(() => {
   user.value = claims(GM_ID)
   requests.length = 0
   failing = false
+  worldEvents = () => listed()
 })
 afterEach(() => {
   mounted?.unmount()
@@ -362,6 +374,80 @@ describe("the editor of a relationship map", () => {
     ])
     expect(arrows()).toEqual([])
     await vi.waitFor(() => expect(arrows()).toEqual([1]), 3000)
+  })
+
+  it("keeps what is ticked from one search to the next, and from one tab to the other", async () => {
+    const pact = { ...siege(), id: 2, name: "Pact" }
+    worldEvents = (search) =>
+      listed(...[siege(), pact].filter(({ name }) => name.toLowerCase().includes(search)))
+    await mountPage({ items: [at(ilse)], relationships: [] })
+    await click(byTestId("map-add"))
+    const options = () => allByTestId("map-add-option")
+    const tick = (index: number) => click(options()[index]!.querySelector("button"))
+    const openTab = async (kind: string) => {
+      byTestId(`map-add-tab-${kind}`)!.dispatchEvent(new MouseEvent("mousedown", { bubbles: true }))
+      await flushPromises()
+    }
+    await vi.waitFor(() => expect(options()).toHaveLength(3))
+    await tick(1)
+
+    await openTab("events")
+    await vi.waitFor(() => expect(options()).toHaveLength(2))
+    for (const words of ["sieg", "pac"]) {
+      await type(byTestId<HTMLInputElement>("map-add-search"), words)
+      await vi.waitFor(() => expect(options()).toHaveLength(1), 3000)
+      await vi.waitFor(() => expect(text(options()[0])?.toLowerCase()).toContain(words), 3000)
+      await tick(0)
+    }
+    await openTab("characters")
+    expect(
+      options().map((row) => row.querySelector("button")!.getAttribute("aria-checked"))
+    ).toEqual(["false", "true", "false"])
+    expect(text(byTestId("map-add-submit"))).toBe("Add 3 items")
+    await submit("map-add-form")
+    expect(canvas.current.props.items.map(({ target }) => target.name)).toEqual([
+      "Ilse",
+      "Mira",
+      "Pact",
+      "Siege"
+    ])
+  })
+
+  it("reads on when the first events are all on the map", async () => {
+    const pact = { ...siege(), id: 2, name: "Pact" }
+    worldEvents = (_, page) => ({ ...listed(page === 1 ? siege() : pact), hasMore: page === 1 })
+    await mountPage({ items: [at(ilse), at(siege())], relationships: [] })
+    await click(byTestId("map-add"))
+    byTestId("map-add-tab-events")!.dispatchEvent(new MouseEvent("mousedown", { bubbles: true }))
+    await vi.waitFor(() =>
+      expect(allByTestId("map-add-option").map(text)).toEqual(["Pact12 Frost 1204"])
+    )
+    mounted!.unmount()
+    document.body.innerHTML = ""
+
+    worldEvents = () => listed(siege())
+    await mountPage({ items: [at(ilse), at(siege())], relationships: [] })
+    await click(byTestId("map-add"))
+    byTestId("map-add-tab-events")!.dispatchEvent(new MouseEvent("mousedown", { bubbles: true }))
+    await vi.waitFor(() =>
+      expect(text(byTestId("map-add-none"))).toBe("All the events of this world are on the map.")
+    )
+  })
+
+  it("links only to the events of the map, and asks what happened during them", async () => {
+    worldEvents = () => {
+      throw createError({ statusCode: 500 })
+    }
+    await mountPage({ items: [at(ilse), at(siege())], relationships: [] })
+    await send("link", { start: ilse })
+    await vi.waitFor(() =>
+      expect(allByTestId("character-relationship-option").map(text)).toEqual(["Siege12 Frost 1204"])
+    )
+    expect(byTestId("character-relationship-tab-events")).toBeNull()
+    await click(byTestId("character-relationship-cancel"))
+
+    await send("link", { start: ilse, end: siege() })
+    await vi.waitFor(() => expect(document.body.textContent).toContain('During "Siege", Ilse is'))
   })
 
   it("invites to add characters when it is empty", async () => {

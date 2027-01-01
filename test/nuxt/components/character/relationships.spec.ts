@@ -1,10 +1,10 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { mountSuspended, registerEndpoint } from "@nuxt/test-utils/runtime"
 import { flushPromises } from "@vue/test-utils"
-import { createError, getMethod, readBody, type H3Event } from "h3"
+import { createError, getMethod, getQuery, readBody, type H3Event } from "h3"
 import { CharacterRelationships } from "#components"
 import type { Character } from "@@/models/Characters"
-import { RELATIONSHIPS_MAX, type Relationship } from "@@/models/Relationships"
+import { RELATIONSHIPS_MAX, type EventSearchPage, type Relationship } from "@@/models/Relationships"
 import { useToast } from "~/components/ui/toast"
 import { allByTestId, byTestId, text } from "../../helpers"
 
@@ -81,8 +81,11 @@ async function answer(event: H3Event) {
   const id = Number(event.path.match(/relationships\/(\d+)/)?.[1] ?? 20)
   const target = body.target && {
     ...body.target,
-    name: body.target.type === "category" ? "rebels" : "Tobin Sel",
-    isPrivate: true
+    name: { category: "rebels", event: "Siege", character: "Tobin Sel" }[
+      body.target.type as string
+    ],
+    isPrivate: true,
+    ...(body.target.type === "event" && { event: storedEvents()[1]!.target.event })
   }
   return {
     ...[...stored(), ...storedEvents()].find((other) => other.id === id),
@@ -104,6 +107,14 @@ registerEndpoint("/api/characters/query", () => {
 registerEndpoint("/api/worlds/3/character-categories", () => ({
   data: [{ id: 4, name: "rebels", color: "violet", hidden: true }]
 }))
+
+let worldEvents: (search: string, page: number) => EventSearchPage
+const searches: string[] = []
+registerEndpoint("/api/worlds/3/events", (event) => {
+  const { search, page } = getQuery(event)
+  searches.push(`${search}:${page}`)
+  return worldEvents(String(search), Number(page))
+})
 
 let wrapper: Awaited<ReturnType<typeof mountList>>
 async function mountList(relationships = stored(), readOnly = false, maps?: Character["maps"]) {
@@ -127,6 +138,12 @@ const rows = () =>
 const tab = (kind: string) => byTestId(`character-relationships-tab-${kind}`)
 const openTab = async (kind: string) => {
   tab(kind)!.dispatchEvent(new MouseEvent("mousedown", { bubbles: true }))
+  await flushPromises()
+}
+const pickTab = async (kind: string) => {
+  byTestId(`character-relationship-tab-${kind}`)!.dispatchEvent(
+    new MouseEvent("mousedown", { bubbles: true })
+  )
   await flushPromises()
 }
 const field = () => byTestId<HTMLInputElement>("character-relationship-field")!
@@ -167,6 +184,15 @@ beforeEach(() => {
   failure = null
   loadFailure = false
   loads = 0
+  searches.length = 0
+  worldEvents = (search) => ({
+    data: storedEvents()
+      .slice(0, 2)
+      .map(({ target }) => target)
+      .filter(({ name }) => name.toLowerCase().includes(search)),
+    hasMore: false,
+    hasSeveralCalendars: false
+  })
   people = [tobin, mira, ilse]
 })
 afterEach(() => {
@@ -242,6 +268,8 @@ describe("the relationships of a character", () => {
     await vi.waitFor(() => expect(document.activeElement?.id).toBe("relationship-add"))
 
     await openAdd()
+    await pickTab("characters")
+    await vi.waitFor(() => expect(options()).toHaveLength(3))
     await click(allByTestId("character-relationship-option")[1])
     await type(field(), "aunt")
     await save()
@@ -274,7 +302,7 @@ describe("the relationships of a character", () => {
   it("says what to add when there is none", async () => {
     await mountList([])
     expect(text(byTestId("character-relationships-empty"))).toBe(
-      "Who matters to Mira Voss? Add a character or a category."
+      "Who matters to Mira Voss? Add a character, a category or an event."
     )
     expect(byTestId("character-relationship-add")).not.toBeNull()
   })
@@ -340,6 +368,95 @@ describe("the relationships of a character", () => {
     expect(text(byTestId("character-relationship-private"))).toBe(
       "This category is private, so only you will see this relationship."
     )
+  })
+
+  it("adds one during an event, searched on the server", async () => {
+    await mountList()
+    await openAdd()
+    expect(searches).toEqual([])
+    await pickTab("events")
+    await vi.waitFor(() =>
+      expect(options()).toEqual(["Wreck4 Frost 1204", "Siege5 Frost 1204 Private"])
+    )
+    expect(byTestId("character-relationship-calendar")).toBeNull()
+
+    await type(search(), "sieg")
+    await press("Enter")
+    expect(byTestId("character-relationship-chosen")).toBeNull()
+    await vi.waitFor(() => expect(options()).toEqual(["Siege5 Frost 1204 Private"]))
+    expect(searches).toEqual([":1", "sieg:1"])
+    await press("Enter")
+    expect(text(byTestId("character-relationship-chosen"))).toContain("Siege 5 Frost 1204")
+    expect(document.body.textContent).toContain('During "Siege", Mira Voss is')
+    expect(text(byTestId("character-relationship-private"))).toBe(
+      "Visitors do not see this event, so they will not see this relationship."
+    )
+
+    await type(field(), "wounded")
+    await save()
+    expect(requests).toEqual([
+      {
+        route: "POST /api/characters/7/relationships",
+        body: { target: { type: "event", id: 5 }, name: "wounded", hidden: false }
+      }
+    ])
+    await vi.waitFor(() => expect(text(tab("events"))).toBe("Events (1)"))
+    expect(rows()).toEqual(["Siege: wounded"])
+  })
+
+  it("names the calendars when the world has several, and follows the arrow keys across them", async () => {
+    const [wreck, siege] = storedEvents().map(({ target }) => target)
+    const other = {
+      ...siege!,
+      event: { ...siege!.event!, calendar: { id: 10, shortId: "e", name: "Elves" } }
+    }
+    worldEvents = () => ({ data: [wreck!, other], hasMore: false, hasSeveralCalendars: true })
+    await mountList()
+    await openAdd()
+    await pickTab("events")
+    await vi.waitFor(() => expect(options()).toHaveLength(2))
+    expect(allByTestId("character-relationship-calendar").map(text)).toEqual(["Tides", "Elves"])
+    await press("ArrowDown")
+    const active = document.getElementById(search().getAttribute("aria-activedescendant")!)
+    expect(text(active)).toContain("Siege")
+    await press("Enter")
+    expect(text(byTestId("character-relationship-chosen"))).toContain("Siege")
+  })
+
+  it("leads to the calendars when the world has no events, and can try again", async () => {
+    worldEvents = () => {
+      throw createError({ statusCode: 500 })
+    }
+    await mountList()
+    await openAdd()
+    await pickTab("events")
+    await vi.waitFor(() => expect(byTestId("character-relationship-retry")).not.toBeNull())
+    expect(document.body.textContent).toContain("Error: the events could not be loaded.")
+    worldEvents = () => ({ data: [], hasMore: false, hasSeveralCalendars: false })
+    await click(byTestId("character-relationship-retry"))
+    await vi.waitFor(() =>
+      expect(text(byTestId("character-relationship-none"))).toBe(
+        "This world has no events to choose from. Add some to its calendars."
+      )
+    )
+    expect(byTestId("character-relationship-none")!.querySelector("a")!.getAttribute("href")).toBe(
+      "/my/worlds/3"
+    )
+  })
+
+  it("starts on the events when they are shown, and when another one is to be chosen", async () => {
+    await mountList([...stored(), ...storedEvents()])
+    await openTab("events")
+    await click(byTestId("character-relationship-add"))
+    await vi.waitFor(() => expect(options()).toHaveLength(2))
+    await click(byTestId("character-relationship-cancel"))
+    await vi.waitFor(() => expect(byTestId("character-relationship-form")).toBeNull())
+
+    await openMenu(0, "edit")
+    await vi.waitFor(() => expect(field()?.value).toBe("witness"))
+    await click(byTestId("character-relationship-change"))
+    await vi.waitFor(() => expect(options()).toHaveLength(2))
+    expect(document.activeElement).toBe(search())
   })
 
   it("says when no name matches, and lets the target be changed", async () => {

@@ -205,6 +205,55 @@ describe("relationship maps", async () => {
     await Promise.all([page.close(), visitor.close()])
   })
 
+  it.each([1440, 375])(
+    "adds an event to the map and links a character to it at %ipx",
+    async (width) => {
+      const isPhone = width < 768
+      const world = await createWorld(gm)
+      const [tides, elves] = await Promise.all([createCalendar(world.id), createCalendar(world.id)])
+      const ilse = await createCharacter(world.id, "Ilse Marrow")
+      await Promise.all([
+        createEvent(tides.id, "Siège de Port-Cendre"),
+        createEvent(tides.id, "Market day of the salt merchants along the northern quay"),
+        createEvent(elves.id, "Portes closes", undefined, { hidden: true })
+      ])
+      const map = await createRelationshipMap(world.id, "Crew", [{ characterId: ilse.id }])
+      const page = await open(gm, width, `/my/maps/${map.id}`)
+
+      await page.getByTestId("map-add").click()
+      await page.getByTestId("map-add-tab-events").click()
+      const options = page.getByTestId("map-add-option")
+      await expect.poll(() => options.count()).toBe(3)
+      expect(await page.getByTestId("map-add-calendar").count()).toBe(2)
+      const fit = (rows: Element[]) => rows.every((row) => row.scrollWidth <= row.clientWidth)
+      expect(await options.evaluateAll(fit)).toBe(true)
+      await page.getByTestId("map-add-search").fill("PORT")
+      await expect.poll(() => options.count()).toBe(2)
+      expect(await violations(page, '[role="alertdialog"]')).toEqual([])
+      await fits(page)
+      await options.filter({ hasText: "Siège" }).click()
+      await page.getByTestId("map-add-submit").click()
+      await expect.poll(() => page.getByTestId("map-item").count()).toBe(2)
+      await saved(page)
+
+      if (isPhone) {
+        await page.getByTestId("map-fit").tap()
+        await plus(page, "Ilse Marrow").tap()
+        const events = page.getByTestId("character-relationship-option")
+        await expect.poll(() => events.count()).toBe(1)
+        expect(await violations(page, '[role="alertdialog"]')).toEqual([])
+        await events.click()
+      } else await drag(page, plus(page, "Ilse Marrow"), item(page, "Siège"))
+      await page.getByText('During "Siège de Port-Cendre", Ilse Marrow is').waitFor()
+      await name(page, "strategist")
+      const expected = ['Ilse Marrow, strategist during "Siège de Port-Cendre"']
+      await expect.poll(() => arrows(page)).toEqual(expected)
+      await page.goto(page.url(), { waitUntil: "hydration" })
+      await expect.poll(() => arrows(page)).toEqual(expected)
+      await page.close()
+    }
+  )
+
   it.each([1440, 375])("leads from an event to its day on the calendar at %ipx", async (width) => {
     const world = await createWorld(gm)
     const calendar = await createCalendar(world.id)

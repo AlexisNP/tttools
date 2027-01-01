@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, describe, expect, inject, it } from "vitest"
 import { setup } from "@nuxt/test-utils/e2e"
-import type { RelationshipTarget } from "@@/models/Relationships"
+import type { EventSearchPage } from "@@/models/Relationships"
 import { toSearchText } from "~/utils/text/search"
 import { call } from "../helpers/api"
 import {
@@ -88,7 +88,7 @@ describe("searching the events of a world in the API", async () => {
     )
     const { status, body } = await call(gm, "GET", `/api/worlds/${worldId}/events?${params}`)
     expect(status, params.toString()).toBe(200)
-    return body as { data: RelationshipTarget[]; hasMore: boolean }
+    return body as EventSearchPage
   }
   const names = async (...args: Parameters<typeof search>) =>
     (await search(...args)).data.map(({ name }) => name)
@@ -120,8 +120,9 @@ describe("searching the events of a world in the API", async () => {
       createEvent(draft.id, "Gala to come", { day: 1, month: 0, year: 1 })
     ])
 
-    const { data, hasMore } = await search({ search: "gala" })
-    expect(hasMore).toBe(false)
+    const { data, hasMore, hasSeveralCalendars } = await search({ search: "gala" })
+    expect([hasMore, hasSeveralCalendars]).toEqual([false, true])
+    expect((await search({}, titles.id)).hasSeveralCalendars).toBe(false)
     expect(data.map(({ name, isPrivate }) => [name, isPrivate])).toEqual([
       ["Gala of old", false],
       ["Gala plot", true],
@@ -186,7 +187,7 @@ describe("searching the events of a world in the API", async () => {
 
     const elsewhere = await call(other, "GET", path)
     expect(elsewhere.status).toBe(200)
-    expect(elsewhere.body).toEqual({ data: [], hasMore: false })
+    expect(elsewhere.body).toEqual({ data: [], hasMore: false, hasSeveralCalendars: false })
 
     for (const query of ["page=0", "page=two", "search=a&search=b"]) {
       const { status, body } = await call(gm, "GET", `${path}?${query}`)

@@ -2,7 +2,7 @@ import type { SupabaseClient } from "@supabase/supabase-js"
 import type { Calendar } from "@@/models/CalendarConfig"
 import type { CalendarEvent } from "@@/models/CalendarEvent"
 import { isPrivateEvent } from "@@/models/Category"
-import type { RelationshipTarget } from "@@/models/Relationships"
+import type { EventSearchPage, RelationshipTarget } from "@@/models/Relationships"
 import { compareRPGDates } from "#shared/utils/calendar"
 
 export const TARGET_EVENT_FIELDS = `
@@ -62,17 +62,20 @@ export async function searchEventTargets(
   client: SupabaseClient,
   worldId: number,
   { search, page }: { search: string; page: number }
-): Promise<{ data: RelationshipTarget[]; hasMore: boolean }> {
-  const { data, error } = await client
-    .rpc("search_world_events", {
-      target_world: worldId,
-      words: search,
-      page_start: (page - 1) * SEARCH_PAGE_SIZE,
-      page_size: SEARCH_PAGE_SIZE + 1
-    })
-    .select(TARGET_EVENT_FIELDS)
-    .overrideTypes<StoredTargetEvent[], { merge: false }>()
-  if (error) throw unknownError()
+): Promise<EventSearchPage> {
+  const [{ data, error }, { count, error: countError }] = await Promise.all([
+    client
+      .rpc("search_world_events", {
+        target_world: worldId,
+        words: search,
+        page_start: (page - 1) * SEARCH_PAGE_SIZE,
+        page_size: SEARCH_PAGE_SIZE + 1
+      })
+      .select(TARGET_EVENT_FIELDS)
+      .overrideTypes<StoredTargetEvent[], { merge: false }>(),
+    client.from("calendars").select("id", { count: "exact", head: true }).eq("world_id", worldId)
+  ])
+  if (error || countError) throw unknownError()
 
   const found = data.toSorted(compareTargetEvents).slice(0, SEARCH_PAGE_SIZE)
   const writers = await readEventDateWriters(
@@ -81,7 +84,8 @@ export async function searchEventTargets(
   )
   return {
     data: found.flatMap((event) => toEventTarget(event, writers) ?? []),
-    hasMore: data.length > SEARCH_PAGE_SIZE
+    hasMore: data.length > SEARCH_PAGE_SIZE,
+    hasSeveralCalendars: found.length > 0 && (count ?? 0) > 1
   }
 }
 

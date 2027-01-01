@@ -6,6 +6,7 @@ import {
   createCalendar,
   createCharacter,
   createCharacterCategory,
+  createEvent,
   createSection,
   createUser,
   createWorld,
@@ -452,70 +453,90 @@ describe("a character's page", async () => {
     await Promise.all([page.close(), visitor.close()])
   })
 
-  it.each([1440, 375])("links a character to others and to a category at %ipx", async (width) => {
-    const isle = await createWorld(gm)
-    const [mira] = await Promise.all([
-      createCharacter(isle.id, "Mira Voss"),
-      createCharacter(isle.id, "Ilse Voss"),
-      createCharacter(isle.id, "Tobin Sel"),
-      createCharacterCategory(isle.id, "rebels", { color: "violet" })
-    ])
-    const page = await open(gm, width, `/my/characters/${mira!.id}`)
-    const form = page.getByTestId("character-relationship-form")
-    const add = async (target: string, name: string, hidden = false) => {
+  it.each([1440, 375])(
+    "links a character to others, to a category and to an event at %ipx",
+    async (width) => {
+      const isle = await createWorld(gm)
+      const [mira] = await Promise.all([
+        createCharacter(isle.id, "Mira Voss"),
+        createCharacter(isle.id, "Ilse Voss"),
+        createCharacter(isle.id, "Tobin Sel"),
+        createCharacterCategory(isle.id, "rebels", { color: "violet" })
+      ])
+      const page = await open(gm, width, `/my/characters/${mira!.id}`)
+      const form = page.getByTestId("character-relationship-form")
+      const add = async (target: string, name: string, hidden = false) => {
+        await page.getByTestId("character-relationship-add").click()
+        await page.getByTestId("character-relationship-search").fill(target)
+        await page.getByTestId("character-relationship-option").click()
+        await page.getByTestId("character-relationship-field").fill(name)
+        if (hidden) await page.getByTestId("character-relationship-hidden").click()
+        await page.getByTestId("character-relationship-save").click()
+        await form.waitFor({ state: "detached" })
+      }
+      const lines = async (from: typeof page) =>
+        (await from.getByTestId("character-relationship").allInnerTexts()).map((line) =>
+          line.split("\n").filter(Boolean)
+        )
+
       await page.getByTestId("character-relationship-add").click()
-      await page.getByTestId("character-relationship-search").fill(target)
-      await page.getByTestId("character-relationship-option").click()
-      await page.getByTestId("character-relationship-field").fill(name)
-      if (hidden) await page.getByTestId("character-relationship-hidden").click()
+      await page.getByTestId("character-relationship-option").first().waitFor()
+      expect(await violations(page, '[role="alertdialog"]')).toEqual([])
+      await page.getByTestId("character-relationship-cancel").click()
+      await form.waitFor({ state: "detached" })
+
+      await add("ilse", "big sister")
+      await add("tobin", "blackmails her", true)
+      await add("reb", "supporter")
+      const all = [
+        ["Ilse Voss", "big sister"],
+        ["Tobin Sel", "blackmails her", "Hidden from visitors"],
+        ["Rebels", "supporter"]
+      ]
+      expect(await lines(page)).toEqual(all)
+      await page.goto(page.url(), { waitUntil: "hydration" })
+      expect(await lines(page)).toEqual(all)
+
+      const visitor = await open(null, width, `/characters/${mira!.short_id}`)
+      expect(await lines(visitor)).toEqual([all[0], all[2]])
+      expect(await visitor.content()).not.toContain("blackmails")
+      expect(await visitor.content()).not.toContain("Tobin")
+      await visitor.getByRole("link", { name: "Ilse Voss" }).click()
+      await visitor.getByRole("heading", { level: 1, name: "Ilse Voss" }).waitFor()
+      expect(await visitor.getByTestId("character-relationships").count()).toBe(0)
+
+      await page.getByTestId("character-relationship-menu").nth(1).click()
+      await page.getByTestId("character-relationship-toggle").click()
+      await expect.poll(() => page.getByTestId("character-relationship-mark").count()).toBe(0)
+      await page.getByTestId("character-relationship-menu").first().click()
+      await page.getByTestId("character-relationship-delete").click()
+      await page
+        .getByTestId("character-delete-dialog")
+        .getByRole("button", { name: "Delete" })
+        .click()
+      await expect.poll(() => page.getByTestId("character-relationship").count()).toBe(2)
+      await visitor.goto(url(`/characters/${mira!.short_id}`), { waitUntil: "hydration" })
+      expect(await lines(visitor)).toEqual([all[1]!.slice(0, 2), all[2]])
+
+      await page.getByTestId("character-relationship-add").click()
+      await page.getByTestId("character-relationship-tab-events").click()
+      await page.getByRole("link", { name: "its calendars" }).waitFor()
+      await page.getByTestId("character-relationship-cancel").click()
+      await form.waitFor({ state: "detached" })
+      await createEvent((await createCalendar(isle.id)).id, "Siege", { day: 3, month: 1, year: 5 })
+      await page.getByTestId("character-relationship-add").click()
+      await page.getByTestId("character-relationship-tab-events").click()
+      await page.getByTestId("character-relationship-option").filter({ hasText: "Siege" }).click()
+      await page.getByTestId("character-relationship-field").fill("wounded")
       await page.getByTestId("character-relationship-save").click()
       await form.waitFor({ state: "detached" })
+      expect(await lines(page)).toEqual([["Siege", "wounded", "3 Secundo 5"]])
+      await visitor.goto(url(`/characters/${mira!.short_id}`), { waitUntil: "hydration" })
+      await visitor.getByTestId("character-relationships-tab-events").click()
+      expect(await lines(visitor)).toEqual([["Siege", "wounded", "3 Secundo 5"]])
+      await Promise.all([page.close(), visitor.close()])
     }
-    const lines = async (from: typeof page) =>
-      (await from.getByTestId("character-relationship").allInnerTexts()).map((line) =>
-        line.split("\n").filter(Boolean)
-      )
-
-    await page.getByTestId("character-relationship-add").click()
-    await page.getByTestId("character-relationship-option").first().waitFor()
-    expect(await violations(page, '[role="alertdialog"]')).toEqual([])
-    await page.getByTestId("character-relationship-cancel").click()
-    await form.waitFor({ state: "detached" })
-
-    await add("ilse", "big sister")
-    await add("tobin", "blackmails her", true)
-    await add("reb", "supporter")
-    const all = [
-      ["Ilse Voss", "big sister"],
-      ["Tobin Sel", "blackmails her", "Hidden from visitors"],
-      ["Rebels", "supporter"]
-    ]
-    expect(await lines(page)).toEqual(all)
-    await page.goto(page.url(), { waitUntil: "hydration" })
-    expect(await lines(page)).toEqual(all)
-
-    const visitor = await open(null, width, `/characters/${mira!.short_id}`)
-    expect(await lines(visitor)).toEqual([all[0], all[2]])
-    expect(await visitor.content()).not.toContain("blackmails")
-    expect(await visitor.content()).not.toContain("Tobin")
-    await visitor.getByRole("link", { name: "Ilse Voss" }).click()
-    await visitor.getByRole("heading", { level: 1, name: "Ilse Voss" }).waitFor()
-    expect(await visitor.getByTestId("character-relationships").count()).toBe(0)
-
-    await page.getByTestId("character-relationship-menu").nth(1).click()
-    await page.getByTestId("character-relationship-toggle").click()
-    await expect.poll(() => page.getByTestId("character-relationship-mark").count()).toBe(0)
-    await page.getByTestId("character-relationship-menu").first().click()
-    await page.getByTestId("character-relationship-delete").click()
-    await page
-      .getByTestId("character-delete-dialog")
-      .getByRole("button", { name: "Delete" })
-      .click()
-    await expect.poll(() => page.getByTestId("character-relationship").count()).toBe(2)
-    await visitor.goto(url(`/characters/${mira!.short_id}`), { waitUntil: "hydration" })
-    expect(await lines(visitor)).toEqual([all[1]!.slice(0, 2), all[2]])
-    await Promise.all([page.close(), visitor.close()])
-  })
+  )
 
   it.each([1440, 375])("passes axe with a selection and its dialog at %ipx", async (width) => {
     const isle = await createWorld(gm)

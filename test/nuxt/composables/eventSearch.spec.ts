@@ -24,7 +24,7 @@ const fetchMock = vi.fn(
         ...query,
         answer: async (names, hasMore = false) => {
           if (names instanceof Error) reject(names)
-          else resolve({ data: names.map(event), hasMore })
+          else resolve({ data: names.map(event), hasMore, hasSeveralCalendars: names.length > 1 })
           await flushPromises()
         }
       })
@@ -122,6 +122,16 @@ describe("useEventSearch", () => {
     expect(hasMore.value).toBe(false)
     await loadMore()
     expect(requests()).toEqual([":1", ":2", ":3", "ccc:1"])
+  })
+
+  it("shows nothing when a search for new words fails", async () => {
+    const { load, type, names, hasFailed, hasSeveralCalendars } = await mountSearch()
+    void load()
+    await sent[0]!.answer(["A", "BB"])
+    expect(hasSeveralCalendars.value).toBe(true)
+    await type("pact")
+    await sent[1]!.answer(new Error("down"))
+    expect([hasFailed.value, names()]).toEqual([true, undefined])
   })
 
   it("keeps what is shown when a request fails, and asks for the same again", async () => {

@@ -8,8 +8,8 @@ import {
   PhEyeClosed,
   PhLink,
   PhPencilSimple,
+  PhPlus,
   PhTrash,
-  PhUserPlus,
   PhWarningCircle
 } from "@phosphor-icons/vue"
 import { MAP_ITEMS_MAX, type MapItem, type RelationshipMap } from "@@/models/RelationshipMaps"
@@ -295,7 +295,7 @@ async function copyLink() {
             data-testid="map-add"
             @click="openAdding"
           >
-            <PhUserPlus size="18" />
+            <PhPlus size="18" />
             <span class="max-md:sr-only">{{ $t("entity.map.add") }}</span>
           </UiButton>
           <UiButton
@@ -399,7 +399,7 @@ async function copyLink() {
           data-testid="map-empty-add"
           @click="openAdding"
         >
-          <PhUserPlus size="18" />
+          <PhPlus size="18" />
           {{ $t("entity.map.add") }}
         </UiButton>
       </div>
@@ -435,10 +435,11 @@ async function copyLink() {
     </div>
 
     <LazyMapAddItems
-      v-if="hasOpenedAdding"
+      v-if="hasOpenedAdding && map.world"
       :open="isAdding"
       :items
       :targets
+      :world-id="map.world.id!"
       :has-failed
       @add="handleAdded"
       @retry="load"
