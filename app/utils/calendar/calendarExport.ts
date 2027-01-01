@@ -9,7 +9,13 @@ import {
   type CalendarExportCalendar
 } from "@@/models/CalendarExport"
 import { inCalendarOrder } from "@@/models/CalendarMonth"
-import { categoryNameKey, isPrivateEvent } from "@@/models/Category"
+import {
+  categoryNameKey,
+  isPrivateEvent,
+  isSecretCategory,
+  onlySecretCategoryKeys,
+  type Category
+} from "@@/models/Category"
 import type { RPGDate } from "@@/models/Date"
 import { brokenEventIssue, calendarFrame } from "#shared/utils/calendar"
 import { withoutMentions } from "#shared/utils/mentions"
@@ -43,7 +49,7 @@ function dateOf({ day, month, year }: RPGDate): RPGDate {
 }
 
 /**
- * An event as a file holds it: its category as an index in the file's categories, and only the
+ * An event as a file holds it: its categories as indexes in the file's categories, and only the
  * fields it has, so the file stays short and readable
  */
 function eventOf(
@@ -51,7 +57,14 @@ function eventOf(
   categoryIndexes: Map<string, number>,
   withPrivate: boolean
 ): CalendarEventInput {
-  const category = event.category ? categoryIndexes.get(categoryNameKey(event.category.name)) : null
+  const indexOf = ({ name }: Category) => categoryIndexes.get(categoryNameKey(name))
+  const category = event.category ? indexOf(event.category) : null
+  const otherCategories = (event.secondaryCategories ?? []).flatMap((other) => {
+    const index = indexOf(other)
+    const secret = isSecretCategory(other)
+    if (index === undefined || (secret && !withPrivate)) return []
+    return [{ category: index, ...(secret && { secret }) }]
+  })
 
   return {
     title: event.title,
@@ -71,6 +84,7 @@ function eventOf(
       }
     }),
     ...(category != null && { category }),
+    ...(otherCategories.length && { otherCategories }),
     ...(event.wiki && { wiki: event.wiki }),
     ...(event.orphaned && { orphaned: true }),
     ...(event.orphaned && event.removedMonths && { removedMonths: { ...event.removedMonths } })
@@ -79,20 +93,25 @@ function eventOf(
 
 /**
  * A calendar as a file: everything it takes to create it again, from a calendar loaded in full
- * (with its events, categories and moons). Secondary categories are left out: the app never
- * stores any (their table has no policies, so the GM cannot write to it). So are broken events
- * (see `brokenEventIssue`): the import would refuse them. Orphaned events go in the file.
+ * (with its events, categories and moons). Broken events are left out (see `brokenEventIssue`):
+ * the import would refuse them. Orphaned events go in the file.
  */
 export function toCalendarExport(
   calendar: Calendar,
   { withPrivate, now = new Date() }: CalendarExportOptions
 ): CalendarExport {
-  const categories = calendar.categories.filter((category) => withPrivate || !category.hidden)
+  const weekdays = calendar.weekdays ?? []
+  const frame = calendarFrame(calendar.months, calendar.leapRules ?? [], calendar.eras ?? [])
+  const events = calendar.events
+    .filter((event) => withPrivate || !isPrivateEvent(event))
+    .filter((event) => !brokenEventIssue(event, frame))
+  const secretKeys = onlySecretCategoryKeys(events)
+  const categories = calendar.categories.filter(
+    ({ name, hidden }) => withPrivate || (!hidden && !secretKeys.has(categoryNameKey(name)))
+  )
   const categoryIndexes = new Map(
     categories.map((category, index) => [categoryNameKey(category.name), index])
   )
-  const weekdays = calendar.weekdays ?? []
-  const frame = calendarFrame(calendar.months, calendar.leapRules ?? [], calendar.eras ?? [])
 
   const exported: CalendarExportCalendar = {
     name: calendar.name,
@@ -144,10 +163,7 @@ export function toCalendarExport(
         shadowColor,
         hidden
       })),
-    events: calendar.events
-      .filter((event) => withPrivate || !isPrivateEvent(event))
-      .filter((event) => !brokenEventIssue(event, frame))
-      .map((event) => eventOf(event, categoryIndexes, withPrivate))
+    events: events.map((event) => eventOf(event, categoryIndexes, withPrivate))
   }
 
   return {

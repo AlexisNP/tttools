@@ -148,8 +148,8 @@ describe("event categories", async () => {
     await page.getByRole("button", { name: "Actions" }).click()
     await page.getByRole("option", { name: "Edit" }).click()
     const dialog = page.getByRole("dialog").filter({ has: page.locator("#new-event-title") })
-    await dialog.getByTestId("remove-category").click()
-    await expect.poll(() => dialog.getByText("Add a primary category").isVisible()).toBe(true)
+    await dialog.getByTestId("event-category-remove").click()
+    await expect.poll(() => dialog.getByTestId("event-category-chosen").count()).toBe(0)
     await dialog.getByRole("button", { name: "Save" }).click()
 
     await expect.poll(stored).toBeNull()
@@ -157,6 +157,70 @@ describe("event categories", async () => {
       .poll(() => eventTile(page, "Naissance du prince").getAttribute("class"))
       .toContain("element-none")
     await page.close()
+  })
+
+  it("adds categories to an event, and hides some from visitors on that event only", async () => {
+    const { calendar } = await createCategoriesCalendar()
+    await createCategory(calendar.id, "Complots", "violet", true)
+    const gmPage = await openPage(`/calendars/${calendar.short_id}`, { asGm: true })
+    const openForm = async () => {
+      await eventTile(gmPage, "Grand bal").dblclick()
+      return gmPage.getByRole("dialog").filter({ has: gmPage.locator("#new-event-title") })
+    }
+    const save = async (dialog: Awaited<ReturnType<typeof openForm>>) => {
+      await dialog.getByRole("button", { name: "Save" }).click()
+      await expect.poll(() => dialog.count()).toBe(0)
+    }
+    const visitor = await openPage(`/calendars/${calendar.short_id}`)
+    const seen = async () => {
+      await visitor.goto(visitor.url(), { waitUntil: "hydration" })
+      await eventTile(visitor, "Mort du roi").first().waitFor()
+      if (!(await eventTile(visitor, "Grand bal").count())) return null
+      await eventTile(visitor, "Grand bal").click()
+      const names = visitor.getByTestId("event-categories").locator("li")
+      await names.first().waitFor()
+      return (await names.allTextContents()).map((name) => name.trim())
+    }
+
+    let dialog = await openForm()
+    await dialog.getByTestId("event-category-add").click()
+    for (const name of ["Naissance", "Décès"]) {
+      await gmPage.getByTestId("event-category-option").filter({ hasText: name }).click()
+    }
+    await gmPage.keyboard.press("Escape")
+    await dialog.getByTestId("event-colour").click()
+    await gmPage.getByRole("option", { name: "Décès" }).click()
+    await save(dialog)
+    await expect
+      .poll(() => eventTile(gmPage, "Grand bal").getAttribute("class"))
+      .toContain("element-black")
+    expect(await seen()).toEqual(["Décès", "Naissance"])
+
+    dialog = await openForm()
+    await dialog.getByRole("button", { name: "Hide Décès from visitors" }).click()
+    await save(dialog)
+    expect(await seen()).toEqual(["Naissance"])
+    expect(await visitor.content()).not.toContain('"secret"')
+    await expect
+      .poll(() => eventTile(gmPage, "Grand bal").getAttribute("class"))
+      .toContain("element-lime")
+
+    dialog = await openForm()
+    await dialog.getByTestId("event-category-add").click()
+    await gmPage.getByTestId("event-category-option").filter({ hasText: "Complots" }).click()
+    await gmPage.keyboard.press("Escape")
+    await dialog.getByTestId("event-category-private").waitFor()
+    await save(dialog)
+    expect(await seen()).toBeNull()
+
+    dialog = await openForm()
+    await dialog.getByRole("button", { name: "Hide Complots from visitors" }).click()
+    await expect.poll(() => dialog.getByTestId("event-category-private").count()).toBe(0)
+    await save(dialog)
+    expect(await seen()).toEqual(["Naissance"])
+    expect(await visitor.content()).not.toContain("Complots")
+    await visitor.close()
+    await gmPage.close()
   })
 
   it("hides the events of a hidden category from visitors", async () => {

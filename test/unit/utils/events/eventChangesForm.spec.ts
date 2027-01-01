@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest"
 import { EVENT_LOCATION_MAX } from "@@/models/CalendarEvent"
 import { DATE_SHIFT_MAX } from "@@/models/Date"
+import type { CategoryChangeMap } from "~/utils/category/categoryChanges"
 import {
   isValidFormEventChanges,
   toEventChanges,
@@ -17,8 +18,15 @@ describe("changes to several events, as the form holds them", () => {
   })
 
   it("sends only the fields that change", () => {
-    expect(toEventChanges(form({ category: "3" }))).toEqual({ category: 3 })
-    expect(toEventChanges(form({ category: "none" }))).toEqual({ category: null })
+    const categories: CategoryChangeMap = new Map([
+      [3, "add"],
+      [4, "remove"]
+    ])
+    expect(toEventChanges(form({ categories }))).toEqual({
+      addCategoryIds: [3],
+      removeCategoryIds: [4]
+    })
+    expect(isValidFormEventChanges(form({ categories }))).toBe(true)
     expect(toEventChanges(form({ visibility: "public" }))).toEqual({ hidden: false })
     expect(toEventChanges(form({ visibility: "hidden" }))).toEqual({ hidden: true })
     expect(toEventChanges(form({ place: "remove", newPlace: "Ford" }))).toEqual({ location: null })

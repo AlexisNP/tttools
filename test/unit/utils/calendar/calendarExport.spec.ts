@@ -240,6 +240,95 @@ describe("toCalendarExport", () => {
     expect(JSON.stringify(shared)).not.toMatch(/Notes du MJ|Séance 1|Complot|Ruidus/)
   })
 
+  describe("of events with several categories", () => {
+    const plots: Category = { id: 13, name: "Complots", color: "violet", hidden: false }
+    const wars: Category = { id: 14, name: "Batailles", color: "red", hidden: false }
+    const several: Calendar = {
+      ...calendar,
+      categories: [feasts, notes, plots, wars],
+      events: [
+        {
+          title: "Noces sanglantes",
+          startDate: date(1, 0, 3),
+          category: wars,
+          secondaryCategories: [{ ...plots, secret: true }, feasts, { ...notes, secret: true }]
+        },
+        {
+          title: "Serment",
+          startDate: date(2, 0, 3),
+          category: null,
+          secondaryCategories: [{ ...plots, secret: true }]
+        },
+        { title: "Trahison", startDate: date(3, 0, 3), category: plots, hidden: true }
+      ]
+    }
+
+    it("keeps them all for the GM, and which are secret", () => {
+      const { events } = toCalendarExport(several, { withPrivate: true, now }).calendar
+
+      expect(events).toEqual([
+        {
+          title: "Noces sanglantes",
+          startDate: date(1, 0, 3),
+          category: 3,
+          otherCategories: [
+            { category: 2, secret: true },
+            { category: 0 },
+            { category: 1, secret: true }
+          ]
+        },
+        {
+          title: "Serment",
+          startDate: date(2, 0, 3),
+          otherCategories: [{ category: 2, secret: true }]
+        },
+        { title: "Trahison", startDate: date(3, 0, 3), hidden: true, category: 2 }
+      ])
+    })
+
+    it("leaves secret ones out for players, their names too when no exported event shows them", () => {
+      const shared = toCalendarExport(several, { withPrivate: false, now }).calendar
+
+      expect(shared.categories.map(({ name }) => name)).toEqual(["Fêtes", "Batailles"])
+      expect(shared.events).toEqual([
+        {
+          title: "Noces sanglantes",
+          startDate: date(1, 0, 3),
+          category: 1,
+          otherCategories: [{ category: 0 }]
+        },
+        { title: "Serment", startDate: date(2, 0, 3) }
+      ])
+      expect(JSON.stringify(shared)).not.toMatch(/secret|Complots|Notes du MJ/)
+    })
+
+    it("keeps the name of a category players see on another event", () => {
+      const seen = [...several.events.slice(0, 2), { ...several.events[2]!, hidden: false }]
+      const shared = toCalendarExport(
+        { ...several, events: seen },
+        { withPrivate: false, now }
+      ).calendar
+
+      expect(shared.categories.map(({ name }) => name)).toEqual(["Fêtes", "Complots", "Batailles"])
+      expect(shared.events[2]).toMatchObject({ title: "Trahison", category: 1 })
+      expect(JSON.stringify(shared)).not.toContain("secret")
+    })
+
+    it("gives them back when the file is read", () => {
+      const file = JSON.parse(JSON.stringify(toCalendarExport(several, { withPrivate: true, now })))
+      expect(fromCalendarExport(file, 9)).toMatchObject({
+        success: true,
+        data: {
+          events: [
+            { category: 3, otherCategories: [{ category: 2, secret: true }, {}, {}] },
+            {},
+            {}
+          ]
+        }
+      })
+    })
+  })
+
   it("keeps the links to characters, but only their names for players", () => {
     const linked = {
       ...calendar,

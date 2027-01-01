@@ -12,7 +12,6 @@ import {
   PhHourglassLow,
   PhMapPinArea,
   PhDotsThreeOutlineVertical,
-  PhEye,
   PhFlag,
   PhRepeat,
   PhClockCounterClockwise
@@ -187,21 +186,7 @@ function deployDeleteModal() {
         </template>
       </div>
 
-      <template v-if="event.category || event.secondaryCategories">
-        <ul class="flex gap-1">
-          <li v-if="event.category">
-            <UiBadge class="border-current font-bold text-inherit lowercase" variant="outline">
-              {{ event.category?.name }}
-            </UiBadge>
-          </li>
-
-          <li v-for="cat in event.secondaryCategories" :key="cat.id">
-            <UiBadge class="border-current text-inherit lowercase" variant="outline">
-              {{ cat.name }}
-            </UiBadge>
-          </li>
-        </ul>
-      </template>
+      <CalendarEventCategories :event />
 
       <template v-if="event.description">
         <hr class="border-border mt-2" />
@@ -310,26 +295,7 @@ function deployDeleteModal() {
     </nav>
 
     <template v-if="isPrivate" #corner>
-      <UiTooltipProvider :delay-duration="250">
-        <UiTooltip>
-          <UiTooltipTrigger as-child>
-            <UiBadge class="absolute -top-2 right-2 flex gap-1">
-              <PhEye size="16" weight="fill" /> {{ $t("entity.calendar.event.isHidden") }}
-            </UiBadge>
-          </UiTooltipTrigger>
-          <UiTooltipContent>
-            <p data-testid="private-reason">
-              {{
-                event.hidden
-                  ? $t("entity.calendar.event.hiddenTooltip")
-                  : $t("entity.calendar.event.hiddenByCategoryTooltip", {
-                      category: event.category?.name
-                    })
-              }}
-            </p>
-          </UiTooltipContent>
-        </UiTooltip>
-      </UiTooltipProvider>
+      <CalendarEventHiddenBadge :event class="absolute -top-2 right-2" />
     </template>
   </CalendarEventDetailsContent>
 </template>

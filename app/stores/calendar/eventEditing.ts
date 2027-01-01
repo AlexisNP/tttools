@@ -1,4 +1,6 @@
+import type { Calendar } from "@@/models/CalendarConfig"
 import type { CalendarEvent, EventChanges } from "@@/models/CalendarEvent"
+import { eventCategories, isSecretCategory } from "@@/models/Category"
 import { movedEventDates } from "#shared/utils/calendar"
 import type { CalendarEvents } from "./events"
 import type { CalendarStructure } from "./structure"
@@ -6,15 +8,11 @@ import type { CalendarStructure } from "./structure"
 /** The event being created, edited or deleted, and the requests that save it */
 export function useCalendarEventEditing({
   activeCalendar,
-  categories,
   defaultDate,
   frame,
   weekLength,
   baseEvents
-}: Pick<
-  CalendarStructure,
-  "activeCalendar" | "categories" | "defaultDate" | "frame" | "weekLength"
-> &
+}: Pick<CalendarStructure, "activeCalendar" | "defaultDate" | "frame" | "weekLength"> &
   Pick<CalendarEvents, "baseEvents">) {
   const lastActiveEvent = ref<CalendarEvent | null>()
   const isCreatingEvent = ref<boolean>(false)
@@ -37,6 +35,19 @@ export function useCalendarEventEditing({
     eventSkeleton.value = { title: "", startDate: defaultDate.value, hidden: false }
   }
 
+  function skeletonBody() {
+    const { category: _, secondaryCategories: __, ...event } = eventSkeleton.value
+    const linked = eventCategories(eventSkeleton.value).filter(({ id }) => id !== undefined)
+    return {
+      event: {
+        ...event,
+        categoryIds: linked.map(({ id }) => id),
+        secretCategoryIds: linked.filter(isSecretCategory).map(({ id }) => id)
+      },
+      calendarId: activeCalendar.value?.id
+    }
+  }
+
   /** Creates the skeleton event: the form has checked it beforehand */
   async function submitSkeleton() {
     abortController = new AbortController()
@@ -45,7 +56,7 @@ export function useCalendarEventEditing({
     try {
       const res = await $fetch("/api/calendars/events/create", {
         method: "POST",
-        body: { event: eventSkeleton.value, calendarId: activeCalendar.value?.id },
+        body: skeletonBody(),
         signal: abortController.signal
       })
 
@@ -66,7 +77,7 @@ export function useCalendarEventEditing({
     try {
       const res = await $fetch(`/api/calendars/events/${eventSkeleton.value.id}`, {
         method: "PATCH",
-        body: { event: eventSkeleton.value, calendarId: activeCalendar.value?.id },
+        body: skeletonBody(),
         signal: abortController.signal
       })
 
@@ -80,20 +91,25 @@ export function useCalendarEventEditing({
     }
   }
 
+  async function reloadEvents(id: number | undefined) {
+    const { data } = await tryCatch(
+      $fetch<{ data: Calendar | null }>("/api/calendars/query", { query: { id, full: true } })
+    )
+    if (data?.data && activeCalendar.value?.id === id) baseEvents.value = data.data.events
+  }
+
   async function updateEvents(ids: number[], changes: EventChanges) {
     isUpdatingEvent.value = true
+    const calendarId = activeCalendar.value?.id
 
     try {
-      await $fetch(`/api/calendars/${activeCalendar.value?.id}/events`, {
+      await $fetch(`/api/calendars/${calendarId}/events`, {
         method: "PATCH",
         body: { ids, changes }
       })
 
-      const { category, hidden, location, shift } = changes
+      const { hidden, location, shift, ...categoryChanges } = changes
       const changed: Partial<CalendarEvent> = {
-        ...(category !== undefined && {
-          category: toRaw(categories.value.find(({ id }) => id === category)) ?? null
-        }),
         ...(hidden !== undefined && { hidden }),
         ...(location !== undefined && { location: location ?? undefined })
       }
@@ -109,6 +125,8 @@ export function useCalendarEventEditing({
         const saved = toRaw(event)
         return { ...saved, ...changed, ...newDates(saved) }
       })
+
+      if (Object.keys(categoryChanges).length) await reloadEvents(calendarId)
     } finally {
       isUpdatingEvent.value = false
     }

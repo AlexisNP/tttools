@@ -1,8 +1,13 @@
 import { patchEventsSchema } from "@@/models/CalendarEvent"
 
-const EVENTS_ERRORS = {
-  ...issuesByCode(["changes", "category"], {
-    unknown_category: "Cette catégorie n'est pas dans ce calendrier."
+const TOO_MANY = issuesByCode(["changes", "addCategoryIds"], {
+  too_many_event_categories: TOO_MANY_EVENT_CATEGORIES
+})
+const EVENTS_ERRORS: Record<string, RequestIssue | undefined> = {
+  ...TOO_MANY,
+  too_many_rows: TOO_MANY.too_many_event_categories,
+  ...issuesByCode("changes", {
+    unknown_category: "Une de ces catégories n'est pas dans ce calendrier."
   }),
   ...UNKNOWN_EVENT
 }

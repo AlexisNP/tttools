@@ -126,10 +126,16 @@ export async function createCalendar(
   return calendar
 }
 
-export async function createCategory(calendarId: number, name: string, color = "red") {
+export async function createCategory(
+  calendarId: number,
+  name: string,
+  color = "red",
+  hidden = false
+) {
   return insert<{ id: number; name: string }>("calendar_event_categories", {
     name,
     color,
+    hidden,
     calendar_id: calendarId
   })
 }
@@ -138,14 +144,38 @@ export async function createEvent(
   calendarId: number,
   title: string,
   startDate: RPGDate = today,
-  extra: Record<string, unknown> = {}
+  {
+    categoryIds = [],
+    secretCategoryIds = [],
+    ...extra
+  }: Record<string, unknown> & { categoryIds?: number[]; secretCategoryIds?: number[] } = {}
 ) {
-  return insert<{ id: number; title: string }>("calendar_events", {
+  const mainId = categoryIds.find((id) => !secretCategoryIds.includes(id))
+  const event = await insert<{ id: number; title: string }>("calendar_events", {
     title,
     start_date: startDate,
     calendar_id: calendarId,
+    ...(mainId && { category: mainId }),
     ...extra
   })
+  const others = categoryIds.filter((id) => id !== mainId)
+  if (others.length) await addEventCategories(event.id, others, secretCategoryIds)
+  return event
+}
+
+export async function addEventCategories(
+  eventId: number,
+  categoryIds: number[],
+  secretCategoryIds: number[] = []
+) {
+  const { error } = await admin.from("calendar_event_categories_links").insert(
+    categoryIds.map((id) => ({
+      calendar_event_id: eventId,
+      calendar_event_category_id: id,
+      secret: secretCategoryIds.includes(id)
+    }))
+  )
+  if (error) throw new Error(`calendar_event_categories_links: ${error.message}`)
 }
 
 export async function createCharacter(

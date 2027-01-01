@@ -1,8 +1,9 @@
 import { eventChangesSchema, type EventChanges } from "@@/models/CalendarEvent"
 import { dateShiftSchema, type DateShift, type DateShiftUnit } from "@@/models/Date"
+import { toCategoryChanges, type CategoryChangeMap } from "~/utils/category/categoryChanges"
 
 export interface FormEventChanges {
-  category: string
+  categories: CategoryChangeMap
   dates: "keep" | "later" | "earlier"
   amount: string
   unit: DateShiftUnit
@@ -13,7 +14,7 @@ export interface FormEventChanges {
 
 export function toFormEventChanges(): FormEventChanges {
   return {
-    category: "keep",
+    categories: new Map(),
     dates: "keep",
     amount: "1",
     unit: "days",
@@ -35,10 +36,10 @@ export function toDateShift({
 }
 
 export function toEventChanges(form: FormEventChanges): EventChanges {
-  const { category, visibility, place, newPlace } = form
+  const { categories, visibility, place, newPlace } = form
   const shift = toDateShift(form)
   return {
-    ...(category !== "keep" && { category: category === "none" ? null : Number(category) }),
+    ...toCategoryChanges(categories),
     ...(shift && { shift }),
     ...(visibility !== "keep" && { hidden: visibility === "hidden" }),
     ...(place !== "keep" && { location: place === "remove" ? null : newPlace.trim() })

@@ -57,7 +57,9 @@ export function groupCharacters(
   categories: Category[],
   order: CharacterListOrder
 ): CharacterGroup[] {
-  if (order === "category") return groupByCategory(characters, categories)
+  if (order === "category") {
+    return groupByCategory(characters, categories, (character) => character.categories ?? [])
+  }
   if (!characters.length) return []
   return [{ key: "all", category: null, total: characters.length, items: characters }]
 }

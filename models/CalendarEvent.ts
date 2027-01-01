@@ -1,5 +1,5 @@
 import { z } from "zod"
-import type { Category } from "./Category"
+import { CATEGORY_MAX, categoryIdsSchema, type Category, type LinkedCategory } from "./Category"
 import type { Moderation } from "./Moderation"
 import { dateSchema, dateShiftSchema, type RPGDate } from "./Date"
 
@@ -48,7 +48,7 @@ export interface CalendarEvent {
   endDate?: RPGDate | null
   description?: string
   category?: Category | null
-  secondaryCategories?: Category[]
+  secondaryCategories?: LinkedCategory[]
   hidden?: boolean
   wiki?: string
   repeat?: EventRepeat | null
@@ -109,6 +109,7 @@ export const EVENT_TITLE_MAX = 120
 export const EVENT_DESCRIPTION_MAX = 2400
 export const EVENT_LOCATION_MAX = 160
 export const EVENT_WIKI_MAX = 2048
+export const EVENT_CATEGORIES_MAX = 10
 
 /**
  * Body validation schema for post requests (insert and update)
@@ -129,10 +130,13 @@ export const postEventBodySchema = z.object({
         color: z.string().nullable().default("black")
       })
       .optional()
-      .nullable()
+      .nullable(),
+    categoryIds: categoryIdsSchema.max(EVENT_CATEGORIES_MAX).optional(),
+    secretCategoryIds: categoryIdsSchema.max(EVENT_CATEGORIES_MAX).optional()
   }),
   calendarId: z.coerce.number().int().positive()
 })
+export type PostEventRequest = z.infer<typeof postEventBodySchema>
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 export function isCalendarEvent(object: any): object is CalendarEvent {
@@ -149,6 +153,8 @@ const eventIdsSchema = z.array(z.number().int().positive()).min(1).max(CALENDAR_
 export const eventChangesSchema = z
   .strictObject({
     category: z.number().int().positive().nullable().optional(),
+    addCategoryIds: categoryIdsSchema.max(EVENT_CATEGORIES_MAX).optional(),
+    removeCategoryIds: categoryIdsSchema.max(CATEGORY_MAX).optional(),
     hidden: z.boolean().optional(),
     location: z.string().trim().min(1).max(EVENT_LOCATION_MAX).nullable().optional(),
     shift: dateShiftSchema
@@ -158,9 +164,18 @@ export const eventChangesSchema = z
       })
       .optional()
   })
-  .refine((changes) => Object.values(changes).some((value) => value !== undefined), {
-    message: "At least one field must change"
-  })
+  .refine(
+    (changes) =>
+      Object.values(changes).some((value) =>
+        Array.isArray(value) ? value.length > 0 : value !== undefined
+      ),
+    { message: "At least one field must change" }
+  )
+  .refine(
+    ({ addCategoryIds, removeCategoryIds }) =>
+      !addCategoryIds?.some((id) => removeCategoryIds?.includes(id)),
+    { message: "A category is both added and removed", path: ["removeCategoryIds"] }
+  )
 
 export type EventChanges = z.infer<typeof eventChangesSchema>
 
@@ -199,6 +214,9 @@ export const calendarEventInputSchema = z.object({
   repeat: repeatSchema.optional().nullable(),
   /** Index in the calendar's categories, as sent */
   category: z.number().int().min(0).optional().nullable(),
+  otherCategories: z
+    .array(z.object({ category: z.number().int().min(0), secret: z.boolean().optional() }))
+    .optional(),
   wiki: eventWikiSchema.optional().nullable(),
   /** Whether the event's dates no longer exist in the calendar (see `CalendarEvent.orphaned`) */
   orphaned: z.boolean().default(false),
@@ -209,20 +227,43 @@ export const calendarEventInputSchema = z.object({
 export type CalendarEventInput = z.input<typeof calendarEventInputSchema>
 
 export interface CalendarEventInputIssue {
-  code: "unknown_category"
+  code: "unknown_category" | "same_category" | "too_many_categories"
   /** Index of the event, in the list as given */
   event: number
-  field: "category"
+  field: "category" | "otherCategories"
 }
 
-/** What keeps events sent with a new calendar from being saved: a category it was not sent with */
+/**
+ * What keeps events sent with a new calendar from being saved: a category it was not sent with,
+ * the same category twice, or too many of them
+ */
 export function calendarEventInputIssues(
-  events: Pick<CalendarEventInput, "category">[],
+  events: Pick<CalendarEventInput, "category" | "otherCategories">[],
   categoryCount: number
 ): CalendarEventInputIssue[] {
-  return events.flatMap((event, index) =>
-    event.category != null && event.category >= categoryCount
-      ? [{ code: "unknown_category" as const, event: index, field: "category" as const }]
-      : []
-  )
+  return events.flatMap(({ category, otherCategories = [] }, event) => {
+    const others = otherCategories.map((other) => other.category)
+    const all = category == null ? others : [category, ...others]
+    const issues: CalendarEventInputIssue[] = []
+
+    if (category != null && category >= categoryCount) {
+      issues.push({ code: "unknown_category", event, field: "category" })
+    }
+    if (others.some((other) => other >= categoryCount)) {
+      issues.push({ code: "unknown_category", event, field: "otherCategories" })
+    }
+    if (new Set(all).size < all.length) {
+      issues.push({ code: "same_category", event, field: "otherCategories" })
+    }
+    if (all.length > EVENT_CATEGORIES_MAX) {
+      issues.push({ code: "too_many_categories", event, field: "otherCategories" })
+    }
+    return issues
+  })
+}
+
+export const EVENT_INPUT_ISSUE_MESSAGES: Record<CalendarEventInputIssue["code"], string> = {
+  unknown_category: "An event is in a category the calendar is not sent with",
+  same_category: "An event is in the same category twice",
+  too_many_categories: `An event has at most ${EVENT_CATEGORIES_MAX} categories`
 }

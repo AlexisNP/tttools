@@ -165,9 +165,17 @@ export default defineI18nConfig(() => ({
           namePlural: "Categories",
           search: "Search categories",
           notFoundAny: "No categories found.",
-          chosen: "Category: {category}",
-          addPrimary: "Add a primary category",
-          remove: "Remove the category",
+          private: "Private category",
+          hidden: "Hidden from visitors",
+          hiddenHere: "Hidden category",
+          hideOne: "Hide {category} from visitors",
+          showOne: "Show {category} to visitors",
+          add: "Add",
+          removeOne: "Remove {category}",
+          bulk: {
+            hint: "Tick a category to add it to all of them, untick it to remove it. A dash means only some have it, and nothing changes.",
+            part: "{count} of {total}"
+          },
           form: {
             description:
               "Categories sort the calendar's events by colour. Only game masters see the events of a hidden category.",
@@ -180,7 +188,8 @@ export default defineI18nConfig(() => ({
             unnamed: "Unnamed category",
             isHidden: "Hidden from viewers",
             hiddenLabel: "Hide category from viewers",
-            hiddenHint: "Viewers see neither the category nor its events.",
+            hiddenHint:
+              "Viewers see neither the category nor its events. If you hide it on an event, they see the event without it.",
             empty: "No categories.",
             full: "A calendar has at most {max} categories.",
             invalidFields: "Each category needs a name of {max} characters at most.",
@@ -376,7 +385,7 @@ export default defineI18nConfig(() => ({
               removesPlaces:
                 "{count} event will lose its place. | {count} events will lose their place.",
               staysHidden:
-                "{count} event will stay hidden, because its category is hidden. | {count} events will stay hidden, because their category is hidden.",
+                "{count} event will stay hidden, because one of its categories is hidden. | {count} events will stay hidden, because one of their categories is hidden.",
               done: "{count} event was updated. | {count} events were updated.",
               error: "No event was changed. Reload the page and try again.",
               dates: "Dates",
@@ -543,8 +552,12 @@ export default defineI18nConfig(() => ({
             hiddenLabel: "Hide this event",
             hiddenTooltip: "This event is visible only to game masters.",
             hiddenByCategoryTooltip:
-              "This event is visible only to game masters, because its category {category} is hidden.",
-            privateByCategory: "Already hidden, because its category {category} is hidden.",
+              "This event is visible only to game masters, because its category {categories} is hidden. | This event is visible only to game masters, because its categories {categories} are hidden.",
+            categoriesHelp: "The eye hides a category from visitors, for this event only.",
+            colour: "Colour",
+            fullCategories: "An event has at most {max} categories.",
+            makesPrivate:
+              "{categories} is hidden, so only you will see this event. Close its eye to show the event without it. | {categories} are hidden, so only you will see this event. Close the eye on each one to show the event without them.",
             addLocation: "Add a place",
             oneOtherEvent: "1 other",
             multipleOtherEvents: "{count} others",
@@ -589,6 +602,8 @@ export default defineI18nConfig(() => ({
               repeat_longer_than_interval:
                 "The event lasts longer than the time between two repeats.",
               repeat_monthly_on_extra_days: "Days outside the months cannot repeat monthly.",
+              categoryIds_unknown_category:
+                "One of these categories was deleted. Reload the page to choose again.",
               repeat_too_small: "The repeat interval and number of times must be at least 1.",
               repeat_too_big: "The repeat interval and number of times must be at most 1000.",
               repeat_custom: "A repeat ends on a date or after a number of times, not both.",
@@ -716,8 +731,7 @@ export default defineI18nConfig(() => ({
               "{month} holds events. They will be kept as orphaned events, which you can move or delete.",
             orphansHint: "You will find them under Manage events, on the Orphaned events page.",
             monthHasToday: "Today is in {month}. Change today before removing this month.",
-            categoryEvents:
-              "Deleted categories are taken off their events, which will have no category:",
+            categoryEvents: "Deleted categories are taken off their events:",
             categoryEventCount: "{category}: {count} event | {category}: {count} events",
             saveError:
               "The calendar could not be saved. Check its months, leap days, eras, categories and moons."
@@ -1008,15 +1022,8 @@ export default defineI18nConfig(() => ({
           summaryHelp: "One line, shown under the name and on the cards.",
           category: {
             none: "No category",
-            private: "Private category",
             first: "Create categories to group your characters, by family or by crew for example.",
             help: "The eye hides a category from visitors, for this character only. Categories are created and edited on the Characters page.",
-            hidden: "Hidden from visitors",
-            hiddenHere: "Hidden category",
-            hideOne: "Hide {category} from visitors",
-            showOne: "Show {category} to visitors",
-            add: "Add",
-            removeOne: "Remove {category}",
             fullCharacter: "A character has at most {max} categories.",
             makesPrivate:
               "{categories} is private, so only you will see this character. Close its eye to show the character without it. | {categories} are private, so only you will see this character. Close the eye on each one to show the character without them.",
@@ -1360,9 +1367,6 @@ export default defineI18nConfig(() => ({
               region: "Edit several characters",
               title: "Edit {count} character | Edit {count} characters",
               hint: "Only the fields you change are saved. The rest of each character stays the same.",
-              categoriesHint:
-                "Tick a category to add it to all of them, untick it to remove it. A dash means only some have it, and nothing changes.",
-              part: "{count} of {total}",
               keep: "Leave as is",
               staysPrivate:
                 "{count} character will stay private, because one of its categories is private. | {count} characters will stay private, because one of their categories is private.",
@@ -2339,9 +2343,17 @@ export default defineI18nConfig(() => ({
           namePlural: "Catégories",
           search: "Rechercher les catégories",
           notFoundAny: "Aucune catégorie trouvée.",
-          chosen: "Catégorie : {category}",
-          addPrimary: "Ajouter une catégorie principale",
-          remove: "Retirer la catégorie",
+          private: "Catégorie privée",
+          hidden: "Cachée aux visiteurs",
+          hiddenHere: "Catégorie cachée",
+          hideOne: "Cacher {category} aux visiteurs",
+          showOne: "Montrer {category} aux visiteurs",
+          add: "Ajouter",
+          removeOne: "Retirer {category}",
+          bulk: {
+            hint: "Cochez pour ajouter la catégorie à tous, décochez pour la retirer. Un tiret\u00a0: seuls certains l'ont, et rien ne change.",
+            part: "{count} sur {total}"
+          },
           form: {
             description:
               "Les catégories classent les évènements du calendrier par couleur. Seuls les maîtres du jeu voient les évènements d'une catégorie privée.",
@@ -2354,7 +2366,8 @@ export default defineI18nConfig(() => ({
             unnamed: "Catégorie sans nom",
             isHidden: "Masquée aux lecteurs",
             hiddenLabel: "Rendre la catégorie privée",
-            hiddenHint: "Les lecteurs ne voient ni la catégorie ni ses évènements.",
+            hiddenHint:
+              "Les lecteurs ne voient ni la catégorie ni ses évènements. Si vous la cachez sur un évènement, ils voient l'évènement sans elle.",
             empty: "Aucune catégorie.",
             full: "Un calendrier a au plus {max} catégories.",
             invalidFields: "Chaque catégorie a besoin d'un nom de {max} caractères au plus.",
@@ -2553,7 +2566,7 @@ export default defineI18nConfig(() => ({
               removesPlaces:
                 "{count} évènement perdra son lieu. | {count} évènements perdront leur lieu.",
               staysHidden:
-                "{count} évènement restera privé, car sa catégorie est privée. | {count} évènements resteront privés, car leur catégorie est privée.",
+                "{count} évènement restera privé, car une de ses catégories est privée. | {count} évènements resteront privés, car une de leurs catégories est privée.",
               done: "{count} évènement a été modifié. | {count} évènements ont été modifiés.",
               error: "Aucun évènement n'a été modifié. Rechargez la page et réessayez.",
               dates: "Dates",
@@ -2722,8 +2735,13 @@ export default defineI18nConfig(() => ({
             hiddenLabel: "Rendre l'évènement privé",
             hiddenTooltip: "Cet évènement est uniquement visible pour les maîtres du jeu.",
             hiddenByCategoryTooltip:
-              "Cet évènement est uniquement visible pour les maîtres du jeu, car sa catégorie {category} est privée.",
-            privateByCategory: "Déjà privé, car sa catégorie {category} est privée.",
+              "Cet évènement est uniquement visible pour les maîtres du jeu, car sa catégorie {categories} est privée. | Cet évènement est uniquement visible pour les maîtres du jeu, car ses catégories {categories} sont privées.",
+            categoriesHelp:
+              "L'œil cache une catégorie aux visiteurs, pour cet évènement seulement.",
+            colour: "Couleur",
+            fullCategories: "Un évènement a au plus {max} catégories.",
+            makesPrivate:
+              "{categories} est une catégorie privée\u00a0: vous seul verrez cet évènement. Fermez son œil pour montrer l'évènement sans elle. | {categories} sont des catégories privées\u00a0: vous seul verrez cet évènement. Fermez leur œil pour montrer l'évènement sans elles.",
             addLocation: "Ajouter un endroit",
             oneOtherEvent: "1 autre",
             multipleOtherEvents: "{count} autres",
@@ -2771,6 +2789,8 @@ export default defineI18nConfig(() => ({
                 "L'évènement dure plus longtemps que l'intervalle entre deux répétitions.",
               repeat_monthly_on_extra_days:
                 "Les jours hors des mois ne peuvent pas se répéter tous les mois.",
+              categoryIds_unknown_category:
+                "Une de ces catégories a été supprimée. Rechargez la page pour choisir à nouveau.",
               repeat_too_small:
                 "L'intervalle et le nombre de répétitions doivent être d'au moins 1.",
               repeat_too_big:
@@ -2904,8 +2924,7 @@ export default defineI18nConfig(() => ({
             orphansHint:
               "Vous les retrouverez dans Gérer les évènements, sur la page Évènements orphelins.",
             monthHasToday: "La date du jour est en {month}. Changez-la avant de retirer ce mois.",
-            categoryEvents:
-              "Les catégories supprimées sont retirées de leurs évènements, qui n'auront plus de catégorie :",
+            categoryEvents: "Les catégories supprimées sont retirées de leurs évènements :",
             categoryEventCount: "{category} : {count} évènement | {category} : {count} évènements",
             saveError:
               "Le calendrier n'a pas pu être enregistré. Vérifiez ses mois, ses jours bissextiles, ses ères, ses catégories et ses lunes."
@@ -3201,16 +3220,9 @@ export default defineI18nConfig(() => ({
           summaryHelp: "Une ligne, affichée sous le nom et sur les cartes.",
           category: {
             none: "Sans catégorie",
-            private: "Catégorie privée",
             first:
               "Créez des catégories pour ranger vos personnages, par famille ou par équipage par exemple.",
             help: "L'œil cache une catégorie aux visiteurs, pour ce personnage seulement. Les catégories se créent et se modifient sur la page Personnages.",
-            hidden: "Cachée aux visiteurs",
-            hiddenHere: "Catégorie cachée",
-            hideOne: "Cacher {category} aux visiteurs",
-            showOne: "Montrer {category} aux visiteurs",
-            add: "Ajouter",
-            removeOne: "Retirer {category}",
             fullCharacter: "Un personnage a au plus {max} catégories.",
             makesPrivate:
               "{categories} est une catégorie privée\u00a0: vous seul verrez ce personnage. Fermez son œil pour montrer le personnage sans elle. | {categories} sont des catégories privées\u00a0: vous seul verrez ce personnage. Fermez leur œil pour montrer le personnage sans elles.",
@@ -3556,9 +3568,6 @@ export default defineI18nConfig(() => ({
               region: "Modifier plusieurs personnages",
               title: "Modifier {count} personnage | Modifier {count} personnages",
               hint: "Seuls les champs que vous changez sont enregistrés. Le reste de chaque personnage ne change pas.",
-              categoriesHint:
-                "Cochez pour ajouter la catégorie à tous, décochez pour la retirer. Un tiret\u00a0: seuls certains l'ont, et rien ne change.",
-              part: "{count} sur {total}",
               keep: "Ne pas changer",
               staysPrivate:
                 "{count} personnage restera privé, car une de ses catégories est privée. | {count} personnages resteront privés, car une de leurs catégories est privée.",

@@ -5,6 +5,7 @@ import { CalendarEventsList } from "#components"
 import EventsPage from "~/pages/my/calendars/[id]/events/index.vue"
 import type { Calendar } from "@@/models/CalendarConfig"
 import type { CalendarEvent } from "@@/models/CalendarEvent"
+import type { Category } from "@@/models/Category"
 import { calendar, claims, events, GM_ID, OTHER_USER_ID } from "../../fixtures"
 import { allByTestId, byTestId, text } from "../../helpers"
 
@@ -179,6 +180,79 @@ describe("events list", () => {
     expect(titles()).toEqual(["Ancient times", "Far future", "Founding"])
     expect(marked).toEqual(["Ancient times", "Founding"])
     expect(text(allByTestId("events-group")[1])).toContain("Hidden category")
+  })
+
+  describe("with several categories per event", () => {
+    const [death, feast, trade] = calendar().categories as [Category, Category, Category]
+    const startDate = { day: 1, month: 0, year: 5 }
+    const wedding: CalendarEvent = {
+      id: 1,
+      title: "Wedding",
+      startDate,
+      category: feast,
+      secondaryCategories: [{ ...death, secret: true }]
+    }
+    const market: CalendarEvent = { id: 2, title: "Market", startDate, category: trade }
+    const details = (element: HTMLElement) =>
+      element.querySelector<HTMLElement>('[data-testid="event-row-categories"]')
+    const eyes = (element: HTMLElement | null) =>
+      element!.querySelectorAll('[role="img"][aria-label="Hidden from visitors"]').length
+
+    it("lists an event under each of its categories, and counts it once", async () => {
+      await mountList({ events: [wedding, market] })
+
+      expect(groups()).toEqual(["Commerce", "Fête", "Mort"])
+      expect(titles()).toEqual(["Market", "Wedding", "Wedding"])
+      expect(text(byTestId("events-count"))).toBe("2 events")
+
+      const lines = allByTestId("event-row").slice(1)
+      expect(
+        lines.map((line) => text(line.querySelector('[data-testid="event-row-secret"]')))
+      ).toEqual(["", "Hidden category"])
+
+      await click(lines[0]!.querySelector<HTMLElement>('[data-testid="event-row-select"]'))
+      expect(lines.map((line) => line.dataset.selected)).toEqual(["true", "true"])
+      expect(text(byTestId("events-selected"))).toBe("1 event selected")
+    })
+
+    it("names them all in an open event, with a closed eye after a secret one", async () => {
+      await mountList({ events: [wedding, market] })
+      await click(byTestId("events-expand-all"))
+
+      const [only, both] = allByTestId("event-row")
+      expect(details(only!)).toBeNull()
+      expect(text(details(both!))).toBe("Fête, Mort")
+      expect(eyes(details(both!))).toBe(1)
+
+      await click(byTestId("events-order-date"))
+      expect(titles()).toHaveLength(2)
+      expect(allByTestId("event-row").map((line) => text(details(line)))).toEqual(
+        expect.arrayContaining(["Fête, Mort", "Commerce"])
+      )
+      expect(byTestId("event-row-secret")).toBeNull()
+    })
+
+    it("shows one group when filtering by a category", async () => {
+      await mountList({ events: [wedding, market] })
+
+      await choose("events-category", "Mort")
+      expect(groups()).toEqual(["Mort"])
+      expect(titles()).toEqual(["Wedding"])
+    })
+
+    it("fills its pages with lines, not with events", async () => {
+      await mountList({
+        events: Array.from({ length: 30 }, (_, index) => ({
+          ...wedding,
+          id: index + 1,
+          title: `Event ${index + 1}`
+        }))
+      })
+
+      expect(text(byTestId("events-count"))).toBe("30 events")
+      expect(titles()).toHaveLength(50)
+      expect(byTestId("events-pagination")).not.toBeNull()
+    })
   })
 
   it("opens the dialogs that edit and delete an event", async () => {

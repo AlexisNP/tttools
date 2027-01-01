@@ -13,6 +13,10 @@ export interface Category {
   hidden?: boolean
 }
 
+export interface LinkedCategory extends Category {
+  secret?: boolean
+}
+
 export const CATEGORY_MAX = 50
 export const CATEGORY_NAME_MAX = 64
 
@@ -27,6 +31,10 @@ export const calendarCategorySchema = z.object({
   color: rpgColorSchema.nullish().transform((color) => color ?? "black"),
   hidden: z.boolean().default(false)
 })
+
+export const categoryIdsSchema = z
+  .array(z.number().int().positive())
+  .refine((ids) => new Set(ids).size === ids.length, { message: "A category is sent twice" })
 
 export interface CategoryIssue {
   code: "same_name" | "same_id"
@@ -87,7 +95,40 @@ export function sortCategories<T extends Pick<Category, "name">>(categories: T[]
   )
 }
 
-/** Whether viewers cannot see an event: it is hidden, or its category is */
-export function isPrivateEvent(event: { hidden?: boolean; category?: Category | null }): boolean {
-  return !!event.hidden || !!event.category?.hidden
+export function isSecretCategory({ secret }: LinkedCategory): boolean {
+  return !!secret
+}
+
+export function shownPrivateCategories(categories: LinkedCategory[]): LinkedCategory[] {
+  return categories.filter(({ hidden, secret }) => hidden && !secret)
+}
+
+export function hasPrivateCategory(categories: LinkedCategory[]): boolean {
+  return shownPrivateCategories(categories).length > 0
+}
+
+interface CategorisedEvent {
+  category?: LinkedCategory | null
+  secondaryCategories?: LinkedCategory[]
+}
+
+export function eventCategories({
+  category,
+  secondaryCategories = []
+}: CategorisedEvent): LinkedCategory[] {
+  return category ? [category, ...secondaryCategories] : secondaryCategories
+}
+
+export function onlySecretCategoryKeys(events: CategorisedEvent[]): Set<string> {
+  const linked = events.flatMap(eventCategories)
+  const shown = new Set(
+    linked
+      .filter((category) => !isSecretCategory(category))
+      .map(({ name }) => categoryNameKey(name))
+  )
+  return new Set(linked.map(({ name }) => categoryNameKey(name)).filter((key) => !shown.has(key)))
+}
+
+export function isPrivateEvent(event: CategorisedEvent & { hidden?: boolean }): boolean {
+  return !!event.hidden || hasPrivateCategory(eventCategories(event))
 }

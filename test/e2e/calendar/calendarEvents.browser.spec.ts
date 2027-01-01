@@ -1,6 +1,7 @@
 import { afterAll, beforeAll, describe, expect, inject, it } from "vitest"
 import { createPage, setup, url } from "@nuxt/test-utils/e2e"
 import {
+  addEventCategories,
   admin,
   createCalendar,
   createCategory,
@@ -77,6 +78,9 @@ describe("calendar events page", async () => {
     await page.getByRole("option", { name: option, exact: true }).click()
   }
 
+  const categoryOption = (page: Page, name: string) =>
+    page.getByTestId("event-category-option").filter({ hasText: name }).getByRole("checkbox")
+
   const sidewaysScroll = (page: Page) =>
     page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)
 
@@ -110,7 +114,8 @@ describe("calendar events page", async () => {
     expect(await page.getByTestId("events-selected").textContent()).toContain("2 events selected")
 
     await page.getByTestId("events-bulk-edit").click()
-    await pick(page, "bulk-category", "Wars")
+    await categoryOption(page, "Wars").click()
+    await categoryOption(page, "Feasts").click()
     await page.getByTestId("bulk-visibility-hidden").click()
     await page.getByTestId("bulk-place-change").click()
     await page.getByTestId("bulk-new-place").fill("  The old quay ")
@@ -146,12 +151,54 @@ describe("calendar events page", async () => {
     await page.close()
   })
 
+  it("adds and removes categories, and keeps a hidden one hidden", async () => {
+    const { calendar, wars, events } = await createFilledCalendar()
+    const plots = await createCategory(calendar.id, "plots", "violet")
+    await addEventCategories(events.lantern.id, [plots.id, wars.id], [plots.id])
+    const categoriesOf = async (id: number) => {
+      const { data, error } = await admin
+        .from("calendar_events")
+        .select(
+          "category, links:calendar_event_categories_links(id:calendar_event_category_id, secret)"
+        )
+        .eq("id", id)
+        .single()
+      if (error) throw error
+      return data
+    }
+    const page = await openPage(`/my/calendars/${calendar.id}/events`)
+    await pick(page, "events-category", "Feasts")
+    await expect.poll(() => page.getByTestId("event-row").count()).toBe(2)
+    await page.getByTestId("events-select-all").click()
+    await page.getByTestId("events-bulk-edit").click()
+
+    expect(await categoryOption(page, "Feasts").getAttribute("aria-checked")).toBe("true")
+    expect(await categoryOption(page, "Plots").getAttribute("aria-checked")).toBe("mixed")
+    await categoryOption(page, "Feasts").click()
+    await categoryOption(page, "Plots").click()
+    await page.getByTestId("bulk-save").click()
+    await page.getByTestId("events-bulk-form").waitFor({ state: "detached" })
+
+    expect(await categoriesOf(events.lantern.id)).toEqual({
+      category: wars.id,
+      links: [{ id: plots.id, secret: true }]
+    })
+    expect(await categoriesOf(events.nets.id)).toEqual({ category: plots.id, links: [] })
+    expect((await categoriesOf(events.siege.id)).category).toBe(wars.id)
+
+    await pick(page, "events-category", "All categories")
+    await expect.poll(() => trimmed(groups(page))).toEqual(["No category", "Plots", "Wars"])
+    expect(await row(page, "Lantern Night").count()).toBe(2)
+    expect(await row(page, "Blessing of the nets").count()).toBe(1)
+    await page.close()
+  })
+
   it("changes no event when the category was deleted in the meantime", async () => {
     const { calendar, wars } = await createFilledCalendar()
     const page = await openPage(`/my/calendars/${calendar.id}/events`)
     await page.getByTestId("events-select-all").click()
     await page.getByTestId("events-bulk-edit").click()
-    await pick(page, "bulk-category", "Wars")
+    await categoryOption(page, "Wars").click()
     await page.getByTestId("bulk-visibility-hidden").click()
 
     const { error } = await admin.from("calendar_event_categories").delete().eq("id", wars.id)

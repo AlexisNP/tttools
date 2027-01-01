@@ -3,6 +3,7 @@ import type { ComponentPublicInstance } from "vue"
 import { PhCalendarDots, PhCircleNotch } from "@phosphor-icons/vue"
 import type { Calendar } from "@@/models/CalendarConfig"
 import {
+  CHARACTER_CATEGORIES_MAX,
   CHARACTER_NAME_MAX,
   CHARACTER_PRONOUNS_MAX,
   CHARACTER_SUMMARY_MAX,
@@ -214,9 +215,14 @@ async function submit() {
       <span :id="`${id}-categories`" class="text-sm leading-none font-medium">
         {{ $t("entity.category.namePlural") }}
       </span>
-      <CharacterInputCategories
+      <CategoryPicker
         v-model="form.categoryIds"
         v-model:secret-ids="form.secretCategoryIds"
+        kind="character"
+        :max="CHARACTER_CATEGORIES_MAX"
+        :full-text="
+          $t('entity.character.category.fullCharacter', { max: CHARACTER_CATEGORIES_MAX })
+        "
         :categories="categoryChoices"
         :disabled="!categories"
         :aria-labelledby="`${id}-categories`"
