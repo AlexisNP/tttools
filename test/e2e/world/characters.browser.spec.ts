@@ -413,6 +413,45 @@ describe("a character's page", async () => {
     await Promise.all([page, onJoss, onMira].map((one) => one.close()))
   })
 
+  it("shows a character whose private category is hidden on them, at 375px", async () => {
+    const isle = await createWorld(gm)
+    await createCharacterCategory(isle.id, "super traitors", { hidden: true })
+    const joss = await createCharacter(isle.id, "Joss")
+    const [page, visitor] = await Promise.all([
+      open(gm, 375, `/my/characters/${joss.id}`),
+      open(null, 1440, `/characters/${joss.short_id}`)
+    ])
+    const note = page.getByTestId("character-category-private")
+    const save = async () => {
+      await page.getByTestId("character-save").click()
+      await page.getByTestId("character-form").waitFor({ state: "detached" })
+      await visitor.reload()
+    }
+    const openForm = async () => {
+      await page.getByTestId("character-edit").click()
+      await page.getByTestId("character-form").waitFor()
+    }
+
+    await openForm()
+    await page.getByTestId("character-category-add").click()
+    await page.getByTestId("character-category-option").click()
+    await page.keyboard.press("Escape")
+    await note.waitFor()
+    await save()
+    await visitor.getByRole("heading", { name: "Character not found" }).waitFor()
+
+    await openForm()
+    await page.getByRole("button", { name: "Hide Super traitors from visitors" }).click()
+    await note.waitFor({ state: "detached" })
+    expect(
+      await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)
+    ).toBeLessThanOrEqual(0)
+    await save()
+    await visitor.getByRole("heading", { level: 1, name: "Joss" }).waitFor()
+    expect((await visitor.content()).toLowerCase()).not.toContain("super traitors")
+    await Promise.all([page.close(), visitor.close()])
+  })
+
   it.each([1440, 375])("links a character to others and to a category at %ipx", async (width) => {
     const isle = await createWorld(gm)
     const [mira] = await Promise.all([

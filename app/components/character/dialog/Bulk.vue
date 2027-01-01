@@ -1,7 +1,7 @@
 <script lang="ts" setup>
 import { PhCircleNotch } from "@phosphor-icons/vue"
 import type { Category } from "@@/models/Category"
-import { CHARACTER_CATEGORIES_MAX, type Character } from "@@/models/Characters"
+import { CHARACTER_CATEGORIES_MAX, isPrivateCharacter, type Character } from "@@/models/Characters"
 import type { World } from "@@/models/World"
 import { useToast } from "~/components/ui/toast"
 import { ToastLifetime } from "~/components/ui/toast/use-toast"
@@ -65,7 +65,9 @@ const categoriesOnceSaved = computed(() =>
 const hasTooMany = computed(() => categoriesOnceSaved.value.some(hasTooManyCategories))
 const stayingPrivateCount = computed(() =>
   form.value.visibility === "public"
-    ? categoriesOnceSaved.value.filter((kept) => kept.some(({ hidden }) => hidden)).length
+    ? categoriesOnceSaved.value.filter((kept) =>
+        isPrivateCharacter({ hidden: false, categories: kept })
+      ).length
     : 0
 )
 const canSave = computed(

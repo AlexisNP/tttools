@@ -303,6 +303,18 @@ describe("editing several characters", () => {
     expect(byTestId("bulk-stays-private")).toBeNull()
   })
 
+  it("leaves out those on whom the private category is hidden", async () => {
+    const [ysolde, ...others] = cast()
+    const secretly = { ...ysolde!, categories: [{ ...traitors, secret: true }] }
+    await mountList([secretly, ...others])
+    await openDialog("Ysolde", "Hask")
+    await click(byTestId("bulk-visibility-public"))
+
+    expect(text(byTestId("bulk-stays-private"))).toBe(
+      "1 character will stay private, because one of its categories is private."
+    )
+  })
+
   it("forgets the changes of a dialog that was cancelled, keeping the selection", async () => {
     await mountList()
     await openDialog("Ysolde")

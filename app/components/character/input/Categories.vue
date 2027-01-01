@@ -57,36 +57,34 @@ async function remove(category: Category, index: number) {
           <span class="bgc min-w-0 before:shrink-0" :class="`element-${category.color ?? 'none'}`">
             <span class="min-w-0 wrap-anywhere">{{ capitalize(category.name) }}</span>
           </span>
-          <template v-if="!category.hidden">
-            <UiButton
-              v-if="!disabled"
-              type="button"
-              variant="ghost"
-              size="icon-xs"
-              class="shrink-0"
-              :aria-label="
-                $t(`entity.character.category.${isSecret(category) ? 'showOne' : 'hideOne'}`, {
-                  category: capitalize(category.name)
-                })
-              "
-              data-testid="character-category-secret"
-              @click="toggleSecret(category)"
-            >
-              <component
-                :is="isSecret(category) ? PhEyeClosed : PhEye"
-                size="16"
-                aria-hidden="true"
-              />
-            </UiButton>
-            <PhEyeClosed
-              v-else-if="isSecret(category)"
+          <UiButton
+            v-if="!disabled"
+            type="button"
+            variant="ghost"
+            size="icon-xs"
+            class="shrink-0"
+            :aria-label="
+              $t(`entity.character.category.${isSecret(category) ? 'showOne' : 'hideOne'}`, {
+                category: capitalize(category.name)
+              })
+            "
+            data-testid="character-category-secret"
+            @click="toggleSecret(category)"
+          >
+            <component
+              :is="isSecret(category) ? PhEyeClosed : PhEye"
               size="16"
-              class="shrink-0"
-              role="img"
-              :aria-label="$t('entity.character.category.hidden')"
-              data-testid="character-category-is-secret"
+              aria-hidden="true"
             />
-          </template>
+          </UiButton>
+          <PhEyeClosed
+            v-else-if="isSecret(category)"
+            size="16"
+            class="shrink-0"
+            role="img"
+            :aria-label="$t('entity.character.category.hidden')"
+            data-testid="character-category-is-secret"
+          />
           <UiButton
             v-if="!disabled"
             type="button"
