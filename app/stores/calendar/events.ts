@@ -1,6 +1,13 @@
 import type { RPGDate } from "@@/models/Date"
-import type { CalendarEvent, CalendarEventOccurrence } from "@@/models/CalendarEvent"
-import { isPrivateEvent } from "@@/models/Category"
+import { seriesOf, type CalendarEvent, type CalendarEventOccurrence } from "@@/models/CalendarEvent"
+import {
+  categoryNameKey,
+  isPrivateEvent,
+  isSecretCategory,
+  onlySecretCategoryKeys,
+  type Category,
+  type LinkedCategory
+} from "@@/models/Category"
 import {
   brokenEventIssue,
   eventOccurrences,
@@ -68,12 +75,33 @@ export function useCalendarEvents({
       .sort((a, b) => compareDates(a.startDate, b.startDate, "desc"))
   )
 
+  function withoutSecretCategories(event: CalendarEvent): CalendarEvent {
+    if (!event.secondaryCategories?.some(isSecretCategory)) return event
+    const shown = {
+      ...event,
+      secondaryCategories: event.secondaryCategories.filter((other) => !isSecretCategory(other)),
+      series: event
+    }
+    return shown
+  }
+
   // Order base events by dates, orphaned ones left out, and private ones in the guest preview
   const allEvents = computed<CalendarEvent[]>(() =>
-    keptEvents.value.filter(
-      (event) => !isGuestPreview.value || (!isPrivateEvent(event) && !event.moderation?.hiddenAt)
-    )
+    isGuestPreview.value
+      ? keptEvents.value
+          .filter((event) => !isPrivateEvent(event) && !event.moderation?.hiddenAt)
+          .map(withoutSecretCategories)
+      : keptEvents.value
   )
+
+  /** The categories viewers see: in the guest preview, without private ones and secret ones */
+  const shownCategories = computed<Category[]>(() => {
+    if (!isGuestPreview.value) return categories.value
+    const secretKeys = onlySecretCategoryKeys(baseEvents.value)
+    return categories.value.filter(
+      ({ name, hidden }) => !hidden && !secretKeys.has(categoryNameKey(name))
+    )
+  })
 
   const datedEvents = computed(() =>
     allEvents.value.map((event) => {
@@ -132,7 +160,7 @@ export function useCalendarEvents({
       startDate: occurrence.startDate,
       endDate: occurrence.endDate,
       occurrence: occurrence.index,
-      series: event
+      series: seriesOf(event)
     }
   }
 
@@ -187,12 +215,21 @@ export function useCalendarEvents({
     return { event, targetDate }
   }
 
-  // Events hold their own copy of their category: an edited category (its name, its colour)
+  // Events hold their own copy of their categories: an edited category (its name, its colour)
   // replaces them, so that the events show it at once
   watch(categories, (updated) => {
+    const byId = new Map(updated.map((category) => [category.id, category]))
+    const refreshed = ({ id, secret }: LinkedCategory) => {
+      const category = id && byId.get(id)
+      return category && { ...category, ...(secret && { secret }) }
+    }
     for (const event of baseEvents.value) {
-      const category = updated.find((c) => c.id === event.category?.id)
-      if (category && event.category?.id) event.category = category
+      if (event.category) event.category = refreshed(event.category) || event.category
+      if (event.secondaryCategories?.length) {
+        event.secondaryCategories = event.secondaryCategories.map(
+          (other) => refreshed(other) || { ...other }
+        )
+      }
     }
   })
 
@@ -202,6 +239,7 @@ export function useCalendarEvents({
     brokenEvents,
     keptEvents,
     allEvents,
+    shownCategories,
     currentEvents,
     hasEventOn,
     isDateDuringEvent,

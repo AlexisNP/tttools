@@ -5,7 +5,7 @@ import type { CalendarEvent } from "@@/models/CalendarEvent"
 import type { CalendarMonth } from "@@/models/CalendarMonth"
 import { isYearInRange, type RPGDate } from "@@/models/Date"
 import { isRemovedDay } from "@@/models/Era"
-import { sortCategories } from "@@/models/Category"
+import { eventCategories, sortCategories } from "@@/models/Category"
 import {
   PhCalendarDots,
   PhCalendarPlus,
@@ -284,7 +284,9 @@ const categoriesWithEvents = computed(() => {
   return sortCategories(removed)
     .map((category) => ({
       category,
-      count: events.value.filter((event) => event.category?.id === category.id).length
+      count: events.value.filter((event) =>
+        eventCategories(event).some(({ id }) => id === category.id)
+      ).length
     }))
     .filter(({ count }) => count > 0)
 })

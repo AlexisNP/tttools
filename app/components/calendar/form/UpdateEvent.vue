@@ -20,6 +20,7 @@ const { eventSkeleton, lastActiveEvent } = storeToRefs(useCalendar())
 const { toast } = useToast()
 const { t } = useI18n()
 const { tellSaveError } = useEventSaveError()
+const privateCategoriesText = usePrivateCategoriesText()
 
 const isLoading = ref(false)
 
@@ -169,15 +170,11 @@ function handleCancel() {
           </div>
         </div>
         <p
-          v-if="eventSkeleton.category?.hidden && !eventSkeleton.hidden"
+          v-if="isPrivateEvent(eventSkeleton) && !eventSkeleton.hidden"
           class="mt-1 ml-[34px] text-xs opacity-75"
           data-testid="private-by-category"
         >
-          {{
-            $t("entity.calendar.event.privateByCategory", {
-              category: eventSkeleton.category.name
-            })
-          }}
+          {{ privateCategoriesText(eventSkeleton, "privateByCategory") }}
         </p>
       </div>
 

@@ -911,6 +911,20 @@ describe("postCalendarSchema events", () => {
     ).toEqual(["events.0.wiki", "events.1.wiki", "events.2.wiki", "events.3.wiki"])
   })
 
+  it("takes the other categories of an event, and refuses one it does not know", () => {
+    const withOthers = (...otherCategories: object[]) => ({
+      ...calendar,
+      categories: [{ name: "Feasts" }, { name: "Plots" }],
+      events: [{ ...event, category: 0, otherCategories }]
+    })
+
+    expect(
+      postCalendarSchema.parse(withOthers({ category: 1, secret: true })).events
+    ).toMatchObject([{ category: 0, otherCategories: [{ category: 1, secret: true }] }])
+    expect(paths(withOthers({ category: 2 }))).toEqual(["events.0.otherCategories"])
+    expect(paths(withOthers({ category: -1 }))).toEqual(["events.0.otherCategories.0.category"])
+  })
+
   it("refuses more than 2000 events", () => {
     const events = Array.from({ length: CALENDAR_EVENTS_MAX + 1 }, () => event)
 
@@ -925,6 +939,24 @@ describe("calendarEventInputIssues", () => {
       { code: "unknown_category", event: 2, field: "category" }
     ])
     expect(calendarEventInputIssues([{ category: 0 }], 0)).toHaveLength(1)
+  })
+
+  it("checks the other categories of each event: known, once each, and ten at most", () => {
+    const others = (...indexes: number[]) => indexes.map((category) => ({ category }))
+    const issues = (category: number | null, ...indexes: number[]) =>
+      calendarEventInputIssues([{ category, otherCategories: others(...indexes) }], 12).map(
+        ({ code, field }) => [code, field]
+      )
+
+    expect(issues(0, 1, 2)).toEqual([])
+    expect(issues(null, 1)).toEqual([])
+    expect(issues(0, 1, 12)).toEqual([["unknown_category", "otherCategories"]])
+    expect(issues(0, 0)).toEqual([["same_category", "otherCategories"]])
+    expect(issues(null, 1, 1)).toEqual([["same_category", "otherCategories"]])
+    expect(issues(0, 1, 2, 3, 4, 5, 6, 7, 8, 9)).toEqual([])
+    expect(issues(0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10)).toEqual([
+      ["too_many_categories", "otherCategories"]
+    ])
   })
 })
 

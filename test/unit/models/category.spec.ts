@@ -8,6 +8,8 @@ import {
   eventCategories,
   isPrivateEvent,
   isSecretCategory,
+  onlySecretCategoryKeys,
+  shownPrivateCategories,
   sortCategories,
   type LinkedCategory
 } from "@@/models/Category"
@@ -124,6 +126,33 @@ describe("eventCategories", () => {
     expect(eventCategories({ category: null, secondaryCategories: [feast] })).toEqual([feast])
     expect(eventCategories({ category: war })).toEqual([war])
     expect(eventCategories({})).toEqual([])
+  })
+})
+
+describe("shownPrivateCategories", () => {
+  it("gives the private categories whose eye is open", () => {
+    const council = { name: "Council", hidden: true }
+    const plots = { name: "Plots", hidden: true, secret: true }
+
+    expect(shownPrivateCategories([{ name: "War" }, plots, council])).toEqual([council])
+    expect(shownPrivateCategories([plots])).toEqual([])
+  })
+})
+
+describe("onlySecretCategoryKeys", () => {
+  it("gives the categories secret on every event that has them", () => {
+    const war = { name: "War" }
+    const secret = (name: string) => ({ name, secret: true })
+
+    expect([
+      ...onlySecretCategoryKeys([
+        { category: war, secondaryCategories: [secret("Plots"), secret("Feast")] },
+        { category: { name: "feast" }, secondaryCategories: [secret("plots"), secret("War")] },
+        { category: null, secondaryCategories: [secret("Omens")] },
+        {}
+      ])
+    ]).toEqual(["plots", "omens"])
+    expect(onlySecretCategoryKeys([])).toEqual(new Set())
   })
 })
 

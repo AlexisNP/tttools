@@ -5,14 +5,19 @@ import { groupByCategory, pageOfGroups } from "~/utils/category/categoryGroups"
 const wars: Category = { id: 1, name: "Wars" }
 const secrets: Category = { id: 2, name: "secrets", hidden: true }
 const empty: Category = { id: 3, name: "Empty" }
-const items = [
-  { id: 1, category: wars },
+interface Item {
+  id: number
+  categories?: Category[]
+}
+const items: Item[] = [
+  { id: 1, categories: [wars] },
   { id: 2 },
-  { id: 3, category: secrets },
-  { id: 4, category: null },
-  { id: 5, category: wars }
+  { id: 3, categories: [secrets] },
+  { id: 4, categories: [] },
+  { id: 5, categories: [wars] }
 ]
-const groups = groupByCategory(items, [wars, secrets, empty])
+const categoriesOf = (item: Item) => item.categories ?? []
+const groups = groupByCategory(items, [wars, secrets, empty], categoriesOf)
 
 describe("groupByCategory", () => {
   it("puts what has no category first, then each category by name, without the empty ones", () => {
@@ -22,7 +27,7 @@ describe("groupByCategory", () => {
       [1, 2, [1, 5]]
     ])
     expect(groups.map(({ category }) => category)).toEqual([null, secrets, wars])
-    expect(groupByCategory([], [wars])).toEqual([])
+    expect(groupByCategory([], [wars], categoriesOf)).toEqual([])
   })
 
   it("puts what has several categories in each of their groups, those given alone", () => {
@@ -32,7 +37,7 @@ describe("groupByCategory", () => {
       { id: 3, categories: [wars] }
     ]
     const ids = (categories: Category[]) =>
-      groupByCategory(several, categories).map(({ key, total, items }) => [
+      groupByCategory(several, categories, categoriesOf).map(({ key, total, items }) => [
         key,
         total,
         items.map(({ id }) => id)

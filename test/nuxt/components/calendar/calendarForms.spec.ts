@@ -674,6 +674,7 @@ describe("calendar update form", () => {
       const events = storedEvents()
       events[0]!.category = { id: 1, name: "mort", color: "red" }
       events[1]!.category = { id: 2, name: "fête", color: "lime" }
+      events[1]!.secondaryCategories = [{ id: 1, name: "mort", color: "red", secret: true }]
       const { wrapper, saveButton } = await mountForm(leapCalendar(), events)
       expect(wrapper.find('[data-testid="category-events"]').exists()).toBe(false)
 
@@ -690,10 +691,8 @@ describe("calendar update form", () => {
 
       // Commerce has no events: not listed
       const warning = wrapper.find('[data-testid="category-events"]')
-      expect(warning.find("p").text()).toBe(
-        "Deleted categories are taken off their events, which will have no category:"
-      )
-      expect(warning.findAll("li").map((li) => li.text())).toEqual(["mort: 1 event"])
+      expect(warning.find("p").text()).toBe("Deleted categories are taken off their events:")
+      expect(warning.findAll("li").map((li) => li.text())).toEqual(["mort: 2 events"])
       expect(saveButton().disabled).toBe(false)
     })
 

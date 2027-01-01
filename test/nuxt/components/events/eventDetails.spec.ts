@@ -2,6 +2,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { nextTick } from "vue"
 import { mockNuxtImport, mountSuspended } from "@nuxt/test-utils/runtime"
 import { CalendarEventDetailsPopover } from "#components"
+import type { Calendar } from "@@/models/CalendarConfig"
+import type { CalendarEvent } from "@@/models/CalendarEvent"
+import type { Category } from "@@/models/Category"
 import type { CalendarCharacter } from "@@/models/Characters"
 import type { RPGDate } from "@@/models/Date"
 import { calendar, character, claims, GM_ID, OTHER_USER_ID } from "../../fixtures"
@@ -25,10 +28,10 @@ afterEach(() => {
 })
 
 /** The details of the calendar's first event, opened by `viewer` */
-async function openDetails(viewer: string) {
+async function openDetails(viewer: string, overrides: Partial<Calendar> = {}) {
   user.value = claims(viewer)
   const store = useCalendar()
-  store.setActiveCalendar(calendar())
+  store.setActiveCalendar(calendar(overrides))
   mounted = await mountSuspended(CalendarEventDetailsPopover, { attachTo: document.body })
   const anchor = document.body.appendChild(document.createElement("button"))
   store.openDetails({ kind: "event", event: store.baseEvents[0]! }, anchor)
@@ -65,6 +68,43 @@ describe("event details", () => {
       calendarName: "Test calendar"
     })
     expect(useModeration().reportOpen.value).toBe(true)
+  })
+
+  it("marks secret categories, and edits them too from the guest preview", async () => {
+    const [death, feast] = calendar().categories as [Category, Category]
+    const wedding: CalendarEvent = {
+      id: 1,
+      title: "Wedding",
+      startDate: { day: 10, month: 1, year: 5 },
+      category: feast,
+      secondaryCategories: [{ ...death, secret: true }]
+    }
+    const popover = await openDetails(GM_ID, { events: [wedding] })
+    const named = () =>
+      [...document.querySelectorAll('[data-testid="event-categories"] li')].map((item) =>
+        item.textContent?.trim()
+      )
+    expect(named()).toEqual(["fête", "mort"])
+    expect(popover.querySelectorAll('[aria-label="Hidden from visitors"]')).toHaveLength(1)
+
+    const store = useCalendar()
+    store.closeDetails()
+    store.setGuestPreview(true)
+    const anchor = document.body.appendChild(document.createElement("button"))
+    store.openDetails({ kind: "event", event: store.currentEvents[0]! }, anchor)
+    await vi.waitFor(() => expect(named()).toEqual(["fête"]))
+
+    document.querySelector<HTMLElement>('button[aria-label="Event actions"]')!.click()
+    const edit = await vi.waitFor(() => {
+      const item = document.querySelector<HTMLElement>('[role="option"]')
+      expect(item?.textContent?.trim()).toBe("Edit")
+      return item!
+    })
+    edit.click()
+    await vi.waitFor(() => expect(store.isEditEventModalOpen).toBe(true))
+    expect(store.lastActiveEvent?.secondaryCategories).toEqual([{ ...death, secret: true }])
+    store.isEditEventModalOpen = false
+    store.setGuestPreview(false)
   })
 
   it("never offers the GM to report their own event", async () => {

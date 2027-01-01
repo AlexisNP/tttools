@@ -1,5 +1,5 @@
 import type { CalendarEvent } from "@@/models/CalendarEvent"
-import { isPrivateEvent, type Category } from "@@/models/Category"
+import { eventCategories, isPrivateEvent, type Category } from "@@/models/Category"
 import { groupByCategory, type CategoryGroup } from "~/utils/category/categoryGroups"
 import { htmlToSearchText, toSearchText } from "~/utils/text/search"
 
@@ -38,12 +38,16 @@ export function filterEvents(
   { query, category, visibility }: EventListFilters
 ): CalendarEvent[] {
   const searched = toSearchText(query)
+  const isInCategory = (event: CalendarEvent) => {
+    const categories = eventCategories(event)
+    return category === "none" ? !categories.length : categories.some(({ id }) => id === category)
+  }
 
   return events
     .filter(
       ({ event, text }) =>
         text.includes(searched) &&
-        (category === "all" || (event.category?.id ?? "none") === category) &&
+        (category === "all" || isInCategory(event)) &&
         (visibility === "all" || isPrivateEvent(event) === (visibility === "hidden"))
     )
     .map(({ event }) => event)
@@ -54,7 +58,7 @@ export function groupEvents(
   categories: Category[],
   order: EventListOrder
 ): EventGroup[] {
-  if (order === "category") return groupByCategory(events, categories)
+  if (order === "category") return groupByCategory(events, categories, eventCategories)
   if (!events.length) return []
   return [{ key: "date", category: null, total: events.length, items: events }]
 }

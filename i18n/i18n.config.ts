@@ -550,8 +550,9 @@ export default defineI18nConfig(() => ({
             hiddenLabel: "Hide this event",
             hiddenTooltip: "This event is visible only to game masters.",
             hiddenByCategoryTooltip:
-              "This event is visible only to game masters, because its category {category} is hidden.",
-            privateByCategory: "Already hidden, because its category {category} is hidden.",
+              "This event is visible only to game masters, because its category {category} is hidden. | This event is visible only to game masters, because its categories {category} are hidden.",
+            privateByCategory:
+              "Already hidden, because its category {category} is hidden. | Already hidden, because its categories {category} are hidden.",
             addLocation: "Add a place",
             oneOtherEvent: "1 other",
             multipleOtherEvents: "{count} others",
@@ -723,8 +724,7 @@ export default defineI18nConfig(() => ({
               "{month} holds events. They will be kept as orphaned events, which you can move or delete.",
             orphansHint: "You will find them under Manage events, on the Orphaned events page.",
             monthHasToday: "Today is in {month}. Change today before removing this month.",
-            categoryEvents:
-              "Deleted categories are taken off their events, which will have no category:",
+            categoryEvents: "Deleted categories are taken off their events:",
             categoryEventCount: "{category}: {count} event | {category}: {count} events",
             saveError:
               "The calendar could not be saved. Check its months, leap days, eras, categories and moons."
@@ -2729,8 +2729,9 @@ export default defineI18nConfig(() => ({
             hiddenLabel: "Rendre l'évènement privé",
             hiddenTooltip: "Cet évènement est uniquement visible pour les maîtres du jeu.",
             hiddenByCategoryTooltip:
-              "Cet évènement est uniquement visible pour les maîtres du jeu, car sa catégorie {category} est privée.",
-            privateByCategory: "Déjà privé, car sa catégorie {category} est privée.",
+              "Cet évènement est uniquement visible pour les maîtres du jeu, car sa catégorie {category} est privée. | Cet évènement est uniquement visible pour les maîtres du jeu, car ses catégories {category} sont privées.",
+            privateByCategory:
+              "Déjà privé, car sa catégorie {category} est privée. | Déjà privé, car ses catégories {category} sont privées.",
             addLocation: "Ajouter un endroit",
             oneOtherEvent: "1 autre",
             multipleOtherEvents: "{count} autres",
@@ -2911,8 +2912,7 @@ export default defineI18nConfig(() => ({
             orphansHint:
               "Vous les retrouverez dans Gérer les évènements, sur la page Évènements orphelins.",
             monthHasToday: "La date du jour est en {month}. Changez-la avant de retirer ce mois.",
-            categoryEvents:
-              "Les catégories supprimées sont retirées de leurs évènements, qui n'auront plus de catégorie :",
+            categoryEvents: "Les catégories supprimées sont retirées de leurs évènements :",
             categoryEventCount: "{category} : {count} évènement | {category} : {count} évènements",
             saveError:
               "Le calendrier n'a pas pu être enregistré. Vérifiez ses mois, ses jours bissextiles, ses ères, ses catégories et ses lunes."

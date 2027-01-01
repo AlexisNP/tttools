@@ -214,6 +214,9 @@ export const calendarEventInputSchema = z.object({
   repeat: repeatSchema.optional().nullable(),
   /** Index in the calendar's categories, as sent */
   category: z.number().int().min(0).optional().nullable(),
+  otherCategories: z
+    .array(z.object({ category: z.number().int().min(0), secret: z.boolean().optional() }))
+    .optional(),
   wiki: eventWikiSchema.optional().nullable(),
   /** Whether the event's dates no longer exist in the calendar (see `CalendarEvent.orphaned`) */
   orphaned: z.boolean().default(false),
@@ -224,20 +227,43 @@ export const calendarEventInputSchema = z.object({
 export type CalendarEventInput = z.input<typeof calendarEventInputSchema>
 
 export interface CalendarEventInputIssue {
-  code: "unknown_category"
+  code: "unknown_category" | "same_category" | "too_many_categories"
   /** Index of the event, in the list as given */
   event: number
-  field: "category"
+  field: "category" | "otherCategories"
 }
 
-/** What keeps events sent with a new calendar from being saved: a category it was not sent with */
+/**
+ * What keeps events sent with a new calendar from being saved: a category it was not sent with,
+ * the same category twice, or too many of them
+ */
 export function calendarEventInputIssues(
-  events: Pick<CalendarEventInput, "category">[],
+  events: Pick<CalendarEventInput, "category" | "otherCategories">[],
   categoryCount: number
 ): CalendarEventInputIssue[] {
-  return events.flatMap((event, index) =>
-    event.category != null && event.category >= categoryCount
-      ? [{ code: "unknown_category" as const, event: index, field: "category" as const }]
-      : []
-  )
+  return events.flatMap(({ category, otherCategories = [] }, event) => {
+    const others = otherCategories.map((other) => other.category)
+    const all = category == null ? others : [category, ...others]
+    const issues: CalendarEventInputIssue[] = []
+
+    if (category != null && category >= categoryCount) {
+      issues.push({ code: "unknown_category", event, field: "category" })
+    }
+    if (others.some((other) => other >= categoryCount)) {
+      issues.push({ code: "unknown_category", event, field: "otherCategories" })
+    }
+    if (new Set(all).size < all.length) {
+      issues.push({ code: "same_category", event, field: "otherCategories" })
+    }
+    if (all.length > EVENT_CATEGORIES_MAX) {
+      issues.push({ code: "too_many_categories", event, field: "otherCategories" })
+    }
+    return issues
+  })
+}
+
+export const EVENT_INPUT_ISSUE_MESSAGES: Record<CalendarEventInputIssue["code"], string> = {
+  unknown_category: "An event is in a category the calendar is not sent with",
+  same_category: "An event is in the same category twice",
+  too_many_categories: `An event has at most ${EVENT_CATEGORIES_MAX} categories`
 }

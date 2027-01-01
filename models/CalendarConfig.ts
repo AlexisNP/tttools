@@ -1,6 +1,7 @@
 import { z } from "zod"
 import {
   CALENDAR_EVENTS_MAX,
+  EVENT_INPUT_ISSUE_MESSAGES,
   calendarEventInputIssues,
   calendarEventInputSchema,
   type CalendarEvent
@@ -253,7 +254,7 @@ export const postCalendarSchema = z
     )) {
       context.addIssue({
         code: "custom",
-        message: "An event is in a category the calendar is not sent with",
+        message: EVENT_INPUT_ISSUE_MESSAGES[issue.code],
         path: ["events", issue.event, issue.field]
       })
     }

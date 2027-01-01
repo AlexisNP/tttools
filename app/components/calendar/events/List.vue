@@ -48,14 +48,16 @@ const listed = computed(() =>
     visibility: visibility.value
   })
 )
-const page = useListPage(() => listed.value.length, EVENTS_PER_PAGE)
-const groups = computed(() =>
-  pageOfGroups(
-    groupEvents(listed.value, categories.value, order.value),
-    page.value,
-    EVENTS_PER_PAGE
-  )
-)
+const allGroups = computed(() => {
+  const shown =
+    category.value === "all"
+      ? categories.value
+      : categories.value.filter(({ id }) => String(id) === category.value)
+  return groupEvents(listed.value, shown, order.value)
+})
+const lineCount = computed(() => allGroups.value.reduce((sum, { total }) => sum + total, 0))
+const page = useListPage(() => lineCount.value, EVENTS_PER_PAGE)
+const groups = computed(() => pageOfGroups(allGroups.value, page.value, EVENTS_PER_PAGE))
 
 const openCount = computed(() => {
   const open = new Set(openIds.value)
@@ -243,7 +245,7 @@ function edit(event: CalendarEvent) {
           :key="event.id"
           :event
           :selected="isSelected(event)"
-          :show-category="group.key === 'date'"
+          :group="group.key"
           @update:selected="select(event, $event)"
           @edit="edit(event)"
           @delete="deleteListedEvent(event)"
@@ -253,7 +255,7 @@ function edit(event: CalendarEvent) {
 
     <ListPagination
       :page
-      :total="listed.length"
+      :total="lineCount"
       :page-size="EVENTS_PER_PAGE"
       class="mt-6 max-md:justify-center"
       data-testid="events-pagination"

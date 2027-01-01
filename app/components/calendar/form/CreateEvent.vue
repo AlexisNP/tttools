@@ -13,6 +13,7 @@ import { isPrivateEvent } from "@@/models/Category"
 
 const { t } = useI18n()
 const { tellIfBanned } = useAccountBan()
+const privateCategoriesText = usePrivateCategoriesText()
 
 const emit = defineEmits(["event-created"])
 
@@ -161,15 +162,11 @@ function handleCancel() {
           </div>
         </div>
         <p
-          v-if="eventSkeleton.category?.hidden && !eventSkeleton.hidden"
+          v-if="isPrivateEvent(eventSkeleton) && !eventSkeleton.hidden"
           class="mt-1 ml-[34px] text-xs opacity-75"
           data-testid="private-by-category"
         >
-          {{
-            $t("entity.calendar.event.privateByCategory", {
-              category: eventSkeleton.category.name
-            })
-          }}
+          {{ privateCategoriesText(eventSkeleton, "privateByCategory") }}
         </p>
       </div>
 

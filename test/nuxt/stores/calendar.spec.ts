@@ -5,6 +5,7 @@ import { createPinia, setActivePinia } from "pinia"
 import { readBody } from "h3"
 import type { Calendar } from "@@/models/CalendarConfig"
 import { seriesOf, type CalendarEvent } from "@@/models/CalendarEvent"
+import { eventCategories, type Category } from "@@/models/Category"
 import type { RPGDate } from "@@/models/Date"
 import type { Era } from "@@/models/Era"
 import type { Moon } from "@@/models/Moon"
@@ -974,6 +975,59 @@ describe("display options", () => {
       expect(moonNames(store)).toEqual(["Semetos", "Nox"])
     })
 
+    it("leaves out secret categories, and names none that is secret on all its events", () => {
+      user.value = claims(GM_ID)
+      const [death, feast, trade] = calendar().categories as [Category, Category, Category]
+      const startDate = { day: 10, month: 1, year: 5 }
+      const store = setup(
+        calendar({
+          events: [
+            {
+              id: 1,
+              title: "Wedding",
+              startDate,
+              category: feast,
+              secondaryCategories: [
+                { ...death, secret: true },
+                { ...trade, secret: true }
+              ]
+            },
+            { id: 2, title: "Market", startDate, category: trade, secondaryCategories: [] },
+            {
+              id: 3,
+              title: "Oath",
+              startDate,
+              category: null,
+              secondaryCategories: [{ ...death, hidden: true, secret: true }]
+            }
+          ]
+        })
+      )
+      const named = () =>
+        store.allEvents.map((event) => [
+          event.title,
+          ...eventCategories(event).map(({ name }) => name)
+        ])
+      expect(named()).toEqual([
+        ["Wedding", "fête", "mort", "commerce"],
+        ["Market", "commerce"],
+        ["Oath", "mort"]
+      ])
+      expect(store.shownCategories).toHaveLength(3)
+
+      store.setGuestPreview(true)
+      expect(named()).toEqual([["Wedding", "fête"], ["Market", "commerce"], ["Oath"]])
+      expect(JSON.stringify(store.allEvents.map(eventCategories))).not.toContain("secret")
+      expect(store.shownCategories.map(({ name }) => name)).toEqual(["fête", "commerce"])
+
+      const wedding = store.currentEvents.find(({ id }) => id === 1)!
+      expect(eventCategories(wedding)).toHaveLength(1)
+      expect(structuredClone(toRaw(seriesOf(wedding))).secondaryCategories).toHaveLength(2)
+      expect(eventCategories(seriesOf(store.nearestOccurrence(store.allEvents[0]!)))).toHaveLength(
+        3
+      )
+    })
+
     it("lasts while the calendar is shown, reloads included", () => {
       const store = setup(withMoons())
       store.setGuestPreview(true)
@@ -1155,6 +1209,33 @@ describe("events", () => {
     await nextTick()
 
     expect(store.baseEvents.find((e) => e.id === 3)?.category?.name).toBe("festival")
+  })
+
+  it("updates every category of an event, each one staying secret or not", async () => {
+    const [death, feast, trade] = calendar().categories as [Category, Category, Category]
+    const store = setup(
+      calendar({
+        events: [
+          {
+            id: 1,
+            title: "Wedding",
+            startDate: { day: 10, month: 1, year: 5 },
+            category: feast,
+            secondaryCategories: [{ ...death, secret: true }, trade]
+          }
+        ]
+      })
+    )
+
+    store.categories = store.categories.map((c) => ({ ...c, name: `${c.name} 2` }))
+    await nextTick()
+
+    const event = structuredClone(toRaw(store.baseEvents[0]!))
+    expect(event.category).toEqual({ ...feast, name: "fête 2" })
+    expect(event.secondaryCategories).toEqual([
+      { ...death, name: "mort 2", secret: true },
+      { ...trade, name: "commerce 2" }
+    ])
   })
 })
 

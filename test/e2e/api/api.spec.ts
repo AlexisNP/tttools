@@ -3039,6 +3039,82 @@ describe("API", async () => {
       expect(await calendarsOf(world.id)).toEqual([])
     })
 
+    it("stores every category of each event, and which are secret, past one batch", async () => {
+      const world = await createWorld(gm)
+      const startDate = { day: 1, month: 0, year: 1 }
+      const plain = (count: number) =>
+        Array.from({ length: count }, (_, index) => ({ title: `Plain ${index}`, startDate }))
+
+      const res = await call(
+        gm,
+        "POST",
+        "/api/calendars/create",
+        body(world.id, [
+          ...plain(3),
+          {
+            title: "Both",
+            startDate,
+            category: 0,
+            otherCategories: [{ category: 1, secret: true }]
+          },
+          ...plain(500),
+          { title: "Only secret", startDate, otherCategories: [{ category: 0, secret: true }] },
+          { title: "Shown", startDate, category: 1, otherCategories: [{ category: 0 }] }
+        ])
+      )
+
+      expect(res.status).toBe(200)
+      const { data: links } = await admin
+        .from("calendar_event_categories_links")
+        .select(
+          "secret, category:calendar_event_categories!inner (name, calendar_id), event:calendar_events (title, main:calendar_event_categories!calendar_events_category_fkey (name))"
+        )
+        .eq("category.calendar_id", res.body.data.id)
+        .returns<
+          {
+            secret: boolean
+            category: { name: string }
+            event: { title: string; main: { name: string } | null }
+          }[]
+        >()
+      expect(
+        links!
+          .map(({ secret, category, event }) => [
+            event.title,
+            event.main?.name,
+            category.name,
+            secret
+          ])
+          .sort(([a], [b]) => String(a).localeCompare(String(b)))
+      ).toEqual([
+        ["Both", "Fêtes", "Notes du MJ", true],
+        ["Only secret", undefined, "Fêtes", true],
+        ["Shown", "Notes du MJ", "Fêtes", false]
+      ])
+    })
+
+    it("refuses the same category twice on an event, creating nothing", async () => {
+      const world = await createWorld(gm)
+      const startDate = { day: 1, month: 0, year: 1 }
+
+      const res = await call(
+        gm,
+        "POST",
+        "/api/calendars/create",
+        body(world.id, [
+          { title: "Twice", startDate, category: 0, otherCategories: [{ category: 0 }] },
+          { title: "Unknown", startDate, otherCategories: [{ category: 5 }] }
+        ])
+      )
+
+      expect(res.status).toBe(401)
+      expect(errors(res)).toEqual([
+        ["events.0.otherCategories", "custom"],
+        ["events.1.otherCategories", "custom"]
+      ])
+      expect(await calendarsOf(world.id)).toEqual([])
+    })
+
     it("refuses an event in a category the calendar is not sent with", async () => {
       const world = await createWorld(gm)
 

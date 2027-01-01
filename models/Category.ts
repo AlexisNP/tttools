@@ -99,8 +99,12 @@ export function isSecretCategory({ secret }: LinkedCategory): boolean {
   return !!secret
 }
 
+export function shownPrivateCategories(categories: LinkedCategory[]): LinkedCategory[] {
+  return categories.filter(({ hidden, secret }) => hidden && !secret)
+}
+
 export function hasPrivateCategory(categories: LinkedCategory[]): boolean {
-  return categories.some(({ hidden, secret }) => hidden && !secret)
+  return shownPrivateCategories(categories).length > 0
 }
 
 interface CategorisedEvent {
@@ -113,6 +117,16 @@ export function eventCategories({
   secondaryCategories = []
 }: CategorisedEvent): LinkedCategory[] {
   return category ? [category, ...secondaryCategories] : secondaryCategories
+}
+
+export function onlySecretCategoryKeys(events: CategorisedEvent[]): Set<string> {
+  const linked = events.flatMap(eventCategories)
+  const shown = new Set(
+    linked
+      .filter((category) => !isSecretCategory(category))
+      .map(({ name }) => categoryNameKey(name))
+  )
+  return new Set(linked.map(({ name }) => categoryNameKey(name)).filter((key) => !shown.has(key)))
 }
 
 export function isPrivateEvent(event: CategorisedEvent & { hidden?: boolean }): boolean {
