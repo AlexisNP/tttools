@@ -197,6 +197,38 @@ describe("ages in an event", () => {
     expect(useUiStore().isSidebarOpened).toBe(false)
   })
 
+  it("have their button disabled while the ages tab shows them already", async () => {
+    setWindowWidth(1440)
+    const { store } = await openEvent()
+    const isDisabled = () => byTestId("event-ages-all")!.getAttribute("aria-disabled")
+    store.sidebarTab = "date"
+    await nextTick()
+    expect(isDisabled()).toBe("false")
+
+    byTestId("event-ages-all")!.focus()
+    byTestId("event-ages-all")!.click()
+    await nextTick()
+    expect(isDisabled()).toBe("true")
+    expect(document.activeElement).toBe(byTestId("event-ages-all"))
+
+    store.setSidebarDate(day(12, 1, 5))
+    await nextTick()
+    expect(isDisabled()).toBe("false")
+
+    store.selectDate(day(11, 1, 5))
+    await nextTick()
+    expect(isDisabled()).toBe("true")
+  })
+
+  it("keep their button enabled on a phone, where the ages tab is out of sight", async () => {
+    setWindowWidth(375)
+    const { store } = await openEvent()
+    store.sidebarTab = "ages"
+    store.selectDate(day(11, 1, 5))
+    await nextTick()
+    expect(byTestId("event-ages-all")!.getAttribute("aria-disabled")).toBe("false")
+  })
+
   it("lead to the sidebar's sheet on a phone, the card closing", async () => {
     setWindowWidth(375)
     const { store, anchor } = await openEvent()
