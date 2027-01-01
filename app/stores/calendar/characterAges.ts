@@ -43,20 +43,18 @@ export function useCalendarCharacterAges({
   }
 
   const charactersByName = computed<CalendarCharacter[]>(() =>
-    sortCharacters(
-      visibleCharacters.value.filter(({ birth }) => birth),
-      "name",
-      $i18n.locale.value
-    )
+    sortCharacters(visibleCharacters.value, "name", $i18n.locale.value)
   )
   const pinnedCharacters = computed<CalendarCharacter[]>(() =>
-    charactersByName.value.filter(({ id }) => isCharacterPinned(id))
+    charactersByName.value.filter(({ id, birth }) => birth && isCharacterPinned(id))
   )
-  const charactersWithAge = computed<CalendarCharacter[]>(() => [
+  const listedCharacters = computed<CalendarCharacter[]>(() => [
     ...pinnedCharacters.value,
-    ...charactersByName.value.filter(({ id }) => !isCharacterPinned(id))
+    ...charactersByName.value.filter(({ id, birth }) => !birth || !isCharacterPinned(id))
   ])
-  const hasCharacterAges = computed<boolean>(() => charactersByName.value.length > 0)
+  const hasCharacterAges = computed<boolean>(() =>
+    visibleCharacters.value.some(({ birth }) => birth)
+  )
 
   function getCharacterAge(character: CalendarCharacter, date: RPGDate): CharacterAge | null {
     return characterAgeOn(character, date, frame.value)
@@ -81,7 +79,7 @@ export function useCalendarCharacterAges({
 
   return {
     pinnedCharacters,
-    charactersWithAge,
+    listedCharacters,
     hasCharacterAges,
     isCharacterPinned,
     toggleCharacterPin,

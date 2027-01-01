@@ -1339,7 +1339,7 @@ describe("characters' ages", () => {
   ]
   const data = (changes: Partial<Calendar> = {}) =>
     calendar({ characters: characters(), ...changes })
-  const names = (store: ReturnType<typeof setup>) => store.charactersWithAge.map(({ name }) => name)
+  const names = (store: ReturnType<typeof setup>) => store.listedCharacters.map(({ name }) => name)
   const PINS = "tttools_pinned_characters"
   const HIDDEN_AGES = "tttools_hidden_event_ages"
   const stored = async (key: string) => {
@@ -1350,13 +1350,13 @@ describe("characters' ages", () => {
   beforeEach(() => localStorage.clear())
   afterEach(() => localStorage.clear())
 
-  it("list the characters with a known birth, by name, pinned ones first", () => {
+  it("list the characters by name, pinned ones first", () => {
     const store = setup(data())
-    expect(names(store)).toEqual(["Banned", "Doomed", "élan", "Fen", "Zora"])
+    expect(names(store)).toEqual(["Ageless", "Banned", "Doomed", "élan", "Fen", "Zora"])
 
     store.toggleCharacterPin(1)
     store.toggleCharacterPin(3)
-    expect(names(store)).toEqual(["Fen", "Zora", "Banned", "Doomed", "élan"])
+    expect(names(store)).toEqual(["Fen", "Zora", "Ageless", "Banned", "Doomed", "élan"])
     expect(store.pinnedCharacters.map(({ name }) => name)).toEqual(["Fen", "Zora"])
 
     store.toggleCharacterPin(3)
@@ -1364,10 +1364,19 @@ describe("characters' ages", () => {
     expect(names(store)[0]).toBe("Zora")
   })
 
+  it("keep a character without a known birth in its place, even pinned before", () => {
+    localStorage.setItem(PINS, JSON.stringify({ 42: [5] }))
+    const store = setup(
+      data({ characters: [...characters(), character(7, "Nobody", { birth: null, death: null })] })
+    )
+    expect(names(store)).toEqual(["Ageless", "Banned", "Doomed", "élan", "Fen", "Nobody", "Zora"])
+    expect(store.pinnedCharacters).toEqual([])
+  })
+
   it("do not depend on the characters' dates shown", () => {
     const store = setup(data())
     store.setCharacterDatesChoice("none")
-    expect(names(store)).toHaveLength(5)
+    expect(names(store)).toHaveLength(6)
     store.setCharacterDatesChoice("all")
   })
 
@@ -1379,7 +1388,7 @@ describe("characters' ages", () => {
     expect(store.getCharacterAge(doomed(), day(1, 1, 9))).toEqual({ state: "dead", years: [4] })
 
     store.setGuestPreview(true)
-    expect(names(store)).toEqual(["Doomed", "Zora"])
+    expect(names(store)).toEqual(["Doomed", "Ageless", "Fen", "Zora"])
     expect(store.getCharacterAge(doomed(), day(1, 1, 9))).toEqual({ state: "alive", years: [8] })
 
     store.toggleCharacterPin(4)

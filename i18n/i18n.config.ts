@@ -1127,6 +1127,7 @@ export default defineI18nConfig(() => ({
             either: "{first} or {second}",
             underOne: "Under 1",
             birthYearOnly: "Birth year only",
+            unknownBirth: "Birth date unknown",
             unborn: "Not born yet",
             bornThisYear: "Born this year",
             died: {
@@ -3293,6 +3294,7 @@ export default defineI18nConfig(() => ({
             either: "{first} ou {second}",
             underOne: "Moins d'un an",
             birthYearOnly: "Année de naissance seule",
+            unknownBirth: "Date de naissance inconnue",
             unborn: "Naissance à venir",
             bornThisYear: "Naissance cette année",
             died: {

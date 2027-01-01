@@ -48,7 +48,7 @@ export function useCharacterAgeText() {
 
   function describeAges(character: CalendarCharacter, ages: CharacterAge[]): CharacterAgeText {
     const [first, last = first] = ages
-    if (!first || !last) return { age: null, note: null }
+    if (!first || !last) return { age: null, note: t("entity.character.ages.unknownBirth") }
     if (first === last || first.state === "birthYear") return describeAge(character, first)
     if (first.state === "unborn" && last.state === "alive") {
       return { age: null, note: t("entity.character.ages.bornDuringEvent") }
