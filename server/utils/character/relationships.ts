@@ -12,7 +12,7 @@ export const TARGET_CHARACTER_FIELDS = `
   name,
   hidden,
   portraitPath:portrait_path,
-  categoryLinks:character_categories_links (category:character_categories (hidden))
+  categoryLinks:character_categories_links (secret, category:character_categories (hidden))
 `
 
 export const TARGET_CATEGORY_FIELDS = `
@@ -44,7 +44,7 @@ export interface StoredTargetCharacter {
   name: string
   hidden: boolean
   portraitPath: string | null
-  categoryLinks: { category: { hidden?: boolean } | null }[]
+  categoryLinks: { secret: boolean; category: { hidden?: boolean } | null }[]
 }
 
 interface StoredTargetCategory extends Pick<RelationshipTarget, "id" | "name" | "color"> {
@@ -65,8 +65,8 @@ export type ListedRelationship = Omit<StoredRelationship, "character"> & {
 export function toSentTarget({ character, category }: StoredTargets): RelationshipTarget | null {
   if (character) {
     const { hidden, categoryLinks, ...shown } = character
-    const categories = categoryLinks.flatMap((link) =>
-      link.category ? [{ name: "", hidden: link.category.hidden }] : []
+    const categories = categoryLinks.flatMap(({ secret, category }) =>
+      category ? [{ name: "", hidden: category.hidden, secret }] : []
     )
     return { type: "character", ...shown, isPrivate: isPrivateCharacter({ hidden, categories }) }
   }

@@ -1018,7 +1018,8 @@ export default defineI18nConfig(() => ({
             add: "Add",
             removeOne: "Remove {category}",
             fullCharacter: "A character has at most {max} categories.",
-            makesPrivate: "One of these categories is private. Only you will see this character.",
+            makesPrivate:
+              "{categories} is private, so only you will see this character. Close its eye to show the character without it. | {categories} are private, so only you will see this character. Close the eye on each one to show the character without them.",
             saved: "The categories were saved.",
             saveError: "The categories could not be saved. Try again.",
             loadError: "The categories could not be loaded.",
@@ -1026,7 +1027,7 @@ export default defineI18nConfig(() => ({
             lostCount: "{category}: {count} character | {category}: {count} characters",
             form: {
               description:
-                "Each character of {world} can have up to {max} categories. Only you see the characters of a private category.",
+                "Each character of {world} can have up to {max} categories. Only you see the characters of a private category, unless it is hidden on them.",
               newLabel: "New category",
               namePlaceholder: "Category name",
               name: "Category name",
@@ -1036,7 +1037,8 @@ export default defineI18nConfig(() => ({
               unnamed: "Unnamed category",
               isHidden: "Private",
               hiddenLabel: "Make the category private",
-              hiddenHint: "Visitors see neither the category nor its characters.",
+              hiddenHint:
+                "Visitors see neither the category nor its characters. If you hide it on a character, they see the character without it.",
               empty: "No categories.",
               full: "A world has at most {max} categories.",
               invalidFields: "Each category needs a name of {max} characters at most.",
@@ -3210,7 +3212,8 @@ export default defineI18nConfig(() => ({
             add: "Ajouter",
             removeOne: "Retirer {category}",
             fullCharacter: "Un personnage a au plus {max} catégories.",
-            makesPrivate: "Une de ces catégories est privée. Vous seul verrez ce personnage.",
+            makesPrivate:
+              "{categories} est une catégorie privée\u00a0: vous seul verrez ce personnage. Fermez son œil pour montrer le personnage sans elle. | {categories} sont des catégories privées\u00a0: vous seul verrez ce personnage. Fermez leur œil pour montrer le personnage sans elles.",
             saved: "Les catégories ont été enregistrées.",
             saveError: "Les catégories n'ont pas pu être enregistrées. Réessayez.",
             loadError: "Les catégories n'ont pas pu être chargées.",
@@ -3219,7 +3222,7 @@ export default defineI18nConfig(() => ({
               "{category}\u00a0: {count} personnage | {category}\u00a0: {count} personnages",
             form: {
               description:
-                "Chaque personnage de {world} peut avoir jusqu'à {max} catégories. Vous seul voyez les personnages d'une catégorie privée.",
+                "Chaque personnage de {world} peut avoir jusqu'à {max} catégories. Vous seul voyez les personnages d'une catégorie privée, sauf si elle est cachée sur eux.",
               newLabel: "Nouvelle catégorie",
               namePlaceholder: "Nom de la catégorie",
               name: "Nom de la catégorie",
@@ -3229,7 +3232,8 @@ export default defineI18nConfig(() => ({
               unnamed: "Catégorie sans nom",
               isHidden: "Privée",
               hiddenLabel: "Rendre la catégorie privée",
-              hiddenHint: "Les visiteurs ne voient ni la catégorie ni ses personnages.",
+              hiddenHint:
+                "Les visiteurs ne voient ni la catégorie ni ses personnages. Si vous la cachez sur un personnage, ils voient le personnage sans elle.",
               empty: "Aucune catégorie.",
               full: "Un monde a au plus {max} catégories.",
               invalidFields: "Chaque catégorie a besoin d'un nom de {max} caractères au plus.",

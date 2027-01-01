@@ -195,6 +195,7 @@ describe("toCharactersExport without private content", () => {
     inHiddenCategory: "Wxinhiddencategory",
     takenDown: "Wxtakendown",
     secretCategory: "Wxsecretcategory",
+    secretPrivateCategory: "Wxsecretprivatecategory",
     targetCategory: "Wxtargetcategory",
     targetCharacter: "Wxtargetcharacter",
     outsideCharacter: "Wxoutsidecharacter",
@@ -237,7 +238,8 @@ describe("toCharactersExport without private content", () => {
       hiddenDeath: true,
       categories: [
         merchants,
-        { id: 24, name: secrets.secretCategory, hidden: false, secret: true }
+        { id: 24, name: secrets.secretCategory, hidden: false, secret: true },
+        { id: 26, name: secrets.secretPrivateCategory, hidden: true, secret: true }
       ],
       sections: [
         { id: 1, title: "Histoire", content: "<p>Connue.</p>", hidden: false },
@@ -517,6 +519,13 @@ describe("planImport", () => {
 
     expect(count(true)).toMatchObject({ public: 0, private: 1, newCategories: [] })
     expect(count(false)).toMatchObject({ public: 1, private: 0, newCategories: [] })
+
+    const traitors = { id: 23, name: "Traîtres", hidden: true }
+    const inTraitors = (id: number, extra: object = {}) =>
+      character(id, `Traître ${id}`, { categories: [{ ...traitors, ...extra }] })
+    expect(
+      plan(exported([inTraitors(34), inTraitors(35, { secret: true })])).summary
+    ).toMatchObject({ public: 1, private: 1 })
   })
 
   it("imports everyone as private when asked", () => {

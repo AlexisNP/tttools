@@ -13,7 +13,7 @@ const mira = {
   name: "Mira",
   hidden: false,
   portraitPath: null,
-  categoryLinks: [{ category: { hidden: false } }]
+  categoryLinks: [{ secret: false, category: { hidden: false } }]
 }
 const rebels = { id: 3, name: "Rebels", color: "red" as const, hidden: false }
 const stored = (extra: Partial<StoredRelationship>): StoredRelationship => ({
@@ -56,12 +56,11 @@ describe("toSentRelationships", () => {
 
   it("says a target is private by itself or by its category", () => {
     expect(target({ character: { ...mira, hidden: true } })?.isPrivate).toBe(true)
-    expect(
-      target({ character: { ...mira, categoryLinks: [{ category: { hidden: true } }] } })?.isPrivate
-    ).toBe(true)
-    expect(target({ character: { ...mira, categoryLinks: [{ category: null }] } })?.isPrivate).toBe(
-      false
-    )
+    const inCategory = (category: { hidden: boolean } | null, secret = false) =>
+      target({ character: { ...mira, categoryLinks: [{ secret, category }] } })
+    expect(inCategory({ hidden: true })?.isPrivate).toBe(true)
+    expect(inCategory({ hidden: true }, true)?.isPrivate).toBe(false)
+    expect(inCategory(null)?.isPrivate).toBe(false)
     expect(target({ category: { ...rebels, hidden: true } })?.isPrivate).toBe(true)
   })
 

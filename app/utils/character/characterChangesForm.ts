@@ -3,6 +3,7 @@ import {
   CHARACTER_CATEGORIES_MAX,
   characterChangesSchema,
   type Character,
+  type CharacterCategory,
   type CharacterChanges
 } from "@@/models/Characters"
 
@@ -67,11 +68,14 @@ export function categoriesAfter(
   { categories: changes }: FormCharacterChanges,
   character: Pick<Character, "categories">,
   known: Category[]
-): Category[] {
-  const owned = new Set(character.categories?.map(({ id }) => id))
-  return known.filter(({ id }) => {
+): CharacterCategory[] {
+  const owned = new Map(character.categories?.map((category) => [category.id, category]))
+  return known.flatMap((category) => {
+    const { id } = category
     const change = id === undefined ? undefined : changes.get(id)
-    return change ? change === "add" : owned.has(id)
+    const isKept = change ? change === "add" : owned.has(id)
+    if (!isKept) return []
+    return owned.get(id)?.secret ? { ...category, secret: true } : category
   })
 }
 

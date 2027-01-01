@@ -203,6 +203,19 @@ describe("isPrivateCharacter", () => {
     ["in a public category", false, [category(false)], false],
     ["in a category hidden for them", false, [{ ...category(false), secret: true }], false],
     ["in a private category", false, [category(true)], true],
+    ["in a private category hidden for them", false, [{ ...category(true), secret: true }], false],
+    [
+      "in two private categories, one hidden for them",
+      false,
+      [{ ...category(true), secret: true }, category(true)],
+      true
+    ],
+    [
+      "hidden, and in a category hidden for them",
+      true,
+      [{ ...category(true), secret: true }],
+      true
+    ],
     ["in a public and a private category", false, [category(false), category(true)], true],
     ["hidden", true, [], true],
     ["hidden, in a public category", true, [category(false)], true]
@@ -316,11 +329,11 @@ describe("characterPortraitIssues", () => {
 })
 
 describe("isSecretCategory", () => {
-  it("is a public category hidden for one character", () => {
+  it("is a category hidden for one character, public or private", () => {
     const isSecret = (extra: object) => isSecretCategory({ name: "Rebels", ...extra })
     expect(isSecret({ secret: true })).toBe(true)
     expect(isSecret({})).toBe(false)
     expect(isSecret({ hidden: true })).toBe(false)
-    expect(isSecret({ hidden: true, secret: true })).toBe(false)
+    expect(isSecret({ hidden: true, secret: true })).toBe(true)
   })
 })

@@ -88,6 +88,12 @@ describe("the categories of several characters", () => {
       characters.map((character) => categoriesAfter(changes, character, known).map(({ id }) => id))
     ).toEqual([[1, 3], [1, 3], [3], [3]])
 
+    const secretly = { categories: [1, 2, 3].map((id) => ({ ...category(id), secret: true })) }
+    expect(categoriesAfter(changes, secretly, known)).toEqual([
+      { ...category(1), secret: true },
+      { ...category(3), secret: true }
+    ])
+
     const full = { categories: known.slice(1) }
     expect(hasTooManyCategories(categoriesAfter(form(), full, known))).toBe(false)
     const oneMore = form({ categories: new Map([[1, "add"]]) })

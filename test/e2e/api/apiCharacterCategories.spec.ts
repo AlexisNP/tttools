@@ -8,6 +8,7 @@ import {
   createCharacter,
   createCharacterCategory,
   createEvent,
+  createRelationship,
   createUser,
   createWorld,
   deleteUser,
@@ -290,20 +291,22 @@ describe("character categories in the API", async () => {
   it("tells nobody but the GM that a character has a category hidden for them", async () => {
     const world = await createWorld(gm)
     const calendar = await createCalendar(world.id)
-    const [traders, rebels, spies] = await Promise.all(
-      ["Traders", "Rebels", "Spies"].map((name) => createCharacterCategory(world.id, name))
+    const [traders, rebels, spies, traitors] = await Promise.all(
+      ["Traders", "Rebels", "Spies", "Traitors"].map((name) =>
+        createCharacterCategory(world.id, name, { hidden: name === "Traitors" })
+      )
     )
     const dates = { calendar_id: calendar.id, birth: { day: 3, month: 1, year: 1180 } }
     const [joss, mira, tobin] = await Promise.all([
       createCharacter(world.id, "Joss", {
         ...dates,
-        categoryIds: [traders!.id, rebels!.id, spies!.id],
-        secretCategoryIds: [rebels!.id, spies!.id]
+        categoryIds: [traders!.id, rebels!.id, spies!.id, traitors!.id],
+        secretCategoryIds: [rebels!.id, spies!.id, traitors!.id]
       }),
       createCharacter(world.id, "Mira", { ...dates, categoryIds: [rebels!.id] }),
       createCharacter(world.id, "Tobin", {
-        categoryIds: [traders!.id, spies!.id],
-        secretCategoryIds: [spies!.id]
+        categoryIds: [traders!.id, spies!.id, traitors!.id],
+        secretCategoryIds: [spies!.id, traitors!.id]
       })
     ])
     await createEvent(calendar.id, "Gathering", undefined, {
@@ -327,6 +330,7 @@ describe("character categories in the API", async () => {
         expect(text, routes[index]).toContain('"Joss"')
         expect(text, routes[index]).toContain('"Traders"')
         expect(text, routes[index]).not.toContain("Spies")
+        expect(text, routes[index]).not.toContain("Traitors")
         expect(text, routes[index]).not.toContain('"secret"')
         expect(text, routes[index]).not.toContain("categoryLinks")
         if (index < single.length) expect(text, routes[index]).not.toContain("Rebels")
@@ -342,10 +346,13 @@ describe("character categories in the API", async () => {
     expect(own?.categories).toEqual([
       { id: rebels!.id, name: "Rebels", color: "white", hidden: false, secret: true },
       { id: spies!.id, name: "Spies", color: "white", hidden: false, secret: true },
-      { id: traders!.id, name: "Traders", color: "white", hidden: false }
+      { id: traders!.id, name: "Traders", color: "white", hidden: false },
+      { id: traitors!.id, name: "Traitors", color: "white", hidden: true, secret: true }
     ])
     const asVisitor = (await call(gm, "GET", lists[2]!)).body.data as Character[]
     expect(JSON.stringify(asVisitor)).not.toContain("Spies")
+    expect(JSON.stringify(asVisitor)).not.toContain("Traitors")
+    expect(asVisitor.map(({ id }) => id)).toContain(joss!.id)
 
     expect(
       (
@@ -359,7 +366,48 @@ describe("character categories in the API", async () => {
       after
         .find((one) => one.id === id)
         ?.categories?.flatMap(({ name, secret }) => (secret ? name : []))
-    expect(hiddenOnes(joss!.id)).toEqual(["Rebels", "Spies"])
+    expect(hiddenOnes(joss!.id)).toEqual(["Rebels", "Spies", "Traitors"])
     expect(hiddenOnes(mira!.id)).toEqual([])
+  })
+
+  it("makes a character private once their private category is shown on them", async () => {
+    const world = await createWorld(gm)
+    const traitors = await createCharacterCategory(world.id, "Traitors", { hidden: true })
+    const [joss, mira] = await Promise.all([
+      createCharacter(world.id, "Joss", {
+        categoryIds: [traitors.id],
+        secretCategoryIds: [traitors.id]
+      }),
+      createCharacter(world.id, "Mira")
+    ])
+    await createRelationship(mira.id, { characterId: joss.id }, "sister")
+    const names = async (user: TestUser | null) =>
+      (await cards(user, world.id)).map(({ name }) => name).toSorted()
+    const isJossPrivate = async () =>
+      (await call(gm, "GET", `/api/characters/query?id=${mira.id}`)).body.data.relationships[0]
+        .target.isPrivate
+
+    expect(await names(null)).toEqual(["Joss", "Mira"])
+    expect(await isJossPrivate()).toBe(false)
+
+    const res = await call(gm, "PATCH", `/api/characters/${joss.id}`, {
+      name: "Joss",
+      pronouns: null,
+      description: null,
+      hidden: false,
+      categoryIds: [traitors.id],
+      secretCategoryIds: [],
+      calendarId: null,
+      birth: null,
+      death: null,
+      hiddenBirth: false,
+      hiddenDeath: false,
+      wiki: null
+    })
+    expect(res.status).toBe(200)
+    expect(await names(null)).toEqual(["Mira"])
+    expect(await names(other)).toEqual(["Mira"])
+    expect(await names(gm)).toEqual(["Joss", "Mira"])
+    expect(await isJossPrivate()).toBe(true)
   })
 })
