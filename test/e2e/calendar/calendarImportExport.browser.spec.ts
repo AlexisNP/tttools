@@ -123,12 +123,7 @@ describe("calendar import and export", async () => {
   /** Imports the file at `path` into the second world, and waits for its calendar's page */
   async function importFile(page: Page, path: string) {
     await page.goto(url(`/my/worlds/${toWorld}`), { waitUntil: "hydration" })
-    // The card is covered by a transparent button that takes the click
-    await page
-      .locator("li", { has: page.getByText(/Add (a|your first) calendar/) })
-      .locator("button")
-      .first()
-      .click()
+    await page.getByTestId("world-add-calendar").click()
     await page.getByTestId("template-import-input").setInputFiles(path)
     await expect.poll(() => page.getByText("Calendar imported").first().isVisible()).toBe(true)
     await page.waitForURL(/\/my\/calendars\/\d+/)
@@ -242,11 +237,7 @@ describe("calendar import and export", async () => {
 
   it("refuses a file that is not a calendar, and lets the GM try another one", async () => {
     const page = await openPage(`/my/worlds/${toWorld}`, 375)
-    await page
-      .locator("li", { has: page.getByText(/Add (a|your first) calendar/) })
-      .locator("button")
-      .first()
-      .click()
+    await page.getByTestId("world-add-calendar").click()
     const before = (await admin.from("calendars").select("id").eq("world_id", toWorld)).data!
 
     await page.getByTestId("template-import-input").setInputFiles({

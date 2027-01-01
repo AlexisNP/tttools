@@ -463,8 +463,7 @@ describe("the pages of a world", () => {
     return id
   }
   const openNew = async () => {
-    const trigger = byTestId("character-new")!
-    ;(trigger.querySelector("button") ?? trigger).click()
+    byTestId("character-new")!.click()
     await vi.waitFor(() => expect(byTestId("character-form")).not.toBeNull())
   }
 
@@ -478,16 +477,20 @@ describe("the pages of a world", () => {
       card.closest("li")!.classList.contains("max-lg:hidden")
     )
     expect(hidden).toEqual([false, false, false, true, true])
-    const all = byTestId("characters-all")!
+    const all = byTestId("list-section-all")!
     expect(text(all)).toBe("See all 8 characters")
     expect(all.getAttribute("href")).toBe(`/my/worlds/${id}/characters`)
+    expect(allByTestId("character-new")).toHaveLength(1)
+    expect(byTestId("card-empty")).toBeNull()
   })
 
   it("only offers a new character in a world without any", async () => {
     answer = () => ({ data: [], count: 0 })
     await mountPage(WorldPage)
     await vi.waitFor(() => expect(byTestId("character-new")).not.toBeNull())
-    expect(byTestId("characters-all")).toBeNull()
+    expect(byTestId("list-section-all")).toBeNull()
+    expect(allByTestId("character-new")).toHaveLength(1)
+    expect(text(byTestId("card-empty"))).toContain("This world has no characters yet.")
     await openNew()
     expect(text(document.querySelector('[role="alertdialog"] h2'))).toBe("New character")
     expect(text(byTestId("character-save"))).toBe("Create the character")
@@ -502,6 +505,7 @@ describe("the pages of a world", () => {
       expect(text(byTestId("world-characters"))).toContain("Your characters could not be loaded.")
     )
     expect(document.querySelector("#calendar-42")).not.toBeNull()
+    expect(byTestId("character-new")).not.toBeNull()
   })
 
   it("keeps the characters to the GM", async () => {

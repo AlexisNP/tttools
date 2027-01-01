@@ -90,7 +90,7 @@ describe("relationship maps", async () => {
     ])
 
     const page = await open(gm, width, `/my/worlds/${world.id}`)
-    await page.getByTestId("map-new").getByRole("button").click()
+    await page.getByTestId("map-new").click()
     await page.getByTestId("map-form-name").fill("Crew and rivals")
     await page.getByTestId("map-form-save").click()
     await page.waitForURL("**/my/maps/*")

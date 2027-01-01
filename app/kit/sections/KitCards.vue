@@ -2,18 +2,17 @@
 import {
   CalendarCharacterMenu,
   CalendarPreviewCard,
-  CardAdd,
   CardError,
   CardLoading,
   CharacterPortrait,
   CharacterPreviewCard,
   CharacterRelationshipRow,
   LazyMapCanvas,
+  ListAddButton,
   ListSection,
   MapPreviewCard,
   WorldPreviewCard
 } from "#components"
-import { PhPlus } from "@phosphor-icons/vue"
 import type { Calendar } from "@@/models/CalendarConfig"
 import type { Character } from "@@/models/Characters"
 import type { RelationshipMap } from "@@/models/RelationshipMaps"
@@ -499,10 +498,7 @@ const exploreCards = WORLD_SCENES.map((scene, index) => ({
         <div class="space-y-10">
           <ListSection title="Calendars">
             <template #action>
-              <UiButton type="button" variant="outline" class="gap-1.5">
-                <PhPlus size="18" />
-                Add a calendar
-              </UiButton>
+              <ListAddButton label="Add a calendar" />
             </template>
             <template #hint>{{ $t("entity.calendar.main.hint") }}</template>
             <ul class="grid gap-2 @xl:grid-cols-2">
@@ -512,10 +508,7 @@ const exploreCards = WORLD_SCENES.map((scene, index) => ({
           </ListSection>
           <ListSection title="Personnages" :all="{ to: '#', label: 'Voir les 12 personnages' }">
             <template #action>
-              <UiButton type="button" variant="outline" class="gap-1.5">
-                <PhPlus size="18" />
-                Nouveau personnage
-              </UiButton>
+              <ListAddButton label="Nouveau personnage" />
             </template>
             <ul class="grid gap-2 @xl:grid-cols-2">
               <li><CharacterPreviewCard :character="withPortrait!" /></li>
@@ -524,11 +517,8 @@ const exploreCards = WORLD_SCENES.map((scene, index) => ({
           </ListSection>
           <ListSection title="Calendars">
             <CardEmpty class="max-w-xl">
-              <p>This world has no calendar yet. Start from a template or a blank calendar.</p>
-              <UiButton type="button" variant="outline" class="gap-1.5">
-                <PhPlus size="18" />
-                Add a calendar
-              </UiButton>
+              <p>{{ $t("entity.calendar.empty") }}</p>
+              <ListAddButton label="Add a calendar" />
             </CardEmpty>
           </ListSection>
         </div>
@@ -536,10 +526,9 @@ const exploreCards = WORLD_SCENES.map((scene, index) => ({
     </div>
 
     <div class="space-y-2">
-      <h3 class="text-sm font-semibold">Add, error (filled, then bare) and loading cards</h3>
+      <h3 class="text-sm font-semibold">Error (filled, then bare) and loading cards</h3>
       <KitThemed>
         <div class="grid gap-4 sm:grid-cols-3">
-          <CardAdd label="New calendar" />
           <!-- Filled as the world page fills it -->
           <CardError>
             <template #title>{{ $t("error.default.title") }}</template>

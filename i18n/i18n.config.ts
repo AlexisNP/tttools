@@ -209,7 +209,7 @@ export default defineI18nConfig(() => ({
           backToMy: "Back to projects",
           backToSingle: "Back to {world}",
           addSingle: "Add a world",
-          addSingleFirst: "Add your first world",
+          empty: "You have no worlds yet. A world holds your calendars and your characters.",
           editSingle: "Edit world",
           notFound: "World not found",
           notFoundDescription: "The link is not valid, or the world has been deleted or archived.",
@@ -278,7 +278,7 @@ export default defineI18nConfig(() => ({
           namePlural: "Calendars",
           namePublicPlural: "Calendars",
           addSingle: "Add a calendar",
-          addSingleFirst: "Add your first calendar",
+          empty: "This world has no calendars yet. Start from a template or a blank calendar.",
           noPublic: "This world has no public calendars.",
           notFound: "Calendar not found",
           notFoundDescription:
@@ -920,6 +920,8 @@ export default defineI18nConfig(() => ({
         map: {
           namePlural: "Relationship maps",
           new: "New map",
+          noneInWorld:
+            "This world has no maps yet. A map shows the relationships between your characters.",
           create: "Create the map",
           edit: "Edit the map",
           name: "Map name",
@@ -1026,6 +1028,7 @@ export default defineI18nConfig(() => ({
           },
           new: "New character",
           newShort: "New",
+          empty: "This world has no characters yet. You only need a name to create one.",
           create: "Create the character",
           created: "{name} was created.",
           sectionsLater: "You can write their sections once the character is created.",
@@ -2358,7 +2361,8 @@ export default defineI18nConfig(() => ({
           backToMy: "Retourner à Projets",
           backToSingle: "Retourner sur {world}",
           addSingle: "Ajouter un monde",
-          addSingleFirst: "Ajouter votre premier monde",
+          empty:
+            "Vous n'avez pas encore de monde. Un monde contient vos calendriers et vos personnages.",
           editSingle: "Modifier le monde",
           notFound: "Aucun monde trouvé",
           notFoundDescription: "Le lien n'est pas valide, ou le monde a été supprimé ou archivé.",
@@ -2426,7 +2430,8 @@ export default defineI18nConfig(() => ({
           namePlural: "Calendriers",
           namePublicPlural: "Calendriers",
           addSingle: "Ajouter un calendrier",
-          addSingleFirst: "Ajouter votre premier calendrier",
+          empty:
+            "Ce monde n'a pas encore de calendrier. Partez d'un modèle ou d'un calendrier vierge.",
           noPublic: "Ce monde n'a pas de calendrier public.",
           notFound: "Aucun calendrier trouvé",
           notFoundDescription:
@@ -3085,6 +3090,8 @@ export default defineI18nConfig(() => ({
         map: {
           namePlural: "Cartes des relations",
           new: "Nouvelle carte",
+          noneInWorld:
+            "Ce monde n'a pas encore de carte. Une carte montre les relations entre vos personnages.",
           create: "Créer la carte",
           edit: "Modifier la carte",
           name: "Nom de la carte",
@@ -3194,6 +3201,7 @@ export default defineI18nConfig(() => ({
           },
           new: "Nouveau personnage",
           newShort: "Nouveau",
+          empty: "Ce monde n'a pas encore de personnage. Un nom suffit pour en créer un.",
           create: "Créer le personnage",
           created: "{name} a été créé.",
           sectionsLater: "Vous écrirez ses sections une fois le personnage créé.",

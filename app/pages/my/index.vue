@@ -99,41 +99,39 @@ async function handleWorldSaved() {
       </Heading>
     </div>
 
-    <section class="mt-4">
-      <Spacing size="lg">
-        <div class="flex items-center gap-3">
-          <Heading level="h2">
-            {{ $t("entity.world.namePlural") }}
-          </Heading>
-        </div>
+    <ListSection class="mt-4" :title="$t('entity.world.namePlural')">
+      <template v-if="sortedWorlds.length" #action>
+        <ListAddButton
+          :label="$t('entity.world.addSingle')"
+          data-testid="world-add"
+          @click="isCreateWorldModalOpen = true"
+        />
+      </template>
 
-        <div v-if="isLoading" class="grid grid-cols-1 lg:grid-cols-2 xl:grid-cols-3 gap-2">
-          <LazyCardLoading />
-        </div>
-        <ul v-else-if="worlds?.data" class="grid grid-cols-1 lg:grid-cols-2 xl:grid-cols-3 gap-2">
-          <li v-for="world in sortedWorlds" :key="world.id">
-            <WorldPreviewCard
-              :world="world"
-              @on-edit="() => deployEditModal(world)"
-              @on-delete="() => deployDeleteModal(world)"
-            />
-          </li>
-          <li class="xl:w-fit">
-            <LazyCardAdd
-              :label="
-                worlds?.data?.length > 0
-                  ? $t('entity.world.addSingle')
-                  : $t('entity.world.addSingleFirst')
-              "
-              @on-click="() => (isCreateWorldModalOpen = true)"
-            />
-          </li>
-        </ul>
-        <CardError v-else-if="worldStatus === 'error'" class="max-w-xl">
-          <template #content>{{ $t("entity.world.loadError") }}</template>
-        </CardError>
-      </Spacing>
-    </section>
+      <div v-if="isLoading" class="grid grid-cols-1 lg:grid-cols-2 xl:grid-cols-3 gap-2">
+        <LazyCardLoading />
+      </div>
+      <CardEmpty v-else-if="worlds?.data && !sortedWorlds.length" class="max-w-xl">
+        <p>{{ $t("entity.world.empty") }}</p>
+        <ListAddButton
+          :label="$t('entity.world.addSingle')"
+          data-testid="world-add"
+          @click="isCreateWorldModalOpen = true"
+        />
+      </CardEmpty>
+      <ul v-else-if="worlds?.data" class="grid grid-cols-1 lg:grid-cols-2 xl:grid-cols-3 gap-2">
+        <li v-for="world in sortedWorlds" :key="world.id">
+          <WorldPreviewCard
+            :world="world"
+            @on-edit="() => deployEditModal(world)"
+            @on-delete="() => deployDeleteModal(world)"
+          />
+        </li>
+      </ul>
+      <CardError v-else-if="worldStatus === 'error'" class="max-w-xl">
+        <template #content>{{ $t("entity.world.loadError") }}</template>
+      </CardError>
+    </ListSection>
 
     <WorldDialogCreate :modal-state="isCreateWorldModalOpen" @on-close="hideCreateDialog" />
     <WorldDialogEdit

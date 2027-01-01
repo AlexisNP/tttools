@@ -108,18 +108,28 @@ afterEach(() => {
 })
 
 describe("adding a calendar", () => {
-  const add = () => document.querySelector('[data-testid="world-add-calendar"]')
+  const add = () => document.querySelector<HTMLElement>('[data-testid="world-add-calendar"]')
+  const empty = () => document.querySelector('[data-testid="card-empty"]')
   const none = () => document.querySelector('[data-testid="world-no-calendars"]')
 
   it("is offered to the owner, with or without calendars", async () => {
     await mountWorld()
     expect(add()?.textContent).toContain("Add a calendar")
+    expect(add()?.closest("ul")).toBeNull()
     mounted?.unmount()
 
     listedIds = []
     await mountWorld()
-    await vi.waitFor(() => expect(add()?.textContent).toContain("Add your first calendar"))
+    await vi.waitFor(() =>
+      expect(empty()?.textContent).toContain("This world has no calendars yet.")
+    )
+    expect(document.querySelectorAll('[data-testid="world-add-calendar"]')).toHaveLength(1)
+    expect(empty()!.contains(add())).toBe(true)
     expect(none()).toBeNull()
+    add()!.click()
+    await vi.waitFor(() =>
+      expect(document.querySelector('[data-testid="template-blank"]')).not.toBeNull()
+    )
   })
 
   it("is not offered to someone who does not own the world", async () => {

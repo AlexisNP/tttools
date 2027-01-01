@@ -3,7 +3,6 @@ import type { RealtimeChannel } from "@supabase/supabase-js"
 import type { World } from "@@/models/World"
 import type { Calendar } from "@@/models/CalendarConfig"
 import type { Character } from "@@/models/Characters"
-import { textLink } from "@/lib/interactive"
 import { PhPencil } from "@phosphor-icons/vue"
 import { useToast } from "~/components/ui/toast"
 import { ToastLifetime } from "~/components/ui/toast/use-toast"
@@ -57,6 +56,15 @@ const {
 } = useLazyFetch<{ data: Character[]; count: number }>("/api/characters/query", {
   key: `world-latest-characters-${id}`,
   query: { worldId: id, latest: LATEST_CHARACTERS }
+})
+
+const allCharacters = computed(() => {
+  const count = characters.value?.count ?? 0
+  if (count <= CHARACTERS_ON_PHONE) return undefined
+  return {
+    to: `/my/worlds/${id}/characters`,
+    label: t("entity.character.list.seeAll", { count })
+  }
 })
 
 const hiddenModeration = computed(() => {
@@ -361,131 +369,135 @@ async function handleWorldSaved() {
       />
     </template>
 
-    <section v-if="status === 'pending' || world?.data">
-      <Spacing size="lg">
-        <div class="grid gap-1">
-          <Heading level="h2">
-            {{ $t("entity.calendar.namePlural") }}
-          </Heading>
-          <p
-            v-if="isOwner && hasChoice"
-            class="text-sm text-muted-foreground"
-            data-testid="main-calendar-hint"
-          >
-            {{ $t("entity.calendar.main.hint") }}
-          </p>
-        </div>
+    <ListSection
+      v-if="status === 'pending' || world?.data"
+      :title="$t('entity.calendar.namePlural')"
+    >
+      <template v-if="isOwner && sortedCalendars.length" #action>
+        <ListAddButton
+          :label="$t('entity.calendar.addSingle')"
+          data-testid="world-add-calendar"
+          @click="deployTemplateDialog"
+        />
+      </template>
+      <template v-if="isOwner && hasChoice" #hint>
+        <span data-testid="main-calendar-hint">{{ $t("entity.calendar.main.hint") }}</span>
+      </template>
 
-        <!-- Only before the first load: a refresh (realtime) keeps the cards, and their open menus -->
-        <template v-if="calendarStatus === 'pending' && !calendars?.data">
-          <ul class="grid grid-cols-1 lg:grid-cols-2 xl:grid-cols-3 gap-2">
-            <li>
-              <LazyCardLoading />
-            </li>
-            <li class="w-64 max-w-full">
-              <LazyCardLoading />
-            </li>
-          </ul>
-        </template>
+      <!-- Only before the first load: a refresh (realtime) keeps the cards, and their open menus -->
+      <ul
+        v-if="calendarStatus === 'pending' && !calendars?.data"
+        class="grid grid-cols-1 lg:grid-cols-2 xl:grid-cols-3 gap-2"
+      >
+        <li>
+          <LazyCardLoading />
+        </li>
+        <li class="w-64 max-w-full">
+          <LazyCardLoading />
+        </li>
+      </ul>
 
-        <template v-else-if="!calendars?.data && calendarStatus === 'error'">
-          <div class="grid grid-cols-1 lg:grid-cols-2 xl:grid-cols-3">
-            <LazyCardError>
-              <template #title>
-                {{ $t("error.default.title") }}
-              </template>
-              <template #content>
-                {{ $t("entity.calendar.error.cannotFindAny") }}
-              </template>
-            </LazyCardError>
-          </div>
-        </template>
+      <div
+        v-else-if="!calendars?.data && calendarStatus === 'error'"
+        class="grid grid-cols-1 lg:grid-cols-2 xl:grid-cols-3"
+      >
+        <LazyCardError>
+          <template #title>
+            {{ $t("error.default.title") }}
+          </template>
+          <template #content>
+            {{ $t("entity.calendar.error.cannotFindAny") }}
+          </template>
+        </LazyCardError>
+      </div>
 
-        <template v-else-if="calendars?.data && calendarStatus !== 'error' && worldGmId">
-          <p
-            v-if="!isOwner && !sortedCalendars.length"
-            class="text-muted-foreground"
-            data-testid="world-no-calendars"
-          >
-            {{ $t("entity.calendar.noPublic") }}
-          </p>
-          <ul v-else class="grid grid-cols-1 lg:grid-cols-2 xl:grid-cols-3 gap-2">
-            <li
-              v-for="calendar in sortedCalendars"
-              :id="`calendar-${calendar.id}`"
-              :key="calendar.id"
-            >
-              <LazyCalendarPreviewCard
-                :calendar="calendar"
-                :gm-id="worldGmId"
-                show-actions
-                :is-main="hasChoice && calendar.isMain"
-                :can-be-main="hasChoice && !calendar.isMain"
-                @on-edit="() => deployUpdateDialog(calendar)"
-                @on-make-main="() => makeMain(calendar)"
-                @on-delete="() => deployDeleteCalendarModal(calendar)"
-              />
-            </li>
-
-            <li v-if="isOwner" class="xl:w-fit">
-              <LazyCardAdd
-                data-testid="world-add-calendar"
-                :label="
-                  sortedCalendars.length > 0
-                    ? $t('entity.calendar.addSingle')
-                    : $t('entity.calendar.addSingleFirst')
-                "
-                @on-click="deployTemplateDialog"
-              />
-            </li>
-          </ul>
-        </template>
-      </Spacing>
-    </section>
-
-    <section v-if="isOwner && world?.data" class="mt-10" data-testid="world-characters">
-      <Spacing size="lg">
-        <div class="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
-          <Heading level="h2">{{ $t("entity.character.namePlural") }}</Heading>
-          <NuxtLink
-            v-if="characters && characters.count > CHARACTERS_ON_PHONE"
-            :to="`/my/worlds/${id}/characters`"
-            :class="[textLink, 'text-sm']"
-            data-testid="characters-all"
-          >
-            {{ $t("entity.character.list.seeAll", { count: characters.count }) }}
-          </NuxtLink>
-        </div>
-
-        <ul class="grid grid-cols-1 lg:grid-cols-2 xl:grid-cols-3 gap-2">
-          <li v-if="characterStatus === 'pending' && !characters">
-            <LazyCardLoading />
-          </li>
-          <li v-else-if="characterError">
-            <LazyCardError>
-              <template #title>{{ $t("error.default.title") }}</template>
-              <template #content>{{ $t("entity.character.list.error") }}</template>
-            </LazyCardError>
-          </li>
+      <template v-else-if="calendars?.data && calendarStatus !== 'error' && worldGmId">
+        <ul
+          v-if="sortedCalendars.length"
+          class="grid grid-cols-1 lg:grid-cols-2 xl:grid-cols-3 gap-2"
+        >
           <li
-            v-for="(character, index) in characters?.data"
-            :key="character.id"
-            :class="{ 'max-lg:hidden': index >= CHARACTERS_ON_PHONE }"
+            v-for="calendar in sortedCalendars"
+            :id="`calendar-${calendar.id}`"
+            :key="calendar.id"
           >
-            <CharacterPreviewCard :character :gm-id="worldGmId" />
-          </li>
-          <li v-if="calendars?.data">
-            <CharacterNew v-slot="{ open }" :world="world.data" :calendars="calendars.data">
-              <CardAdd
-                :label="$t('entity.character.new')"
-                data-testid="character-new"
-                @on-click="open"
-              />
-            </CharacterNew>
+            <LazyCalendarPreviewCard
+              :calendar="calendar"
+              :gm-id="worldGmId"
+              show-actions
+              :is-main="hasChoice && calendar.isMain"
+              :can-be-main="hasChoice && !calendar.isMain"
+              @on-edit="() => deployUpdateDialog(calendar)"
+              @on-make-main="() => makeMain(calendar)"
+              @on-delete="() => deployDeleteCalendarModal(calendar)"
+            />
           </li>
         </ul>
-      </Spacing>
-    </section>
+        <CardEmpty v-else-if="isOwner" class="max-w-xl">
+          <p>{{ $t("entity.calendar.empty") }}</p>
+          <ListAddButton
+            :label="$t('entity.calendar.addSingle')"
+            data-testid="world-add-calendar"
+            @click="deployTemplateDialog"
+          />
+        </CardEmpty>
+        <p v-else class="text-muted-foreground" data-testid="world-no-calendars">
+          {{ $t("entity.calendar.noPublic") }}
+        </p>
+      </template>
+    </ListSection>
+
+    <ListSection
+      v-if="isOwner && world?.data"
+      class="mt-10"
+      :title="$t('entity.character.namePlural')"
+      :all="allCharacters"
+      data-testid="world-characters"
+    >
+      <template v-if="calendars?.data && (characters?.data.length || characterError)" #action>
+        <CharacterNew v-slot="{ open }" :world="world.data" :calendars="calendars.data">
+          <ListAddButton
+            :label="$t('entity.character.new')"
+            data-testid="character-new"
+            @click="open"
+          />
+        </CharacterNew>
+      </template>
+
+      <CardEmpty v-if="characters && !characters.data.length" class="max-w-xl">
+        <p>{{ $t("entity.character.empty") }}</p>
+        <CharacterNew
+          v-if="calendars?.data"
+          v-slot="{ open }"
+          :world="world.data"
+          :calendars="calendars.data"
+        >
+          <ListAddButton
+            :label="$t('entity.character.new')"
+            data-testid="character-new"
+            @click="open"
+          />
+        </CharacterNew>
+      </CardEmpty>
+      <ul v-else class="grid grid-cols-1 lg:grid-cols-2 xl:grid-cols-3 gap-2">
+        <li v-if="characterStatus === 'pending' && !characters">
+          <LazyCardLoading />
+        </li>
+        <li v-else-if="characterError">
+          <LazyCardError>
+            <template #title>{{ $t("error.default.title") }}</template>
+            <template #content>{{ $t("entity.character.list.error") }}</template>
+          </LazyCardError>
+        </li>
+        <li
+          v-for="(character, index) in characters?.data"
+          :key="character.id"
+          :class="{ 'max-lg:hidden': index >= CHARACTERS_ON_PHONE }"
+        >
+          <CharacterPreviewCard :character :gm-id="worldGmId" />
+        </li>
+      </ul>
+    </ListSection>
 
     <MapWorldMaps v-if="isOwner && world?.data" class="mt-10" :world-id="world.data.id!" />
   </div>

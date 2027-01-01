@@ -69,7 +69,7 @@ describe("world page", async () => {
       ])
     await page.goto(url(`/my/worlds/${draft.id}`), { waitUntil: "hydration" })
 
-    // Calendar cards (and the "Add a calendar" card) have level-3 titles
+    // Calendar cards have level-3 titles
     const titles = page.getByRole("heading", { level: 3 })
     await expect.poll(() => titles.allTextContents()).toContain(calendars[0]!.name)
     expect(await titles.allTextContents()).not.toContain(calendars[1]!.name)

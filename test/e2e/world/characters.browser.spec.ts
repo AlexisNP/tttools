@@ -155,8 +155,7 @@ describe("a character's page", async () => {
   ])("is created at %ipx from /my/worlds/[id]%s, and then listed", async (width, from) => {
     const name = `Tobin ${width}`
     const page = await open(gm, width, `/my/worlds/${world.id}${from}`)
-    const trigger = page.getByTestId("character-new")
-    await (from ? trigger : trigger.getByRole("button")).click()
+    await page.getByTestId("character-new").click()
     await page.getByTestId("character-name").fill(name)
     await page
       .getByTestId("character-portrait-file")
@@ -190,7 +189,7 @@ describe("a character's page", async () => {
     const titles = (shown = page) =>
       shown.getByTestId("character-section").getByRole("heading").allTextContents()
 
-    await page.getByTestId("character-new").getByRole("button").click()
+    await page.getByTestId("character-new").click()
     await page.getByTestId("character-name").fill(name)
     await page
       .getByTestId("character-portrait-file")

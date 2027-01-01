@@ -201,7 +201,7 @@ describe("characters' dates on a calendar", async () => {
       await page.getByTestId("subnav-date").waitFor()
     }
 
-    await page.getByTestId("character-new").getByRole("button").click()
+    await page.getByTestId("character-new").click()
     await page.getByTestId("character-name").fill("Bram")
     await pick("birth", 12, 3)
     await pick("death", 17, 5)
