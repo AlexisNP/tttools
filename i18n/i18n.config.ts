@@ -172,6 +172,10 @@ export default defineI18nConfig(() => ({
           showOne: "Show {category} to visitors",
           add: "Add",
           removeOne: "Remove {category}",
+          bulk: {
+            hint: "Tick a category to add it to all of them, untick it to remove it. A dash means only some have it, and nothing changes.",
+            part: "{count} of {total}"
+          },
           form: {
             description:
               "Categories sort the calendar's events by colour. Only game masters see the events of a hidden category.",
@@ -381,7 +385,7 @@ export default defineI18nConfig(() => ({
               removesPlaces:
                 "{count} event will lose its place. | {count} events will lose their place.",
               staysHidden:
-                "{count} event will stay hidden, because its category is hidden. | {count} events will stay hidden, because their category is hidden.",
+                "{count} event will stay hidden, because one of its categories is hidden. | {count} events will stay hidden, because one of their categories is hidden.",
               done: "{count} event was updated. | {count} events were updated.",
               error: "No event was changed. Reload the page and try again.",
               dates: "Dates",
@@ -1363,9 +1367,6 @@ export default defineI18nConfig(() => ({
               region: "Edit several characters",
               title: "Edit {count} character | Edit {count} characters",
               hint: "Only the fields you change are saved. The rest of each character stays the same.",
-              categoriesHint:
-                "Tick a category to add it to all of them, untick it to remove it. A dash means only some have it, and nothing changes.",
-              part: "{count} of {total}",
               keep: "Leave as is",
               staysPrivate:
                 "{count} character will stay private, because one of its categories is private. | {count} characters will stay private, because one of their categories is private.",
@@ -2349,6 +2350,10 @@ export default defineI18nConfig(() => ({
           showOne: "Montrer {category} aux visiteurs",
           add: "Ajouter",
           removeOne: "Retirer {category}",
+          bulk: {
+            hint: "Cochez pour ajouter la catégorie à tous, décochez pour la retirer. Un tiret\u00a0: seuls certains l'ont, et rien ne change.",
+            part: "{count} sur {total}"
+          },
           form: {
             description:
               "Les catégories classent les évènements du calendrier par couleur. Seuls les maîtres du jeu voient les évènements d'une catégorie privée.",
@@ -2561,7 +2566,7 @@ export default defineI18nConfig(() => ({
               removesPlaces:
                 "{count} évènement perdra son lieu. | {count} évènements perdront leur lieu.",
               staysHidden:
-                "{count} évènement restera privé, car sa catégorie est privée. | {count} évènements resteront privés, car leur catégorie est privée.",
+                "{count} évènement restera privé, car une de ses catégories est privée. | {count} évènements resteront privés, car une de leurs catégories est privée.",
               done: "{count} évènement a été modifié. | {count} évènements ont été modifiés.",
               error: "Aucun évènement n'a été modifié. Rechargez la page et réessayez.",
               dates: "Dates",
@@ -3563,9 +3568,6 @@ export default defineI18nConfig(() => ({
               region: "Modifier plusieurs personnages",
               title: "Modifier {count} personnage | Modifier {count} personnages",
               hint: "Seuls les champs que vous changez sont enregistrés. Le reste de chaque personnage ne change pas.",
-              categoriesHint:
-                "Cochez pour ajouter la catégorie à tous, décochez pour la retirer. Un tiret\u00a0: seuls certains l'ont, et rien ne change.",
-              part: "{count} sur {total}",
               keep: "Ne pas changer",
               staysPrivate:
                 "{count} personnage restera privé, car une de ses catégories est privée. | {count} personnages resteront privés, car une de leurs catégories est privée.",

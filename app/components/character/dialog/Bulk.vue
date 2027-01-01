@@ -5,12 +5,7 @@ import { CHARACTER_CATEGORIES_MAX, isPrivateCharacter, type Character } from "@@
 import type { World } from "@@/models/World"
 import { useToast } from "~/components/ui/toast"
 import { ToastLifetime } from "~/components/ui/toast/use-toast"
-import {
-  categoriesAfter,
-  categoryCounts,
-  categoryShare,
-  toggleCategory
-} from "~/utils/category/categoryChanges"
+import { categoriesAfter } from "~/utils/category/categoryChanges"
 import {
   hasTooManyCategories,
   isValidFormCharacterChanges,
@@ -53,16 +48,9 @@ watch(
   { immediate: true }
 )
 
-const counts = computed(() => categoryCounts(edited.value))
-const countOf = ({ id }: Category) => counts.value.get(id) ?? 0
-const storedShare = (category: Category) => categoryShare(countOf(category), edited.value.length)
-function shareOf(category: Category) {
-  const change = form.value.categories.get(category.id!)
-  return change ? change === "add" : storedShare(category)
-}
-
+const linked = computed(() => edited.value.map((character) => character.categories ?? []))
 const categoriesOnceSaved = computed(() =>
-  edited.value.map((character) => categoriesAfter(form.value, character, categories))
+  linked.value.map((owned) => categoriesAfter(form.value.categories, owned, categories))
 )
 const hasTooMany = computed(() => categoriesOnceSaved.value.some(hasTooManyCategories))
 const stayingPrivateCount = computed(() =>
@@ -125,46 +113,18 @@ async function save() {
       </UiDialogHeader>
 
       <form class="grid min-w-0 gap-5" data-testid="characters-bulk-form" @submit.prevent="save">
-        <div
+        <CategoryBulkOptions
           v-if="categories.length"
-          class="grid grid-cols-1 gap-2"
-          role="group"
-          aria-labelledby="bulk-categories-label"
-          aria-describedby="bulk-categories-hint"
-          data-testid="bulk-categories"
-        >
-          <span id="bulk-categories-label" class="text-sm font-medium">
-            {{ t("entity.category.namePlural") }}
-          </span>
-          <CategoryOptions
-            kind="character"
-            :categories
-            :checked="shareOf"
-            divided
-            class="overflow-hidden rounded-md border border-input bg-field"
-            @toggle="toggleCategory(form, $event.id!, storedShare($event))"
-          >
-            <template #default="{ category }">
-              <span
-                v-if="shareOf(category) === 'indeterminate'"
-                class="shrink-0 text-caption text-muted-foreground"
-              >
-                {{
-                  t("entity.character.list.bulk.part", {
-                    count: countOf(category),
-                    total: edited.length
-                  })
-                }}
-              </span>
-            </template>
-          </CategoryOptions>
-          <p id="bulk-categories-hint" class="text-caption text-muted-foreground">
-            {{ t("entity.character.list.bulk.categoriesHint") }}
-          </p>
-          <FieldError v-if="hasTooMany" role="alert" data-testid="bulk-too-many-categories">
-            {{ t("entity.character.category.fullCharacter", { max: CHARACTER_CATEGORIES_MAX }) }}
-          </FieldError>
-        </div>
+          v-model="form.categories"
+          kind="character"
+          :categories
+          :linked
+          :error="
+            hasTooMany
+              ? t('entity.character.category.fullCharacter', { max: CHARACTER_CATEGORIES_MAX })
+              : null
+          "
+        />
 
         <div class="grid gap-2">
           <span id="bulk-visibility-label" class="text-sm font-medium">

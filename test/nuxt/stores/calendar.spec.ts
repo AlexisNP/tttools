@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { nextTick } from "vue"
 import { mockNuxtImport, registerEndpoint } from "@nuxt/test-utils/runtime"
 import { createPinia, setActivePinia } from "pinia"
-import { readBody } from "h3"
+import { getQuery, readBody } from "h3"
 import type { Calendar } from "@@/models/CalendarConfig"
 import { seriesOf, type CalendarEvent } from "@@/models/CalendarEvent"
 import { eventCategories, type Category } from "@@/models/Category"
@@ -1917,16 +1917,15 @@ describe("event requests", () => {
 
     it("sends the changes once, and shows them on those events only", async () => {
       const store = setup()
-      const category = store.categories[1]!
       const [first, second, third] = [1, 2, 3].map((id) => ({ ...find(store, id)! }))
 
-      const request = store.updateEvents([1, 2], { category: category.id, hidden: true })
+      const request = store.updateEvents([1, 2], { location: "Ford", hidden: true })
       expect(store.isUpdatingEvent).toBe(true)
       await request
 
-      expect(received).toEqual([{ ids: [1, 2], changes: { category: category.id, hidden: true } }])
-      expect(find(store, 1)).toEqual({ ...first, category, hidden: true })
-      expect(find(store, 2)).toEqual({ ...second, category, hidden: true })
+      expect(received).toEqual([{ ids: [1, 2], changes: { location: "Ford", hidden: true } }])
+      expect(find(store, 1)).toEqual({ ...first, location: "Ford", hidden: true })
+      expect(find(store, 2)).toEqual({ ...second, location: "Ford", hidden: true })
       expect(find(store, 3)).toEqual(third)
       expect(store.isUpdatingEvent).toBe(false)
     })
@@ -1934,23 +1933,82 @@ describe("event requests", () => {
     it("leaves events the dialogs can copy", async () => {
       const store = setup()
 
-      await store.updateEvents([1, 2], { category: store.categories[1]!.id! })
+      await store.updateEvents([1, 2], { location: "Ford" })
 
       for (const event of store.keptEvents) {
         expect(() => structuredClone(toRaw(event))).not.toThrow()
       }
     })
 
-    it("removes the category and the place", async () => {
+    it("removes the place", async () => {
       const store = setup()
       await store.updateEvents([1, 2], { location: "Ford" })
       expect(find(store, 1)?.location).toBe("Ford")
 
-      await store.updateEvents([1, 2], { category: null, location: null })
+      await store.updateEvents([1, 2], { location: null })
 
-      expect(find(store, 1)?.category).toBeNull()
       expect(find(store, 1)?.location).toBeUndefined()
       expect(find(store, 2)?.location).toBeUndefined()
+    })
+
+    describe("changing their categories", () => {
+      const queries: unknown[] = []
+      const answerReload = (handler: () => unknown) =>
+        registerEndpoint("/api/calendars/query", (event) => {
+          queries.push(getQuery(event))
+          return handler()
+        })
+
+      beforeEach(() => {
+        queries.length = 0
+      })
+
+      it("shows the events as the API saved them", async () => {
+        const store = setup()
+        const [death, feast] = calendar().categories as [Category, Category]
+        const saved = calendar().events.map((event) =>
+          event.id === 1
+            ? { ...event, category: feast, secondaryCategories: [{ ...death, secret: true }] }
+            : event
+        )
+        const savingDuringReload: boolean[] = []
+        answerReload(() => {
+          savingDuringReload.push(store.isUpdatingEvent)
+          return { data: { ...calendar(), events: saved } }
+        })
+
+        await store.updateEvents([1], { addCategoryIds: [2], removeCategoryIds: [3] })
+
+        expect(savingDuringReload).toEqual([true])
+        expect(queries).toEqual([{ id: "42", full: "true" }])
+        expect(find(store, 1)).toMatchObject({
+          category: feast,
+          secondaryCategories: [{ id: 1, secret: true }]
+        })
+        expect(store.isUpdatingEvent).toBe(false)
+        for (const event of store.keptEvents) {
+          expect(() => structuredClone(toRaw(event))).not.toThrow()
+        }
+      })
+
+      it("keeps the other changes when the events cannot be loaded again", async () => {
+        const store = setup()
+        answerReload(() => {
+          throw createError({ status: 400 })
+        })
+
+        await store.updateEvents([1], { addCategoryIds: [2], hidden: true })
+
+        expect(queries).toHaveLength(1)
+        expect(find(store, 1)?.hidden).toBe(true)
+        expect(store.isUpdatingEvent).toBe(false)
+      })
+
+      it("loads nothing again when the categories stay the same", async () => {
+        const store = setup()
+        await store.updateEvents([1], { hidden: true })
+        expect(queries).toEqual([])
+      })
     })
 
     it("moves the events' dates as the API does, and makes them exist again", async () => {

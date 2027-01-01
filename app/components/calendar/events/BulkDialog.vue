@@ -1,11 +1,16 @@
 <script lang="ts" setup>
 import { PhCircleNotch } from "@phosphor-icons/vue"
-import { EVENT_LOCATION_MAX, type CalendarEvent } from "@@/models/CalendarEvent"
-import { sortCategories } from "@@/models/Category"
+import {
+  EVENT_CATEGORIES_MAX,
+  EVENT_LOCATION_MAX,
+  type CalendarEvent
+} from "@@/models/CalendarEvent"
+import { eventCategories, hasPrivateCategory, sortCategories } from "@@/models/Category"
 import { DATE_SHIFT_MAX } from "@@/models/Date"
 import { movedEventDates } from "#shared/utils/calendar"
 import { useToast } from "~/components/ui/toast"
 import { ToastLifetime } from "~/components/ui/toast/use-toast"
+import { categoriesAfter } from "~/utils/category/categoryChanges"
 import {
   isValidFormEventChanges,
   toDateShift,
@@ -56,8 +61,12 @@ watch(
 )
 
 const sortedCategories = computed(() => sortCategories(categories.value))
-const newCategory = computed(() =>
-  categories.value.find(({ id }) => String(id) === form.value.category)
+const linked = computed(() => edited.value.map(eventCategories))
+const categoriesOnceSaved = computed(() =>
+  linked.value.map((owned) => categoriesAfter(form.value.categories, owned, categories.value))
+)
+const hasTooMany = computed(() =>
+  categoriesOnceSaved.value.some((kept) => kept.length > EVENT_CATEGORIES_MAX)
 )
 
 const shift = computed(() => toDateShift(form.value))
@@ -97,17 +106,19 @@ const previews = computed(() => {
   })
 })
 const canSave = computed(
-  () => !isUpdatingEvent.value && !stuckEvents.value.length && isValidFormEventChanges(form.value)
+  () =>
+    !isUpdatingEvent.value &&
+    !stuckEvents.value.length &&
+    !hasTooMany.value &&
+    isValidFormEventChanges(form.value)
 )
 
 const placedCount = computed(() => edited.value.filter((event) => event.location).length)
-const stayingHiddenCount = computed(() => {
-  if (form.value.visibility !== "public") return 0
-  if (form.value.category === "keep") {
-    return edited.value.filter((event) => event.category?.hidden).length
-  }
-  return newCategory.value?.hidden ? edited.value.length : 0
-})
+const stayingHiddenCount = computed(() =>
+  form.value.visibility === "public"
+    ? categoriesOnceSaved.value.filter(hasPrivateCategory).length
+    : 0
+)
 
 function setOpen(value: boolean) {
   if (!isUpdatingEvent.value) open.value = value
@@ -153,44 +164,18 @@ async function save() {
       </UiDialogHeader>
 
       <form class="grid min-w-0 gap-5" data-testid="events-bulk-form" @submit.prevent="save">
-        <div class="grid gap-2">
-          <UiLabel for="bulk-category">{{ t("entity.category.nameSingular") }}</UiLabel>
-          <UiSelect v-model="form.category">
-            <UiSelectTrigger id="bulk-category" class="min-w-0" data-testid="bulk-category">
-              <UiSelectValue as-child>
-                <span
-                  v-if="newCategory"
-                  class="bgc min-w-0 before:shrink-0"
-                  :class="`element-${newCategory.color ?? 'none'}`"
-                >
-                  <span class="truncate">{{ capitalize(newCategory.name) }}</span>
-                </span>
-                <span v-else class="truncate">
-                  {{
-                    form.category === "none"
-                      ? t("entity.calendar.events.noCategory")
-                      : t("entity.calendar.events.bulk.keep")
-                  }}
-                </span>
-              </UiSelectValue>
-            </UiSelectTrigger>
-            <UiSelectContent>
-              <UiSelectItem value="keep">{{ t("entity.calendar.events.bulk.keep") }}</UiSelectItem>
-              <UiSelectItem value="none">
-                {{ t("entity.calendar.events.noCategory") }}
-              </UiSelectItem>
-              <UiSelectItem
-                v-for="category in sortedCategories"
-                :key="category.id"
-                :value="String(category.id)"
-              >
-                <span class="bgc before:shrink-0" :class="`element-${category.color ?? 'none'}`">
-                  {{ capitalize(category.name) }}
-                </span>
-              </UiSelectItem>
-            </UiSelectContent>
-          </UiSelect>
-        </div>
+        <CategoryBulkOptions
+          v-if="sortedCategories.length"
+          v-model="form.categories"
+          kind="event"
+          :categories="sortedCategories"
+          :linked
+          :error="
+            hasTooMany
+              ? t('entity.calendar.event.fullCategories', { max: EVENT_CATEGORIES_MAX })
+              : null
+          "
+        />
 
         <div class="grid min-w-0 gap-2">
           <span id="bulk-dates-label" class="text-sm font-medium">

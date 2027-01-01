@@ -4,9 +4,10 @@ import {
   characterChangesSchema,
   type CharacterChanges
 } from "@@/models/Characters"
-import type { FormCategoryChanges } from "~/utils/category/categoryChanges"
+import { toCategoryChanges, type CategoryChangeMap } from "~/utils/category/categoryChanges"
 
-export interface FormCharacterChanges extends FormCategoryChanges {
+export interface FormCharacterChanges {
+  categories: CategoryChangeMap
   visibility: "keep" | "public" | "private"
 }
 
@@ -18,12 +19,8 @@ export function toCharacterChanges({
   categories,
   visibility
 }: FormCharacterChanges): CharacterChanges {
-  const idsTo = (change: "add" | "remove") =>
-    [...categories].flatMap(([id, asked]) => (asked === change ? [id] : []))
-  const [addCategoryIds, removeCategoryIds] = [idsTo("add"), idsTo("remove")]
   return {
-    ...(addCategoryIds.length > 0 && { addCategoryIds }),
-    ...(removeCategoryIds.length > 0 && { removeCategoryIds }),
+    ...toCategoryChanges(categories),
     ...(visibility !== "keep" && { hidden: visibility === "private" })
   }
 }

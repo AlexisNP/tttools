@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest"
 import type { Category } from "@@/models/Category"
-import { categoriesAfter } from "~/utils/category/categoryChanges"
+import { categoriesAfter, type CategoryChangeMap } from "~/utils/category/categoryChanges"
 import {
   hasTooManyCategories,
   isValidFormCharacterChanges,
@@ -45,9 +45,9 @@ describe("changes to several characters, as the form holds them", () => {
 describe("hasTooManyCategories", () => {
   it("says when a character would have more than 10 once saved", () => {
     const known = Array.from({ length: 11 }, (_, index) => category(index + 1))
-    const full = { categories: known.slice(1) }
-    expect(hasTooManyCategories(categoriesAfter(form(), full, known))).toBe(false)
-    const oneMore = form({ categories: new Map([[1, "add"]]) })
+    const full = known.slice(1)
+    expect(hasTooManyCategories(categoriesAfter(new Map(), full, known))).toBe(false)
+    const oneMore: CategoryChangeMap = new Map([[1, "add"]])
     expect(hasTooManyCategories(categoriesAfter(oneMore, full, known))).toBe(true)
   })
 })

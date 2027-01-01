@@ -7,7 +7,7 @@ import {
   CalendarInputMentionList,
   CalendarInputRPGDate,
   CalendarInputVisibility,
-  CategoryOptions,
+  CategoryBulkOptions,
   CategoryPicker,
   CharacterInputRelationshipTarget,
   ClientOnly,
@@ -28,6 +28,7 @@ import type { DateShiftUnit, RPGDate } from "@@/models/Date"
 import type { ContentState } from "@@/models/Entity"
 import type { RelationshipTarget } from "@@/models/Relationships"
 import type { WorldScene } from "@@/models/World"
+import type { CategoryChangeMap } from "~/utils/category/categoryChanges"
 import { toFormCategories, type FormCategory } from "~/utils/category/categoryForm"
 import KitSection from "../components/KitSection.vue"
 import KitSpecimen from "../components/KitSpecimen.vue"
@@ -89,7 +90,8 @@ const relationshipTargets: RelationshipTarget[] = [
   { type: "category", id: -5, name: "forgers", color: "violet", isPrivate: true }
 ]
 
-const shareOfSeveral = ({ id }: Category) => (id === 1 ? "indeterminate" : id === 3)
+const [crew, , house] = characterCategories as [Category, Category, Category]
+const severalCharacters = [[crew, house], [house], [house]]
 
 const { defaultDate, categories: calendarCategories } = storeToRefs(useCalendar())
 
@@ -159,6 +161,7 @@ function sampleValues() {
     characterCategories: [1, 2, 3],
     secretCategories: [3],
     noCategories: [] as number[],
+    categoryChanges: new Map() as CategoryChangeMap,
     eventCategories: [1, 3, 6],
     secretEventCategories: [3],
     noEventCategories: [] as number[],
@@ -505,14 +508,11 @@ const values = reactive({ page: sampleValues(), dark: sampleValues() })
               disabled
               :aria-label="`Not loaded (${theme})`"
             />
-            <CategoryOptions
+            <CategoryBulkOptions
+              v-model="values[theme].categoryChanges"
               kind="character"
               :categories="characterCategories"
-              :checked="shareOfSeveral"
-              divided
-              class="overflow-hidden rounded-md border border-input bg-field"
-              role="group"
-              :aria-label="`Several characters (${theme})`"
+              :linked="severalCharacters"
             />
           </div>
         </template>

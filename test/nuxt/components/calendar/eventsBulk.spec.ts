@@ -5,7 +5,8 @@ import { createError, readBody } from "h3"
 import { CalendarEventsList } from "#components"
 import { useToast } from "~/components/ui/toast"
 import type { Calendar } from "@@/models/CalendarConfig"
-import { calendar, events } from "../../fixtures"
+import type { CalendarEvent } from "@@/models/CalendarEvent"
+import { calendar, categories, events } from "../../fixtures"
 import { allByTestId, byTestId, text } from "../../helpers"
 
 let mounted: Awaited<ReturnType<typeof mountSuspended>> | undefined
@@ -19,6 +20,12 @@ function answer(handler: () => unknown = () => ({ updated: 1 })) {
       return handler()
     }
   })
+}
+
+function answerReload(saved: CalendarEvent[]) {
+  const loaded = vi.fn(() => ({ data: calendar({ events: saved }) }))
+  registerEndpoint("/api/calendars/query", loaded)
+  return loaded
 }
 
 async function mountList(overrides: Partial<Calendar> = {}) {
@@ -38,6 +45,14 @@ const selected = () =>
     .filter((element) => element.querySelector('[aria-checked="true"]'))
     .map((element) => text(element.querySelector(".font-medium")))
 const selectAllState = () => byTestId("events-select-all")!.getAttribute("aria-checked")
+const option = (name: string) =>
+  allByTestId("event-category-option").find((element) => text(element).startsWith(name))!
+const box = (name: string) => option(name).querySelector<HTMLElement>('[role="checkbox"]')!
+const states = () =>
+  allByTestId("event-category-option").map((element) => [
+    text(element),
+    element.querySelector('[role="checkbox"]')!.getAttribute("aria-checked")
+  ])
 const isSaveDisabled = () => byTestId<HTMLButtonElement>("bulk-save")!.disabled
 
 async function click(element: HTMLElement | null) {
@@ -191,7 +206,11 @@ describe("editing several events", () => {
 
     const dialog = document.querySelector('[role="dialog"]')
     expect(text(dialog!.querySelector("h2"))).toBe("Edit 2 events")
-    expect(text(byTestId("bulk-category"))).toBe("Leave as is")
+    expect(states()).toEqual([
+      ["Commerce", "false"],
+      ["Fête1 of 2", "mixed"],
+      ["Mort", "false"]
+    ])
     expect(byTestId("bulk-visibility-keep")!.dataset.state).toBe("on")
     expect(byTestId("bulk-place-keep")!.dataset.state).toBe("on")
     expect(isSaveDisabled()).toBe(true)
@@ -200,16 +219,27 @@ describe("editing several events", () => {
     expect(byTestId("bulk-visibility-keep")!.dataset.state).toBe("on")
   })
 
-  it("moves the events to another category, sending nothing else", async () => {
+  it("adds a category to them all, sending nothing else, then shows what was saved", async () => {
+    const [feast, trade] = [categories()[1]!, categories()[2]!]
+    const loaded = answerReload(
+      events().map((event) => {
+        if (event.id === 1) return { ...event, category: trade }
+        return event.id === 3 ? { ...event, category: feast, secondaryCategories: [trade] } : event
+      })
+    )
     const store = await mountList()
     await openDialog("Harvest", "Founding")
 
-    await choose("bulk-category", "Commerce")
-    expect(text(byTestId("bulk-category"))).toBe("Commerce")
+    await click(box("Commerce"))
+    expect(states()[0]).toEqual(["Commerce", "true"])
     await save()
 
-    expect(received).toEqual([{ ids: [1, 3], changes: { category: 3 } }])
-    expect(store.baseEvents.filter(({ category }) => category?.id === 3)).toHaveLength(2)
+    expect(received).toEqual([{ ids: [1, 3], changes: { addCategoryIds: [3] } }])
+    expect(loaded).toHaveBeenCalledOnce()
+    expect(store.baseEvents.find(({ id }) => id === 3)?.secondaryCategories).toEqual([trade])
+    expect(
+      allByTestId("event-row").filter((element) => text(element).includes("Harvest"))
+    ).toHaveLength(2)
     await vi.waitFor(() => expect(byTestId("events-bulk-form")).toBeNull())
     expect(selected()).toEqual([])
     expect(useToast().toasts.value[0]).toMatchObject({
@@ -217,6 +247,72 @@ describe("editing several events", () => {
       variant: "success"
     })
     expect(document.activeElement).toBe(byTestId("events-select-all"))
+  })
+
+  it("adds one category and removes another in one save, with the other fields", async () => {
+    answerReload(events())
+    await mountList()
+    await openDialog("Harvest")
+    await click(box("Commerce"))
+    await click(box("Fête"))
+    await click(byTestId("bulk-visibility-hidden"))
+    await save()
+
+    expect(received).toEqual([
+      { ids: [3], changes: { addCategoryIds: [3], removeCategoryIds: [2], hidden: true } }
+    ])
+  })
+
+  it("counts an event's other categories, and goes back to the dash, which changes nothing", async () => {
+    const [harvest, , founding] = events()
+    const trade = categories()[2]!
+    await mountList({ events: [{ ...harvest!, secondaryCategories: [trade] }, founding!] })
+    await openDialog("Harvest", "Founding")
+    expect(states()[0]).toEqual(["Commerce1 of 2", "mixed"])
+
+    const seen: (string | null)[] = []
+    for (let press = 0; press < 3; press++) {
+      await click(box("Commerce"))
+      seen.push(box("Commerce").getAttribute("aria-checked"))
+    }
+    expect(seen).toEqual(["true", "false", "mixed"])
+    expect(isSaveDisabled()).toBe(true)
+  })
+
+  it("does not save more than 10 categories for an event", async () => {
+    const many = Array.from({ length: 11 }, (_, id) => ({ id: id + 1, name: `group ${id}` }))
+    const [harvest, , founding] = events()
+    const [, main, ...others] = many
+    answerReload(events())
+    await mountList({
+      categories: many,
+      events: [
+        { ...harvest!, category: main, secondaryCategories: others },
+        { ...founding!, category: null }
+      ]
+    })
+    await click(byTestId("events-select-all"))
+    await click(byTestId("events-bulk-edit"))
+    await click(box("Group 0"))
+    expect(text(byTestId("bulk-too-many-categories"))).toBe(
+      "Error: An event has at most 10 categories."
+    )
+    expect(isSaveDisabled()).toBe(true)
+
+    await click(box("Group 5"))
+    await click(box("Group 5"))
+    expect(byTestId("bulk-too-many-categories")).toBeNull()
+    await save()
+    expect(received).toEqual([
+      { ids: [1, 3], changes: { addCategoryIds: [1], removeCategoryIds: [6] } }
+    ])
+  })
+
+  it("has no categories to change in a calendar without any", async () => {
+    await mountList({ categories: [], events: [{ ...events()[2]!, category: null }] })
+    await openDialog("Founding")
+    expect(byTestId("bulk-categories")).toBeNull()
+    expect(byTestId("bulk-visibility")).not.toBeNull()
   })
 
   it("focuses the search when the saved events leave the filters", async () => {
@@ -277,7 +373,7 @@ describe("editing several events", () => {
     expect(received).toEqual([{ ids: [1, 3, 5], changes: { location: null } }])
   })
 
-  it("says how many events stay hidden by their category, the new one if it changes", async () => {
+  it("says how many events stay hidden by a category once saved", async () => {
     const secrets = { id: 9, name: "secrets", hidden: true }
     const [harvest, , founding] = events()
     await mountList({
@@ -290,12 +386,33 @@ describe("editing several events", () => {
 
     await click(byTestId("bulk-visibility-public"))
     expect(text(byTestId("bulk-stays-hidden"))).toBe(
-      "1 event will stay hidden, because its category is hidden."
+      "1 event will stay hidden, because one of its categories is hidden."
     )
-    await choose("bulk-category", "Secrets")
+    await click(box("Secrets"))
     expect(text(byTestId("bulk-stays-hidden"))).toContain("2 events will stay hidden")
-    await choose("bulk-category", "Fête")
+    await click(box("Secrets"))
     expect(byTestId("bulk-stays-hidden")).toBeNull()
+  })
+
+  it("leaves out the events on which the private category is hidden", async () => {
+    const secrets = { id: 9, name: "secrets", hidden: true }
+    const [harvest, , founding] = events()
+    await mountList({
+      categories: [secrets],
+      events: [
+        { ...harvest!, category: null, secondaryCategories: [{ ...secrets, secret: true }] },
+        founding!
+      ]
+    })
+    await click(byTestId("events-select-all"))
+    await click(byTestId("events-bulk-edit"))
+    await click(byTestId("bulk-visibility-public"))
+    expect(byTestId("bulk-stays-hidden")).toBeNull()
+
+    await click(box("Secrets"))
+    expect(text(byTestId("bulk-stays-hidden"))).toBe(
+      "1 event will stay hidden, because one of its categories is hidden."
+    )
   })
 
   describe("moving their dates", () => {
