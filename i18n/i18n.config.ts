@@ -279,6 +279,7 @@ export default defineI18nConfig(() => ({
           namePublicPlural: "Calendars",
           addSingle: "Add a calendar",
           addSingleFirst: "Add your first calendar",
+          noPublic: "This world has no public calendars.",
           notFound: "Calendar not found",
           notFoundDescription:
             "The link is not valid, or the calendar has been deleted or archived.",
@@ -2426,6 +2427,7 @@ export default defineI18nConfig(() => ({
           namePublicPlural: "Calendriers",
           addSingle: "Ajouter un calendrier",
           addSingleFirst: "Ajouter votre premier calendrier",
+          noPublic: "Ce monde n'a pas de calendrier public.",
           notFound: "Aucun calendrier trouvé",
           notFoundDescription:
             "Le lien n'est pas valide, ou le calendrier a été supprimé ou archivé.",

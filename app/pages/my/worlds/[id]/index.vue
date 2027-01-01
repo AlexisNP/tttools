@@ -402,7 +402,14 @@ async function handleWorldSaved() {
         </template>
 
         <template v-else-if="calendars?.data && calendarStatus !== 'error' && worldGmId">
-          <ul class="grid grid-cols-1 lg:grid-cols-2 xl:grid-cols-3 gap-2">
+          <p
+            v-if="!isOwner && !sortedCalendars.length"
+            class="text-muted-foreground"
+            data-testid="world-no-calendars"
+          >
+            {{ $t("entity.calendar.noPublic") }}
+          </p>
+          <ul v-else class="grid grid-cols-1 lg:grid-cols-2 xl:grid-cols-3 gap-2">
             <li
               v-for="calendar in sortedCalendars"
               :id="`calendar-${calendar.id}`"
@@ -420,8 +427,9 @@ async function handleWorldSaved() {
               />
             </li>
 
-            <li class="xl:w-fit">
+            <li v-if="isOwner" class="xl:w-fit">
               <LazyCardAdd
+                data-testid="world-add-calendar"
                 :label="
                   sortedCalendars.length > 0
                     ? $t('entity.calendar.addSingle')
