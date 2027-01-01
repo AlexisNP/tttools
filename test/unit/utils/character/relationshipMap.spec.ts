@@ -25,6 +25,7 @@ const onPage = (
 ): MapRelationship => ({ id: ++nextId, name, hidden, sourceId, target })
 const character = (id: number) => ({ type: "character" as const, id })
 const category = (id: number) => ({ type: "category" as const, id })
+const event = (id: number) => ({ type: "event" as const, id })
 
 describe("itemKey", () => {
   it("tells a character from a category with the same id", () => {
@@ -47,9 +48,12 @@ describe("groupRelationships", () => {
     ])
   })
 
-  it("goes from the character to the category", () => {
+  it("goes from the character to the category or the event", () => {
     expect(groupRelationships([onPage(MIRA, category(REBELS), "sympathisante")])).toMatchObject([
       { start: "character-2", end: "category-1", isMutual: false }
+    ])
+    expect(groupRelationships([onPage(MIRA, event(ILSE), "blessée")])).toMatchObject([
+      { start: "character-2", end: "event-1", isMutual: false }
     ])
   })
 
@@ -131,7 +135,9 @@ describe("toSourceAndTarget", () => {
     expect(toSourceAndTarget({ start: ilse, end: mira })).toEqual({ source: mira, target: ilse })
   })
 
-  it("saves an arrow towards a category on the character's page", () => {
+  it("saves an arrow towards a category or an event on the character's page", () => {
+    const siege = target("event", ILSE)
+    expect(toSourceAndTarget({ start: ilse, end: siege })).toEqual({ source: ilse, target: siege })
     expect(toSourceAndTarget({ start: ilse, end: rebels })).toEqual({
       source: ilse,
       target: rebels

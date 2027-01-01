@@ -22,7 +22,8 @@ const MAP_PAGE_FIELDS = `
     x,
     y,
     character:characters (${TARGET_CHARACTER_FIELDS}),
-    category:character_categories (${TARGET_CATEGORY_FIELDS})
+    category:character_categories (${TARGET_CATEGORY_FIELDS}),
+    event:calendar_events (${TARGET_EVENT_FIELDS})
   )
 `
 
@@ -32,7 +33,8 @@ const MAP_RELATIONSHIP_FIELDS = `
   hidden,
   sourceId:character_id,
   characterId:target_character_id,
-  categoryId:target_category_id
+  categoryId:target_category_id,
+  eventId:target_event_id
 `
 
 type StoredMap = Pick<RelationshipMap, "id" | "shortId" | "name" | "hidden">
@@ -45,26 +47,35 @@ interface StoredMapPage extends StoredMap {
 interface StoredMapRelationship extends Omit<MapRelationship, "target"> {
   characterId: number | null
   categoryId: number | null
+  eventId: number | null
 }
 
-function toMapItems(stored: StoredMapPage["items"]): MapItem[] {
+function toMapItems(stored: StoredMapPage["items"], writers: DateWriters): MapItem[] {
   return stored.flatMap(({ x, y, ...targets }) => {
-    const target = toSentTarget(targets)
+    const target = toSentTarget(targets, writers)
     return target ? [{ target, x, y }] : []
   })
+}
+
+function toTarget({
+  characterId,
+  categoryId,
+  eventId
+}: Pick<
+  StoredMapRelationship,
+  "characterId" | "categoryId" | "eventId"
+>): MapRelationship["target"] {
+  if (characterId) return { type: "character", id: characterId }
+  return categoryId ? { type: "category", id: categoryId } : { type: "event", id: eventId! }
 }
 
 function toMapRelationship({
   characterId,
   categoryId,
+  eventId,
   ...relationship
 }: StoredMapRelationship): MapRelationship {
-  return {
-    ...relationship,
-    target: characterId
-      ? { type: "character", id: characterId }
-      : { type: "category", id: categoryId! }
-  }
+  return { ...relationship, target: toTarget({ characterId, categoryId, eventId }) }
 }
 
 async function readMapRelationships(
@@ -103,7 +114,7 @@ export async function readMap(
   if (error) throw unknownError()
   if (!data) return null
 
-  const items = toMapItems(data.items)
+  const items = toMapItems(data.items, await readEventDateWriters(client, data.items))
   return { ...data, items, relationships: await readMapRelationships(client, items) }
 }
 
@@ -123,9 +134,7 @@ export async function readWorldMaps(
 }
 
 export function toStoredMapItems({ items }: MapItemsRequest) {
-  return items.map(({ target, x, y }) =>
-    target.type === "character" ? { characterId: target.id, x, y } : { categoryId: target.id, x, y }
-  )
+  return items.map(({ target, x, y }) => ({ [`${target.type}Id`]: target.id, x, y }))
 }
 
 export function mapWriteError(error: { message: string }) {

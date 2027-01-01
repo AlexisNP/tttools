@@ -7,6 +7,7 @@ import type { Calendar } from "@@/models/CalendarConfig"
 import { seriesOf, type CalendarEvent } from "@@/models/CalendarEvent"
 import { eventCategories, type Category } from "@@/models/Category"
 import type { RPGDate } from "@@/models/Date"
+import { dateWriter } from "@@/server/utils/calendar/writtenDate"
 import type { Era } from "@@/models/Era"
 import type { Moon } from "@@/models/Moon"
 import { MONTH_OCCURRENCES_MAX } from "~/stores/calendar/events"
@@ -2221,6 +2222,33 @@ describe("orphaned and broken events", () => {
     const store = setup(calendar({ eras: [moons] }))
 
     expect(store.formatBareDate({ day: 21, month: -1, year: 5 }, "Quarto")).toBe("21 Quarto 3 AL")
+  })
+
+  it("writes dates as the server does", () => {
+    const eras: Era[] = [
+      {
+        name: "Âge des Lunes",
+        acronym: "AL",
+        start: { day: 1, month: 0, year: 3 },
+        end: { day: 5, month: 1, year: 9 },
+        resetYears: true,
+        endsYear: true
+      }
+    ]
+    const dates = [-4, 0, 2, 3, 9, 10].flatMap((year) => [
+      { day: 4, month: 1, year },
+      { day: 21, month: 1, year },
+      { day: 21, month: -1, year }
+    ])
+    for (const shape of [calendar(), calendar({ eras })]) {
+      const store = setup(shape)
+      const { months, leapRules = [], eras = null } = shape
+      const write = dateWriter({ months, leapRules, eras })
+      for (const date of dates) {
+        expect(write(date)).toBe(store.formatBareDate(date))
+        expect(write(date, "Quarto")).toBe(store.formatBareDate(date, "Quarto"))
+      }
+    }
   })
 
   it("opens the event dialog on an orphaned event, with dates that exist", () => {

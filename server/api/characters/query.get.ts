@@ -22,7 +22,8 @@ export default defineEventHandler(async (event) => {
   )
 
   if (shortId) {
-    const { data, error } = await visitorSupabaseClient(event)
+    const visitor = visitorSupabaseClient(event)
+    const { data, error } = await visitor
       .from("characters")
       .select(PUBLIC_CHARACTER_FIELDS)
       .eq("short_id", shortId)
@@ -31,7 +32,7 @@ export default defineEventHandler(async (event) => {
       .order("id", { referencedTable: "relationships" })
       .maybeSingle<StoredCharacterPage>()
     if (error) throw unknownError()
-    return { data: data && toCharacterPage(data) }
+    return { data: data && (await toCharacterPage(visitor, data)) }
   }
 
   const client = asVisitor ? visitorSupabaseClient(event) : await serverSupabaseClient(event)
@@ -49,7 +50,7 @@ export default defineEventHandler(async (event) => {
       .eq("id", id)
       .maybeSingle<StoredCharacterPage>()
     if (error) throw unknownError()
-    return { data: data && toCharacterPage(data) }
+    return { data: data && (await toCharacterPage(client, data)) }
   }
 
   if (latest) {

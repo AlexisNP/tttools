@@ -114,14 +114,14 @@ export function sortMaps<T extends CharacterMap>(maps: T[]): T[] {
   return maps.toSorted((a, b) => a.name.localeCompare(b.name, "fr", { numeric: true }))
 }
 
-export function toCharacterPage({
-  relationships,
-  maps,
-  ...character
-}: StoredCharacterPage): Character {
+export async function toCharacterPage(
+  client: SupabaseClient,
+  { relationships, maps, ...character }: StoredCharacterPage
+): Promise<Character> {
+  const writers = await readEventDateWriters(client, relationships)
   return {
     ...toSentCharacter(character),
-    relationships: toSentRelationships(relationships),
+    relationships: toSentRelationships(relationships, writers),
     maps: sortMaps(maps.flatMap(({ map }) => map ?? []))
   }
 }

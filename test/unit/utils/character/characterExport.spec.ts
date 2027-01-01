@@ -73,6 +73,7 @@ const joss = character(31, "Joss le Doux", {
   relationships: [
     towards("frère", { type: "character", id: 32 }),
     towards("rival", { type: "character", id: 99 }),
+    towards("blessé", { type: "event", id: 32, name: "Siège" }),
     towards("sympathisant", { type: "category", id: 22, name: "Espions", color: "red" }, true)
   ]
 })

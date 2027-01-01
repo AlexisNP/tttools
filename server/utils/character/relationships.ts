@@ -27,7 +27,8 @@ export const RELATIONSHIP_FIELDS = `
   name,
   hidden,
   character:characters!target_character_id (${TARGET_CHARACTER_FIELDS}),
-  category:character_categories (${TARGET_CATEGORY_FIELDS})
+  category:character_categories (${TARGET_CATEGORY_FIELDS}),
+  event:calendar_events (${TARGET_EVENT_FIELDS})
 `
 
 export const LISTED_RELATIONSHIP_FIELDS = `
@@ -54,15 +55,19 @@ interface StoredTargetCategory extends Pick<RelationshipTarget, "id" | "name" | 
 export interface StoredTargets {
   character: StoredTargetCharacter | null
   category: StoredTargetCategory | null
+  event?: StoredTargetEvent | null
 }
 
 export type StoredRelationship = Pick<Relationship, "id" | "name" | "hidden"> & StoredTargets
 
-export type ListedRelationship = Omit<StoredRelationship, "character"> & {
+export type ListedRelationship = Omit<StoredRelationship, "character" | "event"> & {
   characterId: number | null
 }
 
-export function toSentTarget({ character, category }: StoredTargets): RelationshipTarget | null {
+export function toSentTarget(
+  { character, category, event }: StoredTargets,
+  writers: DateWriters
+): RelationshipTarget | null {
   if (character) {
     const { hidden, categoryLinks, ...shown } = character
     const categories = categoryLinks.flatMap(({ secret, category }) =>
@@ -74,12 +79,15 @@ export function toSentTarget({ character, category }: StoredTargets): Relationsh
     const { hidden, ...shown } = category
     return { type: "category", ...shown, isPrivate: hidden }
   }
-  return null
+  return event ? toEventTarget(event, writers) : null
 }
 
-export function toSentRelationships(stored: StoredRelationship[]): Relationship[] {
+export function toSentRelationships(
+  stored: StoredRelationship[],
+  writers: DateWriters = new Map()
+): Relationship[] {
   return stored.flatMap(({ id, name, hidden, ...targets }) => {
-    const target = toSentTarget(targets)
+    const target = toSentTarget(targets, writers)
     return target ? [{ id, name, hidden, target }] : []
   })
 }
@@ -87,12 +95,13 @@ export function toSentRelationships(stored: StoredRelationship[]): Relationship[
 export function toStoredTarget({ type, id }: RelationshipRequest["target"]) {
   return {
     target_character_id: type === "character" ? id : null,
-    target_category_id: type === "category" ? id : null
+    target_category_id: type === "category" ? id : null,
+    target_event_id: type === "event" ? id : null
   }
 }
 
 const UNKNOWN_TARGET =
-  "Ce personnage ou cette catégorie n'est pas dans le même monde, ou la relation mène au personnage lui-même."
+  "Ce personnage, cette catégorie ou cet évènement n'est pas dans le même monde, ou la relation mène au personnage lui-même."
 
 export function relationshipWriteError(error: { code: string; message: string }) {
   if (error.message === "too_many_rows") {

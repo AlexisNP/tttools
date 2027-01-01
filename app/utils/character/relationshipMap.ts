@@ -20,7 +20,7 @@ export function groupRelationships(relationships: MapRelationship[]): Relationsh
   for (const { id, name, hidden, sourceId, target } of relationships) {
     const source = itemKey({ type: "character", id: sourceId })
     const [start, end] =
-      target.type === "category" ? [source, itemKey(target)] : [itemKey(target), source]
+      target.type === "character" ? [itemKey(target), source] : [source, itemKey(target)]
     const key = `${start}>${end}`
     const arrow = arrows.get(key) ?? { start, end, names: [], isHidden: true, isMutual: false }
     arrow.names.push({ id, name, hidden })
@@ -40,7 +40,7 @@ export function toSourceAndTarget({
   start: RelationshipTarget
   end: RelationshipTarget
 }): { source: RelationshipTarget; target: RelationshipTarget } {
-  return end.type === "category" ? { source: start, target: end } : { source: end, target: start }
+  return end.type === "character" ? { source: end, target: start } : { source: start, target: end }
 }
 
 export function toMapRelationship(

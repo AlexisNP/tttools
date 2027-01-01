@@ -419,11 +419,18 @@ describe("admin API", async () => {
     ])
     const sister = await createRelationship(id, { characterId: mira.id }, "little sister")
     await createRelationship(id, { categoryId: crew.id }, "captain")
+    const [siege, ambush] = await Promise.all([
+      createEvent(calendarId, "Siege"),
+      createEvent(calendarId, "Unseen ambush", undefined, { hidden: true })
+    ])
+    await createRelationship(id, { eventId: siege.id }, "wounded")
+    await createRelationship(id, { eventId: ambush.id }, "handler")
     await createRelationship(id, { characterId: mira.id }, "secret informant", { hidden: true })
     await createRelationship(id, { characterId: spy.id }, "handler")
     const shownRelationships = [
       { name: "little sister", target: "Mira Varn" },
-      { name: "captain", target: "Crew" }
+      { name: "captain", target: "Crew" },
+      { name: "wounded", target: "Siege" }
     ]
     const isCharacter = (item: { target: string; targetId: number }) =>
       item.target === "character" && item.targetId === id
@@ -438,7 +445,7 @@ describe("admin API", async () => {
       const { status, body } = await call(moderator, "GET", `/api/admin/reports/character/${id}`)
       expect(status).toBe(200)
       expect(JSON.stringify(body)).not.toMatch(
-        /Plot|traitor|1241|hidden_?(birth|death|dates)|informant|Unseen Spy|handler/i
+        /Plot|traitor|1241|hidden_?(birth|death|dates)|informant|Unseen|handler/i
       )
       return body
     }
@@ -489,7 +496,9 @@ describe("admin API", async () => {
 
     await admin.from("character_relationships").update({ name: "rival" }).eq("id", sister.id)
     expect(await detail()).toMatchObject({
-      item: { relationships: [{ name: "rival", target: "Mira Varn" }, shownRelationships[1]] },
+      item: {
+        relationships: [{ name: "rival", target: "Mira Varn" }, ...shownRelationships.slice(1)]
+      },
       reports: [{ snapshot: { relationships: shownRelationships } }]
     })
 
