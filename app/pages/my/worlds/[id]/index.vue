@@ -47,7 +47,7 @@ const {
   query: { worldId: id }
 })
 
-const LATEST_CHARACTERS = 5
+const LATEST_CHARACTERS = 6
 const CHARACTERS_ON_PHONE = 3
 const {
   data: characters,

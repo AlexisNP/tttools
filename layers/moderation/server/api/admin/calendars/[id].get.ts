@@ -1,7 +1,7 @@
 import { serverSupabaseClient } from "#supabase/server"
 import type { ReportReason, ReportTarget } from "@@/models/Moderation"
 
-const LATEST_EVENTS = 5
+const LATEST_EVENTS = 6
 
 interface ReportRow {
   target: ReportTarget
