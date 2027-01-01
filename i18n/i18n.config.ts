@@ -168,6 +168,13 @@ export default defineI18nConfig(() => ({
           chosen: "Category: {category}",
           addPrimary: "Add a primary category",
           remove: "Remove the category",
+          private: "Private category",
+          hidden: "Hidden from visitors",
+          hiddenHere: "Hidden category",
+          hideOne: "Hide {category} from visitors",
+          showOne: "Show {category} to visitors",
+          add: "Add",
+          removeOne: "Remove {category}",
           form: {
             description:
               "Categories sort the calendar's events by colour. Only game masters see the events of a hidden category.",
@@ -1008,15 +1015,8 @@ export default defineI18nConfig(() => ({
           summaryHelp: "One line, shown under the name and on the cards.",
           category: {
             none: "No category",
-            private: "Private category",
             first: "Create categories to group your characters, by family or by crew for example.",
             help: "The eye hides a category from visitors, for this character only. Categories are created and edited on the Characters page.",
-            hidden: "Hidden from visitors",
-            hiddenHere: "Hidden category",
-            hideOne: "Hide {category} from visitors",
-            showOne: "Show {category} to visitors",
-            add: "Add",
-            removeOne: "Remove {category}",
             fullCharacter: "A character has at most {max} categories.",
             makesPrivate:
               "{categories} is private, so only you will see this character. Close its eye to show the character without it. | {categories} are private, so only you will see this character. Close the eye on each one to show the character without them.",
@@ -2342,6 +2342,13 @@ export default defineI18nConfig(() => ({
           chosen: "Catégorie : {category}",
           addPrimary: "Ajouter une catégorie principale",
           remove: "Retirer la catégorie",
+          private: "Catégorie privée",
+          hidden: "Cachée aux visiteurs",
+          hiddenHere: "Catégorie cachée",
+          hideOne: "Cacher {category} aux visiteurs",
+          showOne: "Montrer {category} aux visiteurs",
+          add: "Ajouter",
+          removeOne: "Retirer {category}",
           form: {
             description:
               "Les catégories classent les évènements du calendrier par couleur. Seuls les maîtres du jeu voient les évènements d'une catégorie privée.",
@@ -3201,16 +3208,9 @@ export default defineI18nConfig(() => ({
           summaryHelp: "Une ligne, affichée sous le nom et sur les cartes.",
           category: {
             none: "Sans catégorie",
-            private: "Catégorie privée",
             first:
               "Créez des catégories pour ranger vos personnages, par famille ou par équipage par exemple.",
             help: "L'œil cache une catégorie aux visiteurs, pour ce personnage seulement. Les catégories se créent et se modifient sur la page Personnages.",
-            hidden: "Cachée aux visiteurs",
-            hiddenHere: "Catégorie cachée",
-            hideOne: "Cacher {category} aux visiteurs",
-            showOne: "Montrer {category} aux visiteurs",
-            add: "Ajouter",
-            removeOne: "Retirer {category}",
             fullCharacter: "Un personnage a au plus {max} catégories.",
             makesPrivate:
               "{categories} est une catégorie privée\u00a0: vous seul verrez ce personnage. Fermez son œil pour montrer le personnage sans elle. | {categories} sont des catégories privées\u00a0: vous seul verrez ce personnage. Fermez leur œil pour montrer le personnage sans elles.",

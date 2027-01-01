@@ -9,11 +9,13 @@ import {
   categoriesAfter,
   categoryCounts,
   categoryShare,
+  toggleCategory
+} from "~/utils/category/categoryChanges"
+import {
   hasTooManyCategories,
   isValidFormCharacterChanges,
   toCharacterChanges,
   toFormCharacterChanges,
-  toggleCategory,
   type FormCharacterChanges
 } from "~/utils/character/characterChangesForm"
 
@@ -134,7 +136,8 @@ async function save() {
           <span id="bulk-categories-label" class="text-sm font-medium">
             {{ t("entity.category.namePlural") }}
           </span>
-          <CharacterInputCategoryOptions
+          <CategoryOptions
+            kind="character"
             :categories
             :checked="shareOf"
             divided
@@ -154,7 +157,7 @@ async function save() {
                 }}
               </span>
             </template>
-          </CharacterInputCategoryOptions>
+          </CategoryOptions>
           <p id="bulk-categories-hint" class="text-caption text-muted-foreground">
             {{ t("entity.character.list.bulk.categoriesHint") }}
           </p>

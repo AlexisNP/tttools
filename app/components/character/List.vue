@@ -339,7 +339,7 @@ async function handleDeleteClosed() {
         :category="group.category"
         :none-text="t('entity.character.category.none')"
         :count-text="t('entity.character.list.count', { count: group.total }, group.total)"
-        :private-text="t('entity.character.category.private')"
+        :private-text="t('entity.category.private')"
       />
 
       <ul class="divide-y divide-border rounded-md border border-border bg-card">

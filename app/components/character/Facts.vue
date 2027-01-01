@@ -71,7 +71,7 @@ const facts = computed(() => {
             data-testid="character-category-hidden"
           >
             <PhEyeClosed size="16" class="shrink-0" />
-            {{ $t("entity.character.category.hidden") }}
+            {{ $t("entity.category.hidden") }}
           </dd>
         </template>
       </div>

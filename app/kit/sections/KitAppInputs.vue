@@ -6,8 +6,8 @@ import {
   CalendarInputMentionList,
   CalendarInputRPGDate,
   CalendarInputVisibility,
-  CharacterInputCategories,
-  CharacterInputCategoryOptions,
+  CategoryOptions,
+  CategoryPicker,
   CharacterInputRelationshipTarget,
   ClientOnly,
   InputColor,
@@ -19,8 +19,9 @@ import {
   UiLabel,
   WorldInputScene
 } from "#components"
+import { EVENT_CATEGORIES_MAX } from "@@/models/CalendarEvent"
 import type { Category } from "@@/models/Category"
-import type { CalendarCharacter } from "@@/models/Characters"
+import { CHARACTER_CATEGORIES_MAX, type CalendarCharacter } from "@@/models/Characters"
 import type { RPGColor } from "@@/models/Color"
 import type { DateShiftUnit, RPGDate } from "@@/models/Date"
 import type { ContentState } from "@@/models/Entity"
@@ -38,6 +39,34 @@ const characterCategories: Category[] = [
   { id: 3, name: "house Marrow", color: "amber", hidden: false },
   { id: 4, name: "port merchants", color: "emerald", hidden: false }
 ]
+
+const characterPicker = {
+  kind: "character" as const,
+  categories: characterCategories,
+  max: CHARACTER_CATEGORIES_MAX,
+  fullText: `A character has at most ${CHARACTER_CATEGORIES_MAX} categories.`
+}
+
+const eventCategories: Category[] = [
+  { id: 1, name: "battles", color: "red", hidden: false },
+  { id: 2, name: "births in the royal family", color: "lime", hidden: false },
+  { id: 3, name: "conspiracies", color: "violet", hidden: false },
+  { id: 4, name: "feasts", color: "amber", hidden: false },
+  { id: 5, name: "fires", color: "orange", hidden: false },
+  { id: 6, name: "GM notes", color: "black", hidden: true },
+  { id: 7, name: "journeys of the Grey Heron", color: "sky", hidden: false },
+  { id: 8, name: "markets", color: "emerald", hidden: false },
+  { id: 9, name: "treaties between the harbour towns", color: "teal", hidden: false },
+  { id: 10, name: "trials", color: "indigo", hidden: false },
+  { id: 11, name: "weddings", color: "rose", hidden: false }
+]
+
+const eventPicker = {
+  kind: "event" as const,
+  categories: eventCategories,
+  max: EVENT_CATEGORIES_MAX,
+  fullText: `An event has at most ${EVENT_CATEGORIES_MAX} categories.`
+}
 
 const relationshipTargets: RelationshipTarget[] = [
   {
@@ -121,6 +150,10 @@ function sampleValues() {
     characterCategories: [1, 2, 3],
     secretCategories: [3],
     noCategories: [] as number[],
+    eventCategories: [1, 3, 6],
+    secretEventCategories: [3],
+    noEventCategories: [] as number[],
+    allEventCategories: eventCategories.slice(0, EVENT_CATEGORIES_MAX).map(({ id }) => id!),
     droppedFile: null as string | null,
     noTarget: null as RelationshipTarget | null,
     target: relationshipTargets[0]! as RelationshipTarget | null,
@@ -391,31 +424,61 @@ const values = reactive({ page: sampleValues(), dark: sampleValues() })
 
     <div class="space-y-2">
       <h3 class="text-sm font-semibold">
+        An event's categories (shown, private, hidden for this event; none; ten, the most it can
+        have)
+      </h3>
+      <KitThemed>
+        <template #default="{ theme }">
+          <div class="grid gap-4" :data-testid="`kit-event-categories-${theme}`">
+            <CategoryPicker
+              v-model="values[theme].eventCategories"
+              v-model:secret-ids="values[theme].secretEventCategories"
+              v-bind="eventPicker"
+              :aria-label="`Event categories (${theme})`"
+            />
+            <CategoryPicker
+              v-model="values[theme].noEventCategories"
+              v-bind="eventPicker"
+              :aria-label="`No event category (${theme})`"
+            />
+            <CategoryPicker
+              v-model="values[theme].allEventCategories"
+              v-bind="eventPicker"
+              :aria-label="`Ten event categories (${theme})`"
+            />
+          </div>
+        </template>
+      </KitThemed>
+    </div>
+
+    <div class="space-y-2">
+      <h3 class="text-sm font-semibold">
         A character's categories (shown, private, hidden for this character; none; not loaded yet),
         then those of several characters
       </h3>
       <KitThemed>
         <template #default="{ theme }">
           <div class="grid gap-4" :data-testid="`kit-character-categories-${theme}`">
-            <CharacterInputCategories
+            <CategoryPicker
               v-model="values[theme].characterCategories"
               v-model:secret-ids="values[theme].secretCategories"
-              :categories="characterCategories"
+              v-bind="characterPicker"
               :aria-label="`Categories (${theme})`"
             />
-            <CharacterInputCategories
+            <CategoryPicker
               v-model="values[theme].noCategories"
-              :categories="characterCategories"
+              v-bind="characterPicker"
               :aria-label="`No category (${theme})`"
             />
-            <CharacterInputCategories
+            <CategoryPicker
               :model-value="[1, 3]"
               :secret-ids="[3]"
-              :categories="characterCategories"
+              v-bind="characterPicker"
               disabled
               :aria-label="`Not loaded (${theme})`"
             />
-            <CharacterInputCategoryOptions
+            <CategoryOptions
+              kind="character"
               :categories="characterCategories"
               :checked="shareOfSeveral"
               divided
