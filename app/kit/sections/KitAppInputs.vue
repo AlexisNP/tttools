@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import {
   CalendarInputCategories,
+  CalendarInputEventCategories,
   CalendarInputDateShift,
   CalendarInputMentionEditor,
   CalendarInputMentionList,
@@ -19,8 +20,8 @@ import {
   UiLabel,
   WorldInputScene
 } from "#components"
-import { EVENT_CATEGORIES_MAX } from "@@/models/CalendarEvent"
-import type { Category } from "@@/models/Category"
+import { EVENT_CATEGORIES_MAX, type CalendarEvent } from "@@/models/CalendarEvent"
+import type { Category, LinkedCategory } from "@@/models/Category"
 import { CHARACTER_CATEGORIES_MAX, type CalendarCharacter } from "@@/models/Characters"
 import type { RPGColor } from "@@/models/Color"
 import type { DateShiftUnit, RPGDate } from "@@/models/Date"
@@ -90,7 +91,7 @@ const relationshipTargets: RelationshipTarget[] = [
 
 const shareOfSeveral = ({ id }: Category) => (id === 1 ? "indeterminate" : id === 3)
 
-const { defaultDate } = storeToRefs(useCalendar())
+const { defaultDate, categories: calendarCategories } = storeToRefs(useCalendar())
 
 const sampleHtml =
   "<p>The <strong>market</strong> opens at dawn, in the <em>main square</em>.</p><ul><li>Bread</li><li>Cheese</li></ul>"
@@ -128,6 +129,14 @@ const mentionLists: {
   { key: "error", label: "not loaded", status: "error", characters: [] }
 ]
 
+function sampleEvent(...linked: LinkedCategory[]): CalendarEvent {
+  const [category, ...secondaryCategories] = linked.map((other) => ({ ...other }))
+  return { title: "Sample", startDate: { ...defaultDate.value }, category, secondaryCategories }
+}
+const ofColour = (color: RPGColor) =>
+  calendarCategories.value.find((category) => category.name === color)!
+const privateCategory = calendarCategories.value.find(({ hidden }) => hidden)!
+
 /** One set of values per copy, so that the light and dark copies can be tried apart */
 function sampleValues() {
   return {
@@ -154,6 +163,11 @@ function sampleValues() {
     secretEventCategories: [3],
     noEventCategories: [] as number[],
     allEventCategories: eventCategories.slice(0, EVENT_CATEGORIES_MAX).map(({ id }) => id!),
+    eventInForm: sampleEvent(ofColour("red"), ofColour("amber"), {
+      ...ofColour("violet"),
+      secret: true
+    }),
+    privateEventInForm: sampleEvent(ofColour("sky"), privateCategory),
     droppedFile: null as string | null,
     noTarget: null as RelationshipTarget | null,
     target: relationshipTargets[0]! as RelationshipTarget | null,
@@ -446,6 +460,20 @@ const values = reactive({ page: sampleValues(), dark: sampleValues() })
               v-bind="eventPicker"
               :aria-label="`Ten event categories (${theme})`"
             />
+          </div>
+        </template>
+      </KitThemed>
+    </div>
+
+    <div class="space-y-2">
+      <h3 class="text-sm font-semibold">
+        An event's categories in its form, with the colour of several shown ones, then a private one
+      </h3>
+      <KitThemed>
+        <template #default="{ theme }">
+          <div class="grid gap-6" :data-testid="`kit-event-form-categories-${theme}`">
+            <CalendarInputEventCategories v-model="values[theme].eventInForm" />
+            <CalendarInputEventCategories v-model="values[theme].privateEventInForm" />
           </div>
         </template>
       </KitThemed>

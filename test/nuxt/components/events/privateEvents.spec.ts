@@ -95,10 +95,10 @@ describe("private events", () => {
     const plots = { id: 8, name: "plots", hidden: true }
 
     expect(await reason(secret, { ...plots, secret: true })).toBe(
-      "This event is visible only to game masters, because its category secret is hidden."
+      "This event is visible only to game masters, because its category Secret is hidden."
     )
     expect(await reason(plots, secret)).toBe(
-      "This event is visible only to game masters, because its categories plots and secret are hidden."
+      "This event is visible only to game masters, because its categories Plots and Secret are hidden."
     )
   })
 })

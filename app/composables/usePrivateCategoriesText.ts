@@ -6,10 +6,10 @@ export function usePrivateCategoriesText() {
 
   return (
     event: Pick<CalendarEvent, "category" | "secondaryCategories">,
-    key: "hiddenByCategoryTooltip" | "privateByCategory"
+    key: "hiddenByCategoryTooltip" | "makesPrivate"
   ): string => {
-    const names = shownPrivateCategories(eventCategories(event)).map(({ name }) => name)
-    const category = new Intl.ListFormat(locale.value, { type: "conjunction" }).format(names)
-    return t(`entity.calendar.event.${key}`, { category }, names.length)
+    const names = shownPrivateCategories(eventCategories(event)).map(({ name }) => capitalize(name))
+    const categories = new Intl.ListFormat(locale.value, { type: "conjunction" }).format(names)
+    return t(`entity.calendar.event.${key}`, { categories }, names.length)
   }
 }

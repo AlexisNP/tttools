@@ -1,4 +1,5 @@
 import type { CalendarEvent, EventChanges } from "@@/models/CalendarEvent"
+import { eventCategories, isSecretCategory } from "@@/models/Category"
 import { movedEventDates } from "#shared/utils/calendar"
 import type { CalendarEvents } from "./events"
 import type { CalendarStructure } from "./structure"
@@ -37,6 +38,19 @@ export function useCalendarEventEditing({
     eventSkeleton.value = { title: "", startDate: defaultDate.value, hidden: false }
   }
 
+  function skeletonBody() {
+    const { category: _, secondaryCategories: __, ...event } = eventSkeleton.value
+    const linked = eventCategories(eventSkeleton.value).filter(({ id }) => id !== undefined)
+    return {
+      event: {
+        ...event,
+        categoryIds: linked.map(({ id }) => id),
+        secretCategoryIds: linked.filter(isSecretCategory).map(({ id }) => id)
+      },
+      calendarId: activeCalendar.value?.id
+    }
+  }
+
   /** Creates the skeleton event: the form has checked it beforehand */
   async function submitSkeleton() {
     abortController = new AbortController()
@@ -45,7 +59,7 @@ export function useCalendarEventEditing({
     try {
       const res = await $fetch("/api/calendars/events/create", {
         method: "POST",
-        body: { event: eventSkeleton.value, calendarId: activeCalendar.value?.id },
+        body: skeletonBody(),
         signal: abortController.signal
       })
 
@@ -66,7 +80,7 @@ export function useCalendarEventEditing({
     try {
       const res = await $fetch(`/api/calendars/events/${eventSkeleton.value.id}`, {
         method: "PATCH",
-        body: { event: eventSkeleton.value, calendarId: activeCalendar.value?.id },
+        body: skeletonBody(),
         signal: abortController.signal
       })
 

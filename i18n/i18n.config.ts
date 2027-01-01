@@ -165,9 +165,6 @@ export default defineI18nConfig(() => ({
           namePlural: "Categories",
           search: "Search categories",
           notFoundAny: "No categories found.",
-          chosen: "Category: {category}",
-          addPrimary: "Add a primary category",
-          remove: "Remove the category",
           private: "Private category",
           hidden: "Hidden from visitors",
           hiddenHere: "Hidden category",
@@ -187,7 +184,8 @@ export default defineI18nConfig(() => ({
             unnamed: "Unnamed category",
             isHidden: "Hidden from viewers",
             hiddenLabel: "Hide category from viewers",
-            hiddenHint: "Viewers see neither the category nor its events.",
+            hiddenHint:
+              "Viewers see neither the category nor its events. If you hide it on an event, they see the event without it.",
             empty: "No categories.",
             full: "A calendar has at most {max} categories.",
             invalidFields: "Each category needs a name of {max} characters at most.",
@@ -550,9 +548,12 @@ export default defineI18nConfig(() => ({
             hiddenLabel: "Hide this event",
             hiddenTooltip: "This event is visible only to game masters.",
             hiddenByCategoryTooltip:
-              "This event is visible only to game masters, because its category {category} is hidden. | This event is visible only to game masters, because its categories {category} are hidden.",
-            privateByCategory:
-              "Already hidden, because its category {category} is hidden. | Already hidden, because its categories {category} are hidden.",
+              "This event is visible only to game masters, because its category {categories} is hidden. | This event is visible only to game masters, because its categories {categories} are hidden.",
+            categoriesHelp: "The eye hides a category from visitors, for this event only.",
+            colour: "Colour",
+            fullCategories: "An event has at most {max} categories.",
+            makesPrivate:
+              "{categories} is hidden, so only you will see this event. Close its eye to show the event without it. | {categories} are hidden, so only you will see this event. Close the eye on each one to show the event without them.",
             addLocation: "Add a place",
             oneOtherEvent: "1 other",
             multipleOtherEvents: "{count} others",
@@ -597,6 +598,8 @@ export default defineI18nConfig(() => ({
               repeat_longer_than_interval:
                 "The event lasts longer than the time between two repeats.",
               repeat_monthly_on_extra_days: "Days outside the months cannot repeat monthly.",
+              categoryIds_unknown_category:
+                "One of these categories was deleted. Reload the page to choose again.",
               repeat_too_small: "The repeat interval and number of times must be at least 1.",
               repeat_too_big: "The repeat interval and number of times must be at most 1000.",
               repeat_custom: "A repeat ends on a date or after a number of times, not both.",
@@ -2339,9 +2342,6 @@ export default defineI18nConfig(() => ({
           namePlural: "Catégories",
           search: "Rechercher les catégories",
           notFoundAny: "Aucune catégorie trouvée.",
-          chosen: "Catégorie : {category}",
-          addPrimary: "Ajouter une catégorie principale",
-          remove: "Retirer la catégorie",
           private: "Catégorie privée",
           hidden: "Cachée aux visiteurs",
           hiddenHere: "Catégorie cachée",
@@ -2361,7 +2361,8 @@ export default defineI18nConfig(() => ({
             unnamed: "Catégorie sans nom",
             isHidden: "Masquée aux lecteurs",
             hiddenLabel: "Rendre la catégorie privée",
-            hiddenHint: "Les lecteurs ne voient ni la catégorie ni ses évènements.",
+            hiddenHint:
+              "Les lecteurs ne voient ni la catégorie ni ses évènements. Si vous la cachez sur un évènement, ils voient l'évènement sans elle.",
             empty: "Aucune catégorie.",
             full: "Un calendrier a au plus {max} catégories.",
             invalidFields: "Chaque catégorie a besoin d'un nom de {max} caractères au plus.",
@@ -2729,9 +2730,13 @@ export default defineI18nConfig(() => ({
             hiddenLabel: "Rendre l'évènement privé",
             hiddenTooltip: "Cet évènement est uniquement visible pour les maîtres du jeu.",
             hiddenByCategoryTooltip:
-              "Cet évènement est uniquement visible pour les maîtres du jeu, car sa catégorie {category} est privée. | Cet évènement est uniquement visible pour les maîtres du jeu, car ses catégories {category} sont privées.",
-            privateByCategory:
-              "Déjà privé, car sa catégorie {category} est privée. | Déjà privé, car ses catégories {category} sont privées.",
+              "Cet évènement est uniquement visible pour les maîtres du jeu, car sa catégorie {categories} est privée. | Cet évènement est uniquement visible pour les maîtres du jeu, car ses catégories {categories} sont privées.",
+            categoriesHelp:
+              "L'œil cache une catégorie aux visiteurs, pour cet évènement seulement.",
+            colour: "Couleur",
+            fullCategories: "Un évènement a au plus {max} catégories.",
+            makesPrivate:
+              "{categories} est une catégorie privée\u00a0: vous seul verrez cet évènement. Fermez son œil pour montrer l'évènement sans elle. | {categories} sont des catégories privées\u00a0: vous seul verrez cet évènement. Fermez leur œil pour montrer l'évènement sans elles.",
             addLocation: "Ajouter un endroit",
             oneOtherEvent: "1 autre",
             multipleOtherEvents: "{count} autres",
@@ -2779,6 +2784,8 @@ export default defineI18nConfig(() => ({
                 "L'évènement dure plus longtemps que l'intervalle entre deux répétitions.",
               repeat_monthly_on_extra_days:
                 "Les jours hors des mois ne peuvent pas se répéter tous les mois.",
+              categoryIds_unknown_category:
+                "Une de ces catégories a été supprimée. Rechargez la page pour choisir à nouveau.",
               repeat_too_small:
                 "L'intervalle et le nombre de répétitions doivent être d'au moins 1.",
               repeat_too_big:

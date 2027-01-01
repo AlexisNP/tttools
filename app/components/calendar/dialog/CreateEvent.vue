@@ -44,12 +44,14 @@ watch(currentRPGDate, () => {
       :disable-outside-pointer-events="true"
       :trap-focus="true"
       :aria-label="$t('entity.calendar.event.addSingle')"
-      class="pl-3 w-120 max-w-full grain"
+      class="grid max-h-(--reka-popper-available-height) w-120 max-w-full grid-cols-1 grid-rows-[minmax(0,1fr)] p-0 grain"
       @escape-key-down.prevent="handleClosing"
       @pointer-down-outside.prevent="handleClosing"
       @close-auto-focus="handleCloseAutoFocus"
     >
-      <CalendarFormCreateEvent @event-created="handleClosing" />
+      <div class="overflow-y-auto p-4 pl-3">
+        <CalendarFormCreateEvent @event-created="handleClosing" />
+      </div>
     </UiPopoverContent>
   </UiPopover>
 </template>

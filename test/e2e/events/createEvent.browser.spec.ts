@@ -59,6 +59,18 @@ describe("creating an event from a day", async () => {
     await page.close()
   })
 
+  it("scrolls the popover in a low window, down to its save button", async () => {
+    const page = await openCalendar(1440)
+    await page.setViewportSize({ width: 1440, height: 560 })
+    const day = (await overlay(page, 12).boundingBox())!
+    await overlay(page, 12).click({ position: { x: 30, y: day.height - 6 } })
+    const title = `Low ${uid()}`
+    await titleField(page).fill(title)
+    await page.getByRole("button", { name: "Save" }).click()
+    await page.locator("button.event-button", { hasText: title }).waitFor()
+    await page.close()
+  })
+
   it("closes on Escape or a click elsewhere, then opens on another day", async () => {
     const page = await openCalendar(1440)
     await overlay(page, 5).click({ position: { x: 30, y: 90 } })

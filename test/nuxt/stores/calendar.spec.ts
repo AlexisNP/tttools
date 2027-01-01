@@ -1869,6 +1869,34 @@ describe("event requests", () => {
     expect(store.isUpdatingEvent).toBe(false)
   })
 
+  it("sends the categories by id, the main one first, and which are hidden", async () => {
+    const received: { event: Record<string, unknown> }[] = []
+    registerEndpoint("/api/calendars/events/3", {
+      method: "PATCH",
+      handler: async (event) => {
+        received.push(await readBody(event))
+        return created
+      }
+    })
+    const store = setup()
+    const [death, feast, trade] = calendar().categories as [Category, Category, Category]
+    const harvest = store.baseEvents.find((e) => e.id === 3)!
+
+    store.eventSkeleton = {
+      ...harvest,
+      category: trade,
+      secondaryCategories: [{ ...death, secret: true }, feast]
+    }
+    await store.updateEventFromSkeleton()
+    store.eventSkeleton = { ...harvest, category: null, secondaryCategories: [] }
+    await store.updateEventFromSkeleton()
+
+    expect(received[0]!.event).toMatchObject({ categoryIds: [3, 1, 2], secretCategoryIds: [1] })
+    expect(received[0]!.event).not.toHaveProperty("category")
+    expect(received[0]!.event).not.toHaveProperty("secondaryCategories")
+    expect(received[1]!.event).toMatchObject({ categoryIds: [], secretCategoryIds: [] })
+  })
+
   describe("several events at once", () => {
     const received: unknown[] = []
     const answer = (handler: () => unknown) =>
