@@ -4,7 +4,6 @@ import type { RelationshipTarget } from "@@/models/Relationships"
 import {
   groupRelationships,
   itemKey,
-  listRelationships,
   placeNew,
   relationshipsOf,
   replaceRelationships,
@@ -190,52 +189,6 @@ describe("the relationships of one character on a map", () => {
       renamed,
       away,
       added
-    ])
-  })
-})
-
-describe("listRelationships", () => {
-  const person = (id: number, name: string): MapItem => ({
-    target: { ...character(id), name, isPrivate: false },
-    x: 0,
-    y: 0
-  })
-  const items: MapItem[] = [
-    { target: { ...category(REBELS), name: "rebels", isPrivate: false }, x: 0, y: 0 },
-    person(5, "Tobin"),
-    person(MIRA, "Mira"),
-    person(ILSE, "Ilse")
-  ]
-  const read = (relationships: MapRelationship[]) =>
-    listRelationships(items, relationships).map(({ target, links }) => [
-      target.name,
-      ...links.map(
-        (link) => `${link.target.name}: ${link.names.map(({ name }) => name).join(", ")}`
-      )
-    ])
-
-  it("says who counts for each one, by name, then who has nobody", () => {
-    expect(
-      read([
-        onPage(MIRA, character(5), "aunt"),
-        onPage(MIRA, character(ILSE), "big sister"),
-        onPage(MIRA, character(5), "teacher"),
-        onPage(ILSE, category(REBELS), "supporter")
-      ])
-    ).toEqual([
-      ["Ilse", "rebels: supporter"],
-      ["Mira", "Tobin: aunt, teacher", "Ilse: big sister"],
-      ["Tobin"],
-      ["rebels"]
-    ])
-  })
-
-  it("leaves out what is not on the map, like the drawing", () => {
-    expect(read([onPage(MIRA, character(99), "rival"), onPage(99, character(MIRA), "x")])).toEqual([
-      ["Ilse"],
-      ["Mira"],
-      ["Tobin"],
-      ["rebels"]
     ])
   })
 })

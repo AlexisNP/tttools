@@ -39,6 +39,39 @@ const stored = (): Relationship[] => [
   }
 ]
 
+const storedEvents = (): Relationship[] => [
+  event(4, "witness", "Wreck", { isPrivate: false }),
+  event(5, "wounded", "Siege", { isPrivate: true }),
+  event(6, "signatory", "Pact", { isPrivate: true }, true)
+]
+function event(
+  id: number,
+  name: string,
+  title: string,
+  target: Partial<Relationship["target"]>,
+  isOrphaned = false
+): Relationship {
+  return {
+    id,
+    name,
+    hidden: false,
+    target: {
+      type: "event",
+      id,
+      name: title,
+      isPrivate: false,
+      ...target,
+      event: {
+        date: { day: id, month: 0, year: 1204 },
+        writtenDate: `${id} Frost 1204`,
+        repeats: false,
+        isOrphaned,
+        calendar: { id: 9, shortId: "tides", name: "Tides" }
+      }
+    }
+  }
+}
+
 async function answer(event: H3Event) {
   const route = `${getMethod(event)} ${event.path.replace("/_/", "/")}`
   const body = getMethod(event) === "DELETE" ? undefined : await readBody(event)
@@ -51,10 +84,15 @@ async function answer(event: H3Event) {
     name: body.target.type === "category" ? "rebels" : "Tobin Sel",
     isPrivate: true
   }
-  return { ...stored().find((other) => other.id === id), id, ...body, ...(target && { target }) }
+  return {
+    ...[...stored(), ...storedEvents()].find((other) => other.id === id),
+    id,
+    ...body,
+    ...(target && { target })
+  }
 }
 registerEndpoint("/api/characters/7/relationships", { method: "POST", handler: answer })
-for (const id of [1, 2, 3]) {
+for (const id of [1, 2, 3, 4, 5, 6]) {
   registerEndpoint(`/api/characters/relationships/${id}`, { method: "PATCH", handler: answer })
   registerEndpoint(`/api/characters/relationships/${id}`, { method: "DELETE", handler: answer })
 }
@@ -86,6 +124,11 @@ const part = (row: HTMLElement, name: string) =>
   text(row.querySelector(`[data-testid="character-relationship-${name}"]`))
 const rows = () =>
   allByTestId("character-relationship").map((row) => `${part(row, "target")}: ${part(row, "name")}`)
+const tab = (kind: string) => byTestId(`character-relationships-tab-${kind}`)
+const openTab = async (kind: string) => {
+  tab(kind)!.dispatchEvent(new MouseEvent("mousedown", { bubbles: true }))
+  await flushPromises()
+}
 const field = () => byTestId<HTMLInputElement>("character-relationship-field")!
 const search = () => byTestId<HTMLInputElement>("character-relationship-search")!
 const options = () => allByTestId("character-relationship-option").map((option) => text(option))
@@ -141,6 +184,79 @@ describe("the relationships of a character", () => {
     ).toEqual([undefined, "Hidden from visitors", "Private character"])
     expect(document.querySelector('a[href="/my/characters/8"]')).not.toBeNull()
     expect(loads).toBe(0)
+  })
+
+  it("lists the characters first, and the events in their own tab", async () => {
+    const [ilseFirst, ...others] = stored()
+    await mountList([ilseFirst!, ...storedEvents(), ...others])
+    expect([text(tab("characters")), text(tab("events"))]).toEqual(["Characters (3)", "Events (3)"])
+    expect(rows()).toEqual(["Ilse Voss: big sister", "Rebels: supporter", "Tobin Sel: aunt"])
+
+    await openTab("events")
+    expect(rows()).toEqual(["Wreck: witness", "Siege: wounded", "Pact: signatory"])
+    const shown = allByTestId("character-relationship")
+    expect(shown.map((row) => part(row, "date"))).toEqual([
+      "4 Frost 1204",
+      "5 Frost 1204",
+      "6 Frost 1204, no longer in the calendar"
+    ])
+    expect(shown.map((row) => part(row, "mark") || undefined)).toEqual([
+      undefined,
+      "Private event",
+      undefined
+    ])
+    expect(shown.map((row) => row.querySelector("a")!.getAttribute("href"))).toEqual([
+      "/my/calendars/9?day=4&month=0&year=1204",
+      "/my/calendars/9?day=5&month=0&year=1204",
+      "/my/calendars/9/events/orphans"
+    ])
+  })
+
+  it("has no tabs for one kind alone, and counts what visitors see", async () => {
+    await mountList(storedEvents())
+    expect(tab("events")).toBeNull()
+    expect(rows()).toHaveLength(3)
+    wrapper.unmount()
+
+    await mountList([...stored().slice(0, 1), ...storedEvents().slice(0, 1)], true)
+    expect([text(tab("characters")), text(tab("events"))]).toEqual(["Characters (1)", "Events (1)"])
+    await openTab("events")
+    expect(document.querySelector("a")!.getAttribute("href")).toBe(
+      "/calendars/tides?day=4&month=0&year=1204"
+    )
+  })
+
+  it("stays in the tab of what was edited, deleted or added", async () => {
+    await mountList([...stored(), ...storedEvents()])
+    await openTab("events")
+    await openMenu(0, "edit")
+    await vi.waitFor(() => expect(field()?.value).toBe("witness"))
+    await save()
+    await vi.waitFor(() => expect(document.activeElement?.id).toBe("relationship-menu-4"))
+
+    await openMenu(0, "delete")
+    await vi.waitFor(() => expect(byTestId("character-delete-dialog")).not.toBeNull())
+    byTestId("character-delete-dialog")!.dispatchEvent(new Event("submit", { cancelable: true }))
+    await vi.waitFor(() => expect(rows()).toEqual(["Siege: wounded", "Pact: signatory"]))
+    expect(text(tab("events"))).toBe("Events (2)")
+    await vi.waitFor(() => expect(document.activeElement?.id).toBe("relationship-add"))
+
+    await openAdd()
+    await click(allByTestId("character-relationship-option")[1])
+    await type(field(), "aunt")
+    await save()
+    await vi.waitFor(() => expect(text(tab("characters"))).toBe("Characters (4)"))
+    expect(rows()).toHaveLength(4)
+  })
+
+  it("shows the list alone once the last event is deleted", async () => {
+    await mountList([...stored(), storedEvents()[0]!])
+    await openTab("events")
+    await openMenu(0, "delete")
+    await vi.waitFor(() => expect(byTestId("character-delete-dialog")).not.toBeNull())
+    byTestId("character-delete-dialog")!.dispatchEvent(new Event("submit", { cancelable: true }))
+    await vi.waitFor(() => expect(rows()).toHaveLength(3))
+    expect(tab("characters")).toBeNull()
   })
 
   it("has nothing to edit when it is read only, and draws nothing when empty", async () => {

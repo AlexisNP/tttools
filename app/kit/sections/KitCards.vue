@@ -7,6 +7,7 @@ import {
   CharacterPortrait,
   CharacterPreviewCard,
   CharacterRelationshipRow,
+  CharacterRelationshipRows,
   LazyMapCanvas,
   ListAddButton,
   ListSection,
@@ -21,6 +22,7 @@ import { WORLD_SCENES, type World } from "@@/models/World"
 import { itemKey } from "~/utils/character/relationshipMap"
 import { kitCalendar } from "../kitCalendar"
 import {
+  kitEvents,
   kitLink,
   kitMapItems,
   kitMapRelationships,
@@ -169,6 +171,17 @@ const relationships: Relationship[] = [
     hidden: false,
     target: { type: "character", id: -5, shortId: "kit-5", name: longName, isPrivate: true }
   }
+]
+
+const eventRelationships: Relationship[] = [
+  { id: -11, name: "strategist", hidden: false, target: kitEvents.siege },
+  { id: -12, name: "organiser", hidden: false, target: kitEvents.feast },
+  { id: -13, name: "witness", hidden: false, target: kitEvents.pact },
+  { id: -14, name: "survivor", hidden: false, target: kitEvents.wreck }
+]
+const visitorRelationships = [
+  ...relationships.slice(0, 2),
+  ...eventRelationships.filter(({ target }) => !target.isPrivate)
 ]
 
 const mapCards: RelationshipMap[] = [
@@ -379,8 +392,10 @@ const exploreCards = WORLD_SCENES.map((scene, index) => ({
       <p class="max-w-prose text-xs text-muted-foreground">
         In the side column of a character's page, 260px wide. The first list is the GM's: a
         character, a category, a relationship hidden from visitors, one with a private character,
-        then long names. Each row has one mark at most, and "hidden" comes first. The second list is
-        what visitors see.
+        then long names. Each row has one mark at most, and "hidden" comes first. The second list
+        has events: a plain one, a long one, a private one, and one whose date was deleted from the
+        calendar. The third is what visitors see. It has tabs, because this character has
+        relationships of both kinds.
       </p>
       <KitThemed>
         <div class="flex flex-wrap items-start gap-8" data-testid="kit-relationships">
@@ -391,11 +406,17 @@ const exploreCards = WORLD_SCENES.map((scene, index) => ({
               :relationship
             />
           </div>
-          <div class="grid w-65 gap-3.5">
+          <div class="grid w-65 gap-3.5" data-testid="kit-relationships-events">
             <CharacterRelationshipRow
-              v-for="relationship in relationships.slice(0, 2)"
+              v-for="relationship in eventRelationships"
               :key="relationship.id"
               :relationship
+            />
+          </div>
+          <div class="w-65" data-testid="kit-relationships-visitor">
+            <CharacterRelationshipRows
+              :character="{ id: -1, name: 'Ilse Marrow' }"
+              :model-value="visitorRelationships"
               read-only
             />
           </div>
@@ -407,7 +428,7 @@ const exploreCards = WORLD_SCENES.map((scene, index) => ({
       <h3 class="text-sm font-semibold">Relationship map card</h3>
       <p class="max-w-prose text-xs text-muted-foreground">
         On the world's page, for its GM. The card says whether visitors can open the map, and how
-        many characters and categories are on it.
+        many items are on it.
       </p>
       <KitThemed>
         <div class="grid gap-2 lg:grid-cols-2" data-testid="kit-map-cards">
@@ -423,7 +444,8 @@ const exploreCards = WORLD_SCENES.map((scene, index) => ({
         (with Shift, further). Drag a + to someone else to link them. An arrow reads "start is name
         to end": Ilse Marrow is big sister to Mira Marrow. Two people who are linked both ways have
         two curved arrows. Hidden names have a closed eye, and the arrow is dashed when all its
-        names are hidden. Private characters have a closed eye too.
+        names are hidden. Private characters have a closed eye too. An event is the calendar's tile
+        with its date, dashed when it is private, with a warning when its date was deleted.
       </p>
       <KitThemed stack>
         <template #default="{ theme }">
@@ -444,8 +466,8 @@ const exploreCards = WORLD_SCENES.map((scene, index) => ({
     <div class="space-y-2">
       <h3 class="text-sm font-semibold">Relationship map, for visitors</h3>
       <p class="max-w-prose text-xs text-muted-foreground">
-        The same map, read only. What is hidden or private is missing, and each character is a link
-        to its page. The wheel scrolls the page.
+        The same map, read only. What is hidden or private is missing, each character is a link to
+        its page, and each event to its day on the calendar. The wheel scrolls the page.
       </p>
       <KitThemed stack>
         <template #default="{ theme }">

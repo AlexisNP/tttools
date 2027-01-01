@@ -3,8 +3,11 @@ import { createPage, setup, url } from "@nuxt/test-utils/e2e"
 import { violations } from "../helpers/a11y"
 import {
   admin,
+  createCalendar,
   createCharacter,
   createCharacterCategory,
+  createEvent,
+  createRelationship,
   createRelationshipMap,
   createUser,
   createWorld,
@@ -188,9 +191,6 @@ describe("relationship maps", async () => {
           ? "Mira Marrow is little sister to Ilse Marrow"
           : "Ilse Marrow is big sister to Mira Marrow"
       ])
-    expect(await visitor.getByTestId("map-list").textContent()).toContain(
-      isPhone ? "Mira Marrow (little sister)" : "Ilse Marrow (big sister)"
-    )
     expect(await visitor.content()).not.toContain("traitor")
     expect(await (await fetch(url(link))).text()).not.toContain("traitor")
     expect(await violations(visitor)).toEqual([])
@@ -202,6 +202,78 @@ describe("relationship maps", async () => {
     await page.waitForURL(`**/my/worlds/${world.id}`)
     await visitor.reload()
     await visitor.getByRole("heading", { name: "Map not found" }).waitFor()
+    await Promise.all([page.close(), visitor.close()])
+  })
+
+  it.each([1440, 375])("leads from an event to its day on the calendar at %ipx", async (width) => {
+    const world = await createWorld(gm)
+    const calendar = await createCalendar(world.id)
+    const ilse = await createCharacter(world.id, "Ilse Marrow")
+    const [siege, pact, wreck] = await Promise.all([
+      createEvent(calendar.id, "Siege of Port-Cendre", { day: 12, month: 2, year: 7 }),
+      createEvent(calendar.id, "Secret pact", { day: 20, month: 2, year: 7 }, { hidden: true }),
+      createEvent(
+        calendar.id,
+        "Wreck",
+        { day: 21, month: -1, year: 5 },
+        { removed_months: { startDate: "Quarto" }, orphaned: true }
+      )
+    ])
+    await createRelationship(
+      ilse.id,
+      { characterId: (await createCharacter(world.id, "Mira")).id },
+      "sister"
+    )
+    await createRelationship(ilse.id, { eventId: siege.id }, "strategist")
+    await createRelationship(ilse.id, { eventId: pact.id }, "signatory")
+    const map = await createRelationshipMap(world.id, "Crew", [
+      { characterId: ilse.id },
+      ...[siege, pact, wreck].map(({ id }) => ({ eventId: id }))
+    ])
+    const day = (page: Page) => page.locator("h1").first()
+
+    const page = await open(gm, width, `/my/maps/${map.id}`)
+    await expect
+      .poll(() => arrows(page))
+      .toEqual([
+        'Ilse Marrow, signatory during "Secret pact"',
+        'Ilse Marrow, strategist during "Siege of Port-Cendre"'
+      ])
+    await item(page, "Wreck").click()
+    await page.getByTestId("map-panel-lost").waitFor()
+    expect(await violations(page)).toEqual([])
+    await fits(page)
+    await page.getByTestId("map-panel-see").click()
+    await page.waitForURL(`**/my/calendars/${calendar.id}/events/orphans`)
+    await page.getByText("Wreck").first().waitFor()
+    await page.goBack()
+    await item(page, "Siege").click()
+    await page.getByTestId("map-panel-see").click()
+    await page.waitForURL(`**/my/calendars/${calendar.id}?day=12&month=2&year=7`)
+    await expect.poll(() => day(page).textContent()).toContain("12 Tertio 7")
+    await page.goBack()
+    await item(page, "Secret pact").click()
+    await page.getByTestId("map-panel-see").click()
+    await expect.poll(() => day(page).textContent()).toContain("20 Tertio 7")
+
+    const visitor = await open(null, width, `/maps/${map.short_id}`)
+    await item(visitor, "Siege").waitFor()
+    expect(await visitor.getByTestId("map-item").count()).toBe(2)
+    expect(await visitor.content()).not.toMatch(/Secret pact|signatory|Wreck/)
+    expect(await violations(visitor)).toEqual([])
+    await item(visitor, "Siege").click()
+    await visitor.waitForURL(`**/calendars/*?day=12&month=2&year=7`)
+    await expect.poll(() => day(visitor).textContent()).toContain("12 Tertio 7")
+
+    await visitor.goto(url(`/characters/${ilse.short_id}`), { waitUntil: "hydration" })
+    await visitor.getByTestId("character-relationships-tab-events").click()
+    await expect
+      .poll(async () => await visitor.getByTestId("character-relationship").allTextContents())
+      .toHaveLength(1)
+    expect(await violations(visitor)).toEqual([])
+    await fits(visitor)
+    await visitor.getByRole("link", { name: "Siege of Port-Cendre" }).click()
+    await visitor.waitForURL(`**/calendars/*?day=12&month=2&year=7`)
     await Promise.all([page.close(), visitor.close()])
   })
 

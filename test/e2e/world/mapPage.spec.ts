@@ -1,8 +1,10 @@
 import { afterAll, beforeAll, describe, expect, inject, it } from "vitest"
 import { fetch, setup } from "@nuxt/test-utils/e2e"
 import {
+  createCalendar,
   createCharacter,
   createCharacterCategory,
+  createEvent,
   createRelationship,
   createRelationshipMap,
   createUser,
@@ -33,11 +35,20 @@ describe("a map's public page, as the server writes it", async () => {
     await createRelationship(mira.id, { categoryId: rebels.id }, "supporter")
     await createRelationship(mira.id, { characterId: ilse.id }, "blackmailer", { hidden: true })
     await createRelationship(mira.id, { characterId: reeve.id }, "mentor")
+    const calendar = await createCalendar(world.id)
+    const [siege, pact] = await Promise.all([
+      createEvent(calendar.id, "Siege of Port-Cendre"),
+      createEvent(calendar.id, "Secret pact", undefined, { hidden: true })
+    ])
+    await createRelationship(mira.id, { eventId: siege.id }, "strategist")
+    await createRelationship(mira.id, { eventId: pact.id }, "signatory")
     map = await createRelationshipMap(world.id, "Crew and rivals", [
       { characterId: ilse.id },
       { characterId: mira.id },
       { characterId: reeve.id },
-      { categoryId: rebels.id }
+      { categoryId: rebels.id },
+      { eventId: siege.id },
+      { eventId: pact.id }
     ])
     ;[privateMap, draftMap] = await Promise.all([
       createRelationshipMap(world.id, "Hidden crew", [{ characterId: ilse.id }], { hidden: true }),
@@ -54,11 +65,10 @@ describe("a map's public page, as the server writes it", async () => {
     return { status: response.status, html: await response.text() }
   }
 
-  it("lists the relationships without a script, and keeps search engines away", async () => {
+  it("has its name, and keeps search engines away", async () => {
     const { status, html } = await load(`/maps/${map.short_id}`)
     expect(status).toBe(200)
     expect(html).toContain("<title>Crew and rivals")
-    expect(html).toContain("Ilse Marrow (big sister), Rebels (supporter)")
     expect(html).toContain('content="noindex, nofollow"')
   })
 
@@ -66,7 +76,8 @@ describe("a map's public page, as the server writes it", async () => {
     for (const user of [undefined, gm]) {
       const { html } = await load(`/maps/${map.short_id}`, user)
       expect(html).toContain("Mira Marrow")
-      for (const secret of ["blackmailer", "Pale Reeve", "mentor"]) {
+      expect(html).toContain("Siege of Port-Cendre")
+      for (const secret of ["blackmailer", "Pale Reeve", "mentor", "Secret pact", "signatory"]) {
         expect(html).not.toContain(secret)
       }
     }

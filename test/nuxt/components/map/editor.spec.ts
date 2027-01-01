@@ -48,6 +48,19 @@ const target = (id: number, name: string, isPrivate = false): RelationshipTarget
 const ilse = target(1, "Ilse")
 const mira = target(2, "Mira")
 const rebels: RelationshipTarget = { type: "category", id: 1, name: "rebels", isPrivate: false }
+const siege = (isOrphaned = false): RelationshipTarget => ({
+  type: "event",
+  id: 1,
+  name: "Siege",
+  isPrivate: isOrphaned,
+  event: {
+    date: { day: 12, month: 0, year: 1204 },
+    writtenDate: "12 Frost 1204",
+    repeats: true,
+    isOrphaned,
+    calendar: { id: 9, shortId: "tides", name: "Tides" }
+  }
+})
 const at = (target: RelationshipTarget, x = 0): MapItem => ({ target, x, y: 0 })
 const world = { id: 7, name: "Léïm", gmId: GM_ID, state: "published" as const }
 const people = (count: number) =>
@@ -206,13 +219,55 @@ describe("the editor of a relationship map", () => {
     expect(document.querySelector('a[href="/my/characters/1"]')).not.toBeNull()
 
     await send("select", "category-1")
-    expect(text(byTestId("map-panel-category"))).toContain("not the other way round")
+    expect(text(byTestId("map-panel-note"))).toContain("not the other way round")
     for (const id of ["character-relationship-add", "map-panel-see"]) {
       expect(byTestId(id), id).toBeNull()
     }
     await click(byTestId("map-panel-close"))
     expect(byTestId("map-panel")).toBeNull()
     expect(canvas.current.props.selected).toBeUndefined()
+  })
+
+  it("shows the date of the chosen event, and the way to its day", async () => {
+    await mountPage({ items: [at(ilse), at(siege())] })
+    await send("select", "event-1")
+    expect([...byTestId("map-panel-event")!.querySelectorAll("p")].map(text)).toEqual([
+      "12 Frost 1204",
+      "Repeats",
+      "Tides"
+    ])
+    expect(text(byTestId("map-panel-note"))).toContain("with this event")
+    expect(byTestId("map-panel-lost")).toBeNull()
+    expect(byTestId("character-relationship-add")).toBeNull()
+    expect(text(byTestId("map-panel-see"))).toBe("See on the calendar")
+    expect(byTestId("map-panel-see")!.getAttribute("href")).toBe(
+      "/my/calendars/9?day=12&month=0&year=1204"
+    )
+    await click(byTestId("map-panel-remove"))
+    expect(canvas.current.props.items.map(({ target }) => target.name)).toEqual(["Ilse"])
+  })
+
+  it("says when the date of an event no longer exists, and where to fix it", async () => {
+    await mountPage({ items: [at(ilse), at(siege(true))] })
+    await send("select", "event-1")
+    expect(text(byTestId("map-panel-lost"))).toBe(
+      "This date no longer exists in the calendar. Visitors do not see this event."
+    )
+    expect(text(byTestId("map-panel-see"))).toBe("Fix the date")
+    expect(byTestId("map-panel-see")!.getAttribute("href")).toBe("/my/calendars/9/events/orphans")
+  })
+
+  it("lists the characters and the events of a character in two tabs", async () => {
+    await mountPage({
+      items: [at(ilse), at(mira), at(siege())],
+      relationships: [
+        { id: 1, name: "sister", hidden: false, sourceId: 1, target: mira },
+        { id: 2, name: "strategist", hidden: false, sourceId: 1, target: siege() }
+      ]
+    })
+    await send("select", "character-1")
+    expect(rows()).toEqual(["Mira, sister"])
+    expect(text(byTestId("character-relationships-tab-events"))).toBe("Events (1)")
   })
 
   it("adds a relationship from the panel, only towards what is on the map", async () => {

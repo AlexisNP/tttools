@@ -29,6 +29,24 @@ const { targets: loaded, hasFailed, load } = useRelationshipTargets(() => charac
 
 const isFull = computed(() => relationships.value.length >= RELATIONSHIPS_MAX)
 
+const KINDS = ["characters", "events"] as const
+type Kind = (typeof KINDS)[number]
+const kindOf = ({ target }: Relationship): Kind =>
+  target.type === "event" ? "events" : "characters"
+
+const [DefineList, List] = createReusableTemplate<{ rows: Relationship[] }>()
+
+const activeKind = ref<Kind>("characters")
+const lists = computed(() =>
+  KINDS.map((kind) => ({
+    kind,
+    rows: relationships.value.filter((relationship) => kindOf(relationship) === kind)
+  })).filter(({ rows }) => rows.length)
+)
+const shownRows = computed(
+  () => (lists.value.find(({ kind }) => kind === activeKind.value) ?? lists.value[0])?.rows ?? []
+)
+
 const edited = ref<Relationship | null>(null)
 const isEditing = ref(false)
 const hasOpenedForm = useOpenedOnce(isEditing)
@@ -46,6 +64,7 @@ function replace(saved: Relationship) {
 function handleSaved(saved: Relationship) {
   if (edited.value) replace(saved)
   else relationships.value = [...relationships.value, saved]
+  activeKind.value = kindOf(saved)
   isEditing.value = false
 }
 
@@ -82,7 +101,7 @@ function handleDeleted() {
 
 async function focusAfter(relationship: Relationship | null) {
   await nextTick()
-  const last = relationships.value.at(-1)
+  const last = shownRows.value.at(-1)
   const ids = [
     `relationship-menu-${relationship?.id}`,
     "relationship-add",
@@ -97,17 +116,37 @@ async function focusAfter(relationship: Relationship | null) {
 
 <template>
   <div class="grid grid-cols-1 content-start gap-3.5">
-    <ul v-if="relationships.length" class="grid grid-cols-1 gap-3.5">
-      <li v-for="relationship in relationships" :key="relationship.id">
-        <CharacterRelationshipRow
-          :relationship
-          :read-only
-          @edit="openForm(relationship)"
-          @toggle="toggle(relationship)"
-          @delete="askDeletion(relationship)"
-        />
-      </li>
-    </ul>
+    <DefineList v-slot="{ rows }">
+      <ul class="grid grid-cols-1 gap-3.5">
+        <li v-for="relationship in rows" :key="relationship.id">
+          <CharacterRelationshipRow
+            :relationship
+            :read-only
+            @edit="openForm(relationship)"
+            @toggle="toggle(relationship)"
+            @delete="askDeletion(relationship)"
+          />
+        </li>
+      </ul>
+    </DefineList>
+
+    <UiTabs v-if="lists.length > 1" v-model="activeKind">
+      <UiTabsList class="grid h-auto w-full max-w-sm grid-cols-2">
+        <UiTabsTrigger
+          v-for="{ kind, rows } in lists"
+          :key="kind"
+          :value="kind"
+          class="h-full px-1.5 leading-tight whitespace-normal"
+          :data-testid="`character-relationships-tab-${kind}`"
+        >
+          {{ $t(`entity.character.relationship.tabs.${kind}`, { count: rows.length }) }}
+        </UiTabsTrigger>
+      </UiTabsList>
+      <UiTabsContent v-for="{ kind, rows } in lists" :key="kind" :value="kind" class="mt-3.5">
+        <List :rows />
+      </UiTabsContent>
+    </UiTabs>
+    <List v-else-if="lists.length" :rows="shownRows" />
 
     <template v-if="!readOnly">
       <p

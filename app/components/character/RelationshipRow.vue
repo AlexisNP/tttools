@@ -4,11 +4,13 @@ import {
   PhEye,
   PhEyeClosed,
   PhPencilSimple,
-  PhTrash
+  PhTrash,
+  PhWarning
 } from "@phosphor-icons/vue"
 import type { Relationship } from "@@/models/Relationships"
 import { ghostOpen, itemDestructive } from "@/lib/interactive"
 import { targetName } from "~/utils/character/relationshipForm"
+import { targetLink } from "~/utils/character/targetLink"
 
 const { relationship, readOnly = false } = defineProps<{
   relationship: Relationship
@@ -17,16 +19,19 @@ const { relationship, readOnly = false } = defineProps<{
 
 const emit = defineEmits<{ edit: []; toggle: []; delete: [] }>()
 
+const TARGET_MARKS = {
+  character: "targetCharacter",
+  category: "targetCategory",
+  event: "targetEvent"
+} as const
+
 const name = computed(() => targetName(relationship.target))
-const link = computed(() => {
-  const { type, id, shortId } = relationship.target
-  if (type === "category") return undefined
-  return readOnly ? characterPath(shortId ?? "") : `/my/characters/${id}`
-})
+const link = computed(() => targetLink(relationship.target, readOnly))
+const event = computed(() => relationship.target.event)
 const mark = computed(() => {
   if (relationship.hidden) return "hidden"
-  if (!relationship.target.isPrivate) return undefined
-  return relationship.target.type === "character" ? "targetCharacter" : "targetCategory"
+  if (!relationship.target.isPrivate || event.value?.isOrphaned) return undefined
+  return TARGET_MARKS[relationship.target.type]
 })
 </script>
 
@@ -45,6 +50,17 @@ const mark = computed(() => {
       </p>
       <p class="text-sm wrap-anywhere" data-testid="character-relationship-name">
         {{ relationship.name }}
+      </p>
+      <p
+        v-if="event"
+        class="text-caption wrap-anywhere text-muted-foreground"
+        data-testid="character-relationship-date"
+      >
+        <template v-if="event.isOrphaned">
+          <PhWarning size="16" class="inline align-[-3px] text-warning" aria-hidden="true" />
+          {{ $t("entity.character.relationship.lostDate", { date: event.writtenDate }) }}
+        </template>
+        <template v-else>{{ event.writtenDate }}</template>
       </p>
       <p
         v-if="mark"

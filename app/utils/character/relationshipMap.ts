@@ -1,6 +1,5 @@
 import type { MapItem, MapRelationship } from "@@/models/RelationshipMaps"
 import type { Relationship, RelationshipTarget } from "@@/models/Relationships"
-import { sortTargets } from "~/utils/character/relationshipForm"
 import type { Point } from "~/utils/character/relationshipPath"
 
 export interface RelationshipArrow {
@@ -71,35 +70,6 @@ export function replaceRelationships(
 ): MapRelationship[] {
   const ids = new Set([...removed, ...added].map(({ id }) => id))
   return [...relationships.filter(({ id }) => !ids.has(id)), ...added].sort((a, b) => a.id - b.id)
-}
-
-export interface ListedItem {
-  target: RelationshipTarget
-  links: { target: RelationshipTarget; names: RelationshipArrow["names"] }[]
-}
-
-export function listRelationships(
-  items: MapItem[],
-  relationships: MapRelationship[],
-  locale?: string
-): ListedItem[] {
-  const targets = new Map(items.map(({ target }) => [itemKey(target), target]))
-  const links = new Map<string, ListedItem["links"]>()
-  for (const { start, end, names } of groupRelationships(relationships)) {
-    const [from, to] = [targets.get(start), targets.get(end)]
-    if (!from || !to) continue
-    const { source, target } = toSourceAndTarget({ start: from, end: to })
-    const key = itemKey(source)
-    links.set(key, [...(links.get(key) ?? []), { target, names }])
-  }
-  const listed = sortTargets([...targets.values()], locale).map((target) => ({
-    target,
-    links: links.get(itemKey(target)) ?? []
-  }))
-  return [
-    ...listed.filter(({ links }) => links.length),
-    ...listed.filter(({ links }) => !links.length)
-  ]
 }
 
 const COLUMNS = 4

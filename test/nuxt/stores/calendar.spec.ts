@@ -181,6 +181,17 @@ describe("viewed date in the URL", () => {
     expect(window.history.length).toBe(entries)
   })
 
+  it("selects the day of a new link to the calendar already open", () => {
+    const store = setup()
+    store.selectLinkedDay()
+    expect(store.selectedDate).toEqual({ day: 10, month: 1, year: 5 })
+
+    window.history.replaceState({}, "", "/?day=12&month=2&year=7")
+    store.selectLinkedDay()
+    expect(store.selectedDate).toEqual({ day: 12, month: 2, year: 7 })
+    expect(store.sidebarDate).toEqual({ day: 12, month: 2, year: 7 })
+  })
+
   it("keeps the view when the same calendar is set again, as after an edit", () => {
     const store = setup()
     store.incrementViewMonth()
