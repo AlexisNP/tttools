@@ -121,6 +121,22 @@ export function useCalendarEventEditing({
     }
   }
 
+  async function deleteEvents(ids: number[]) {
+    isDeletingEvent.value = true
+
+    try {
+      await $fetch(`/api/calendars/${activeCalendar.value?.id}/events`, {
+        method: "DELETE",
+        body: { ids }
+      })
+
+      const deleted = new Set(ids)
+      baseEvents.value = toRaw(baseEvents.value).filter(({ id }) => !id || !deleted.has(id))
+    } finally {
+      isDeletingEvent.value = false
+    }
+  }
+
   function cancelLatestRequest() {
     if (abortController) {
       abortController.abort()
@@ -140,6 +156,7 @@ export function useCalendarEventEditing({
     updateEventFromSkeleton,
     updateEvents,
     deleteEventFromSkeleton,
+    deleteEvents,
     cancelLatestRequest
   }
 }

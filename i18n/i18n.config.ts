@@ -378,7 +378,16 @@ export default defineI18nConfig(() => ({
               staysHidden:
                 "{count} event will stay hidden, because its category is hidden. | {count} events will stay hidden, because their category is hidden.",
               done: "{count} event was updated. | {count} events were updated.",
-              error: "No event was changed. Reload the page and try again."
+              error: "No event was changed. Reload the page and try again.",
+              delete: {
+                title: "Delete {count} event | Delete {count} events",
+                text: "This cannot be undone.",
+                others: "and {count} other | and {count} others",
+                repeats:
+                  "{count} of them repeats. Every occurrence will be deleted. | {count} of them repeat. Every occurrence will be deleted.",
+                done: "{count} event was deleted. | {count} events were deleted.",
+                error: "No event was deleted. Reload the page and try again."
+              }
             }
           },
           orphans: {
@@ -2533,7 +2542,16 @@ export default defineI18nConfig(() => ({
               staysHidden:
                 "{count} évènement restera privé, car sa catégorie est privée. | {count} évènements resteront privés, car leur catégorie est privée.",
               done: "{count} évènement a été modifié. | {count} évènements ont été modifiés.",
-              error: "Aucun évènement n'a été modifié. Rechargez la page et réessayez."
+              error: "Aucun évènement n'a été modifié. Rechargez la page et réessayez.",
+              delete: {
+                title: "Supprimer {count} évènement | Supprimer {count} évènements",
+                text: "Cette action est définitive.",
+                others: "et {count} autre | et {count} autres",
+                repeats:
+                  "{count} d'entre eux se répète. Toutes ses occurrences seront supprimées. | {count} d'entre eux se répètent. Toutes leurs occurrences seront supprimées.",
+                done: "{count} évènement a été supprimé. | {count} évènements ont été supprimés.",
+                error: "Aucun évènement n'a été supprimé. Rechargez la page et réessayez."
+              }
             }
           },
           orphans: {

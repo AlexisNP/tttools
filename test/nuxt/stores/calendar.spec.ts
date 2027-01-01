@@ -1858,6 +1858,38 @@ describe("event requests", () => {
     })
   })
 
+  describe("deleting several events", () => {
+    const answer = (handler: () => unknown) =>
+      registerEndpoint("/api/calendars/42/events", { method: "DELETE", handler })
+    const ids = (store: ReturnType<typeof setup>) => store.baseEvents.map(({ id }) => id)
+
+    it("removes them together, and no other", async () => {
+      answer(() => ({ deleted: 2 }))
+      const store = setup()
+      const kept = ids(store).filter((id) => id !== 1 && id !== 2)
+
+      const request = store.deleteEvents([1, 2])
+      expect(store.isDeletingEvent).toBe(true)
+      await request
+
+      expect(ids(store)).toEqual(kept)
+      expect(store.isDeletingEvent).toBe(false)
+    })
+
+    it("removes nothing and rejects when the deletion fails", async () => {
+      answer(() => {
+        throw createError({ status: 401 })
+      })
+      const store = setup()
+      const before = ids(store)
+
+      await expect(store.deleteEvents([1, 2])).rejects.toThrow()
+
+      expect(ids(store)).toEqual(before)
+      expect(store.isDeletingEvent).toBe(false)
+    })
+  })
+
   it("removes the event after a deletion", async () => {
     registerEndpoint("/api/calendars/events/1", { method: "DELETE", handler: () => null })
     const store = setup()

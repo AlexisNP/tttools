@@ -100,7 +100,8 @@ describe("selecting events", () => {
     expect(selected()).toEqual(["Harvest"])
     expect(selectAllState()).toBe("mixed")
     expect(text(byTestId("events-selected"))).toBe("1 event selected")
-    expect(text(byTestId("events-bulk-edit"))).toBe("Edit 1 event")
+    const editTexts = [...byTestId("events-bulk-edit")!.querySelectorAll("span")]
+    expect(editTexts.map((element) => text(element))).toEqual(["Edit", "Edit 1 event"])
 
     await click(byTestId("events-select-all"))
     expect(selected()).toHaveLength(5)
@@ -344,5 +345,152 @@ describe("editing several events", () => {
     await vi.waitFor(() => expect(useToast().toasts.value).toHaveLength(1))
     expect(useToast().toasts.value[0]).toMatchObject({ title: "Not saved" })
     expect(selected()).toEqual(["Founding"])
+  })
+})
+
+describe("deleting several events", () => {
+  const repeat = { every: 1, unit: "year" as const }
+
+  function answerDelete(handler: () => unknown = () => ({ deleted: 1 })) {
+    registerEndpoint("/api/calendars/42/events", {
+      method: "DELETE",
+      handler: async (event) => {
+        received.push(await readBody(event))
+        return handler()
+      }
+    })
+  }
+
+  const many = (count: number) =>
+    Array.from({ length: count }, (_, index) => ({
+      id: index + 1,
+      title: `Event ${index + 1}`,
+      startDate: { day: 1, month: 0, year: index + 1 }
+    }))
+  const dialog = () => document.querySelector('[role="alertdialog"]')
+  const tiles = () =>
+    [...byTestId("events-delete-list")!.querySelectorAll(".event-button")].map((element) =>
+      text(element)
+    )
+
+  async function openDelete() {
+    await click(byTestId("events-bulk-delete"))
+    await vi.waitFor(() => expect(dialog()).not.toBeNull())
+  }
+
+  async function confirm() {
+    const calls = received.length
+    await click(byTestId("events-delete-confirm"))
+    await vi.waitFor(() => expect(received.length).toBeGreaterThan(calls))
+    await vi.waitFor(() => expect(useCalendar().isDeletingEvent).toBe(false))
+    await flushPromises()
+  }
+
+  beforeEach(() => answerDelete())
+
+  it("names the events, which cannot be opened from there", async () => {
+    await mountList()
+    await click(checkbox("Harvest"))
+    await click(checkbox("Ancient times"))
+    await openDelete()
+
+    expect(text(dialog()!.querySelector("h2"))).toBe("Delete 2 events")
+    expect(text(byTestId("events-delete-confirm"))).toBe("Delete 2 events")
+    expect(tiles()).toEqual(["Ancient times", "Harvest"])
+    expect(byTestId("events-delete-list")!.querySelector("button")).toBeNull()
+    expect(byTestId("events-delete-list")!.querySelector(".is-hidden")).not.toBeNull()
+    expect(byTestId("events-delete-others")).toBeNull()
+    expect(byTestId("events-delete-repeats")).toBeNull()
+  })
+
+  it("shows five events, and counts the others", async () => {
+    await mountList({ events: many(12) })
+    await click(byTestId("events-select-all"))
+    await openDelete()
+
+    expect(tiles()).toEqual(["Event 1", "Event 2", "Event 3", "Event 4", "Event 5"])
+    expect(text(byTestId("events-delete-others"))).toBe("and 7 others")
+  })
+
+  it("says how many of the events repeat", async () => {
+    const [harvest, future, founding] = events()
+    await mountList({ events: [{ ...harvest!, repeat }, future!, founding!] })
+    await click(checkbox("Harvest"))
+    await openDelete()
+    expect(text(byTestId("events-delete-repeats"))).toBe(
+      "This event repeats. Every occurrence will be deleted."
+    )
+    await click(byTestId("events-delete-cancel"))
+
+    await click(byTestId("events-select-all"))
+    await openDelete()
+    expect(text(byTestId("events-delete-repeats"))).toBe(
+      "1 of them repeats. Every occurrence will be deleted."
+    )
+  })
+
+  it("deletes the events, then empties the selection", async () => {
+    const store = await mountList()
+    await click(checkbox("Harvest"))
+    await click(checkbox("Founding"))
+    await openDelete()
+    await confirm()
+
+    expect(received).toEqual([{ ids: [1, 3] }])
+    expect(store.baseEvents.map(({ id }) => id)).toEqual(expect.not.arrayContaining([1, 3]))
+    await vi.waitFor(() => expect(dialog()).toBeNull())
+    expect(row("Harvest")).toBeUndefined()
+    expect(byTestId("events-bulk-bar")).toBeNull()
+    expect(useToast().toasts.value[0]).toMatchObject({
+      title: "2 events were deleted.",
+      variant: "success"
+    })
+    expect(document.activeElement).toBe(byTestId("events-select-all"))
+  })
+
+  it("goes back to a page that exists when the last one empties", async () => {
+    await mountList({ events: many(51) })
+    await click(
+      [...byTestId("events-pagination")!.querySelectorAll<HTMLElement>("button")].find(
+        (element) => text(element) === "2"
+      )!
+    )
+    expect(allByTestId("event-row")).toHaveLength(1)
+    await click(checkbox("Event 51"))
+    await openDelete()
+    await confirm()
+
+    await vi.waitFor(() => expect(allByTestId("event-row")).toHaveLength(50))
+  })
+
+  it("deletes nothing when it is cancelled, keeping the selection", async () => {
+    await mountList()
+    await click(checkbox("Harvest"))
+    await openDelete()
+    await click(byTestId("events-delete-cancel"))
+
+    await vi.waitFor(() => expect(dialog()).toBeNull())
+    expect(received).toEqual([])
+    expect(selected()).toEqual(["Harvest"])
+  })
+
+  it("keeps the dialog, the events and the selection when the deletion fails", async () => {
+    answerDelete(() => {
+      throw createError({ statusCode: 401 })
+    })
+    await mountList()
+    await click(checkbox("Harvest"))
+    await openDelete()
+    await confirm()
+
+    expect(text(byTestId("events-delete-error"))).toBe(
+      "Error: No event was deleted. Reload the page and try again."
+    )
+    expect(selected()).toEqual(["Harvest"])
+    expect(useToast().toasts.value).toEqual([])
+
+    await click(byTestId("events-delete-cancel"))
+    await openDelete()
+    expect(byTestId("events-delete-error")).toBeNull()
   })
 })

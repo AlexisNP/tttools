@@ -252,6 +252,12 @@ describe("accessibility", async () => {
       await page.getByTestId("events-bulk-bar").waitFor()
       expect(await violations(page)).toEqual([])
 
+      await page.getByTestId("events-bulk-delete").click()
+      await page.getByTestId("events-delete-form").waitFor()
+      expect(await violations(page, '[role="alertdialog"]')).toEqual([])
+      await page.getByTestId("events-delete-cancel").click()
+      await page.getByTestId("events-delete-form").waitFor({ state: "detached" })
+
       await page.getByTestId("events-bulk-edit").click()
       await page.getByTestId("bulk-place-change").click()
       await page.getByTestId("bulk-new-place").waitFor()

@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-import { PhArrowsInLineVertical, PhArrowsOutLineVertical } from "@phosphor-icons/vue"
+import { PhArrowsInLineVertical, PhArrowsOutLineVertical, PhTrash } from "@phosphor-icons/vue"
 import type { CalendarEvent } from "@@/models/CalendarEvent"
 import { sortCategories } from "@@/models/Category"
 import { pageOfGroups } from "~/utils/category/categoryGroups"
@@ -29,6 +29,8 @@ const orders = computed(() => [
 const openIds = ref<string[]>([])
 
 const isBulkDialogOpen = ref(false)
+const isDeleting = ref(false)
+const hasOpenedDelete = useOpenedOnce(isDeleting)
 
 const listStart = useTemplateRef<HTMLElement>("listStart")
 const searchField = useTemplateRef("searchField")
@@ -278,13 +280,34 @@ function edit(event: CalendarEvent) {
           selectedEvents.length
         )
       "
+      :edit-short-text="t('ui.action.edit')"
       @clear="clearSelection"
       @edit="isBulkDialogOpen = true"
-    />
+    >
+      <template #actions>
+        <UiButton
+          type="button"
+          variant="destructive"
+          class="gap-1.5 max-md:flex-auto"
+          data-testid="events-bulk-delete"
+          @click="isDeleting = true"
+        >
+          <PhTrash size="16" aria-hidden="true" />
+          {{ t("ui.action.delete") }}
+        </UiButton>
+      </template>
+    </ListBulkBar>
     <CalendarEventsBulkDialog
       v-model:open="isBulkDialogOpen"
       :events="selectedEvents"
       @saved="setAllSelected(false)"
+      @close-auto-focus="restoreFocus"
+    />
+    <LazyCalendarEventsDeleteDialog
+      v-if="hasOpenedDelete"
+      v-model:open="isDeleting"
+      :events="selectedEvents"
+      @deleted="setAllSelected(false)"
       @close-auto-focus="restoreFocus"
     />
   </div>
