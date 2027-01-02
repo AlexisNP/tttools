@@ -4,6 +4,7 @@ import {
   PhCheck,
   PhCircleNotch,
   PhDotsThreeVertical,
+  PhDownloadSimple,
   PhEye,
   PhEyeClosed,
   PhLink,
@@ -113,6 +114,7 @@ function setReviewRequested(reviewRequestedAt: string) {
 const board = useTemplateRef<HTMLElement>("board")
 const addButton = useTemplateRef<ComponentPublicInstance>("addButton")
 const detailsButton = useTemplateRef<ComponentPublicInstance>("detailsButton")
+const imageButton = useTemplateRef<ComponentPublicInstance>("imageButton")
 const deleteButton = useTemplateRef<ComponentPublicInstance>("deleteButton")
 const menuButton = useTemplateRef<ComponentPublicInstance>("menuButton")
 
@@ -198,6 +200,13 @@ const hasOpenedDetails = useOpenedOnce(isEditing)
 function handleDetailsSaved({ name, hidden }: RelationshipMap) {
   change({ name, hidden })
   isEditing.value = false
+}
+
+const isDownloading = ref(false)
+const hasOpenedImage = useOpenedOnce(isDownloading)
+function handleImageClosed(event: Event) {
+  event.preventDefault()
+  void focusShown(imageButton.value, menuButton.value)
 }
 
 const isDeleting = ref(false)
@@ -335,6 +344,20 @@ async function copyLink() {
             {{ $t("entity.character.copyLink") }}
           </UiButton>
           <UiButton
+            v-if="items.length"
+            ref="imageButton"
+            type="button"
+            size="icon-sm"
+            variant="outline"
+            class="max-lg:hidden"
+            :aria-label="$t('entity.map.image.download')"
+            :title="$t('entity.map.image.download')"
+            data-testid="map-download"
+            @click="isDownloading = true"
+          >
+            <PhDownloadSimple size="16" />
+          </UiButton>
+          <UiButton
             ref="deleteButton"
             type="button"
             size="icon-sm"
@@ -380,6 +403,15 @@ async function copyLink() {
               >
                 <PhLink size="18" />
                 {{ $t("entity.character.copyLink") }}
+              </UiDropdownMenuItem>
+              <UiDropdownMenuItem
+                v-if="items.length"
+                class="flex items-center gap-[1ch]"
+                data-testid="map-menu-download"
+                @select="isDownloading = true"
+              >
+                <PhDownloadSimple size="18" />
+                {{ $t("entity.map.image.download") }}
               </UiDropdownMenuItem>
               <UiDropdownMenuSeparator />
               <UiDropdownMenuItem
@@ -476,6 +508,17 @@ async function copyLink() {
       @saved="handleDetailsSaved"
       @close="isEditing = false"
       @closed="focusShown(detailsButton, menuButton)"
+    />
+    <LazyMapDialogImage
+      v-if="hasOpenedImage"
+      :open="isDownloading"
+      :name="map.name"
+      :world="map.world?.name ?? ''"
+      :items
+      :relationships
+      can-arrange
+      @close="isDownloading = false"
+      @closed="handleImageClosed"
     />
     <LazyCharacterDialogDelete
       v-if="hasOpenedDelete"

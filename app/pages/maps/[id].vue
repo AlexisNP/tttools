@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-import { PhFlag } from "@phosphor-icons/vue"
+import { PhDownloadSimple, PhFlag } from "@phosphor-icons/vue"
 import type { RelationshipMap } from "@@/models/RelationshipMaps"
 import { textLink } from "@/lib/interactive"
 
@@ -21,6 +21,9 @@ const world = computed(() => map.value?.world)
 const items = computed(() => map.value?.items ?? [])
 const relationships = computed(() => map.value?.relationships ?? [])
 const isOwn = computed(() => Boolean(user.value) && user.value?.sub === world.value?.gmId)
+
+const isDownloading = ref(false)
+const hasOpenedImage = useOpenedOnce(isDownloading)
 
 if (requestEvent && !map.value) setResponseStatus(requestEvent, 404)
 
@@ -69,18 +72,32 @@ if (import.meta.server && map.value) {
             <template #world>{{ world.name }}</template>
           </i18n-t>
         </div>
-        <ModerationReportButton
-          v-if="!isOwn && world?.id"
-          type="button"
-          size="sm"
-          variant="outline"
-          class="gap-1.5"
-          :aria-label="$t('report.entry.world')"
-          :item="{ target: 'world', targetId: world.id, name: world.name }"
-        >
-          <PhFlag size="16" aria-hidden="true" />
-          {{ $t("report.entry.short") }}
-        </ModerationReportButton>
+        <div class="flex flex-wrap gap-2">
+          <UiButton
+            v-if="items.length"
+            type="button"
+            size="sm"
+            variant="outline"
+            class="gap-1.5"
+            data-testid="map-download"
+            @click="isDownloading = true"
+          >
+            <PhDownloadSimple size="16" aria-hidden="true" />
+            {{ $t("entity.map.image.download") }}
+          </UiButton>
+          <ModerationReportButton
+            v-if="!isOwn && world?.id"
+            type="button"
+            size="sm"
+            variant="outline"
+            class="gap-1.5"
+            :aria-label="$t('report.entry.world')"
+            :item="{ target: 'world', targetId: world.id, name: world.name }"
+          >
+            <PhFlag size="16" aria-hidden="true" />
+            {{ $t("report.entry.short") }}
+          </ModerationReportButton>
+        </div>
       </header>
 
       <div
@@ -93,6 +110,15 @@ if (import.meta.server && map.value) {
       <p v-else class="text-muted-foreground" data-testid="map-nothing">
         {{ $t("entity.map.nothing") }}
       </p>
+      <LazyMapDialogImage
+        v-if="hasOpenedImage"
+        :open="isDownloading"
+        :name="map.name"
+        :world="world?.name ?? ''"
+        :items
+        :relationships
+        @close="isDownloading = false"
+      />
     </template>
 
     <NotFound

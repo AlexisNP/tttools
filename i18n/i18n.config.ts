@@ -1017,6 +1017,30 @@ export default defineI18nConfig(() => ({
           deleteText:
             '"{name}" will be deleted. The characters, the events and their relationships stay. You cannot undo this.',
           deleted: '"{name}" was deleted.',
+          image: {
+            download: "Download as an image",
+            title: "Download the map as an image",
+            text: "A PNG file, with the whole map.",
+            preview: "Preview of the image",
+            drawing: "Drawing the image…",
+            error: "The image could not be made.",
+            nothing: "Visitors see nothing on this map.",
+            content: "On the image",
+            visitors: "What visitors see",
+            everything: "Everything",
+            leftOut: "{list} is not on it. | {list} are not on it.",
+            alsoShown: "The image also shows {list}. Keep it to yourself.",
+            characters: "{count} private character | {count} private characters",
+            categories: "{count} private category | {count} private categories",
+            events: "{count} private event | {count} private events",
+            lostEvents:
+              "{count} event whose date no longer exists | {count} events whose dates no longer exist",
+            relationships: "{count} hidden relationship | {count} hidden relationships",
+            background: "Background",
+            smallText: "The map is very spread out, so the text on the image is small.",
+            arrangeFirst: "Arrange the map to bring everything closer.",
+            submit: "Download"
+          },
           notFound: "Map not found",
           notFoundText: "It does not exist, or its author has not made it public."
         },
@@ -3247,6 +3271,30 @@ export default defineI18nConfig(() => ({
           deleteText:
             "« {name} » sera supprimée. Les personnages, les évènements et leurs relations restent. Cette action est définitive.",
           deleted: "« {name} » a été supprimée.",
+          image: {
+            download: "Télécharger en image",
+            title: "Télécharger la carte en image",
+            text: "Un fichier PNG, avec toute la carte.",
+            preview: "Aperçu de l'image",
+            drawing: "Dessin de l'image…",
+            error: "L'image n'a pas pu être créée.",
+            nothing: "Les visiteurs ne voient rien sur cette carte.",
+            content: "Sur l'image",
+            visitors: "Ce que voient les visiteurs",
+            everything: "Tout",
+            leftOut: "{list} n'y est pas. | {list} n'y sont pas.",
+            alsoShown: "L'image montre aussi {list}. Gardez-la pour vous.",
+            characters: "{count} personnage privé | {count} personnages privés",
+            categories: "{count} catégorie privée | {count} catégories privées",
+            events: "{count} évènement privé | {count} évènements privés",
+            lostEvents:
+              "{count} évènement dont la date n'existe plus | {count} évènements dont la date n'existe plus",
+            relationships: "{count} relation cachée | {count} relations cachées",
+            background: "Fond",
+            smallText: "La carte est très étalée, donc le texte de l'image est petit.",
+            arrangeFirst: "Rangez la carte pour tout rapprocher.",
+            submit: "Télécharger"
+          },
           notFound: "Carte introuvable",
           notFoundText: "Elle n'existe pas, ou son auteur ne l'a pas rendue publique."
         },

@@ -5,6 +5,7 @@ import type { RelationshipTarget } from "@@/models/Relationships"
 import {
   groupRelationships,
   itemKey,
+  mapForVisitors,
   placeNew,
   relationshipsOf,
   replaceRelationships,
@@ -105,6 +106,84 @@ describe("groupRelationships", () => {
 
   it("has nothing to draw without relationships", () => {
     expect(groupRelationships([])).toEqual([])
+  })
+})
+
+describe("mapForVisitors", () => {
+  const shown = (
+    target: MapRelationship["target"],
+    isPrivate = false,
+    isOrphaned?: boolean
+  ): MapItem => ({
+    target: {
+      ...target,
+      name: "x",
+      isPrivate,
+      ...(isOrphaned !== undefined && {
+        event: {
+          date: { day: 1, month: 0, year: 1 },
+          writtenDate: "1",
+          repeats: false,
+          isOrphaned,
+          calendar: { id: 1, shortId: "c", name: "c" }
+        }
+      })
+    },
+    x: 0,
+    y: 0
+  })
+  const GREY = 3
+  const items = [
+    shown(character(ILSE)),
+    shown(character(MIRA)),
+    shown(character(GREY), true),
+    shown(category(REBELS)),
+    shown(category(2), true),
+    shown(event(1), false, false),
+    shown(event(2), true, false),
+    shown(event(3), true, true)
+  ]
+
+  it("leaves out what is private, and the arrows that touch it", () => {
+    const kept = [
+      onPage(ILSE, character(MIRA), "sister"),
+      onPage(MIRA, category(REBELS), "supporter"),
+      onPage(MIRA, event(1), "witness")
+    ]
+    const left = [
+      onPage(ILSE, character(MIRA), "spy", true),
+      onPage(ILSE, character(GREY), "mentor"),
+      onPage(GREY, character(ILSE), "pupil"),
+      onPage(GREY, category(REBELS), "member"),
+      onPage(MIRA, category(2), "treasurer"),
+      onPage(MIRA, event(2), "scout"),
+      onPage(MIRA, event(3), "survivor")
+    ]
+    const visitors = mapForVisitors(items, [...kept, ...left])
+    expect(visitors.items).toEqual([items[0], items[1], items[3], items[5]])
+    expect(visitors.relationships).toEqual(kept)
+    expect(visitors.secrets).toEqual({
+      characters: 1,
+      categories: 1,
+      events: 1,
+      lostEvents: 1,
+      relationships: 1
+    })
+  })
+
+  it("does not bend an arrow for a hidden one that goes back", () => {
+    const pair = [
+      onPage(ILSE, character(MIRA), "sister"),
+      onPage(MIRA, character(ILSE), "rival", true)
+    ]
+    expect(groupRelationships(pair).map(({ isMutual }) => isMutual)).toEqual([true, true])
+    const { relationships } = mapForVisitors(items, pair)
+    expect(groupRelationships(relationships)).toMatchObject([{ isMutual: false }])
+  })
+
+  it("counts nothing on a map without secrets", () => {
+    const { secrets } = mapForVisitors(items.slice(0, 2), [onPage(ILSE, character(MIRA), "sister")])
+    expect(Object.values(secrets)).toEqual([0, 0, 0, 0, 0])
   })
 })
 

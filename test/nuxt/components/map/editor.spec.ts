@@ -527,6 +527,15 @@ describe("the editor of a relationship map", () => {
     await vi.waitFor(() => expect(document.body.textContent).toContain('During "Siege", Ilse is'))
   })
 
+  it("offers an image once there is something on the map", async () => {
+    await mountPage()
+    expect(byTestId("map-download")!.getAttribute("aria-label")).toBe("Download as an image")
+    mounted!.unmount()
+    document.body.innerHTML = ""
+    await mountPage({ items: [], relationships: [] })
+    expect(byTestId("map-download")).toBeNull()
+  })
+
   it("invites to add characters when it is empty", async () => {
     await mountPage({ items: [], relationships: [] })
     expect(byTestId("canvas")).toBeNull()

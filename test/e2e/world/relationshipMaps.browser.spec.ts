@@ -1,3 +1,4 @@
+import { readFile } from "node:fs/promises"
 import { afterAll, beforeAll, describe, expect, inject, it } from "vitest"
 import { createPage, setup, url } from "@nuxt/test-utils/e2e"
 import { violations } from "../helpers/a11y"
@@ -14,6 +15,11 @@ import {
   deleteUser,
   type TestUser
 } from "../helpers/supabase"
+
+const PNG = Buffer.from(
+  "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=",
+  "base64"
+)
 
 type Page = Awaited<ReturnType<typeof createPage>>
 
@@ -379,6 +385,122 @@ describe("relationship maps", async () => {
     await expect.poll(() => inks(page)).toEqual(plain)
     expect(await stored()).toBeNull()
     await page.close()
+  })
+
+  it.each([1440, 375])("downloads the map as an image at %ipx", async (width) => {
+    const isPhone = width < 768
+    const world = await createWorld(gm)
+    const ilse = await createCharacter(world.id, "Ilse Marrow")
+    const mira = await createCharacter(world.id, "Mira Marrow")
+    const grey = await createCharacter(world.id, "Secret Grey", { hidden: true })
+    const forgers = await createCharacterCategory(world.id, "Secret forgers", { hidden: true })
+    const calendar = await createCalendar(world.id)
+    const siege = await createEvent(calendar.id, "Siege of Port-Cendre")
+    const ambush = await createEvent(calendar.id, "Secret ambush", undefined, { hidden: true })
+    const portrait = `${ilse.id}/portrait.png`
+    const { error } = await admin.storage
+      .from("character-portraits")
+      .upload(portrait, new Blob([PNG], { type: "image/png" }))
+    expect(error).toBeNull()
+    await admin.from("characters").update({ portrait_path: portrait }).eq("id", ilse.id)
+    await createRelationship(mira.id, { characterId: ilse.id }, "sister", { color: "red" })
+    await createRelationship(ilse.id, { characterId: mira.id }, "Secret rival", { hidden: true })
+    await createRelationship(mira.id, { characterId: grey.id }, "Secret mentor")
+    await createRelationship(mira.id, { eventId: siege.id }, "witness")
+    const map = await createRelationshipMap(world.id, "Crew and rivals", [
+      { characterId: ilse.id },
+      { characterId: mira.id },
+      { characterId: grey.id },
+      { categoryId: forgers.id },
+      { eventId: siege.id },
+      { eventId: ambush.id }
+    ])
+
+    const openImage = async (user: TestUser | null, to: string) => {
+      const page = await open(user, width, to)
+      await page.getByTestId("map-arrow").first().waitFor()
+      await page.evaluate(() => {
+        const seen = { texts: [] as string[], pictures: 0 }
+        Object.assign(window, { seen })
+        const { fillText, drawImage } = CanvasRenderingContext2D.prototype
+        CanvasRenderingContext2D.prototype.fillText = function (...drawn) {
+          seen.texts.push(drawn[0])
+          return fillText.apply(this, drawn)
+        }
+        CanvasRenderingContext2D.prototype.drawImage = function (
+          this: CanvasRenderingContext2D,
+          ...drawn: unknown[]
+        ) {
+          if (drawn[0] instanceof HTMLCanvasElement) seen.pictures++
+          return (drawImage as (...values: unknown[]) => void).apply(this, drawn)
+        } as typeof drawImage
+      })
+      if (user && isPhone) {
+        await page.getByTestId("map-menu").tap()
+        await page.getByTestId("map-menu-download").click()
+      } else await page.getByTestId("map-download").click()
+      await ready(page)
+      return page
+    }
+    const ready = (page: Page) =>
+      expect.poll(() => page.getByTestId("map-image-submit").isEnabled()).toBe(true)
+    const seen = (page: Page) =>
+      page.evaluate(() => {
+        const { seen } = window as unknown as { seen: { texts: string[]; pictures: number } }
+        const { texts, pictures } = seen
+        Object.assign(seen, { texts: [], pictures: 0 })
+        return { text: texts.join(" "), pictures }
+      })
+    const downloaded = async (page: Page) => {
+      const shown = await page
+        .getByTestId("map-image")
+        .evaluate((image: HTMLImageElement) => [image.naturalWidth, image.naturalHeight])
+      const [file] = await Promise.all([
+        page.waitForEvent("download"),
+        page.getByTestId("map-image-submit").click()
+      ])
+      expect(file.suggestedFilename()).toMatch(/^crew-and-rivals-[\d-]{10}\.png$/)
+      const bytes = await readFile(await file.path())
+      expect(bytes.subarray(1, 4).toString()).toBe("PNG")
+      expect([bytes.readUInt32BE(16), bytes.readUInt32BE(20)]).toEqual(shown)
+      return shown
+    }
+
+    const page = await openImage(gm, `/my/maps/${map.id}`)
+    const first = await seen(page)
+    for (const shown of ["Crew and rivals", "Ilse Marrow", "sister", "Siege of", "witness"]) {
+      expect(first.text).toContain(shown)
+    }
+    expect(first.text).not.toContain("Secret")
+    expect(first.pictures).toBe(1)
+    expect((await page.getByTestId("map-image-secrets").textContent())!.trim()).toBe(
+      "1 private character, 1 private category, 1 private event, and 1 hidden relationship are not on it."
+    )
+    expect(await violations(page, '[role="dialog"]')).toEqual([])
+    await fits(page)
+
+    await page.getByTestId("map-image-everything").click()
+    await page.getByTestId("map-image-dark").click()
+    await ready(page)
+    const everything = (await seen(page)).text
+    for (const shown of ["Secret Grey", "Secret Forgers", "Secret ambush", "Secret rival"]) {
+      expect(everything).toContain(shown)
+    }
+    expect(await violations(page, '[role="dialog"]')).toEqual([])
+    const all = await downloaded(page)
+    await page.getByTestId("map-image-preview").waitFor({ state: "detached" })
+    await expect
+      .poll(() => page.evaluate(() => document.activeElement?.getAttribute("data-testid")))
+      .toBe(isPhone ? "map-menu" : "map-download")
+    await page.close()
+
+    const visitor = await openImage(null, `/maps/${map.short_id}`)
+    const shared = await seen(visitor)
+    expect(shared.text).toBe(first.text)
+    expect(await visitor.getByTestId("map-image-scope").count()).toBe(0)
+    expect(await violations(visitor, '[role="dialog"]')).toEqual([])
+    expect((await downloaded(visitor))[0]).toBeLessThanOrEqual(all[0]!)
+    await visitor.close()
   })
 
   it("moves around a large map from its overview, which stays closed once closed", async () => {

@@ -14,6 +14,12 @@ describe("exportFileName", () => {
     )
   })
 
+  it("names an image too", () => {
+    expect(exportFileName("Équipage et rivaux", day, "png", "map")).toBe(
+      "equipage-et-rivaux-2026-12-06.png"
+    )
+  })
+
   it("keeps lowercase letters, digits and single dashes only", () => {
     expect(exportFileName("  Calendrier Républicain (an II) ! ", day, "json", "calendar")).toBe(
       "calendrier-republicain-an-ii-2026-12-06.json"

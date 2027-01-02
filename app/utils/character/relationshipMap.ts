@@ -88,6 +88,42 @@ export function replaceRelationships(
   return [...relationships.filter(({ id }) => !ids.has(id)), ...added].sort((a, b) => a.id - b.id)
 }
 
+export interface MapSecrets {
+  characters: number
+  categories: number
+  events: number
+  lostEvents: number
+  relationships: number
+}
+
+function secretKind({ type, event }: RelationshipTarget): keyof MapSecrets {
+  if (type === "character") return "characters"
+  if (type === "category") return "categories"
+  return event?.isOrphaned ? "lostEvents" : "events"
+}
+
+export function mapForVisitors(
+  items: MapItem[],
+  relationships: MapRelationship[]
+): { items: MapItem[]; relationships: MapRelationship[]; secrets: MapSecrets } {
+  const secrets = { characters: 0, categories: 0, events: 0, lostEvents: 0, relationships: 0 }
+  for (const { target } of items) if (target.isPrivate) secrets[secretKind(target)]++
+  for (const { hidden } of relationships) if (hidden) secrets.relationships++
+
+  const seen = items.filter(({ target }) => !target.isPrivate)
+  const keys = new Set(seen.map(({ target }) => itemKey(target)))
+  return {
+    items: seen,
+    relationships: relationships.filter(
+      ({ hidden, sourceId, target }) =>
+        !hidden &&
+        keys.has(itemKey({ type: "character", id: sourceId })) &&
+        keys.has(itemKey(target))
+    ),
+    secrets
+  }
+}
+
 const COLUMNS = 4
 const COLUMN_WIDTH = 320
 const ROW_HEIGHT = 220
