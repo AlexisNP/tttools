@@ -20,6 +20,7 @@
  * - repeatSteps.ts: the dates monthly and yearly repeats step through
  * - occurrences.ts: occurrences of repeated events in a period
  * - dateIssues.ts: checks of an event's dates against its calendar
+ * - eventMoves.ts: an event's dates moved by an amount of days, weeks, months or years
  * - moons.ts: moon phases, day by day
  */
 export * from "./frame"
@@ -28,6 +29,7 @@ export * from "./distances"
 export * from "./repeatSteps"
 export * from "./occurrences"
 export * from "./dateIssues"
+export * from "./eventMoves"
 export * from "./moons"
 export * from "./characterDates"
 export * from "./characterAges"

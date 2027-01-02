@@ -9,41 +9,16 @@ import {
   type CalendarExportCalendar
 } from "@@/models/CalendarExport"
 import { inCalendarOrder } from "@@/models/CalendarMonth"
-import { categoryNameKey, isPrivateEvent } from "@@/models/Category"
+import {
+  categoryNameKey,
+  isPrivateEvent,
+  isSecretCategory,
+  onlySecretCategoryKeys,
+  type Category
+} from "@@/models/Category"
 import type { RPGDate } from "@@/models/Date"
 import { brokenEventIssue, calendarFrame } from "#shared/utils/calendar"
 import { withoutMentions } from "#shared/utils/mentions"
-
-/** What a calendar can be saved as: its JSON file, or that file zipped (much smaller) */
-export const calendarExportFormats = ["json", "zip"] as const
-export type CalendarExportFormat = (typeof calendarExportFormats)[number]
-
-/** Longest calendar name a file name keeps, so that it stays readable in a file list */
-const FILE_NAME_MAX = 60
-
-/**
- * A calendar file's name: the calendar's name in lowercase letters, digits and dashes, then the
- * day the file is made (`calendrier-de-leim-2026-12-06.json`). Accents and spaces go, as some
- * systems and mail clients mangle them; a name with no such letters left gives "calendar".
- */
-export function calendarExportFileName(
-  name: string,
-  now: Date,
-  format: CalendarExportFormat
-): string {
-  const slug =
-    name
-      .normalize("NFD")
-      .replace(/\p{M}/gu, "")
-      .toLowerCase()
-      .replace(/[^a-z0-9]+/g, "-")
-      .slice(0, FILE_NAME_MAX)
-      .replace(/^-+|-+$/g, "") || "calendar"
-  const pad = (value: number) => String(value).padStart(2, "0")
-  const day = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`
-
-  return `${slug}-${day}.${format}`
-}
 
 export interface CalendarExportOptions {
   /**
@@ -74,7 +49,7 @@ function dateOf({ day, month, year }: RPGDate): RPGDate {
 }
 
 /**
- * An event as a file holds it: its category as an index in the file's categories, and only the
+ * An event as a file holds it: its categories as indexes in the file's categories, and only the
  * fields it has, so the file stays short and readable
  */
 function eventOf(
@@ -82,7 +57,14 @@ function eventOf(
   categoryIndexes: Map<string, number>,
   withPrivate: boolean
 ): CalendarEventInput {
-  const category = event.category ? categoryIndexes.get(categoryNameKey(event.category.name)) : null
+  const indexOf = ({ name }: Category) => categoryIndexes.get(categoryNameKey(name))
+  const category = event.category ? indexOf(event.category) : null
+  const otherCategories = (event.secondaryCategories ?? []).flatMap((other) => {
+    const index = indexOf(other)
+    const secret = isSecretCategory(other)
+    if (index === undefined || (secret && !withPrivate)) return []
+    return [{ category: index, ...(secret && { secret }) }]
+  })
 
   return {
     title: event.title,
@@ -102,6 +84,7 @@ function eventOf(
       }
     }),
     ...(category != null && { category }),
+    ...(otherCategories.length && { otherCategories }),
     ...(event.wiki && { wiki: event.wiki }),
     ...(event.orphaned && { orphaned: true }),
     ...(event.orphaned && event.removedMonths && { removedMonths: { ...event.removedMonths } })
@@ -110,20 +93,25 @@ function eventOf(
 
 /**
  * A calendar as a file: everything it takes to create it again, from a calendar loaded in full
- * (with its events, categories and moons). Secondary categories are left out: the app never
- * stores any (their table has no policies, so the GM cannot write to it). So are broken events
- * (see `brokenEventIssue`): the import would refuse them. Orphaned events go in the file.
+ * (with its events, categories and moons). Broken events are left out (see `brokenEventIssue`):
+ * the import would refuse them. Orphaned events go in the file.
  */
 export function toCalendarExport(
   calendar: Calendar,
   { withPrivate, now = new Date() }: CalendarExportOptions
 ): CalendarExport {
-  const categories = calendar.categories.filter((category) => withPrivate || !category.hidden)
+  const weekdays = calendar.weekdays ?? []
+  const frame = calendarFrame(calendar.months, calendar.leapRules ?? [], calendar.eras ?? [])
+  const events = calendar.events
+    .filter((event) => withPrivate || !isPrivateEvent(event))
+    .filter((event) => !brokenEventIssue(event, frame))
+  const secretKeys = onlySecretCategoryKeys(events)
+  const categories = calendar.categories.filter(
+    ({ name, hidden }) => withPrivate || (!hidden && !secretKeys.has(categoryNameKey(name)))
+  )
   const categoryIndexes = new Map(
     categories.map((category, index) => [categoryNameKey(category.name), index])
   )
-  const weekdays = calendar.weekdays ?? []
-  const frame = calendarFrame(calendar.months, calendar.leapRules ?? [], calendar.eras ?? [])
 
   const exported: CalendarExportCalendar = {
     name: calendar.name,
@@ -175,10 +163,7 @@ export function toCalendarExport(
         shadowColor,
         hidden
       })),
-    events: calendar.events
-      .filter((event) => withPrivate || !isPrivateEvent(event))
-      .filter((event) => !brokenEventIssue(event, frame))
-      .map((event) => eventOf(event, categoryIndexes, withPrivate))
+    events: events.map((event) => eventOf(event, categoryIndexes, withPrivate))
   }
 
   return {

@@ -2,13 +2,15 @@
 import {
   CalendarCharacterMenu,
   CalendarPreviewCard,
-  CardAdd,
   CardError,
   CardLoading,
   CharacterPortrait,
   CharacterPreviewCard,
   CharacterRelationshipRow,
+  CharacterRelationshipRows,
   LazyMapCanvas,
+  ListAddButton,
+  ListSection,
   MapPreviewCard,
   WorldPreviewCard
 } from "#components"
@@ -20,9 +22,12 @@ import { WORLD_SCENES, type World } from "@@/models/World"
 import { itemKey } from "~/utils/character/relationshipMap"
 import { kitCalendar } from "../kitCalendar"
 import {
+  kitEvents,
   kitLink,
   kitMapItems,
   kitMapRelationships,
+  kitLargeMapItems,
+  kitLargeMapRelationships,
   kitVisitorMapItems,
   kitVisitorMapRelationships
 } from "../kitMap"
@@ -170,6 +175,17 @@ const relationships: Relationship[] = [
   }
 ]
 
+const eventRelationships: Relationship[] = [
+  { id: -11, name: "strategist", hidden: false, target: kitEvents.siege },
+  { id: -12, name: "organiser", hidden: false, target: kitEvents.feast },
+  { id: -13, name: "witness", hidden: false, target: kitEvents.pact },
+  { id: -14, name: "survivor", hidden: false, target: kitEvents.wreck }
+]
+const visitorRelationships = [
+  ...relationships.slice(0, 2),
+  ...eventRelationships.filter(({ target }) => !target.isPrivate)
+]
+
 const mapCards: RelationshipMap[] = [
   { id: 1, shortId: "kit-map-1", name: "Crew and rivals", hidden: false, itemNb: 7 },
   { id: 2, shortId: "kit-map-2", name: "What Port-Bas hides", hidden: true, itemNb: 1 }
@@ -181,6 +197,10 @@ const sampleMap = () => ({
   selected: "character-1" as string | undefined
 })
 const maps = reactive({ page: sampleMap(), dark: sampleMap() })
+const arranging = reactive({
+  page: useMapArranging(toRef(maps.page, "items")),
+  dark: useMapArranging(toRef(maps.dark, "items"))
+})
 
 function linkOnMap(
   theme: "page" | "dark",
@@ -378,8 +398,10 @@ const exploreCards = WORLD_SCENES.map((scene, index) => ({
       <p class="max-w-prose text-xs text-muted-foreground">
         In the side column of a character's page, 260px wide. The first list is the GM's: a
         character, a category, a relationship hidden from visitors, one with a private character,
-        then long names. Each row has one mark at most, and "hidden" comes first. The second list is
-        what visitors see.
+        then long names. Each row has one mark at most, and "hidden" comes first. The second list
+        has events: a plain one, a long one, a private one, and one whose date was deleted from the
+        calendar. The third is what visitors see. It has tabs, because this character has
+        relationships of both kinds.
       </p>
       <KitThemed>
         <div class="flex flex-wrap items-start gap-8" data-testid="kit-relationships">
@@ -390,11 +412,17 @@ const exploreCards = WORLD_SCENES.map((scene, index) => ({
               :relationship
             />
           </div>
-          <div class="grid w-65 gap-3.5">
+          <div class="grid w-65 gap-3.5" data-testid="kit-relationships-events">
             <CharacterRelationshipRow
-              v-for="relationship in relationships.slice(0, 2)"
+              v-for="relationship in eventRelationships"
               :key="relationship.id"
               :relationship
+            />
+          </div>
+          <div class="w-65" data-testid="kit-relationships-visitor">
+            <CharacterRelationshipRows
+              :character="{ id: -1, name: 'Ilse Marrow' }"
+              :model-value="visitorRelationships"
               read-only
             />
           </div>
@@ -406,7 +434,7 @@ const exploreCards = WORLD_SCENES.map((scene, index) => ({
       <h3 class="text-sm font-semibold">Relationship map card</h3>
       <p class="max-w-prose text-xs text-muted-foreground">
         On the world's page, for its GM. The card says whether visitors can open the map, and how
-        many characters and categories are on it.
+        many items are on it.
       </p>
       <KitThemed>
         <div class="grid gap-2 lg:grid-cols-2" data-testid="kit-map-cards">
@@ -422,7 +450,10 @@ const exploreCards = WORLD_SCENES.map((scene, index) => ({
         (with Shift, further). Drag a + to someone else to link them. An arrow reads "start is name
         to end": Ilse Marrow is big sister to Mira Marrow. Two people who are linked both ways have
         two curved arrows. Hidden names have a closed eye, and the arrow is dashed when all its
-        names are hidden. Private characters have a closed eye too.
+        names are hidden. Each name has its own colour, and the arrow takes it when all its names
+        share it. Private characters have a closed eye too. An event is the calendar's tile with its
+        date, dashed when it is private, with a warning when its date was deleted. Arrange places
+        every item by its relationships; Undo stays until something else moves.
       </p>
       <KitThemed stack>
         <template #default="{ theme }">
@@ -431,9 +462,34 @@ const exploreCards = WORLD_SCENES.map((scene, index) => ({
               :items="maps[theme].items"
               :relationships="maps[theme].relationships"
               :selected="maps[theme].selected"
+              :can-undo="arranging[theme].canUndo"
               @select="(key) => (maps[theme].selected = key)"
               @moved="(items) => (maps[theme].items = items)"
+              @arranged="arranging[theme].handleArranged"
+              @undo="arranging[theme].undo"
               @link="(link) => linkOnMap(theme, link)"
+            />
+          </div>
+        </template>
+      </KitThemed>
+    </div>
+
+    <div class="space-y-2">
+      <h3 class="text-sm font-semibold">Relationship map, with its overview</h3>
+      <p class="max-w-prose text-xs text-muted-foreground">
+        From 13 items, and from 768px wide. Drag in the overview to move around. The button above
+        the zoom closes it, for every map, and the browser remembers.
+      </p>
+      <KitThemed stack>
+        <template #default="{ theme }">
+          <div
+            class="h-128 overflow-hidden rounded-lg border"
+            :data-testid="`kit-map-large-${theme}`"
+          >
+            <LazyMapCanvas
+              :items="kitLargeMapItems"
+              :relationships="kitLargeMapRelationships"
+              read-only
             />
           </div>
         </template>
@@ -443,8 +499,8 @@ const exploreCards = WORLD_SCENES.map((scene, index) => ({
     <div class="space-y-2">
       <h3 class="text-sm font-semibold">Relationship map, for visitors</h3>
       <p class="max-w-prose text-xs text-muted-foreground">
-        The same map, read only. What is hidden or private is missing, and each character is a link
-        to its page. The wheel scrolls the page.
+        The same map, read only. What is hidden or private is missing, each character is a link to
+        its page, and each event to its day on the calendar. The wheel scrolls the page.
       </p>
       <KitThemed stack>
         <template #default="{ theme }">
@@ -485,11 +541,49 @@ const exploreCards = WORLD_SCENES.map((scene, index) => ({
       </KitThemed>
     </div>
 
+    <div class="space-y-2" data-testid="kit-list-sections">
+      <h3 class="text-sm font-semibold">List with its button</h3>
+      <p class="max-w-prose text-xs text-muted-foreground">
+        <code>ListSection</code>, for the lists of the dashboard and of a world: the title, an
+        outline button on its right, then the cards. A link to the whole list sits beside the title,
+        or under the cards when the section is narrower than 576px. An empty list has its button in
+        the sheet instead.
+      </p>
+      <KitThemed>
+        <div class="space-y-10">
+          <ListSection title="Calendars">
+            <template #action>
+              <ListAddButton label="Add a calendar" />
+            </template>
+            <template #hint>{{ $t("entity.calendar.main.hint") }}</template>
+            <ul class="grid gap-2 @xl:grid-cols-2">
+              <li><CalendarPreviewCard :calendar="calendar" /></li>
+              <li><CalendarPreviewCard :calendar="{ ...calendar, color: 'amber' }" /></li>
+            </ul>
+          </ListSection>
+          <ListSection title="Personnages" :all="{ to: '#', label: 'Voir les 12 personnages' }">
+            <template #action>
+              <ListAddButton label="Nouveau personnage" />
+            </template>
+            <ul class="grid gap-2 @xl:grid-cols-2">
+              <li><CharacterPreviewCard :character="withPortrait!" /></li>
+              <li><CharacterPreviewCard :character="withoutPortrait!" /></li>
+            </ul>
+          </ListSection>
+          <ListSection title="Calendars">
+            <CardEmpty class="max-w-xl">
+              <p>{{ $t("entity.calendar.empty") }}</p>
+              <ListAddButton label="Add a calendar" />
+            </CardEmpty>
+          </ListSection>
+        </div>
+      </KitThemed>
+    </div>
+
     <div class="space-y-2">
-      <h3 class="text-sm font-semibold">Add, error (filled, then bare) and loading cards</h3>
+      <h3 class="text-sm font-semibold">Error (filled, then bare) and loading cards</h3>
       <KitThemed>
         <div class="grid gap-4 sm:grid-cols-3">
-          <CardAdd label="New calendar" />
           <!-- Filled as the world page fills it -->
           <CardError>
             <template #title>{{ $t("error.default.title") }}</template>

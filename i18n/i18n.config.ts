@@ -165,9 +165,17 @@ export default defineI18nConfig(() => ({
           namePlural: "Categories",
           search: "Search categories",
           notFoundAny: "No categories found.",
-          chosen: "Category: {category}",
-          addPrimary: "Add a primary category",
-          remove: "Remove the category",
+          private: "Private category",
+          hidden: "Hidden from visitors",
+          hiddenHere: "Hidden category",
+          hideOne: "Hide {category} from visitors",
+          showOne: "Show {category} to visitors",
+          add: "Add",
+          removeOne: "Remove {category}",
+          bulk: {
+            hint: "Tick a category to add it to all of them, untick it to remove it. A dash means only some have it, and nothing changes.",
+            part: "{count} of {total}"
+          },
           form: {
             description:
               "Categories sort the calendar's events by colour. Only game masters see the events of a hidden category.",
@@ -180,7 +188,8 @@ export default defineI18nConfig(() => ({
             unnamed: "Unnamed category",
             isHidden: "Hidden from viewers",
             hiddenLabel: "Hide category from viewers",
-            hiddenHint: "Viewers see neither the category nor its events.",
+            hiddenHint:
+              "Viewers see neither the category nor its events. If you hide it on an event, they see the event without it.",
             empty: "No categories.",
             full: "A calendar has at most {max} categories.",
             invalidFields: "Each category needs a name of {max} characters at most.",
@@ -209,7 +218,7 @@ export default defineI18nConfig(() => ({
           backToMy: "Back to projects",
           backToSingle: "Back to {world}",
           addSingle: "Add a world",
-          addSingleFirst: "Add your first world",
+          empty: "You have no worlds yet. A world holds your calendars and your characters.",
           editSingle: "Edit world",
           notFound: "World not found",
           notFoundDescription: "The link is not valid, or the world has been deleted or archived.",
@@ -278,7 +287,8 @@ export default defineI18nConfig(() => ({
           namePlural: "Calendars",
           namePublicPlural: "Calendars",
           addSingle: "Add a calendar",
-          addSingleFirst: "Add your first calendar",
+          empty: "This world has no calendars yet. Start from a template or a blank calendar.",
+          noPublic: "This world has no public calendars.",
           notFound: "Calendar not found",
           notFoundDescription:
             "The link is not valid, or the calendar has been deleted or archived.",
@@ -375,9 +385,29 @@ export default defineI18nConfig(() => ({
               removesPlaces:
                 "{count} event will lose its place. | {count} events will lose their place.",
               staysHidden:
-                "{count} event will stay hidden, because its category is hidden. | {count} events will stay hidden, because their category is hidden.",
+                "{count} event will stay hidden, because one of its categories is hidden. | {count} events will stay hidden, because one of their categories is hidden.",
               done: "{count} event was updated. | {count} events were updated.",
-              error: "No event was changed. Reload the page and try again."
+              error: "No event was changed. Reload the page and try again.",
+              dates: "Dates",
+              later: "Later",
+              earlier: "Earlier",
+              amountError: "A whole number from 1 to {max}.",
+              first: "First event: {event}",
+              last: "Last event: {event}",
+              becomes: "{before} becomes {after}",
+              fitted:
+                "{count} event falls on a day that does not exist there. It will go to the nearest day. | {count} events fall on a day that does not exist there. They will go to the nearest day.",
+              cannotMove:
+                "This event cannot be moved there. Uncheck it, or fix its dates: | These events cannot be moved there. Uncheck them, or fix their dates:",
+              others: "and {count} other | and {count} others",
+              delete: {
+                title: "Delete {count} event | Delete {count} events",
+                text: "This cannot be undone.",
+                repeats:
+                  "{count} of them repeats. Every occurrence will be deleted. | {count} of them repeat. Every occurrence will be deleted.",
+                done: "{count} event was deleted. | {count} events were deleted.",
+                error: "No event was deleted. Reload the page and try again."
+              }
             }
           },
           orphans: {
@@ -522,8 +552,12 @@ export default defineI18nConfig(() => ({
             hiddenLabel: "Hide this event",
             hiddenTooltip: "This event is visible only to game masters.",
             hiddenByCategoryTooltip:
-              "This event is visible only to game masters, because its category {category} is hidden.",
-            privateByCategory: "Already hidden, because its category {category} is hidden.",
+              "This event is visible only to game masters, because its category {categories} is hidden. | This event is visible only to game masters, because its categories {categories} are hidden.",
+            categoriesHelp: "The eye hides a category from visitors, for this event only.",
+            colour: "Colour",
+            fullCategories: "An event has at most {max} categories.",
+            makesPrivate:
+              "{categories} is hidden, so only you will see this event. Close its eye to show the event without it. | {categories} are hidden, so only you will see this event. Close the eye on each one to show the event without them.",
             addLocation: "Add a place",
             oneOtherEvent: "1 other",
             multipleOtherEvents: "{count} others",
@@ -568,6 +602,8 @@ export default defineI18nConfig(() => ({
               repeat_longer_than_interval:
                 "The event lasts longer than the time between two repeats.",
               repeat_monthly_on_extra_days: "Days outside the months cannot repeat monthly.",
+              categoryIds_unknown_category:
+                "One of these categories was deleted. Reload the page to choose again.",
               repeat_too_small: "The repeat interval and number of times must be at least 1.",
               repeat_too_big: "The repeat interval and number of times must be at most 1000.",
               repeat_custom: "A repeat ends on a date or after a number of times, not both.",
@@ -576,6 +612,8 @@ export default defineI18nConfig(() => ({
             deleteDialog: {
               title: "Delete this event",
               subtitle: "This event will be deleted permanently.",
+              relationships:
+                "Its relationships with characters and its places on maps will be deleted too. | Their relationships with characters and their places on maps will be deleted too.",
               seriesNote: "This event repeats. Every occurrence will be deleted."
             },
             deletedToast: {
@@ -695,15 +733,16 @@ export default defineI18nConfig(() => ({
               "{month} holds events. They will be kept as orphaned events, which you can move or delete.",
             orphansHint: "You will find them under Manage events, on the Orphaned events page.",
             monthHasToday: "Today is in {month}. Change today before removing this month.",
-            categoryEvents:
-              "Deleted categories are taken off their events, which will have no category:",
+            categoryEvents: "Deleted categories are taken off their events:",
             categoryEventCount: "{category}: {count} event | {category}: {count} events",
             saveError:
               "The calendar could not be saved. Check its months, leap days, eras, categories and moons."
           },
           deleteDialog: {
             title: "Delete this calendar?",
-            subtitle: "This calendar and its events will be deleted permanently."
+            subtitle: "This calendar and its events will be deleted permanently.",
+            relationships:
+              "The events' relationships with characters and their places on maps will be deleted too."
           },
           deletedToast: {
             title: 'Calendar "{calendar}" was deleted.'
@@ -919,6 +958,8 @@ export default defineI18nConfig(() => ({
         map: {
           namePlural: "Relationship maps",
           new: "New map",
+          noneInWorld:
+            "This world has no maps yet. A map shows the relationships between your characters.",
           create: "Create the map",
           edit: "Edit the map",
           name: "Map name",
@@ -930,28 +971,35 @@ export default defineI18nConfig(() => ({
           public: "Public",
           publicLater: "Public once {world} is public",
           items: "{count} item | {count} items",
-          empty: "This map is empty. Add the characters it is about.",
-          add: "Add characters",
-          addHelp: "Categories can go on a map too.",
+          empty: "This map is empty. Add the characters and the events it is about.",
+          add: "Add to the map",
+          addHelp: "Characters and their categories, or events from your calendars.",
           addChosen: "Add | Add {count} item | Add {count} items",
-          nothingLeft: "Everything in this world is already on the map.",
+          charactersOnMap: "All the characters and categories of this world are on the map.",
+          eventsOnMap: "All the events of this world are on the map.",
           full: "A map has {max} items at most.",
           tooMany: "A world has {max} maps at most.",
           listError: "Your maps could not be loaded.",
-          list: "The same relationships, as a list",
           nothing: "There is nothing to see on this map yet.",
           own: "This is your map, as everyone sees it.",
           onMaps: "On the map {maps} | On the maps {maps}",
-          hint: "Drag a character's + to another one to link them.",
+          hint: "Drag a character's + to another one, or to an event, to link them.",
           link: "Link {name}",
           arrow: "{described} is {name} to {other}",
+          arrowToEvent: '{described}, {name} during "{other}"',
           arrowsError: "The arrows could not be loaded. Reload the page.",
           none: "{name} has no relationship with what is on this map.",
           remove: "Remove from the map",
           removeHint: "Their relationships stay.",
           see: "See the character",
+          seeOnCalendar: "See on the calendar",
+          fixDate: "Fix the date",
+          lostDate: "This date no longer exists in the calendar. Visitors do not see this event.",
+          repeats: "Repeats",
           categoryNote:
             "A character can have a relationship with this category, but not the other way round.",
+          eventNote:
+            "A character can have a relationship with this event, but not the other way round.",
           autoSave: "Moves are saved automatically.",
           saving: "Saving",
           saved: "Saved",
@@ -960,10 +1008,39 @@ export default defineI18nConfig(() => ({
           zoomIn: "Zoom in",
           zoomOut: "Zoom out",
           fit: "See everything",
+          overview: "Overview",
+          overviewLabel: "Overview of the map",
+          arrange: "Arrange",
+          undo: "Undo",
+          undoArrange: "Undo the arrangement",
           delete: "Delete the map",
           deleteText:
-            '"{name}" will be deleted. The characters and their relationships stay. You cannot undo this.',
+            '"{name}" will be deleted. The characters, the events and their relationships stay. You cannot undo this.',
           deleted: '"{name}" was deleted.',
+          image: {
+            download: "Download as an image",
+            title: "Download the map as an image",
+            text: "A PNG file, with the whole map.",
+            preview: "Preview of the image",
+            drawing: "Drawing the image…",
+            error: "The image could not be made.",
+            nothing: "Visitors see nothing on this map.",
+            content: "On the image",
+            visitors: "What visitors see",
+            everything: "Everything",
+            leftOut: "{list} is not on it. | {list} are not on it.",
+            alsoShown: "The image also shows {list}. Keep it to yourself.",
+            characters: "{count} private character | {count} private characters",
+            categories: "{count} private category | {count} private categories",
+            events: "{count} private event | {count} private events",
+            lostEvents:
+              "{count} event whose date no longer exists | {count} events whose dates no longer exist",
+            relationships: "{count} hidden relationship | {count} hidden relationships",
+            background: "Background",
+            smallText: "The map is very spread out, so the text on the image is small.",
+            arrangeFirst: "Arrange the map to bring everything closer.",
+            submit: "Download"
+          },
           notFound: "Map not found",
           notFoundText: "It does not exist, or its author has not made it public."
         },
@@ -985,17 +1062,11 @@ export default defineI18nConfig(() => ({
           summaryHelp: "One line, shown under the name and on the cards.",
           category: {
             none: "No category",
-            private: "Private category",
             first: "Create categories to group your characters, by family or by crew for example.",
             help: "The eye hides a category from visitors, for this character only. Categories are created and edited on the Characters page.",
-            hidden: "Hidden from visitors",
-            hiddenHere: "Hidden category",
-            hideOne: "Hide {category} from visitors",
-            showOne: "Show {category} to visitors",
-            add: "Add",
-            removeOne: "Remove {category}",
             fullCharacter: "A character has at most {max} categories.",
-            makesPrivate: "One of these categories is private. Only you will see this character.",
+            makesPrivate:
+              "{categories} is private, so only you will see this character. Close its eye to show the character without it. | {categories} are private, so only you will see this character. Close the eye on each one to show the character without them.",
             saved: "The categories were saved.",
             saveError: "The categories could not be saved. Try again.",
             loadError: "The categories could not be loaded.",
@@ -1003,7 +1074,7 @@ export default defineI18nConfig(() => ({
             lostCount: "{category}: {count} character | {category}: {count} characters",
             form: {
               description:
-                "Each character of {world} can have up to {max} categories. Only you see the characters of a private category.",
+                "Each character of {world} can have up to {max} categories. Only you see the characters of a private category, unless it is hidden on them.",
               newLabel: "New category",
               namePlaceholder: "Category name",
               name: "Category name",
@@ -1013,7 +1084,8 @@ export default defineI18nConfig(() => ({
               unnamed: "Unnamed category",
               isHidden: "Private",
               hiddenLabel: "Make the category private",
-              hiddenHint: "Visitors see neither the category nor its characters.",
+              hiddenHint:
+                "Visitors see neither the category nor its characters. If you hide it on a character, they see the character without it.",
               empty: "No categories.",
               full: "A world has at most {max} categories.",
               invalidFields: "Each category needs a name of {max} characters at most.",
@@ -1024,6 +1096,8 @@ export default defineI18nConfig(() => ({
             }
           },
           new: "New character",
+          newShort: "New",
+          empty: "This world has no characters yet. You only need a name to create one.",
           create: "Create the character",
           created: "{name} was created.",
           sectionsLater: "You can write their sections once the character is created.",
@@ -1126,6 +1200,7 @@ export default defineI18nConfig(() => ({
             either: "{first} or {second}",
             underOne: "Under 1",
             birthYearOnly: "Birth year only",
+            unknownBirth: "Birth date unknown",
             unborn: "Not born yet",
             bornThisYear: "Born this year",
             died: {
@@ -1182,7 +1257,7 @@ export default defineI18nConfig(() => ({
           },
           relationship: {
             title: "Relationships",
-            empty: "Who matters to {name}? Add a character or a category.",
+            empty: "Who matters to {name}? Add a character, a category or an event.",
             add: "Add a relationship",
             editTitle: "Edit the relationship",
             actions: "Actions for the relationship with {name}",
@@ -1191,26 +1266,144 @@ export default defineI18nConfig(() => ({
             show: "Show to visitors",
             targetCharacter: "Private character",
             targetCategory: "Private category",
+            targetEvent: "Private event",
+            lostDate: "{date}, no longer in the calendar",
+            tabs: { characters: "Characters ({count})", events: "Events ({count})" },
             full: "A character has {max} relationships at most.",
             delete: "Delete the relationship",
             deleteText: '"{name}", towards {target}, will be deleted. You cannot undo this.',
+            deleteEventText: '"{name}", during "{target}", will be deleted. You cannot undo this.',
             saveError: "The relationship could not be saved. Try again.",
             form: {
-              help: "Choose a character or a category, then say what links it to {name}.",
-              target: "Character or category",
+              help: "Choose a character, a category or an event, then say what links it to {name}.",
+              target: "Character, category or event",
               search: "Search",
               none: "Nothing has this name.",
+              noEvents: "This world has no events to choose from. Add some to {calendars}.",
+              itsCalendars: "its calendars",
               loadError: "the characters could not be loaded.",
+              eventsLoadError: "the events could not be loaded.",
               change: "Change",
               privateCharacter:
                 "This character is private, so only you will see this relationship.",
               privateCategory: "This category is private, so only you will see this relationship.",
+              privateEvent:
+                "Visitors do not see this event, so they will not see this relationship.",
               isTo: "To {source}, {target} is",
               isIn: "To {target}, {source} is",
+              isDuring: 'During "{target}", {source} is',
               exampleTo: "For example: sister, mentor, rival.",
               exampleIn: "For example: supporter, treasurer, sworn enemy.",
+              exampleDuring: "For example: wounded, witness, organiser.",
+              color: "Colour on maps",
               hideHint: "Nothing tells them that a relationship is hidden."
             }
+          },
+          files: {
+            menu: "Import or export",
+            import: "Import characters",
+            exportAll: "Export all characters",
+            export: "Export"
+          },
+          import: {
+            text: "The characters in the file are added to those of {world}.",
+            choose: "Choose a file or drop it here",
+            chooseHint: "A characters file exported from TTTools.",
+            reading: "Reading the file…",
+            change: "Change",
+            loadError: "This world's characters could not be loaded.",
+            quoted: '"{name}"',
+            count: "{count} character | {count} characters",
+            withPortraits: ", with a portrait | , {count} of them with a portrait",
+            public: "{count} public | {count} public",
+            private: "{count} private | {count} private",
+            publicAndPrivate: "{shown} and {kept}.",
+            onlyPublic: "Public. | All public.",
+            onlyPrivate: "Private. | All private.",
+            visible:
+              "Visitors will see this character at once. | Visitors will see the public ones at once.",
+            newCategories:
+              "{count} category to create: {names} | {count} categories to create: {names}",
+            onCalendar: "Dates placed on {names}",
+            yearsOnly:
+              "{count} character will keep only the year of their dates. | {count} characters will keep only the year of their dates.",
+            noCalendar:
+              "This world does not have the calendar {names}. | This world does not have the calendars {names}.",
+            noSuchDay:
+              "This world's calendar does not have these days. | This world's calendars do not have these days.",
+            nothing:
+              "The character in this file is already here. | All the characters in this file are already here.",
+            skipPresent:
+              "Do not import the character already here | Do not import the {count} already here",
+            skipPresentHint: "A character in this world already has the same name.",
+            allPrivate: "Import as private",
+            allPrivateHint:
+              "You can make this character public later. | You can make them public later, several at a time.",
+            submit: "Import {count} character | Import {count} characters",
+            submitNone: "Import",
+            creating: "Creating the character… | Creating the {count} characters…",
+            portraits: "Sending portraits, {done} of {total}",
+            keepOpen:
+              "The character is created. Keep this page open until the portrait is sent. | The {count} characters are created. Keep this page open until the portraits are sent.",
+            done: "{count} character imported | {count} characters imported",
+            failedPortraits:
+              "{count} portrait could not be added. You can add it from the character's page. | {count} portraits could not be added. You can add them from each character's page.",
+            problems: {
+              not_characters_file: "This file does not hold characters exported from TTTools.",
+              calendar_file: "This file holds a calendar. Import it from the page of a world.",
+              too_large: "This file is too large to import.",
+              newer_version:
+                "This file comes from a newer version of TTTools. Reload the page, then try again.",
+              invalid_categories: "The categories in this file have a problem.",
+              invalid_calendars: "The calendars in this file have a problem.",
+              invalid_character: "{who} has a problem: {where}.",
+              invalid_details: "{who} has a problem.",
+              named: 'Character {number}, "{name}",',
+              unnamed: "Character {number}",
+              more: "And {count} other problem. | And {count} other problems.",
+              none: "No character was imported.",
+              world_full: "A world has at most {max} characters.",
+              categories_full: "A world has at most {max} character categories.",
+              world_changed:
+                "This world has changed in the meantime. Check the numbers above, then try again.",
+              unknown: "The characters could not be imported. Try again."
+            },
+            parts: {
+              name: "its name",
+              pronouns: "its pronouns",
+              description: "its summary",
+              dates: "its dates",
+              wiki: "its link",
+              portrait: "its portrait",
+              categories: "its categories",
+              categoriesItem: "its category {number}",
+              sections: "its sections",
+              sectionsItem: "its section {number}",
+              sectionTooLong: "its section {number} is too long",
+              relationships: "its relationships",
+              relationshipsItem: "its relationship {number}"
+            }
+          },
+          export: {
+            title: "Export {count} character | Export {count} characters",
+            text: "Keep them on your computer, or import them into another world.",
+            withoutPrivate: "Without private content",
+            withoutPrivateHint:
+              "Leaves out private characters. For the others, leaves out the dates, sections, relationships and categories hidden from visitors.",
+            partial: "Relationships with characters that are not in the file are not exported.",
+            events: "Relationships with events are not exported.",
+            partialAndEvents:
+              "Relationships with events, or with characters that are not in the file, are not exported.",
+            nothing:
+              "This character is private. There is nothing to export. | All these characters are private. There is nothing to export.",
+            zip: "With portraits (.zip)",
+            json: "Text only (.json)",
+            done: "File saved.",
+            error: "The file could not be made. Try again.",
+            tooLarge:
+              "This file is too large to import. To import your characters, export them in several parts.",
+            skipped:
+              "{count} portrait could not be read and is not in the file. | {count} portraits could not be read and are not in the file."
           },
           list: {
             seeAll: "See all {count} characters",
@@ -1229,9 +1422,6 @@ export default defineI18nConfig(() => ({
               region: "Edit several characters",
               title: "Edit {count} character | Edit {count} characters",
               hint: "Only the fields you change are saved. The rest of each character stays the same.",
-              categoriesHint:
-                "Tick a category to add it to all of them, untick it to remove it. A dash means only some have it, and nothing changes.",
-              part: "{count} of {total}",
               keep: "Leave as is",
               staysPrivate:
                 "{count} character will stay private, because one of its categories is private. | {count} characters will stay private, because one of their categories is private.",
@@ -1340,17 +1530,19 @@ export default defineI18nConfig(() => ({
         },
         export: {
           title: "Your data",
-          text: "Download everything TTTools stores about you in one ZIP file: account details, sign-in history, worlds, characters, calendars, events, banners and portraits, private content included. Each calendar is also saved as a file you can import again.",
+          text: "Download everything TTTools stores about you in one ZIP file: account details, sign-in history, worlds, characters, calendars, events, banners and portraits, private content included. Each calendar, and the characters of each world, are also saved as files you can import again.",
           action: "Download my data",
           done: "Data downloaded",
           skipped: "These files could not be read and are missing: {files}",
+          skippedPortrait: "{file} (portrait: {name})",
           failed: "Your data could not be downloaded. Try again in a few minutes.",
           readme: {
             title: "This is everything TTTools stores about you, as of {date}.",
             data: "data.json: your account, sign-in history, worlds, characters, calendars and events, the reports you sent, and the moderators' decisions about your content and account.",
             calendars: "calendars: each calendar as a file you can import into a TTTools world.",
             banners: "banners: the images of your worlds.",
-            portraits: "portraits: the images of your characters.",
+            characters:
+              "characters: the characters of each world, with their portraits, as a file you can import into a TTTools world.",
             reports:
               "If someone reported your content or your account, their report is not in this file, to protect them."
           }
@@ -2206,9 +2398,17 @@ export default defineI18nConfig(() => ({
           namePlural: "Catégories",
           search: "Rechercher les catégories",
           notFoundAny: "Aucune catégorie trouvée.",
-          chosen: "Catégorie : {category}",
-          addPrimary: "Ajouter une catégorie principale",
-          remove: "Retirer la catégorie",
+          private: "Catégorie privée",
+          hidden: "Cachée aux visiteurs",
+          hiddenHere: "Catégorie cachée",
+          hideOne: "Cacher {category} aux visiteurs",
+          showOne: "Montrer {category} aux visiteurs",
+          add: "Ajouter",
+          removeOne: "Retirer {category}",
+          bulk: {
+            hint: "Cochez pour ajouter la catégorie à tous, décochez pour la retirer. Un tiret\u00a0: seuls certains l'ont, et rien ne change.",
+            part: "{count} sur {total}"
+          },
           form: {
             description:
               "Les catégories classent les évènements du calendrier par couleur. Seuls les maîtres du jeu voient les évènements d'une catégorie privée.",
@@ -2221,7 +2421,8 @@ export default defineI18nConfig(() => ({
             unnamed: "Catégorie sans nom",
             isHidden: "Masquée aux lecteurs",
             hiddenLabel: "Rendre la catégorie privée",
-            hiddenHint: "Les lecteurs ne voient ni la catégorie ni ses évènements.",
+            hiddenHint:
+              "Les lecteurs ne voient ni la catégorie ni ses évènements. Si vous la cachez sur un évènement, ils voient l'évènement sans elle.",
             empty: "Aucune catégorie.",
             full: "Un calendrier a au plus {max} catégories.",
             invalidFields: "Chaque catégorie a besoin d'un nom de {max} caractères au plus.",
@@ -2250,7 +2451,8 @@ export default defineI18nConfig(() => ({
           backToMy: "Retourner à Projets",
           backToSingle: "Retourner sur {world}",
           addSingle: "Ajouter un monde",
-          addSingleFirst: "Ajouter votre premier monde",
+          empty:
+            "Vous n'avez pas encore de monde. Un monde contient vos calendriers et vos personnages.",
           editSingle: "Modifier le monde",
           notFound: "Aucun monde trouvé",
           notFoundDescription: "Le lien n'est pas valide, ou le monde a été supprimé ou archivé.",
@@ -2318,7 +2520,9 @@ export default defineI18nConfig(() => ({
           namePlural: "Calendriers",
           namePublicPlural: "Calendriers",
           addSingle: "Ajouter un calendrier",
-          addSingleFirst: "Ajouter votre premier calendrier",
+          empty:
+            "Ce monde n'a pas encore de calendrier. Partez d'un modèle ou d'un calendrier vierge.",
+          noPublic: "Ce monde n'a pas de calendrier public.",
           notFound: "Aucun calendrier trouvé",
           notFoundDescription:
             "Le lien n'est pas valide, ou le calendrier a été supprimé ou archivé.",
@@ -2417,9 +2621,29 @@ export default defineI18nConfig(() => ({
               removesPlaces:
                 "{count} évènement perdra son lieu. | {count} évènements perdront leur lieu.",
               staysHidden:
-                "{count} évènement restera privé, car sa catégorie est privée. | {count} évènements resteront privés, car leur catégorie est privée.",
+                "{count} évènement restera privé, car une de ses catégories est privée. | {count} évènements resteront privés, car une de leurs catégories est privée.",
               done: "{count} évènement a été modifié. | {count} évènements ont été modifiés.",
-              error: "Aucun évènement n'a été modifié. Rechargez la page et réessayez."
+              error: "Aucun évènement n'a été modifié. Rechargez la page et réessayez.",
+              dates: "Dates",
+              later: "Plus tard",
+              earlier: "Plus tôt",
+              amountError: "Un nombre entier de 1 à {max}.",
+              first: "Premier évènement : {event}",
+              last: "Dernier évènement : {event}",
+              becomes: "{before} devient {after}",
+              fitted:
+                "{count} évènement tombe un jour qui n'existe pas à cette date. Il ira au jour le plus proche. | {count} évènements tombent un jour qui n'existe pas à cette date. Ils iront au jour le plus proche.",
+              cannotMove:
+                "Cet évènement ne peut pas être déplacé à cette date. Décochez-le, ou corrigez ses dates : | Ces évènements ne peuvent pas être déplacés à cette date. Décochez-les, ou corrigez leurs dates :",
+              others: "et {count} autre | et {count} autres",
+              delete: {
+                title: "Supprimer {count} évènement | Supprimer {count} évènements",
+                text: "Cette action est définitive.",
+                repeats:
+                  "{count} d'entre eux se répète. Toutes ses occurrences seront supprimées. | {count} d'entre eux se répètent. Toutes leurs occurrences seront supprimées.",
+                done: "{count} évènement a été supprimé. | {count} évènements ont été supprimés.",
+                error: "Aucun évènement n'a été supprimé. Rechargez la page et réessayez."
+              }
             }
           },
           orphans: {
@@ -2566,8 +2790,13 @@ export default defineI18nConfig(() => ({
             hiddenLabel: "Rendre l'évènement privé",
             hiddenTooltip: "Cet évènement est uniquement visible pour les maîtres du jeu.",
             hiddenByCategoryTooltip:
-              "Cet évènement est uniquement visible pour les maîtres du jeu, car sa catégorie {category} est privée.",
-            privateByCategory: "Déjà privé, car sa catégorie {category} est privée.",
+              "Cet évènement est uniquement visible pour les maîtres du jeu, car sa catégorie {categories} est privée. | Cet évènement est uniquement visible pour les maîtres du jeu, car ses catégories {categories} sont privées.",
+            categoriesHelp:
+              "L'œil cache une catégorie aux visiteurs, pour cet évènement seulement.",
+            colour: "Couleur",
+            fullCategories: "Un évènement a au plus {max} catégories.",
+            makesPrivate:
+              "{categories} est une catégorie privée\u00a0: vous seul verrez cet évènement. Fermez son œil pour montrer l'évènement sans elle. | {categories} sont des catégories privées\u00a0: vous seul verrez cet évènement. Fermez leur œil pour montrer l'évènement sans elles.",
             addLocation: "Ajouter un endroit",
             oneOtherEvent: "1 autre",
             multipleOtherEvents: "{count} autres",
@@ -2615,6 +2844,8 @@ export default defineI18nConfig(() => ({
                 "L'évènement dure plus longtemps que l'intervalle entre deux répétitions.",
               repeat_monthly_on_extra_days:
                 "Les jours hors des mois ne peuvent pas se répéter tous les mois.",
+              categoryIds_unknown_category:
+                "Une de ces catégories a été supprimée. Rechargez la page pour choisir à nouveau.",
               repeat_too_small:
                 "L'intervalle et le nombre de répétitions doivent être d'au moins 1.",
               repeat_too_big:
@@ -2626,6 +2857,8 @@ export default defineI18nConfig(() => ({
             deleteDialog: {
               title: "Supprimer l'évènement",
               subtitle: "Cet évènement sera supprimé définitivement.",
+              relationships:
+                "Ses relations avec des personnages et ses places sur les cartes seront aussi supprimées. | Leurs relations avec des personnages et leurs places sur les cartes seront aussi supprimées.",
               seriesNote: "Cet évènement se répète. Toutes ses occurrences seront supprimées."
             },
             deletedToast: {
@@ -2748,15 +2981,16 @@ export default defineI18nConfig(() => ({
             orphansHint:
               "Vous les retrouverez dans Gérer les évènements, sur la page Évènements orphelins.",
             monthHasToday: "La date du jour est en {month}. Changez-la avant de retirer ce mois.",
-            categoryEvents:
-              "Les catégories supprimées sont retirées de leurs évènements, qui n'auront plus de catégorie :",
+            categoryEvents: "Les catégories supprimées sont retirées de leurs évènements :",
             categoryEventCount: "{category} : {count} évènement | {category} : {count} évènements",
             saveError:
               "Le calendrier n'a pas pu être enregistré. Vérifiez ses mois, ses jours bissextiles, ses ères, ses catégories et ses lunes."
           },
           deleteDialog: {
             title: "Supprimer ce calendrier ?",
-            subtitle: "Ce calendrier et ses évènements seront supprimés définitivement."
+            subtitle: "Ce calendrier et ses évènements seront supprimés définitivement.",
+            relationships:
+              "Les relations des évènements avec des personnages et leurs places sur les cartes seront aussi supprimées."
           },
           deletedToast: {
             title: 'Le calendrier "{calendar}" a été supprimé.'
@@ -2976,6 +3210,8 @@ export default defineI18nConfig(() => ({
         map: {
           namePlural: "Cartes des relations",
           new: "Nouvelle carte",
+          noneInWorld:
+            "Ce monde n'a pas encore de carte. Une carte montre les relations entre vos personnages.",
           create: "Créer la carte",
           edit: "Modifier la carte",
           name: "Nom de la carte",
@@ -2987,28 +3223,37 @@ export default defineI18nConfig(() => ({
           public: "Publique",
           publicLater: "Publique dès que {world} le sera",
           items: "{count} élément | {count} éléments",
-          empty: "Cette carte est vide. Ajoutez les personnages dont elle parle.",
-          add: "Ajouter des personnages",
-          addHelp: "Les catégories peuvent aussi aller sur une carte.",
+          empty: "Cette carte est vide. Ajoutez les personnages et les évènements dont elle parle.",
+          add: "Ajouter à la carte",
+          addHelp: "Des personnages et leurs catégories, ou des évènements de vos calendriers.",
           addChosen: "Ajouter | Ajouter {count} élément | Ajouter {count} éléments",
-          nothingLeft: "Tout ce que contient ce monde est déjà sur la carte.",
+          charactersOnMap:
+            "Tous les personnages et toutes les catégories de ce monde sont sur la carte.",
+          eventsOnMap: "Tous les évènements de ce monde sont sur la carte.",
           full: "Une carte a {max} éléments au plus.",
           tooMany: "Un monde a {max} cartes au plus.",
           listError: "Vos cartes n'ont pas pu être chargées.",
-          list: "Les mêmes relations, en liste",
           nothing: "Il n'y a encore rien à voir sur cette carte.",
           own: "Voici votre carte, telle que tout le monde la voit.",
           onMaps: "Sur la carte {maps} | Sur les cartes {maps}",
-          hint: "Tirez le + d'un personnage jusqu'à un autre pour les lier.",
+          hint: "Tirez le + d'un personnage jusqu'à un autre, ou jusqu'à un évènement, pour les lier.",
           link: "Lier {name}",
           arrow: "{described}, {name} de {other}",
+          arrowToEvent: "{described}, {name} lors de «\u00a0{other}\u00a0»",
           arrowsError: "Les flèches n'ont pas pu être chargées. Rechargez la page.",
           none: "{name} n'a pas de relation avec ce qui est sur cette carte.",
           remove: "Retirer de la carte",
           removeHint: "Ses relations restent.",
           see: "Voir le personnage",
+          seeOnCalendar: "Voir sur le calendrier",
+          fixDate: "Corriger la date",
+          lostDate:
+            "Cette date n'existe plus dans le calendrier. Les visiteurs ne voient pas cet évènement.",
+          repeats: "Se répète",
           categoryNote:
             "Un personnage peut avoir une relation avec cette catégorie, mais pas l'inverse.",
+          eventNote:
+            "Un personnage peut avoir une relation avec cet évènement, mais pas l'inverse.",
           autoSave: "Les déplacements sont enregistrés tout seuls.",
           saving: "Enregistrement",
           saved: "Enregistré",
@@ -3017,10 +3262,39 @@ export default defineI18nConfig(() => ({
           zoomIn: "Zoomer",
           zoomOut: "Dézoomer",
           fit: "Tout voir",
+          overview: "Vue d'ensemble",
+          overviewLabel: "Vue d'ensemble de la carte",
+          arrange: "Ranger",
+          undo: "Annuler",
+          undoArrange: "Annuler le rangement",
           delete: "Supprimer la carte",
           deleteText:
-            "« {name} » sera supprimée. Les personnages et leurs relations restent. Cette action est définitive.",
+            "« {name} » sera supprimée. Les personnages, les évènements et leurs relations restent. Cette action est définitive.",
           deleted: "« {name} » a été supprimée.",
+          image: {
+            download: "Télécharger en image",
+            title: "Télécharger la carte en image",
+            text: "Un fichier PNG, avec toute la carte.",
+            preview: "Aperçu de l'image",
+            drawing: "Dessin de l'image…",
+            error: "L'image n'a pas pu être créée.",
+            nothing: "Les visiteurs ne voient rien sur cette carte.",
+            content: "Sur l'image",
+            visitors: "Ce que voient les visiteurs",
+            everything: "Tout",
+            leftOut: "{list} n'y est pas. | {list} n'y sont pas.",
+            alsoShown: "L'image montre aussi {list}. Gardez-la pour vous.",
+            characters: "{count} personnage privé | {count} personnages privés",
+            categories: "{count} catégorie privée | {count} catégories privées",
+            events: "{count} évènement privé | {count} évènements privés",
+            lostEvents:
+              "{count} évènement dont la date n'existe plus | {count} évènements dont la date n'existe plus",
+            relationships: "{count} relation cachée | {count} relations cachées",
+            background: "Fond",
+            smallText: "La carte est très étalée, donc le texte de l'image est petit.",
+            arrangeFirst: "Rangez la carte pour tout rapprocher.",
+            submit: "Télécharger"
+          },
           notFound: "Carte introuvable",
           notFoundText: "Elle n'existe pas, ou son auteur ne l'a pas rendue publique."
         },
@@ -3043,18 +3317,12 @@ export default defineI18nConfig(() => ({
           summaryHelp: "Une ligne, affichée sous le nom et sur les cartes.",
           category: {
             none: "Sans catégorie",
-            private: "Catégorie privée",
             first:
               "Créez des catégories pour ranger vos personnages, par famille ou par équipage par exemple.",
             help: "L'œil cache une catégorie aux visiteurs, pour ce personnage seulement. Les catégories se créent et se modifient sur la page Personnages.",
-            hidden: "Cachée aux visiteurs",
-            hiddenHere: "Catégorie cachée",
-            hideOne: "Cacher {category} aux visiteurs",
-            showOne: "Montrer {category} aux visiteurs",
-            add: "Ajouter",
-            removeOne: "Retirer {category}",
             fullCharacter: "Un personnage a au plus {max} catégories.",
-            makesPrivate: "Une de ces catégories est privée. Vous seul verrez ce personnage.",
+            makesPrivate:
+              "{categories} est une catégorie privée\u00a0: vous seul verrez ce personnage. Fermez son œil pour montrer le personnage sans elle. | {categories} sont des catégories privées\u00a0: vous seul verrez ce personnage. Fermez leur œil pour montrer le personnage sans elles.",
             saved: "Les catégories ont été enregistrées.",
             saveError: "Les catégories n'ont pas pu être enregistrées. Réessayez.",
             loadError: "Les catégories n'ont pas pu être chargées.",
@@ -3063,7 +3331,7 @@ export default defineI18nConfig(() => ({
               "{category}\u00a0: {count} personnage | {category}\u00a0: {count} personnages",
             form: {
               description:
-                "Chaque personnage de {world} peut avoir jusqu'à {max} catégories. Vous seul voyez les personnages d'une catégorie privée.",
+                "Chaque personnage de {world} peut avoir jusqu'à {max} catégories. Vous seul voyez les personnages d'une catégorie privée, sauf si elle est cachée sur eux.",
               newLabel: "Nouvelle catégorie",
               namePlaceholder: "Nom de la catégorie",
               name: "Nom de la catégorie",
@@ -3073,7 +3341,8 @@ export default defineI18nConfig(() => ({
               unnamed: "Catégorie sans nom",
               isHidden: "Privée",
               hiddenLabel: "Rendre la catégorie privée",
-              hiddenHint: "Les visiteurs ne voient ni la catégorie ni ses personnages.",
+              hiddenHint:
+                "Les visiteurs ne voient ni la catégorie ni ses personnages. Si vous la cachez sur un personnage, ils voient le personnage sans elle.",
               empty: "Aucune catégorie.",
               full: "Un monde a au plus {max} catégories.",
               invalidFields: "Chaque catégorie a besoin d'un nom de {max} caractères au plus.",
@@ -3084,6 +3353,8 @@ export default defineI18nConfig(() => ({
             }
           },
           new: "Nouveau personnage",
+          newShort: "Nouveau",
+          empty: "Ce monde n'a pas encore de personnage. Un nom suffit pour en créer un.",
           create: "Créer le personnage",
           created: "{name} a été créé.",
           sectionsLater: "Vous écrirez ses sections une fois le personnage créé.",
@@ -3186,6 +3457,7 @@ export default defineI18nConfig(() => ({
             either: "{first} ou {second}",
             underOne: "Moins d'un an",
             birthYearOnly: "Année de naissance seule",
+            unknownBirth: "Date de naissance inconnue",
             unborn: "Naissance à venir",
             bornThisYear: "Naissance cette année",
             died: {
@@ -3242,7 +3514,8 @@ export default defineI18nConfig(() => ({
           },
           relationship: {
             title: "Relations",
-            empty: "Qui compte pour {name}\u00a0? Ajoutez un personnage ou une catégorie.",
+            empty:
+              "Qui compte pour {name}\u00a0? Ajoutez un personnage, une catégorie ou un évènement.",
             add: "Ajouter une relation",
             editTitle: "Modifier la relation",
             actions: "Actions pour la relation avec {name}",
@@ -3251,25 +3524,146 @@ export default defineI18nConfig(() => ({
             show: "Montrer aux visiteurs",
             targetCharacter: "Personnage privé",
             targetCategory: "Catégorie privée",
+            targetEvent: "Évènement privé",
+            lostDate: "{date}, absente du calendrier",
+            tabs: { characters: "Personnages ({count})", events: "Évènements ({count})" },
             full: "Un personnage a {max} relations au plus.",
             delete: "Supprimer la relation",
             deleteText: "« {name} », envers {target}, sera supprimée. Cette action est définitive.",
+            deleteEventText:
+              "« {name} », lors de « {target} », sera supprimée. Cette action est définitive.",
             saveError: "La relation n'a pas pu être enregistrée. Réessayez.",
             form: {
-              help: "Choisissez un personnage ou une catégorie, puis dites ce qui le lie à {name}.",
-              target: "Personnage ou catégorie",
+              help: "Choisissez un personnage, une catégorie ou un évènement, puis dites ce qui le lie à {name}.",
+              target: "Personnage, catégorie ou évènement",
               search: "Rechercher",
               none: "Rien ne porte ce nom.",
+              noEvents: "Ce monde n'a pas d'évènement à choisir. Ajoutez-en dans {calendars}.",
+              itsCalendars: "ses calendriers",
               loadError: "les personnages n'ont pas pu être chargés.",
+              eventsLoadError: "les évènements n'ont pas pu être chargés.",
               change: "Changer",
               privateCharacter: "Ce personnage est privé, donc vous seul verrez cette relation.",
               privateCategory: "Cette catégorie est privée, donc vous seul verrez cette relation.",
+              privateEvent:
+                "Les visiteurs ne voient pas cet évènement, donc ils ne verront pas cette relation.",
               isTo: "Pour {source}, {target} est",
               isIn: "Pour {target}, {source} est",
+              isDuring: "Lors de «\u00a0{target}\u00a0», {source} est",
               exampleTo: "Par exemple\u00a0: sœur, mentor, rivale.",
               exampleIn: "Par exemple\u00a0: sympathisante, trésorière, ennemie jurée.",
+              exampleDuring: "Par exemple\u00a0: blessée, témoin, organisatrice.",
+              color: "Couleur sur les cartes",
               hideHint: "Rien ne leur dit qu'une relation est cachée."
             }
+          },
+          files: {
+            menu: "Importer ou exporter",
+            import: "Importer des personnages",
+            exportAll: "Exporter tous les personnages",
+            export: "Exporter"
+          },
+          import: {
+            text: "Les personnages du fichier s'ajoutent à ceux de {world}.",
+            choose: "Choisir un fichier ou le déposer ici",
+            chooseHint: "Un fichier de personnages exporté depuis TTTools.",
+            reading: "Lecture du fichier…",
+            change: "Changer",
+            loadError: "Les personnages de ce monde n'ont pas pu être chargés.",
+            quoted: "«\u00a0{name}\u00a0»",
+            count: "{count} personnage | {count} personnages",
+            withPortraits: ", avec un portrait | , dont {count} avec un portrait",
+            public: "{count} public | {count} publics",
+            private: "{count} privé | {count} privés",
+            publicAndPrivate: "{shown} et {kept}.",
+            onlyPublic: "Public. | Tous publics.",
+            onlyPrivate: "Privé. | Tous privés.",
+            visible:
+              "Les visiteurs verront aussitôt ce personnage. | Les visiteurs verront aussitôt les publics.",
+            newCategories:
+              "{count} catégorie à créer\u00a0: {names} | {count} catégories à créer\u00a0: {names}",
+            onCalendar: "Dates placées sur {names}",
+            yearsOnly:
+              "{count} personnage ne gardera que l'année de ses dates. | {count} personnages ne garderont que l'année de leurs dates.",
+            noCalendar:
+              "Ce monde n'a pas le calendrier {names}. | Ce monde n'a pas les calendriers {names}.",
+            noSuchDay:
+              "Le calendrier de ce monde n'a pas ces jours. | Les calendriers de ce monde n'ont pas ces jours.",
+            nothing:
+              "Le personnage de ce fichier est déjà présent. | Tous les personnages de ce fichier sont déjà présents.",
+            skipPresent:
+              "Ne pas importer le personnage déjà présent | Ne pas importer les {count} déjà présents",
+            skipPresentHint: "Un personnage de ce monde porte déjà le même nom.",
+            allPrivate: "Importer en privé",
+            allPrivateHint:
+              "Vous pourrez ensuite rendre ce personnage public. | Vous pourrez ensuite les rendre publics, plusieurs à la fois.",
+            submit: "Importer {count} personnage | Importer {count} personnages",
+            submitNone: "Importer",
+            creating: "Création du personnage… | Création des {count} personnages…",
+            portraits: "Envoi des portraits, {done} sur {total}",
+            keepOpen:
+              "Le personnage est créé. Gardez cette page ouverte jusqu'à la fin de l'envoi. | Les {count} personnages sont créés. Gardez cette page ouverte jusqu'à la fin de l'envoi.",
+            done: "{count} personnage importé | {count} personnages importés",
+            failedPortraits:
+              "{count} portrait n'a pas pu être ajouté. Vous pouvez l'ajouter depuis la page du personnage. | {count} portraits n'ont pas pu être ajoutés. Vous pouvez les ajouter depuis la page de chaque personnage.",
+            problems: {
+              not_characters_file:
+                "Ce fichier ne contient pas de personnages exportés depuis TTTools.",
+              calendar_file:
+                "Ce fichier contient un calendrier. Importez-le depuis la page d'un monde.",
+              too_large: "Ce fichier est trop lourd pour être importé.",
+              newer_version:
+                "Ce fichier vient d'une version plus récente de TTTools. Rechargez la page, puis réessayez.",
+              invalid_categories: "Les catégories de ce fichier posent problème.",
+              invalid_calendars: "Les calendriers de ce fichier posent problème.",
+              invalid_character: "{who} pose problème\u00a0: {where}.",
+              invalid_details: "{who} pose problème.",
+              named: "Le personnage {number}, «\u00a0{name}\u00a0»,",
+              unnamed: "Le personnage {number}",
+              more: "Et {count} autre problème. | Et {count} autres problèmes.",
+              none: "Aucun personnage n'a été importé.",
+              world_full: "Un monde a au plus {max} personnages.",
+              categories_full: "Un monde a au plus {max} catégories de personnages.",
+              world_changed:
+                "Ce monde a changé entre-temps. Vérifiez les nombres ci-dessus, puis réessayez.",
+              unknown: "Les personnages n'ont pas pu être importés. Réessayez."
+            },
+            parts: {
+              name: "son nom",
+              pronouns: "ses pronoms",
+              description: "son résumé",
+              dates: "ses dates",
+              wiki: "son lien",
+              portrait: "son portrait",
+              categories: "ses catégories",
+              categoriesItem: "sa catégorie {number}",
+              sections: "ses sections",
+              sectionsItem: "sa section {number}",
+              sectionTooLong: "sa section {number} est trop longue",
+              relationships: "ses relations",
+              relationshipsItem: "sa relation {number}"
+            }
+          },
+          export: {
+            title: "Exporter {count} personnage | Exporter {count} personnages",
+            text: "Gardez-les sur votre ordinateur, ou importez-les dans un autre monde.",
+            withoutPrivate: "Sans le contenu privé",
+            withoutPrivateHint:
+              "Laisse de côté les personnages privés. Pour les autres, laisse de côté les dates, sections, relations et catégories cachées aux visiteurs.",
+            partial: "Les relations avec des personnages absents du fichier ne sont pas exportées.",
+            events: "Les relations avec des évènements ne sont pas exportées.",
+            partialAndEvents:
+              "Les relations avec des évènements ou avec des personnages absents du fichier ne sont pas exportées.",
+            nothing:
+              "Ce personnage est privé. Il n'y a rien à exporter. | Tous ces personnages sont privés. Il n'y a rien à exporter.",
+            zip: "Avec les portraits (.zip)",
+            json: "Texte seul (.json)",
+            done: "Fichier enregistré.",
+            error: "Le fichier n'a pas pu être créé. Réessayez.",
+            tooLarge:
+              "Ce fichier est trop lourd pour être importé. Pour importer vos personnages, exportez-les en plusieurs fois.",
+            skipped:
+              "{count} portrait n'a pas pu être lu et n'est pas dans le fichier. | {count} portraits n'ont pas pu être lus et ne sont pas dans le fichier."
           },
           list: {
             seeAll: "Voir les {count} personnages",
@@ -3288,9 +3682,6 @@ export default defineI18nConfig(() => ({
               region: "Modifier plusieurs personnages",
               title: "Modifier {count} personnage | Modifier {count} personnages",
               hint: "Seuls les champs que vous changez sont enregistrés. Le reste de chaque personnage ne change pas.",
-              categoriesHint:
-                "Cochez pour ajouter la catégorie à tous, décochez pour la retirer. Un tiret\u00a0: seuls certains l'ont, et rien ne change.",
-              part: "{count} sur {total}",
               keep: "Ne pas changer",
               staysPrivate:
                 "{count} personnage restera privé, car une de ses catégories est privée. | {count} personnages resteront privés, car une de leurs catégories est privée.",
@@ -3404,10 +3795,11 @@ export default defineI18nConfig(() => ({
         },
         export: {
           title: "Vos données",
-          text: "Téléchargez tout ce que TTTools conserve sur vous dans un fichier ZIP : informations du compte, historique de connexion, mondes, personnages, calendriers, évènements, bannières et portraits, contenu privé compris. Chaque calendrier est aussi enregistré dans un fichier que vous pourrez réimporter.",
+          text: "Téléchargez tout ce que TTTools conserve sur vous dans un fichier ZIP : informations du compte, historique de connexion, mondes, personnages, calendriers, évènements, bannières et portraits, contenu privé compris. Chaque calendrier et les personnages de chaque monde sont aussi enregistrés dans des fichiers que vous pourrez réimporter.",
           action: "Télécharger mes données",
           done: "Données téléchargées",
           skipped: "Ces fichiers n'ont pas pu être lus et manquent : {files}",
+          skippedPortrait: "{file} (portrait : {name})",
           failed: "Vos données n'ont pas pu être téléchargées. Réessayez dans quelques minutes.",
           readme: {
             title: "Voici tout ce que TTTools conserve sur vous, au {date}.",
@@ -3415,7 +3807,8 @@ export default defineI18nConfig(() => ({
             calendars:
               "calendars : chaque calendrier dans un fichier que vous pouvez importer dans un monde TTTools.",
             banners: "banners : les images de vos mondes.",
-            portraits: "portraits : les images de vos personnages.",
+            characters:
+              "characters : les personnages de chaque monde, avec leurs portraits, dans un fichier que vous pouvez importer dans un monde TTTools.",
             reports:
               "Si quelqu'un a signalé votre contenu ou votre compte, son signalement n'est pas dans ce fichier, pour le protéger."
           }

@@ -12,7 +12,7 @@ export const TARGET_CHARACTER_FIELDS = `
   name,
   hidden,
   portraitPath:portrait_path,
-  categoryLinks:character_categories_links (category:character_categories (hidden))
+  categoryLinks:character_categories_links (secret, category:character_categories (hidden))
 `
 
 export const TARGET_CATEGORY_FIELDS = `
@@ -26,17 +26,28 @@ export const RELATIONSHIP_FIELDS = `
   id,
   name,
   hidden,
+  color,
   character:characters!target_character_id (${TARGET_CHARACTER_FIELDS}),
+  category:character_categories (${TARGET_CATEGORY_FIELDS}),
+  event:calendar_events (${TARGET_EVENT_FIELDS})
+`
+
+export const LISTED_RELATIONSHIP_FIELDS = `
+  id,
+  name,
+  hidden,
+  color,
+  characterId:target_character_id,
   category:character_categories (${TARGET_CATEGORY_FIELDS})
 `
 
-interface StoredTargetCharacter {
+export interface StoredTargetCharacter {
   id: number
   shortId: string
   name: string
   hidden: boolean
   portraitPath: string | null
-  categoryLinks: { category: { hidden: boolean } | null }[]
+  categoryLinks: { secret: boolean; category: { hidden?: boolean } | null }[]
 }
 
 interface StoredTargetCategory extends Pick<RelationshipTarget, "id" | "name" | "color"> {
@@ -46,15 +57,24 @@ interface StoredTargetCategory extends Pick<RelationshipTarget, "id" | "name" | 
 export interface StoredTargets {
   character: StoredTargetCharacter | null
   category: StoredTargetCategory | null
+  event?: StoredTargetEvent | null
 }
 
-export type StoredRelationship = Pick<Relationship, "id" | "name" | "hidden"> & StoredTargets
+export type StoredRelationship = Pick<Relationship, "id" | "name" | "hidden" | "color"> &
+  StoredTargets
 
-export function toSentTarget({ character, category }: StoredTargets): RelationshipTarget | null {
+export type ListedRelationship = Omit<StoredRelationship, "character" | "event"> & {
+  characterId: number | null
+}
+
+export function toSentTarget(
+  { character, category, event }: StoredTargets,
+  writers: DateWriters
+): RelationshipTarget | null {
   if (character) {
     const { hidden, categoryLinks, ...shown } = character
-    const categories = categoryLinks.flatMap((link) =>
-      link.category ? [{ name: "", hidden: link.category.hidden }] : []
+    const categories = categoryLinks.flatMap(({ secret, category }) =>
+      category ? [{ name: "", hidden: category.hidden, secret }] : []
     )
     return { type: "character", ...shown, isPrivate: isPrivateCharacter({ hidden, categories }) }
   }
@@ -62,25 +82,29 @@ export function toSentTarget({ character, category }: StoredTargets): Relationsh
     const { hidden, ...shown } = category
     return { type: "category", ...shown, isPrivate: hidden }
   }
-  return null
+  return event ? toEventTarget(event, writers) : null
 }
 
-export function toSentRelationships(stored: StoredRelationship[]): Relationship[] {
-  return stored.flatMap(({ id, name, hidden, ...targets }) => {
-    const target = toSentTarget(targets)
-    return target ? [{ id, name, hidden, target }] : []
+export function toSentRelationships(
+  stored: StoredRelationship[],
+  writers: DateWriters = new Map()
+): Relationship[] {
+  return stored.flatMap(({ id, name, hidden, color, ...targets }) => {
+    const target = toSentTarget(targets, writers)
+    return target ? [{ id, name, hidden, color, target }] : []
   })
 }
 
 export function toStoredTarget({ type, id }: RelationshipRequest["target"]) {
   return {
     target_character_id: type === "character" ? id : null,
-    target_category_id: type === "category" ? id : null
+    target_category_id: type === "category" ? id : null,
+    target_event_id: type === "event" ? id : null
   }
 }
 
 const UNKNOWN_TARGET =
-  "Ce personnage ou cette catégorie n'est pas dans le même monde, ou la relation mène au personnage lui-même."
+  "Ce personnage, cette catégorie ou cet évènement n'est pas dans le même monde, ou la relation mène au personnage lui-même."
 
 export function relationshipWriteError(error: { code: string; message: string }) {
   if (error.message === "too_many_rows") {

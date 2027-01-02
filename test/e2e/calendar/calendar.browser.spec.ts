@@ -155,10 +155,9 @@ describe("calendar in a browser, as the GM of a draft calendar", async () => {
       await dialog.locator("#new-event-visibility").click()
 
       // Categories of a draft calendar are listed (they used to be invisible to the GM)
-      await dialog.getByText("Add a primary category").click()
-      await page.getByPlaceholder("Search categories").fill("be")
-      await expect.poll(() => page.getByRole("option").allTextContents()).toEqual(["Beta"])
-      await page.getByRole("option", { name: "Beta" }).click()
+      await dialog.getByTestId("event-category-add").click()
+      await page.getByTestId("event-category-option").filter({ hasText: "Beta" }).click()
+      await page.keyboard.press("Escape")
 
       await dialog.getByRole("button", { name: "10 Secundo 5" }).first().click()
       await page.getByRole("combobox").last().click()
@@ -200,8 +199,9 @@ describe("calendar in a browser, as the GM of a draft calendar", async () => {
       await page.getByRole("option", { name: "Edit" }).click()
 
       const dialog = page.getByRole("dialog", { name: "Edit event" })
-      await dialog.getByText("Add a primary category").click()
-      await page.getByRole("option", { name: "Gamma" }).click()
+      await dialog.getByTestId("event-category-add").click()
+      await page.getByTestId("event-category-option").filter({ hasText: "Gamma" }).click()
+      await page.keyboard.press("Escape")
       await dialog.getByRole("button", { name: "Save" }).click()
 
       await expect

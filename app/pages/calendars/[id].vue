@@ -46,7 +46,8 @@ watch(
   () => calRefresh()
 )
 
-const { setActiveCalendar, getFormattedDateTitle, urlSelectedDate } = useCalendar()
+const { setActiveCalendar, getFormattedDateTitle, urlSelectedDate, selectLinkedDay } = useCalendar()
+onMounted(selectLinkedDay)
 const { selectedDate } = storeToRefs(useCalendar())
 watch(
   isLoading,

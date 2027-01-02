@@ -8,11 +8,13 @@ import { toSearchText } from "~/utils/text/search"
 const SEARCHED_FROM = 9
 
 const {
+  kind,
   categories,
   checked,
   isDisabled = () => false,
   divided = false
 } = defineProps<{
+  kind: "event" | "character"
   categories: Category[]
   checked: (category: Category) => boolean | "indeterminate"
   isDisabled?: (category: Category) => boolean
@@ -46,7 +48,7 @@ const found = computed(() => {
         class="h-9 pl-9"
         :placeholder="$t('entity.category.search')"
         :aria-label="$t('entity.category.search')"
-        data-testid="character-category-search"
+        :data-testid="`${kind}-category-search`"
         @keydown.enter.prevent
       />
     </div>
@@ -64,7 +66,7 @@ const found = computed(() => {
               isDisabled(category) && 'pointer-events-none text-muted-foreground'
             )
           "
-          data-testid="character-category-option"
+          :data-testid="`${kind}-category-option`"
         >
           <UiCheckbox
             :model-value="checked(category)"
@@ -82,7 +84,7 @@ const found = computed(() => {
             size="16"
             class="shrink-0 text-muted-foreground"
             role="img"
-            :aria-label="$t('entity.character.category.private')"
+            :aria-label="$t('entity.category.private')"
           />
           <slot :category />
         </label>

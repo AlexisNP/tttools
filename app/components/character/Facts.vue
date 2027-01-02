@@ -1,7 +1,8 @@
 <script lang="ts" setup>
 import { PhArrowSquareOut, PhEyeClosed } from "@phosphor-icons/vue"
 import { isWebLink } from "@@/models/CalendarEvent"
-import { isSecretCategory, type Character } from "@@/models/Characters"
+import { isSecretCategory } from "@@/models/Category"
+import type { Character } from "@@/models/Characters"
 
 const { character, readOnly = false } = defineProps<{
   character: Character
@@ -70,7 +71,7 @@ const facts = computed(() => {
             data-testid="character-category-hidden"
           >
             <PhEyeClosed size="16" class="shrink-0" />
-            {{ $t("entity.character.category.hidden") }}
+            {{ $t("entity.category.hidden") }}
           </dd>
         </template>
       </div>

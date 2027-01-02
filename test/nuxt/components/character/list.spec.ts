@@ -463,31 +463,34 @@ describe("the pages of a world", () => {
     return id
   }
   const openNew = async () => {
-    const trigger = byTestId("character-new")!
-    ;(trigger.querySelector("button") ?? trigger).click()
+    byTestId("character-new")!.click()
     await vi.waitFor(() => expect(byTestId("character-form")).not.toBeNull())
   }
 
   it("shows the last characters edited on the world's page, three on a phone", async () => {
-    answer = () => ({ data: many(5), count: 8 })
+    answer = () => ({ data: many(6), count: 8 })
     const id = await mountPage(WorldPage)
-    await vi.waitFor(() => expect(cards()).toHaveLength(5))
+    await vi.waitFor(() => expect(cards()).toHaveLength(6))
 
-    expect(asked).toEqual([{ worldId: String(id), latest: "5" }])
+    expect(asked).toEqual([{ worldId: String(id), latest: "6" }])
     const hidden = allByTestId("character-card").map((card) =>
       card.closest("li")!.classList.contains("max-lg:hidden")
     )
-    expect(hidden).toEqual([false, false, false, true, true])
-    const all = byTestId("characters-all")!
+    expect(hidden).toEqual([false, false, false, true, true, true])
+    const all = byTestId("list-section-all")!
     expect(text(all)).toBe("See all 8 characters")
     expect(all.getAttribute("href")).toBe(`/my/worlds/${id}/characters`)
+    expect(allByTestId("character-new")).toHaveLength(1)
+    expect(byTestId("card-empty")).toBeNull()
   })
 
   it("only offers a new character in a world without any", async () => {
     answer = () => ({ data: [], count: 0 })
     await mountPage(WorldPage)
     await vi.waitFor(() => expect(byTestId("character-new")).not.toBeNull())
-    expect(byTestId("characters-all")).toBeNull()
+    expect(byTestId("list-section-all")).toBeNull()
+    expect(allByTestId("character-new")).toHaveLength(1)
+    expect(text(byTestId("card-empty"))).toContain("This world has no characters yet.")
     await openNew()
     expect(text(document.querySelector('[role="alertdialog"] h2'))).toBe("New character")
     expect(text(byTestId("character-save"))).toBe("Create the character")
@@ -502,6 +505,7 @@ describe("the pages of a world", () => {
       expect(text(byTestId("world-characters"))).toContain("Your characters could not be loaded.")
     )
     expect(document.querySelector("#calendar-42")).not.toBeNull()
+    expect(byTestId("character-new")).not.toBeNull()
   })
 
   it("keeps the characters to the GM", async () => {
@@ -526,8 +530,44 @@ describe("the pages of a world", () => {
 
     answer = () => ({ data: [] })
     await mountPage(CharactersPage)
-    expect(text(byTestId("card-empty"))).toBe("This world has no characters yet.")
+    expect(text(byTestId("card-empty"))).toBe("This world has no characters yet. Import characters")
     expect(byTestId("characters-search")).toBeNull()
     expect(byTestId("character-new")).not.toBeNull()
+  })
+
+  async function openMenu() {
+    const menu = byTestId("characters-menu")!
+    expect(menu.getAttribute("aria-label")).toBe("Import or export")
+    menu.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true }))
+    await vi.waitFor(() => expect(byTestId("characters-import-open")).not.toBeNull())
+  }
+  const dialogTitle = () => text(document.querySelector('[role="dialog"] h2'))
+
+  it("exports them all from the menu", async () => {
+    answer = () => ({ data: many(5) })
+    await mountPage(CharactersPage)
+    await openMenu()
+    byTestId("characters-export-all")!.click()
+    await vi.waitFor(() => expect(byTestId("characters-export")).not.toBeNull())
+    expect(dialogTitle()).toBe("Export 5 characters")
+    expect(byTestId("characters-export-left-out")).toBeNull()
+  })
+
+  it("imports from the menu, and from an empty page, which has nothing to export", async () => {
+    answer = () => ({ data: many(5) })
+    await mountPage(CharactersPage)
+    await openMenu()
+    byTestId("characters-import-open")!.click()
+    await vi.waitFor(() => expect(byTestId("characters-import")).not.toBeNull())
+    expect(dialogTitle()).toBe("Import characters")
+    mounted!.unmount()
+    document.body.innerHTML = ""
+
+    answer = () => ({ data: [] })
+    await mountPage(CharactersPage)
+    await openMenu()
+    expect(byTestId("characters-export-all")).toBeNull()
+    byTestId("characters-import-empty")!.click()
+    await vi.waitFor(() => expect(byTestId("characters-import")).not.toBeNull())
   })
 })

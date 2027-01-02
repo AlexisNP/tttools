@@ -13,6 +13,30 @@ import {
 
 const EVENTS_PER_TURN = 20
 
+export async function letOthersRun(index: number) {
+  if (index && index % EVENTS_PER_TURN === 0) {
+    await new Promise((resolve) => setImmediate(resolve))
+  }
+}
+
+export async function calendarDateRules(client: SupabaseClient, calendarId: number) {
+  const { data } = await client
+    .from("calendars")
+    .select(`weekdays, leapRules:leap_rules, eras, months:calendar_months (${MONTH_FIELDS})`)
+    .eq("id", calendarId)
+    .maybeSingle<{
+      weekdays: string[] | null
+      leapRules: LeapRule[]
+      eras: Era[]
+      months: CalendarMonth[]
+    }>()
+  if (!data?.months.length) return null
+  return {
+    frame: calendarFrame(data.months, data.leapRules, data.eras ?? []),
+    weekLength: data.weekdays?.length ?? 0
+  }
+}
+
 const messages = {
   month_out_of_year: "Ce mois n'existe pas dans ce calendrier.",
   day_out_of_month: "Ce jour n'existe pas dans ce mois.",
@@ -32,21 +56,12 @@ export async function assertValidEventDates(
   calendarId: number,
   event: { startDate: RPGDate; endDate?: RPGDate | null; repeat?: EventRepeat | null }
 ) {
-  const { data: calendar } = await client
-    .from("calendars")
-    .select(`leapRules:leap_rules, eras, months:calendar_months (${MONTH_FIELDS})`)
-    .eq("id", calendarId)
-    .maybeSingle<{ leapRules: LeapRule[]; eras: Era[]; months: CalendarMonth[] }>()
+  const calendar = await calendarDateRules(client, calendarId)
 
   // No months: the calendar does not exist or is not visible, and the write will be refused anyway
-  if (!calendar?.months.length) return
+  if (!calendar) return
 
-  const issues = eventDateIssues(
-    event.startDate,
-    event.endDate,
-    calendarFrame(calendar.months, calendar.leapRules, calendar.eras ?? []),
-    event.repeat
-  )
+  const issues = eventDateIssues(event.startDate, event.endDate, calendar.frame, event.repeat)
   if (!issues.length) return
 
   throw validationError(
@@ -93,9 +108,7 @@ export async function assertValidCalendarEventDates(
 ) {
   const issues: RequestIssue[] = []
   for (const [index, event] of events.entries()) {
-    if (index && index % EVENTS_PER_TURN === 0) {
-      await new Promise((resolve) => setImmediate(resolve))
-    }
+    await letOthersRun(index)
     if (event.orphaned) continue
 
     for (const issue of eventDateIssues(event.startDate, event.endDate, frame, event.repeat)) {

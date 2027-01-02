@@ -5,8 +5,7 @@ import {
   PhEye,
   PhEyeClosed,
   PhMapPinArea,
-  PhPencilSimpleLine,
-  PhTag
+  PhPencilSimpleLine
 } from "@phosphor-icons/vue"
 import { isPrivateEvent } from "@@/models/Category"
 import { useToast } from "~/components/ui/toast"
@@ -122,16 +121,7 @@ function handleCancel() {
       </div>
 
       <div class="col-span-2">
-        <div class="flex items-center gap-4">
-          <PhTag size="18" weight="fill" class="shrink-0" />
-
-          <div class="w-full min-w-0 sm:w-1/2">
-            <CalendarInputEventCategory
-              v-model="eventSkeleton.category"
-              :placeholder="$t('entity.category.addPrimary')"
-            />
-          </div>
-        </div>
+        <CalendarInputEventCategories v-model="eventSkeleton" />
       </div>
 
       <div class="col-span-2 mb-2">
@@ -168,17 +158,6 @@ function handleCancel() {
             </UiLabel>
           </div>
         </div>
-        <p
-          v-if="eventSkeleton.category?.hidden && !eventSkeleton.hidden"
-          class="mt-1 ml-[34px] text-xs opacity-75"
-          data-testid="private-by-category"
-        >
-          {{
-            $t("entity.calendar.event.privateByCategory", {
-              category: eventSkeleton.category.name
-            })
-          }}
-        </p>
       </div>
 
       <div class="ml-8">

@@ -11,6 +11,7 @@ mockNuxtImport("navigateTo", () => navigate)
 const created: unknown[] = []
 let failure: { statusCode: number; data?: object } | null = null
 let isListFailing = false
+let isListEmpty = false
 registerEndpoint("/api/maps/create", {
   method: "POST",
   handler: async (event) => {
@@ -22,6 +23,7 @@ registerEndpoint("/api/maps/create", {
 })
 registerEndpoint("/api/maps/query", () => {
   if (isListFailing) throw createError({ statusCode: 500 })
+  if (isListEmpty) return { data: [] }
   return {
     data: [
       { id: 1, shortId: "a", name: "Crew and rivals", hidden: false, itemNb: 7 },
@@ -42,7 +44,7 @@ async function mountSection() {
 }
 async function openForm() {
   await vi.waitFor(() => expect(byTestId("map-new")).not.toBeNull())
-  byTestId("map-new")!.querySelector("button")!.click()
+  byTestId("map-new")!.click()
   await vi.waitFor(() => expect(byTestId("map-form")).not.toBeNull())
 }
 async function create(name: string) {
@@ -58,6 +60,7 @@ beforeEach(() => {
   created.length = 0
   failure = null
   isListFailing = false
+  isListEmpty = false
   navigate.mockClear()
 })
 afterEach(() => {
@@ -110,6 +113,16 @@ describe("the relationship maps of a world", () => {
       expect(text(byTestId("map-form-error"))).toContain("The map could not be saved.")
     )
     expect(navigate).not.toHaveBeenCalled()
+  })
+
+  it("says what a map is for in a world without any, next to the button", async () => {
+    isListEmpty = true
+    await mountSection()
+    await vi.waitFor(() =>
+      expect(text(byTestId("card-empty"))).toContain("This world has no maps yet.")
+    )
+    expect(allByTestId("map-new")).toHaveLength(1)
+    await openForm()
   })
 
   it("says when the maps could not be loaded", async () => {

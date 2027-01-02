@@ -58,11 +58,12 @@ describe("accessibility", async () => {
     const tobin = await createCharacter(worldId, "Tobin", { hidden: true })
     const mira = await createCharacter(worldId, "Mira")
     await createRelationship(characterId, { characterId: mira.id }, "rival")
-    map = await createRelationshipMap(
-      worldId,
-      "Crew",
-      [characterId, mira.id, tobin.id].map((id) => ({ characterId: id }))
-    )
+    const siege = await createEvent(calendar.id, "Siege", { day: 9, month: 1, year: 5 })
+    await createRelationship(characterId, { eventId: siege.id }, "strategist")
+    map = await createRelationshipMap(worldId, "Crew", [
+      ...[characterId, mira.id, tobin.id].map((id) => ({ characterId: id })),
+      { eventId: siege.id }
+    ])
     const born = { day: 12, month: 1, year: 5 }
     await Promise.all([
       createCharacter(worldId, "Newborn", { calendar_id: calendar.id, birth: born }),
@@ -252,9 +253,17 @@ describe("accessibility", async () => {
       await page.getByTestId("events-bulk-bar").waitFor()
       expect(await violations(page)).toEqual([])
 
+      await page.getByTestId("events-bulk-delete").click()
+      await page.getByTestId("events-delete-form").waitFor()
+      expect(await violations(page, '[role="alertdialog"]')).toEqual([])
+      await page.getByTestId("events-delete-cancel").click()
+      await page.getByTestId("events-delete-form").waitFor({ state: "detached" })
+
       await page.getByTestId("events-bulk-edit").click()
       await page.getByTestId("bulk-place-change").click()
       await page.getByTestId("bulk-new-place").waitFor()
+      await page.getByTestId("bulk-dates-later").click()
+      await page.getByTestId("bulk-dates-preview").waitFor()
       expect(await violations(page, '[role="dialog"]')).toEqual([])
       await page.close()
     })

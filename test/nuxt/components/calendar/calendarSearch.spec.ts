@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it, vi } from "vitest"
 import { mountSuspended } from "@nuxt/test-utils/runtime"
 import { CalendarSearch } from "#components"
 import type { CalendarEvent } from "@@/models/CalendarEvent"
+import type { Category } from "@@/models/Category"
 import { calendar } from "../../fixtures"
 
 let mounted: { unmount: () => void } | undefined
@@ -69,6 +70,44 @@ describe("calendar search", () => {
     expect(await search("fete")).toEqual(["Fête des lanternes"])
     expect(await search("FÊTE DES")).toEqual(["Fête des lanternes"])
     expect(await search("l'oeuvre")).toEqual(["L’Œuvre du roi"])
+  })
+
+  it("names in its filter the categories of the guest preview, and all of them for the GM", async () => {
+    const [death, feast] = calendar().categories as [Category, Category]
+    await openSearch([
+      {
+        id: 10,
+        title: "Wedding",
+        startDate: { day: 2, month: 0, year: 5 },
+        category: feast,
+        secondaryCategories: [{ ...death, secret: true }]
+      }
+    ])
+    const store = useCalendar()
+    const filters = async () => {
+      button("Show the categories").click()
+      await vi.waitFor(() => expect(document.querySelector('[role="option"]')).not.toBeNull())
+      const names = [...document.querySelectorAll('[role="option"]')].map((o) =>
+        o.textContent?.trim()
+      )
+      button("Show the categories").click()
+      await vi.waitFor(() => expect(document.querySelector('[role="option"]')).toBeNull())
+      return names
+    }
+    const cards = () =>
+      [...document.querySelectorAll('[data-testid="event-categories"] li')].map((item) =>
+        item.textContent?.trim()
+      )
+
+    expect(await filters()).toEqual(["Mort", "Fête", "Commerce"])
+    expect(cards()).toEqual(["fête", "mort"])
+
+    store.setGuestPreview(true)
+    await nextTick()
+    expect(await filters()).toEqual(["Fête", "Commerce"])
+    expect(cards()).toEqual(["fête"])
+    expect(document.querySelector('[data-testid="event-category-secret"]')).toBeNull()
+    store.setGuestPreview(false)
   })
 
   it("searches the words of descriptions, not their HTML", async () => {

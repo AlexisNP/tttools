@@ -9,14 +9,22 @@ const { event } = defineProps<{
 }>()
 const emit = defineEmits<{ "query:close-popover": [] }>()
 
-const { getCharacterAgesDuring, selectDate } = useCalendar()
-const { pinnedCharacters, sidebarTab, details } = storeToRefs(useCalendar())
+const { getCharacterAgesDuring, selectDate, areDatesIdentical } = useCalendar()
+const { pinnedCharacters, sidebarTab, sidebarDate, details } = storeToRefs(useCalendar())
 const { openSidebar } = useUiStore()
 const { isLg } = useScreen()
 
 const titleId = useId()
 
+const isSeeingAllAges = computed(
+  () =>
+    isLg.value &&
+    sidebarTab.value === "ages" &&
+    areDatesIdentical(sidebarDate.value, event.startDate)
+)
+
 function seeAllAges() {
+  if (isSeeingAllAges.value) return
   selectDate(event.startDate)
   sidebarTab.value = "ages"
   if (isLg.value) return
@@ -55,7 +63,8 @@ function seeAllAges() {
     <UiButton
       size="xs"
       variant="outline"
-      class="justify-self-start gap-1.5 border-current/30 hover:bg-current/15 active:bg-current/30"
+      class="justify-self-start gap-1.5 border-current/30 hover:bg-current/15 active:bg-current/30 aria-disabled:pointer-events-none aria-disabled:opacity-50"
+      :aria-disabled="isSeeingAllAges"
       data-testid="event-ages-all"
       @click="seeAllAges"
     >

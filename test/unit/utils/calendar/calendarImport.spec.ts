@@ -3,7 +3,6 @@ import { strToU8, zipSync } from "fflate"
 import {
   CALENDAR_IMPORT_FILE_MAX,
   calendarImportProblem,
-  isZip,
   readCalendarFile
 } from "~/utils/calendar/calendarImport"
 
@@ -18,15 +17,6 @@ const refusal = (file: File) =>
     () => null,
     (error) => error.problem
   )
-
-describe("isZip", () => {
-  it("tells a zip by its first bytes", () => {
-    expect(isZip(zipSync({ "leim.json": strToU8("{}") }))).toBe(true)
-    expect(isZip(strToU8("PK broken"))).toBe(false)
-    expect(isZip(strToU8("{}"))).toBe(false)
-    expect(isZip(new Uint8Array())).toBe(false)
-  })
-})
 
 describe("readCalendarFile", () => {
   it("reads a JSON file", async () => {

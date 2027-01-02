@@ -1,4 +1,5 @@
 <script lang="ts" setup>
+import { PhDownloadSimple } from "@phosphor-icons/vue"
 import type { Calendar } from "@@/models/CalendarConfig"
 import { sortCategories, type Category } from "@@/models/Category"
 import type { Character } from "@@/models/Characters"
@@ -197,6 +198,9 @@ function handleBulkClosed(event: Event) {
   focusListStart()
 }
 
+const isExporting = ref(false)
+const hasOpenedExport = useOpenedOnce(isExporting)
+
 const deleted = shallowRef<Character>()
 const isDeleting = ref(false)
 const hasOpenedDelete = useOpenedOnce(isDeleting)
@@ -335,7 +339,7 @@ async function handleDeleteClosed() {
         :category="group.category"
         :none-text="t('entity.character.category.none')"
         :count-text="t('entity.character.list.count', { count: group.total }, group.total)"
-        :private-text="t('entity.character.category.private')"
+        :private-text="t('entity.category.private')"
       />
 
       <ul class="divide-y divide-border rounded-md border border-border bg-card">
@@ -387,7 +391,20 @@ async function handleDeleteClosed() {
       "
       @clear="clearSelection"
       @edit="isBulkEditing = true"
-    />
+    >
+      <template #actions>
+        <UiButton
+          type="button"
+          variant="outline"
+          class="gap-1.5 max-md:flex-auto"
+          data-testid="characters-bulk-export"
+          @click="isExporting = true"
+        >
+          <PhDownloadSimple size="16" aria-hidden="true" />
+          {{ t("entity.character.files.export") }}
+        </UiButton>
+      </template>
+    </ListBulkBar>
 
     <LazyCharacterDialogBulk
       v-if="hasOpenedBulk"
@@ -398,6 +415,14 @@ async function handleDeleteClosed() {
       @saved="handleBulkSaved"
       @close="isBulkEditing = false"
       @closed="handleBulkClosed"
+    />
+    <LazyCharacterDialogExport
+      v-if="hasOpenedExport"
+      :open="isExporting"
+      :characters="selectedCharacters"
+      :world
+      :is-whole="selectedCharacters.length === characters.length"
+      @close="isExporting = false"
     />
     <LazyCharacterDialogDetails
       v-if="hasOpenedEdit && calendars"

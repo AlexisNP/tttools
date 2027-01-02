@@ -3,6 +3,7 @@ import { createPage, setup, url } from "@nuxt/test-utils/e2e"
 import {
   admin,
   createCalendar,
+  createCategory,
   createEvent,
   createUser,
   createWorld,
@@ -16,12 +17,24 @@ describe("moving an event by drag and drop", async () => {
   let gm: TestUser
   let eventId: number
   let shortId: string
+  let categoryIds: number[]
 
   beforeAll(async () => {
     gm = await createUser("Drag GM")
     const calendar = await createCalendar((await createWorld(gm)).id)
     shortId = calendar.short_id
-    eventId = (await createEvent(calendar.id, "Market day", { day: 3, month: 1, year: 5 })).id
+    const [trade, omens] = await Promise.all([
+      createCategory(calendar.id, "Trade", "amber"),
+      createCategory(calendar.id, "Omens", "violet")
+    ])
+    categoryIds = [trade.id, omens.id]
+    const event = await createEvent(
+      calendar.id,
+      "Market day",
+      { day: 3, month: 1, year: 5 },
+      { categoryIds, secretCategoryIds: [omens.id] }
+    )
+    eventId = event.id
   })
   afterAll(() => deleteUser(gm))
 
@@ -60,6 +73,16 @@ describe("moving an event by drag and drop", async () => {
         chip.evaluate((b) => (b.parentElement as HTMLElement).style.gridColumn.replace(/\s+/g, " "))
       )
       .toBe("6 / span 1")
+
+    const { data: moved } = await admin
+      .from("calendar_events")
+      .select("category, links:calendar_event_categories_links(calendar_event_category_id, secret)")
+      .eq("id", eventId)
+      .single()
+    expect(moved).toEqual({
+      category: categoryIds[0],
+      links: [{ calendar_event_category_id: categoryIds[1], secret: true }]
+    })
     await page.close()
   })
 })

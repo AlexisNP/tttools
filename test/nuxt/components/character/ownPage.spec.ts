@@ -1,6 +1,8 @@
 import { afterEach, describe, expect, it, vi } from "vitest"
 import { mockNuxtImport, mountSuspended, registerEndpoint } from "@nuxt/test-utils/runtime"
 import { createError, readBody } from "h3"
+import type { VueWrapper } from "@vue/test-utils"
+import { CharacterProfile } from "#components"
 import type { Character } from "@@/models/Characters"
 import OwnPage from "~/pages/my/characters/[id].vue"
 import { claims, GM_ID } from "../../fixtures"
@@ -75,6 +77,19 @@ describe("a character's page for its GM", () => {
     expect(byTestId("character-status")).not.toBeNull()
     expect(byTestId("character-copy-link")).not.toBeNull()
     expect(byTestId("moderation-notice-character")).toBeNull()
+  })
+
+  it("exports the character, once its section is saved", async () => {
+    await mountPage()
+    const button = byTestId<HTMLButtonElement>("character-export")!
+    expect(button.disabled).toBe(false)
+    button.click()
+    await vi.waitFor(() => expect(byTestId("characters-export")).not.toBeNull())
+    expect(text(document.querySelector('[role="dialog"] h2'))).toBe("Export 1 character")
+
+    const profile = (mounted as VueWrapper).findComponent(CharacterProfile)
+    profile.vm.$emit("update:unsaved", true)
+    await vi.waitFor(() => expect(button.disabled).toBe(true))
   })
 
   it("lists the relationships beside the facts, and keeps a change", async () => {

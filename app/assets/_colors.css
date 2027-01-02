@@ -1,4 +1,5 @@
-:root {
+:root,
+.light {
   /* Event pigments (DESIGN.md): a pale tint, and an ink of the same hue for its text */
   --event-red-background: #f9d6d2;
   --event-red-foreground: #72302d;

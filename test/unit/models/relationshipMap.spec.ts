@@ -54,9 +54,10 @@ describe("mapItemsSchema", () => {
     }
   })
 
-  it("refuses the same target twice, but not a character and a category with the same id", () => {
+  it("refuses the same target twice, but not targets of other kinds with the same id", () => {
     expect(accepts(item(1), item(1, { x: 50 }))).toBe(false)
     expect(accepts(item(1), item(1, { target: { type: "category", id: 1 } }))).toBe(true)
+    expect(accepts(item(1), item(1, { target: { type: "event", id: 1 } }))).toBe(true)
   })
 
   it("refuses a target that is not one", () => {

@@ -32,14 +32,7 @@ describe("calendar templates", async () => {
         ...gm.cookies.map((c) => ({ ...c, url: url("/") }))
       ])
     await page.goto(url(`/my/worlds/${world}`), { waitUntil: "hydration" })
-    // The card is covered by a transparent button that takes the click
-    await page
-      .locator("li", {
-        has: page.getByText(/(Add (a|your first) calendar)|(Ajouter (un|votre premier) calendrier)/)
-      })
-      .locator("button")
-      .first()
-      .click()
+    await page.getByTestId("world-add-calendar").click()
     await page.getByTestId("template-blank").waitFor()
     return page
   }
@@ -152,11 +145,7 @@ describe("calendar templates", async () => {
     await form.getByRole("button", { name: "Cancel" }).click()
     await expect.poll(() => form.isVisible()).toBe(false)
 
-    await page
-      .locator("li", { has: page.getByText(/Add (a|your first) calendar/) })
-      .locator("button")
-      .first()
-      .click()
+    await page.getByTestId("world-add-calendar").click()
     await page.getByTestId("template-search").fill("harptos")
     await page.keyboard.press("Escape")
     await expect.poll(() => page.getByRole("dialog").count()).toBe(0)

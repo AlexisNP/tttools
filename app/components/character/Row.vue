@@ -3,7 +3,8 @@ import type { ComponentPublicInstance } from "vue"
 import { PhEyeClosed, PhPencilSimple, PhTrash } from "@phosphor-icons/vue"
 import { focusRing, ghostHover } from "@/lib/interactive"
 import { cn } from "@/lib/utils"
-import { isPrivateCharacter, isSecretCategory, type Character } from "@@/models/Characters"
+import { isSecretCategory } from "@@/models/Category"
+import { isPrivateCharacter, type Character } from "@@/models/Characters"
 import type { CharacterGroup } from "~/utils/character/characterList"
 
 const {
@@ -94,11 +95,11 @@ defineExpose({ id: character.id, group, focus })
             v-if="isSecretHere"
             class="flex items-center gap-1 text-caption text-muted-foreground max-lg:order-last lg:shrink-0"
             :class="{ 'group-hover:text-foreground': selected }"
-            :title="t('entity.character.category.hiddenHere')"
+            :title="t('entity.category.hiddenHere')"
             data-testid="character-row-secret"
           >
             <PhEyeClosed size="16" class="shrink-0" aria-hidden="true" />
-            <span class="lg:max-xl:sr-only">{{ t("entity.character.category.hiddenHere") }}</span>
+            <span class="lg:max-xl:sr-only">{{ t("entity.category.hiddenHere") }}</span>
           </span>
           <span
             v-if="character.description"
@@ -147,7 +148,7 @@ defineExpose({ id: character.id, group, focus })
                 )
               "
               role="img"
-              :aria-label="t('entity.character.category.hidden')"
+              :aria-label="t('entity.category.hidden')"
               data-testid="character-row-category-secret"
             />
           </span>

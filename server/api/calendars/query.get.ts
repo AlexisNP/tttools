@@ -100,7 +100,7 @@ export default defineEventHandler(async (event) => {
       (query.shortId
         ? output.eq("short_id", query.shortId)
         : output.eq("id", query.id!)
-      ).maybeSingle<Calendar>(),
+      ).maybeSingle<StoredFullCalendar>(),
       query.shortId
         ? client
             .from("calendars")

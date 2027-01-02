@@ -255,11 +255,24 @@ describe("character details form", () => {
     expect(saves[0]).toMatchObject({ categoryIds: [3], secretCategoryIds: [] })
   })
 
-  it("has no eye for a private category, and keeps what was hidden before", async () => {
-    const form = await mountForm({ categories: [sailors, { ...traitors, secret: true }] })
-    expect(eyeLabels(form)).toEqual(["Hide Sailors from visitors"])
+  it("hides a private category on this character, who is then shown without it", async () => {
+    const form = await mountForm({ categories: [sailors, traitors] })
+    const note = () => form.find('[data-testid="character-category-private"]')
+    expect(note().exists()).toBe(true)
+    expect(eyeLabels(form)).toEqual(["Hide Sailors from visitors", "Hide Traitors from visitors"])
+
+    await eyes(form)[1]!.trigger("click")
+    expect(note().exists()).toBe(false)
+    expect(form.text()).toContain("Anyone with the link can see this character")
     await submit(form)
-    expect(saves[0]).toMatchObject({ categoryIds: [3, 4], secretCategoryIds: [4] })
+    expect(saves[0]).toMatchObject({
+      hidden: false,
+      categoryIds: [3, 4],
+      secretCategoryIds: [4]
+    })
+
+    await eyes(form)[1]!.trigger("click")
+    expect(note().exists()).toBe(true)
   })
 
   it("forgets a hidden category deleted meanwhile", async () => {
@@ -314,10 +327,22 @@ describe("character details form", () => {
     expect(option("Traitors").querySelector('[aria-label="Private category"]')).not.toBeNull()
     await tick("Traitors")
     expect(field(form, "category-private").text()).toBe(
-      "One of these categories is private. Only you will see this character."
+      "Traitors is private, so only you will see this character. Close its eye to show the character without it."
     )
     expect(form.text()).not.toContain("Anyone with the link")
     expect(form.text()).toContain("Private, because one of its categories is private")
+  })
+
+  it("names every private category, and none once the character is private anyway", async () => {
+    stored = [traitors, { ...smiths, hidden: true }]
+    const form = await mountForm({ categories: stored })
+    expect(field(form, "category-private").text()).toBe(
+      "Traitors and Smiths are private, so only you will see this character. Close the eye on each one to show the character without them."
+    )
+
+    await field(form, "private").trigger("click")
+    expect(form.find('[data-testid="character-category-private"]').exists()).toBe(false)
+    expect(form.text()).toContain("Only you can see this character.")
   })
 
   it("leaves the categories alone when they cannot be loaded", async () => {

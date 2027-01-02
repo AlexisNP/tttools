@@ -1,11 +1,12 @@
 <script setup lang="ts">
 import { PopoverAnchor } from "reka-ui"
 import {
-  CalendarEvent as CalendarEventTile,
+  CalendarEvent as CalendarEventButton,
   CalendarEventCard,
   CalendarEventCharacter,
   CalendarEventCharacterDetails,
   CalendarEventDetails,
+  CalendarEventTile,
   CalendarMoon,
   CalendarOrphansEventCard,
   CalendarSearchListsEventCallout,
@@ -71,6 +72,36 @@ const longEvent = computed(() => baseEvents.value.find((event) => event.endDate)
 const repeatedEvent = computed(() => baseEvents.value.find((event) => event.repeat))
 const privateEvent = computed(() => baseEvents.value.find((event) => event.category?.hidden))
 
+const severalCategories = computed<CalendarEvent>(() => ({
+  ...(longEvent.value ?? colourEvent("red")),
+  category: { id: 101, name: "battles", color: "red" },
+  secondaryCategories: [
+    { id: 102, name: "feasts", color: "amber" },
+    { id: 103, name: "plots", color: "violet", secret: true }
+  ]
+}))
+const privateCategories = computed<CalendarEvent>(() => ({
+  ...colourEvent("sky"),
+  secondaryCategories: [
+    { id: 104, name: "secret council", color: "violet", hidden: true },
+    { id: 105, name: "betrayals", color: "red", hidden: true }
+  ]
+}))
+const manyCategories = computed<CalendarEvent>(() => ({
+  ...colourEvent("emerald"),
+  secondaryCategories: [
+    "Harvest festivals of the northern valleys and their distant hills",
+    "harbour",
+    "trade",
+    "guilds",
+    "the sunken observatory",
+    "weather",
+    "omens",
+    "royal visits",
+    "duels"
+  ].map((name, index) => ({ id: 110 + index, name, secret: index > 6 }))
+}))
+
 /** As the orphaned events page lists them: their dates are as stored */
 const orphanedEvent = computed<CalendarEvent>(() => ({
   id: 9001,
@@ -126,11 +157,11 @@ const detailsOpen = ref(false)
     >
       <template #default="{ row }">
         <div class="grid w-32 gap-1">
-          <CalendarEventTile :event="colourEvent(row.key as RPGColor | 'none')" />
-          <CalendarEventTile
+          <CalendarEventButton :event="colourEvent(row.key as RPGColor | 'none')" />
+          <CalendarEventButton
             :event="{ ...colourEvent(row.key as RPGColor | 'none'), hidden: true }"
           />
-          <CalendarEventTile
+          <CalendarEventButton
             :event="{
               ...colourEvent(row.key as RPGColor | 'none'),
               moderation: { hiddenAt: '2026-06-15T10:00:00Z' }
@@ -139,6 +170,31 @@ const detailsOpen = ref(false)
         </div>
       </template>
     </KitMatrix>
+
+    <div class="space-y-2">
+      <h3 class="text-sm font-semibold">
+        Event tile without its details, in a list of events to delete
+      </h3>
+      <KitThemed>
+        <ul class="grid max-w-md gap-1" data-testid="kit-event-tiles">
+          <li v-for="color in cardColours" :key="color" class="min-w-0">
+            <CalendarEventTile :event="colourEvent(color)" />
+          </li>
+          <li class="min-w-0"><CalendarEventTile :event="colourEvent('none')" /></li>
+          <li class="min-w-0">
+            <CalendarEventTile :event="{ ...colourEvent('sky'), hidden: true }" />
+          </li>
+          <li class="min-w-0">
+            <CalendarEventTile
+              :event="{
+                ...colourEvent('sky'),
+                moderation: { hiddenAt: '2026-06-15T10:00:00Z' }
+              }"
+            />
+          </li>
+        </ul>
+      </KitThemed>
+    </div>
 
     <KitMatrix
       :rows="characterRows"
@@ -176,6 +232,20 @@ const detailsOpen = ref(false)
           <CalendarEventCard v-if="longEvent" :event="longEvent" />
           <CalendarEventCard :event="{ ...colourEvent('sky'), hidden: true }" />
           <CalendarEventCard v-if="privateEvent" :event="privateEvent" />
+        </div>
+      </KitThemed>
+    </div>
+
+    <div class="space-y-2">
+      <h3 class="text-sm font-semibold">
+        Event card with several categories: one hidden from visitors, two that make it private, then
+        ten
+      </h3>
+      <KitThemed>
+        <div class="grid gap-3 sm:grid-cols-2" data-testid="kit-event-categories">
+          <CalendarEventCard :event="severalCategories" />
+          <CalendarEventCard :event="privateCategories" />
+          <CalendarEventCard :event="manyCategories" />
         </div>
       </KitThemed>
     </div>
@@ -281,13 +351,14 @@ const detailsOpen = ref(false)
       <div class="flex items-center gap-2">
         <UiSwitch id="kit-pin-details" v-model="detailsOpen" data-testid="kit-pin-details" />
         <UiLabel for="kit-pin-details"
-          >Open: a multi-day event, a private one, a birthday, and a private character's</UiLabel
+          >Open: a multi-day event, a private one, one with several categories, one with ten, a
+          birthday, and a private character's</UiLabel
         >
       </div>
       <div class="grid gap-4 md:grid-cols-2">
         <div
-          v-for="event in [longEvent, privateEvent]"
-          :key="event?.id"
+          v-for="(event, index) in [longEvent, privateEvent, severalCategories, manyCategories]"
+          :key="index"
           class="flex h-[26rem] items-end justify-center rounded-lg border"
         >
           <UiPopover v-if="event" :open="detailsOpen">

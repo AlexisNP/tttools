@@ -47,11 +47,11 @@ create function pg_temp.links(target bigint) returns text language sql as $$
 $$;
 
 select pg_temp.as_anon();
-select is(pg_temp.seen(), 'characters 1 2 | links 1:2 2:1',
+select is(pg_temp.seen(), 'characters 1 2 3 | links 1:2 2:1',
   'visitors see that one is a revolutionary, and nothing of it about the one who is secretly');
 select is_empty($$ select 1 from public.character_categories_links where secret $$, 'even when they ask for the secret ones');
 select pg_temp.as_user('00000000-0000-0000-0000-00000000fa02');
-select is(pg_temp.seen(), 'characters 1 2 | links 1:2 2:1', 'other people see the same');
+select is(pg_temp.seen(), 'characters 1 2 3 | links 1:2 2:1', 'other people see the same');
 select throws_ok($$ insert into public.character_categories_links (character_id, character_category_id, secret) values (93021, 93011, true) $$, '42501', null,
   'and add no secret category');
 select pg_temp.as_user('00000000-0000-0000-0000-00000000fa01');
@@ -77,7 +77,7 @@ insert into public.content_reports (target, target_id, reason, reporter_id, worl
   from public.characters where id in (93022, 93023);
 select pg_temp.as_user('00000000-0000-0000-0000-00000000fa03', 'moderator');
 select is(pg_temp.links(93022), '1', 'moderators do not see a secret category');
-select is(pg_temp.links(93023), '3 secret', 'but still know that a private one hides a character');
+select is(pg_temp.links(93023), null, 'nor one that is private');
 
 select pg_temp.as_admin();
 insert into public.worlds (id, name, gm_id, state) values

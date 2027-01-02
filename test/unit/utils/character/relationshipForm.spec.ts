@@ -1,11 +1,16 @@
 import { describe, expect, it } from "vitest"
 import type { Category } from "@@/models/Category"
 import type { Character } from "@@/models/Characters"
-import { RELATIONSHIP_NAME_MAX, type RelationshipTarget } from "@@/models/Relationships"
+import {
+  RELATIONSHIP_NAME_MAX,
+  type Relationship,
+  type RelationshipTarget
+} from "@@/models/Relationships"
 import {
   findTargets,
-  isSameTarget,
   isValidFormRelationship,
+  sortTargets,
+  targetKind,
   targetName,
   toFormRelationship,
   toRelationship,
@@ -35,9 +40,11 @@ const categories: Category[] = [
 describe("a relationship's form", () => {
   it("starts empty, or from the relationship", () => {
     expect(toFormRelationship()).toEqual({ target: null, name: "", hidden: false })
-    expect(toFormRelationship({ id: 1, name: "sister", hidden: true, target: ilse })).toEqual({
+    const sister = { id: 1, name: "sister", hidden: true, color: "red" as const, target: ilse }
+    expect(toFormRelationship(sister)).toEqual({
       target: ilse,
       name: "sister",
+      color: "red",
       hidden: true
     })
   })
@@ -63,8 +70,18 @@ describe("a relationship's form", () => {
     expect(toRelationship({ target: rebels, name: " supporter ", hidden: true })).toEqual({
       target: { type: "category", id: 5 },
       name: "supporter",
+      color: null,
       hidden: true
     })
+  })
+
+  it("sends the colour, or null to clear it", () => {
+    const sent = (color: Relationship["color"]) =>
+      toRelationship({
+        ...toFormRelationship({ id: 1, name: "sister", hidden: false, color, target: ilse }),
+        target: ilse
+      }).color
+    expect([sent("red"), sent(null), sent(undefined)]).toEqual(["red", null, null])
   })
 })
 
@@ -110,9 +127,30 @@ describe("the targets of a relationship", () => {
     expect(findTargets(targets, "nobody")).toEqual([])
   })
 
-  it("does not mix up a character and a category with the same id", () => {
-    expect(isSameTarget(ilse, { type: "character", id: 5 })).toBe(true)
-    expect(isSameTarget(ilse, rebels)).toBe(false)
+  it("puts events last, by calendar then by date", () => {
+    const event = (name: string, calendarId: number, day: number): RelationshipTarget => ({
+      type: "event",
+      id: day,
+      name,
+      isPrivate: false,
+      event: {
+        date: { day, month: 0, year: 1 },
+        writtenDate: "",
+        repeats: false,
+        isOrphaned: false,
+        calendar: { id: calendarId, shortId: "", name: "" }
+      }
+    })
+    const sorted = sortTargets([
+      event("A", 2, 1),
+      event("B", 1, 9),
+      event("D", 1, 3),
+      event("C", 1, 3),
+      rebels,
+      ilse
+    ])
+    expect(sorted.map(({ name }) => name)).toEqual(["Ilse", "rebels", "C", "D", "B", "A"])
+    expect(sorted.map(targetKind).filter((kind) => kind === "characters")).toHaveLength(2)
   })
 
   it("starts a category's name with a capital, and leaves a character's as it is", () => {

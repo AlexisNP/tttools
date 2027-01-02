@@ -1,7 +1,7 @@
 import { serverSupabaseClient } from "#supabase/server"
 import type { ReportReason, ReportTarget } from "@@/models/Moderation"
 
-const LATEST_EVENTS = 5
+const LATEST_EVENTS = 6
 
 interface ReportRow {
   target: ReportTarget
@@ -43,7 +43,8 @@ export default defineEventHandler(async (event) => {
       .is("moderation_hidden_at", null)
       .order("created_at", { ascending: false })
       .order("id", { ascending: false })
-      .limit(LATEST_EVENTS),
+      .limit(LATEST_EVENTS)
+      .overrideTypes<StoredEvent[], { merge: false }>(),
     client
       .from("moderation_actions")
       .select(
@@ -75,7 +76,7 @@ export default defineEventHandler(async (event) => {
 
   return {
     calendar: calendar.data,
-    events: events.data,
+    events: events.data.map(toSentEvent),
     lastDecision: lastDecision.data,
     openReports: {
       world: reasons((r) => r.target === "world"),

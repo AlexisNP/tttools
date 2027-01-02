@@ -22,7 +22,7 @@ export const CALENDAR_EXPORT_VERSION = 1
  * A calendar as a file holds it: the body `/api/calendars/create` takes, without the world and
  * the state, as an imported calendar starts as a draft in the world it is imported into. No ids
  * either: months are in calendar order (leap rules, seasons, eras and dates point to them by
- * index), and each event's category is an index in `categories`.
+ * index), and each event's categories are indexes in `categories`.
  */
 export interface CalendarExportCalendar {
   name: string

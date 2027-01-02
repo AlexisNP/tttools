@@ -11,8 +11,11 @@ const PNG = Buffer.from(
 describe("the drawing of a relationship map, in the kit", async () => {
   await setup({ host: inject("e2eHost"), browser: true })
 
-  async function open(testId: string, options: { width?: number; hasTouch?: boolean } = {}) {
-    const { width = 1440, hasTouch = false } = options
+  async function open(
+    testId: string,
+    options: { width?: number; hasTouch?: boolean; mode?: "light" | "both" } = {}
+  ) {
+    const { width = 1440, hasTouch = false, mode = "light" } = options
     const page = await createPage(undefined, { viewport: { width, height: 900 }, hasTouch })
     page.setDefaultTimeout(15_000)
     await page.context().addCookies([{ name: "tttools_lang", value: "en", url: url("/") }])
@@ -24,7 +27,7 @@ describe("the drawing of a relationship map, in the kit", async () => {
     page.on("console", (message) => {
       if (message.type() === "error") errors.push(message.text())
     })
-    await page.goto(url("/kit?mode=light"), { waitUntil: "hydration" })
+    await page.goto(url(`/kit?mode=${mode}`), { waitUntil: "hydration" })
     const map = page.getByTestId(testId)
     await map.scrollIntoViewIfNeeded()
     await map.getByTestId("map-arrow").first().waitFor()
@@ -86,11 +89,11 @@ describe("the drawing of a relationship map, in the kit", async () => {
 
     await page.keyboard.press("Delete")
     await page.keyboard.press("Backspace")
-    expect(await map.getByTestId("map-item").count()).toBe(6)
+    expect(await map.getByTestId("map-item").count()).toBe(10)
     await page.close()
   })
 
-  it("links two characters, or one to a category, by dragging a +", async () => {
+  it("links a character to another, to a category or to an event by dragging a +", async () => {
     const { page, map, errors } = await open("kit-map-page")
     expect(await arrows(map)).toContain("Ilse Marrow is big sister to Mira Marrow")
     const plus = map.locator(".vue-flow__node").filter({ hasText: "Oana" }).getByTestId("map-link")
@@ -101,6 +104,11 @@ describe("the drawing of a relationship map, in the kit", async () => {
       .toContain("Captain Oana is new link to Joss the Meek, keeper of the third bridge")
     await drag(page, await middle(plus), await middle(item(map, "Rebels")))
     await expect.poll(() => arrows(map)).toContain("Captain Oana is new link to Rebels")
+    await drag(page, await middle(plus), await middle(item(map, "Feast")))
+    await expect
+      .poll(async () => (await arrows(map)).join())
+      .toContain('Captain Oana, new link during "Feast of the lamplighters')
+    expect(await map.getByTestId("map-item-event").first().getByTestId("map-link").count()).toBe(0)
 
     const nb = (await arrows(map)).length
     const [x, y] = await middle(plus)
@@ -152,13 +160,91 @@ describe("the drawing of a relationship map, in the kit", async () => {
     await page.close()
   })
 
-  it("only links to the characters for visitors, and lets the page scroll", async () => {
+  it("arranges everything, then takes it back until something moves", async () => {
+    const { page, map, errors } = await open("kit-map-page")
+    const before = await place(map, "Captain Oana")
+    const undo = map.getByRole("button", { name: "Undo the arrangement" })
+
+    await map.getByRole("button", { name: "Arrange" }).click()
+    await expect.poll(() => place(map, "Captain Oana")).not.toEqual(before)
+    const arranged = await place(map, "Captain Oana")
+    await undo.click()
+    await expect.poll(() => place(map, "Captain Oana")).toEqual(before)
+    expect(await undo.count()).toBe(0)
+
+    await map.getByRole("button", { name: "Arrange" }).click()
+    await expect.poll(() => place(map, "Captain Oana")).toEqual(arranged)
+    await item(map, "Mira Marrow").focus()
+    await page.keyboard.press("ArrowRight")
+    await expect.poll(() => undo.count()).toBe(0)
+    expect(errors).toEqual([])
+    await page.close()
+  })
+
+  it.each(["page", "dark"])(
+    "colours the line, its head and its names, in both themes (%s)",
+    async (theme) => {
+      const { page, map, errors } = await open(`kit-map-${theme}`, { mode: "both" })
+      const colors = (arrow: string, name: string) =>
+        map.evaluate(
+          (drawing, [key, label]) => {
+            const line = drawing.querySelector(`[data-id="${key}"] .vue-flow__edge-path`)!
+            const marker = line.getAttribute("marker-end")!.match(/#(.+)'\)$/)![1]!
+            const head = document.getElementById(marker)!.querySelector("polyline, path")!
+            const names = [...drawing.querySelectorAll('[data-testid="map-arrow"] li')]
+            const shown = names.find((item) => item.textContent.trim().startsWith(label!))!
+            const ink = document.createElement("i")
+            drawing.append(ink)
+            const inkOf = (value: string) => {
+              ink.style.color = value
+              return getComputedStyle(ink).color
+            }
+            const found = {
+              line: getComputedStyle(line).stroke,
+              width: getComputedStyle(line).strokeWidth,
+              head: getComputedStyle(head).fill,
+              name: getComputedStyle(shown).color,
+              green: inkOf("var(--event-green-foreground)"),
+              red: inkOf("var(--event-red-foreground)"),
+              sky: inkOf("var(--event-sky-foreground)"),
+              plain: inkOf("var(--foreground)")
+            }
+            ink.remove()
+            return found
+          },
+          [arrow, name]
+        )
+
+      const sister = await colors("character-1>character-2", "big sister")
+      const { green, red, sky, plain } = sister
+      expect(new Set([green, red, sky, plain]).size).toBe(4)
+      expect(sister).toMatchObject({ line: green, head: green, name: green, width: "2px" })
+      expect(await colors("character-3>event-1", "strategist")).toMatchObject({
+        line: red,
+        head: red,
+        name: red
+      })
+      expect(await colors("character-5>character-1", "supplier")).toMatchObject({
+        line: plain,
+        head: plain,
+        name: sky,
+        width: "1.5px"
+      })
+      expect(errors).toEqual([])
+      await page.close()
+    }
+  )
+
+  it("only links to the characters and the events for visitors, and lets the page scroll", async () => {
     const { page, map, errors } = await open("kit-map-visitor-page")
     expect(await map.getByTestId("map-link").count()).toBe(0)
-    expect(await map.getByTestId("map-item").count()).toBe(5)
+    expect(await map.getByTestId("map-item").count()).toBe(7)
     expect(await map.getByRole("button").count()).toBe(3)
     expect(await map.getByRole("link", { name: "Ilse Marrow" }).getAttribute("href")).toBe(
       "/characters/kit-1"
+    )
+    expect(await map.getByRole("link", { name: "Siege of Port-Cendre" }).getAttribute("href")).toBe(
+      "/calendars/kit-tides?day=12&month=2&year=1204"
     )
 
     const from = await middle(item(map, "Mira Marrow"))

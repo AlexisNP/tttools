@@ -2,8 +2,8 @@ import { describe, expect, it } from "vitest"
 import {
   accountBannerPath,
   accountCalendarPath,
-  accountExportFileName,
-  accountPortraitPath
+  accountCharactersPath,
+  accountExportFileName
 } from "~/utils/account/accountExport"
 
 const now = new Date(2026, 11, 22, 10, 30)
@@ -27,7 +27,9 @@ describe("account export file names", () => {
     expect(accountBannerPath(3, "3/0b0e.png")).toBe("banners/3.png")
   })
 
-  it("names a portrait after its character", () => {
-    expect(accountPortraitPath(9, "9/7c1d.webp")).toBe("portraits/9.webp")
+  it("keeps the characters of two worlds of the same name apart", () => {
+    expect(accountCharactersPath(3, "Léïm", now)).toBe("characters/3-leim-2026-12-22.zip")
+    expect(accountCharactersPath(4, "Léïm", now)).toBe("characters/4-leim-2026-12-22.zip")
+    expect(accountCharactersPath(5, "世界", now)).toBe("characters/5-world-2026-12-22.zip")
   })
 })

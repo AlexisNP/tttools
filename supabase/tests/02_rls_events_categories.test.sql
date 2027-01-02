@@ -94,11 +94,14 @@ select lives_ok(
 select results_eq($$ with d as (delete from public.calendar_event_categories where id = 9402 returning 1) select count(*)::int from d $$,
   array[1], 'the GM can delete their categories');
 
--- Secondary categories (link table): no policies yet, nobody but the service role can use it
-select pg_temp.as_user('00000000-0000-0000-0000-00000000b001');
+select pg_temp.as_user('00000000-0000-0000-0000-00000000b002');
 select throws_ok(
   $$ insert into public.calendar_event_categories_links values (9501, 9401) $$,
-  '42501', null, 'secondary categories cannot be written through the API yet');
+  '42501', null, 'other users cannot add a category to an event');
+select pg_temp.as_user('00000000-0000-0000-0000-00000000b001');
+select lives_ok(
+  $$ insert into public.calendar_event_categories_links values (9501, 9401) $$,
+  'the GM can add a category to an event');
 
 select pg_temp.as_admin();
 select * from finish();

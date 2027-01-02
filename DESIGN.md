@@ -25,8 +25,8 @@ The app has two registers, and they must not mix:
 Five rules decide most questions:
 
 1. **Colour means something.** Sea-green is "do this". Terracotta is "now" or "you are
-   here". Brick is "this destroys" or "this is wrong". Pigments are event categories. No colour
-   is used only to decorate.
+   here". Brick is "this destroys" or "this is wrong". Pigments are categories, and the arrows
+   the GM coloured on a relationship map. No colour is used only to decorate.
 2. **One memorable thing per page.** On the front page it is the ridge and the ruler, on Explore
    the constellations, on a world's page its header. On the calendar page there is none.
 3. **Hierarchy comes from size and space,** not from weight, colour or boxes.
@@ -119,6 +119,9 @@ Rules:
 - **Hover** darkens the tint one step toward the ink: it never lightens it, and it keeps the
   ink. Today's hover mixes in the background and drops sky to 2.7:1.
 - **Private events** keep today's dashed border, drawn in the ink colour on the sheet.
+- **Arrows on relationship maps** take the ink of the colour the GM picked, and the name on the
+  arrow becomes a tile with that tint and ink. A coloured arrow is 2px wide, and one without a
+  colour is 1.5px wide in the page's ink.
 - **Neighbour hues** are close: green and emerald, sky and blue, violet and purple, pink and
   rose. The kit's swatch row shows if a pair needs pulling apart.
 
@@ -277,6 +280,8 @@ Notes:
   misses it. It is the one place where green is not an action.
 - **The "today" day number** is a terracotta circle with white text (light) or night text
   (dark), and carries `aria-current="date"`.
+- **A list's "add" button sits on the right of its title,** never among the cards. It is an outline
+  button, since a page can have several. An empty list has it in its sheet, under the sentence.
 - **The pressed state is new.** The kit lists "Nothing looks pressed" as an incoherence; this
   settles it.
 - **Error messages start with "Error:"** in text, so they don't rely on colour (RGAA 3.1 and

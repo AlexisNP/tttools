@@ -107,6 +107,51 @@ afterEach(() => {
   user.value = null
 })
 
+describe("adding a calendar", () => {
+  const add = () => document.querySelector<HTMLElement>('[data-testid="world-add-calendar"]')
+  const empty = () => document.querySelector('[data-testid="card-empty"]')
+  const none = () => document.querySelector('[data-testid="world-no-calendars"]')
+
+  it("is offered to the owner, with or without calendars", async () => {
+    await mountWorld()
+    expect(add()?.textContent).toContain("Add a calendar")
+    expect(add()?.closest("ul")).toBeNull()
+    mounted?.unmount()
+
+    listedIds = []
+    await mountWorld()
+    await vi.waitFor(() =>
+      expect(empty()?.textContent).toContain("This world has no calendars yet.")
+    )
+    expect(document.querySelectorAll('[data-testid="world-add-calendar"]')).toHaveLength(1)
+    expect(empty()!.contains(add())).toBe(true)
+    expect(none()).toBeNull()
+    add()!.click()
+    await vi.waitFor(() =>
+      expect(document.querySelector('[data-testid="template-blank"]')).not.toBeNull()
+    )
+  })
+
+  it("is not offered to someone who does not own the world", async () => {
+    user.value = claims(OTHER_USER_ID)
+    await mountWorld()
+
+    expect(add()).toBeNull()
+    expect(none()).toBeNull()
+  })
+
+  it("tells someone else when the world has no public calendar", async () => {
+    user.value = claims(OTHER_USER_ID)
+    listedIds = []
+    await mountWorld()
+
+    await vi.waitFor(() =>
+      expect(none()?.textContent?.trim()).toBe("This world has no public calendars.")
+    )
+    expect(add()).toBeNull()
+  })
+})
+
 describe("editing a calendar from its world", () => {
   it("reads the calendar in full first, with its moons and categories", async () => {
     const { edit } = await mountWorld()

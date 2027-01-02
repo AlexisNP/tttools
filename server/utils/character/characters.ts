@@ -54,6 +54,20 @@ export const CHARACTER_FIELDS = `
   world:worlds (${PAGE_WORLD_FIELDS})
 `
 
+export const FULL_CHARACTER_FIELDS = `
+  ${CHARACTER_CARD_FIELDS},
+  pronouns,
+  wiki,
+  moderation,
+  sections:character_sections (${SECTION_FIELDS}),
+  relationships:character_relationships!character_id (${LISTED_RELATIONSHIP_FIELDS})
+`
+
+export const LISTED_CHARACTER_FIELDS = `
+  ${CHARACTER_CARD_FIELDS},
+  eventRelationships:character_relationships!character_id (id)
+`
+
 export const PUBLIC_CHARACTER_FIELDS = `
   ${CHARACTER_FIELDS},
   calendar:calendars (
@@ -83,6 +97,8 @@ export type StoredCharacterPage = StoredCharacter & {
   relationships: StoredRelationship[]
   maps: { map: CharacterMap | null }[]
 }
+export type StoredListedCharacter = StoredCharacter & { eventRelationships: { id: number }[] }
+export type StoredFullCharacter = StoredCharacter & { relationships: ListedRelationship[] }
 
 export function toSentCharacter<T extends Omit<CalendarCharacter, "categories">>({
   hiddenDates,
@@ -104,20 +120,45 @@ export function sortMaps<T extends CharacterMap>(maps: T[]): T[] {
   return maps.toSorted((a, b) => a.name.localeCompare(b.name, "fr", { numeric: true }))
 }
 
-export function toCharacterPage({
-  relationships,
-  maps,
-  ...character
-}: StoredCharacterPage): Character {
+export async function toCharacterPage(
+  client: SupabaseClient,
+  { relationships, maps, ...character }: StoredCharacterPage
+): Promise<Character> {
+  const writers = await readEventDateWriters(client, relationships)
   return {
     ...toSentCharacter(character),
-    relationships: toSentRelationships(relationships),
+    relationships: toSentRelationships(relationships, writers),
     maps: sortMaps(maps.flatMap(({ map }) => map ?? []))
   }
 }
 
+export function toFullCharacters(stored: StoredFullCharacter[]): Character[] {
+  const targets = new Map<number, StoredTargetCharacter>(
+    stored.map(({ id, shortId, name, hidden, portraitPath = null, categoryLinks }) => [
+      id,
+      { id, shortId, name, hidden, portraitPath, categoryLinks }
+    ])
+  )
+  return stored.map(({ relationships, ...character }) => ({
+    ...toSentCharacter(character),
+    relationships: toSentRelationships(
+      relationships.map(({ characterId, ...relationship }) => ({
+        ...relationship,
+        character: (characterId && targets.get(characterId)) || null
+      }))
+    )
+  }))
+}
+
 export function toCharacterCard(character: StoredCharacter): Character {
   return { ...toSentCharacter(character), updatedAt: character.updatedAt ?? character.createdAt }
+}
+
+export function toListedCharacter({
+  eventRelationships,
+  ...character
+}: StoredListedCharacter): Character {
+  return { ...toCharacterCard(character), hasEventRelationships: eventRelationships.length > 0 }
 }
 
 const CHARACTER_ISSUE_MESSAGES: Record<CharacterIssue["code"], string> = {

@@ -2,7 +2,7 @@ import type { Calendar } from "@@/models/CalendarConfig"
 
 /** What to save of a calendar, and how */
 export interface ExportCalendarOptions {
-  format: CalendarExportFormat
+  format: ExportFormat
   /** Whether hidden events, categories and moons go in the file (see `toCalendarExport`) */
   withPrivate: boolean
 }
@@ -43,7 +43,7 @@ export async function fullCalendar(source: Partial<Calendar> | number): Promise<
  */
 export function useCalendarExport() {
   /** The format of the file being made, if any */
-  const exporting = ref<CalendarExportFormat | null>(null)
+  const exporting = ref<ExportFormat | null>(null)
 
   /**
    * Downloads `source` (a calendar, or its id) as a file. Does nothing while another file is
@@ -63,10 +63,10 @@ export function useCalendarExport() {
       const json = JSON.stringify(toCalendarExport(calendar, { withPrivate, now }), null, 2)
       const blob =
         format === "zip"
-          ? await zipped(json, calendarExportFileName(calendar.name, now, "json"))
+          ? await zipped(json, exportFileName(calendar.name, now, "json", "calendar"))
           : new Blob([json], { type: "application/json" })
 
-      download(blob, calendarExportFileName(calendar.name, now, format))
+      download(blob, exportFileName(calendar.name, now, format, "calendar"))
     } finally {
       exporting.value = null
     }

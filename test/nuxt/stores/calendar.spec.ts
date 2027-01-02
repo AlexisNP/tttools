@@ -2,10 +2,12 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { nextTick } from "vue"
 import { mockNuxtImport, registerEndpoint } from "@nuxt/test-utils/runtime"
 import { createPinia, setActivePinia } from "pinia"
-import { readBody } from "h3"
+import { getQuery, readBody } from "h3"
 import type { Calendar } from "@@/models/CalendarConfig"
 import { seriesOf, type CalendarEvent } from "@@/models/CalendarEvent"
+import { eventCategories, type Category } from "@@/models/Category"
 import type { RPGDate } from "@@/models/Date"
+import { dateWriter } from "@@/server/utils/calendar/writtenDate"
 import type { Era } from "@@/models/Era"
 import type { Moon } from "@@/models/Moon"
 import { MONTH_OCCURRENCES_MAX } from "~/stores/calendar/events"
@@ -177,6 +179,17 @@ describe("viewed date in the URL", () => {
       current: "/?tab=events&day=10&month=2&year=5"
     })
     expect(window.history.length).toBe(entries)
+  })
+
+  it("selects the day of a new link to the calendar already open", () => {
+    const store = setup()
+    store.selectLinkedDay()
+    expect(store.selectedDate).toEqual({ day: 10, month: 1, year: 5 })
+
+    window.history.replaceState({}, "", "/?day=12&month=2&year=7")
+    store.selectLinkedDay()
+    expect(store.selectedDate).toEqual({ day: 12, month: 2, year: 7 })
+    expect(store.sidebarDate).toEqual({ day: 12, month: 2, year: 7 })
   })
 
   it("keeps the view when the same calendar is set again, as after an edit", () => {
@@ -974,6 +987,59 @@ describe("display options", () => {
       expect(moonNames(store)).toEqual(["Semetos", "Nox"])
     })
 
+    it("leaves out secret categories, and names none that is secret on all its events", () => {
+      user.value = claims(GM_ID)
+      const [death, feast, trade] = calendar().categories as [Category, Category, Category]
+      const startDate = { day: 10, month: 1, year: 5 }
+      const store = setup(
+        calendar({
+          events: [
+            {
+              id: 1,
+              title: "Wedding",
+              startDate,
+              category: feast,
+              secondaryCategories: [
+                { ...death, secret: true },
+                { ...trade, secret: true }
+              ]
+            },
+            { id: 2, title: "Market", startDate, category: trade, secondaryCategories: [] },
+            {
+              id: 3,
+              title: "Oath",
+              startDate,
+              category: null,
+              secondaryCategories: [{ ...death, hidden: true, secret: true }]
+            }
+          ]
+        })
+      )
+      const named = () =>
+        store.allEvents.map((event) => [
+          event.title,
+          ...eventCategories(event).map(({ name }) => name)
+        ])
+      expect(named()).toEqual([
+        ["Wedding", "fête", "mort", "commerce"],
+        ["Market", "commerce"],
+        ["Oath", "mort"]
+      ])
+      expect(store.shownCategories).toHaveLength(3)
+
+      store.setGuestPreview(true)
+      expect(named()).toEqual([["Wedding", "fête"], ["Market", "commerce"], ["Oath"]])
+      expect(JSON.stringify(store.allEvents.map(eventCategories))).not.toContain("secret")
+      expect(store.shownCategories.map(({ name }) => name)).toEqual(["fête", "commerce"])
+
+      const wedding = store.currentEvents.find(({ id }) => id === 1)!
+      expect(eventCategories(wedding)).toHaveLength(1)
+      expect(structuredClone(toRaw(seriesOf(wedding))).secondaryCategories).toHaveLength(2)
+      expect(eventCategories(seriesOf(store.nearestOccurrence(store.allEvents[0]!)))).toHaveLength(
+        3
+      )
+    })
+
     it("lasts while the calendar is shown, reloads included", () => {
       const store = setup(withMoons())
       store.setGuestPreview(true)
@@ -1155,6 +1221,33 @@ describe("events", () => {
     await nextTick()
 
     expect(store.baseEvents.find((e) => e.id === 3)?.category?.name).toBe("festival")
+  })
+
+  it("updates every category of an event, each one staying secret or not", async () => {
+    const [death, feast, trade] = calendar().categories as [Category, Category, Category]
+    const store = setup(
+      calendar({
+        events: [
+          {
+            id: 1,
+            title: "Wedding",
+            startDate: { day: 10, month: 1, year: 5 },
+            category: feast,
+            secondaryCategories: [{ ...death, secret: true }, trade]
+          }
+        ]
+      })
+    )
+
+    store.categories = store.categories.map((c) => ({ ...c, name: `${c.name} 2` }))
+    await nextTick()
+
+    const event = structuredClone(toRaw(store.baseEvents[0]!))
+    expect(event.category).toEqual({ ...feast, name: "fête 2" })
+    expect(event.secondaryCategories).toEqual([
+      { ...death, name: "mort 2", secret: true },
+      { ...trade, name: "commerce 2" }
+    ])
   })
 })
 
@@ -1339,7 +1432,7 @@ describe("characters' ages", () => {
   ]
   const data = (changes: Partial<Calendar> = {}) =>
     calendar({ characters: characters(), ...changes })
-  const names = (store: ReturnType<typeof setup>) => store.charactersWithAge.map(({ name }) => name)
+  const names = (store: ReturnType<typeof setup>) => store.listedCharacters.map(({ name }) => name)
   const PINS = "tttools_pinned_characters"
   const HIDDEN_AGES = "tttools_hidden_event_ages"
   const stored = async (key: string) => {
@@ -1350,13 +1443,13 @@ describe("characters' ages", () => {
   beforeEach(() => localStorage.clear())
   afterEach(() => localStorage.clear())
 
-  it("list the characters with a known birth, by name, pinned ones first", () => {
+  it("list the characters by name, pinned ones first", () => {
     const store = setup(data())
-    expect(names(store)).toEqual(["Banned", "Doomed", "élan", "Fen", "Zora"])
+    expect(names(store)).toEqual(["Ageless", "Banned", "Doomed", "élan", "Fen", "Zora"])
 
     store.toggleCharacterPin(1)
     store.toggleCharacterPin(3)
-    expect(names(store)).toEqual(["Fen", "Zora", "Banned", "Doomed", "élan"])
+    expect(names(store)).toEqual(["Fen", "Zora", "Ageless", "Banned", "Doomed", "élan"])
     expect(store.pinnedCharacters.map(({ name }) => name)).toEqual(["Fen", "Zora"])
 
     store.toggleCharacterPin(3)
@@ -1364,10 +1457,19 @@ describe("characters' ages", () => {
     expect(names(store)[0]).toBe("Zora")
   })
 
+  it("keep a character without a known birth in its place, even pinned before", () => {
+    localStorage.setItem(PINS, JSON.stringify({ 42: [5] }))
+    const store = setup(
+      data({ characters: [...characters(), character(7, "Nobody", { birth: null, death: null })] })
+    )
+    expect(names(store)).toEqual(["Ageless", "Banned", "Doomed", "élan", "Fen", "Nobody", "Zora"])
+    expect(store.pinnedCharacters).toEqual([])
+  })
+
   it("do not depend on the characters' dates shown", () => {
     const store = setup(data())
     store.setCharacterDatesChoice("none")
-    expect(names(store)).toHaveLength(5)
+    expect(names(store)).toHaveLength(6)
     store.setCharacterDatesChoice("all")
   })
 
@@ -1379,7 +1481,7 @@ describe("characters' ages", () => {
     expect(store.getCharacterAge(doomed(), day(1, 1, 9))).toEqual({ state: "dead", years: [4] })
 
     store.setGuestPreview(true)
-    expect(names(store)).toEqual(["Doomed", "Zora"])
+    expect(names(store)).toEqual(["Doomed", "Ageless", "Fen", "Zora"])
     expect(store.getCharacterAge(doomed(), day(1, 1, 9))).toEqual({ state: "alive", years: [8] })
 
     store.toggleCharacterPin(4)
@@ -1779,6 +1881,34 @@ describe("event requests", () => {
     expect(store.isUpdatingEvent).toBe(false)
   })
 
+  it("sends the categories by id, the main one first, and which are hidden", async () => {
+    const received: { event: Record<string, unknown> }[] = []
+    registerEndpoint("/api/calendars/events/3", {
+      method: "PATCH",
+      handler: async (event) => {
+        received.push(await readBody(event))
+        return created
+      }
+    })
+    const store = setup()
+    const [death, feast, trade] = calendar().categories as [Category, Category, Category]
+    const harvest = store.baseEvents.find((e) => e.id === 3)!
+
+    store.eventSkeleton = {
+      ...harvest,
+      category: trade,
+      secondaryCategories: [{ ...death, secret: true }, feast]
+    }
+    await store.updateEventFromSkeleton()
+    store.eventSkeleton = { ...harvest, category: null, secondaryCategories: [] }
+    await store.updateEventFromSkeleton()
+
+    expect(received[0]!.event).toMatchObject({ categoryIds: [3, 1, 2], secretCategoryIds: [1] })
+    expect(received[0]!.event).not.toHaveProperty("category")
+    expect(received[0]!.event).not.toHaveProperty("secondaryCategories")
+    expect(received[1]!.event).toMatchObject({ categoryIds: [], secretCategoryIds: [] })
+  })
+
   describe("several events at once", () => {
     const received: unknown[] = []
     const answer = (handler: () => unknown) =>
@@ -1799,16 +1929,15 @@ describe("event requests", () => {
 
     it("sends the changes once, and shows them on those events only", async () => {
       const store = setup()
-      const category = store.categories[1]!
       const [first, second, third] = [1, 2, 3].map((id) => ({ ...find(store, id)! }))
 
-      const request = store.updateEvents([1, 2], { category: category.id, hidden: true })
+      const request = store.updateEvents([1, 2], { location: "Ford", hidden: true })
       expect(store.isUpdatingEvent).toBe(true)
       await request
 
-      expect(received).toEqual([{ ids: [1, 2], changes: { category: category.id, hidden: true } }])
-      expect(find(store, 1)).toEqual({ ...first, category, hidden: true })
-      expect(find(store, 2)).toEqual({ ...second, category, hidden: true })
+      expect(received).toEqual([{ ids: [1, 2], changes: { location: "Ford", hidden: true } }])
+      expect(find(store, 1)).toEqual({ ...first, location: "Ford", hidden: true })
+      expect(find(store, 2)).toEqual({ ...second, location: "Ford", hidden: true })
       expect(find(store, 3)).toEqual(third)
       expect(store.isUpdatingEvent).toBe(false)
     })
@@ -1816,23 +1945,111 @@ describe("event requests", () => {
     it("leaves events the dialogs can copy", async () => {
       const store = setup()
 
-      await store.updateEvents([1, 2], { category: store.categories[1]!.id! })
+      await store.updateEvents([1, 2], { location: "Ford" })
 
       for (const event of store.keptEvents) {
         expect(() => structuredClone(toRaw(event))).not.toThrow()
       }
     })
 
-    it("removes the category and the place", async () => {
+    it("removes the place", async () => {
       const store = setup()
       await store.updateEvents([1, 2], { location: "Ford" })
       expect(find(store, 1)?.location).toBe("Ford")
 
-      await store.updateEvents([1, 2], { category: null, location: null })
+      await store.updateEvents([1, 2], { location: null })
 
-      expect(find(store, 1)?.category).toBeNull()
       expect(find(store, 1)?.location).toBeUndefined()
       expect(find(store, 2)?.location).toBeUndefined()
+    })
+
+    describe("changing their categories", () => {
+      const queries: unknown[] = []
+      const answerReload = (handler: () => unknown) =>
+        registerEndpoint("/api/calendars/query", (event) => {
+          queries.push(getQuery(event))
+          return handler()
+        })
+
+      beforeEach(() => {
+        queries.length = 0
+      })
+
+      it("shows the events as the API saved them", async () => {
+        const store = setup()
+        const [death, feast] = calendar().categories as [Category, Category]
+        const saved = calendar().events.map((event) =>
+          event.id === 1
+            ? { ...event, category: feast, secondaryCategories: [{ ...death, secret: true }] }
+            : event
+        )
+        const savingDuringReload: boolean[] = []
+        answerReload(() => {
+          savingDuringReload.push(store.isUpdatingEvent)
+          return { data: { ...calendar(), events: saved } }
+        })
+
+        await store.updateEvents([1], { addCategoryIds: [2], removeCategoryIds: [3] })
+
+        expect(savingDuringReload).toEqual([true])
+        expect(queries).toEqual([{ id: "42", full: "true" }])
+        expect(find(store, 1)).toMatchObject({
+          category: feast,
+          secondaryCategories: [{ id: 1, secret: true }]
+        })
+        expect(store.isUpdatingEvent).toBe(false)
+        for (const event of store.keptEvents) {
+          expect(() => structuredClone(toRaw(event))).not.toThrow()
+        }
+      })
+
+      it("keeps the other changes when the events cannot be loaded again", async () => {
+        const store = setup()
+        answerReload(() => {
+          throw createError({ status: 400 })
+        })
+
+        await store.updateEvents([1], { addCategoryIds: [2], hidden: true })
+
+        expect(queries).toHaveLength(1)
+        expect(find(store, 1)?.hidden).toBe(true)
+        expect(store.isUpdatingEvent).toBe(false)
+      })
+
+      it("loads nothing again when the categories stay the same", async () => {
+        const store = setup()
+        await store.updateEvents([1], { hidden: true })
+        expect(queries).toEqual([])
+      })
+    })
+
+    it("moves the events' dates as the API does, and makes them exist again", async () => {
+      const store = setup()
+      const third = structuredClone(toRaw(find(store, 3)!))
+      Object.assign(find(store, 1)!, {
+        startDate: { day: 30, month: 0, year: 5 },
+        orphaned: true,
+        removedMonths: { startDate: "Quarto" }
+      })
+      const shift = { amount: 1, unit: "months" as const }
+
+      await store.updateEvents([1, 2], { shift })
+
+      expect(received).toEqual([{ ids: [1, 2], changes: { shift } }])
+      expect(find(store, 1)).toMatchObject({
+        startDate: { day: 28, month: 1, year: 5 },
+        endDate: null,
+        orphaned: false,
+        removedMonths: null
+      })
+      expect(find(store, 2)).toMatchObject({
+        startDate: { day: 20, month: 1, year: 5 },
+        endDate: { day: 7, month: 2, year: 5 }
+      })
+      expect(find(store, 3)).toEqual(third)
+      for (const event of store.keptEvents) {
+        expect(() => structuredClone(toRaw(event))).not.toThrow()
+      }
     })
 
     it("changes nothing and rejects when the save fails", async () => {
@@ -1846,6 +2063,38 @@ describe("event requests", () => {
 
       expect(store.baseEvents).toEqual(before)
       expect(store.isUpdatingEvent).toBe(false)
+    })
+  })
+
+  describe("deleting several events", () => {
+    const answer = (handler: () => unknown) =>
+      registerEndpoint("/api/calendars/42/events", { method: "DELETE", handler })
+    const ids = (store: ReturnType<typeof setup>) => store.baseEvents.map(({ id }) => id)
+
+    it("removes them together, and no other", async () => {
+      answer(() => ({ deleted: 2 }))
+      const store = setup()
+      const kept = ids(store).filter((id) => id !== 1 && id !== 2)
+
+      const request = store.deleteEvents([1, 2])
+      expect(store.isDeletingEvent).toBe(true)
+      await request
+
+      expect(ids(store)).toEqual(kept)
+      expect(store.isDeletingEvent).toBe(false)
+    })
+
+    it("removes nothing and rejects when the deletion fails", async () => {
+      answer(() => {
+        throw createError({ status: 401 })
+      })
+      const store = setup()
+      const before = ids(store)
+
+      await expect(store.deleteEvents([1, 2])).rejects.toThrow()
+
+      expect(ids(store)).toEqual(before)
+      expect(store.isDeletingEvent).toBe(false)
     })
   })
 
@@ -1984,6 +2233,33 @@ describe("orphaned and broken events", () => {
     const store = setup(calendar({ eras: [moons] }))
 
     expect(store.formatBareDate({ day: 21, month: -1, year: 5 }, "Quarto")).toBe("21 Quarto 3 AL")
+  })
+
+  it("writes dates as the server does", () => {
+    const eras: Era[] = [
+      {
+        name: "Âge des Lunes",
+        acronym: "AL",
+        start: { day: 1, month: 0, year: 3 },
+        end: { day: 5, month: 1, year: 9 },
+        resetYears: true,
+        endsYear: true
+      }
+    ]
+    const dates = [-4, 0, 2, 3, 9, 10].flatMap((year) => [
+      { day: 4, month: 1, year },
+      { day: 21, month: 1, year },
+      { day: 21, month: -1, year }
+    ])
+    for (const shape of [calendar(), calendar({ eras })]) {
+      const store = setup(shape)
+      const { months, leapRules = [], eras = null } = shape
+      const write = dateWriter({ months, leapRules, eras })
+      for (const date of dates) {
+        expect(write(date)).toBe(store.formatBareDate(date))
+        expect(write(date, "Quarto")).toBe(store.formatBareDate(date, "Quarto"))
+      }
+    }
   })
 
   it("opens the event dialog on an orphaned event, with dates that exist", () => {

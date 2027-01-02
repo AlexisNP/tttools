@@ -103,6 +103,7 @@ describe("events of a hidden category", () => {
 
   it("tells the GM the event is hidden anyway, unless they hide it themselves", async () => {
     const store = useCalendar()
+    store.categories = [secret]
     store.eventSkeleton = {
       title: "Plot",
       startDate: { day: 1, month: 0, year: 5 },
@@ -110,12 +111,12 @@ describe("events of a hidden category", () => {
     }
     const wrapper = await mountSuspended(CalendarFormCreateEvent, { attachTo: document.body })
 
-    expect(wrapper.find('[data-testid="private-by-category"]').text()).toBe(
-      "Already hidden, because its category secret is hidden."
+    expect(wrapper.find('[data-testid="event-category-private"]').text()).toBe(
+      "Secret is hidden, so only you will see this event. Close its eye to show the event without it."
     )
 
     await wrapper.find("#new-event-visibility").trigger("click")
-    expect(wrapper.find('[data-testid="private-by-category"]').exists()).toBe(false)
+    expect(wrapper.find('[data-testid="event-category-private"]').exists()).toBe(false)
   })
 
   it("says nothing for a public category", async () => {
@@ -123,7 +124,7 @@ describe("events of a hidden category", () => {
     store.eventSkeleton = { ...store.baseEvents.find((e) => e.id === 3)! }
     const wrapper = await mountSuspended(CalendarFormUpdateEvent, { attachTo: document.body })
 
-    expect(wrapper.find('[data-testid="private-by-category"]').exists()).toBe(false)
+    expect(wrapper.find('[data-testid="event-category-private"]').exists()).toBe(false)
   })
 })
 

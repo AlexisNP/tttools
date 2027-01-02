@@ -11,6 +11,9 @@ definePageMeta({
 const route = useRoute()
 const { calendar, status: calendarStatus } = await useMyCalendar(String(route.params.id))
 
+const { selectLinkedDay } = useCalendar()
+onMounted(selectLinkedDay)
+
 const isLoading = computed(() => calendarStatus.value === "pending")
 </script>
 
