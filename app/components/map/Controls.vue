@@ -1,6 +1,13 @@
 <script lang="ts" setup>
 import type { ComponentPublicInstance } from "vue"
-import { PhArrowUUpLeft, PhCornersOut, PhGraph, PhMinus, PhPlus } from "@phosphor-icons/vue"
+import {
+  PhArrowUUpLeft,
+  PhCornersOut,
+  PhGraph,
+  PhMinus,
+  PhPictureInPicture,
+  PhPlus
+} from "@phosphor-icons/vue"
 import { useVueFlow } from "@xyflow/vue"
 
 const { fit } = defineProps<{
@@ -8,9 +15,12 @@ const { fit } = defineProps<{
   readOnly?: boolean
   canArrange?: boolean
   canUndo?: boolean
+  hasOverview?: boolean
 }>()
 
 const emit = defineEmits<{ arrange: []; undo: [] }>()
+
+const isOverviewOpen = defineModel<boolean>("overview", { required: true })
 
 const { zoomIn, zoomOut, fitView } = useVueFlow()
 
@@ -28,11 +38,28 @@ function undo() {
 </script>
 
 <template>
-  <div class="pointer-events-none absolute inset-x-4 bottom-4 z-5 flex items-end gap-2">
+  <div
+    class="@container pointer-events-none absolute bottom-4 left-4 z-5 flex items-end gap-2"
+    :class="hasOverview && isOverviewOpen ? 'right-60' : 'right-4'"
+  >
     <div
       class="pointer-events-auto grid shrink-0 rounded-md border border-border bg-card"
       data-testid="map-controls"
     >
+      <UiButton
+        v-if="hasOverview"
+        type="button"
+        size="icon-sm"
+        variant="ghost"
+        class="aria-pressed:bg-muted"
+        :title="$t('entity.map.overview')"
+        :aria-label="$t('entity.map.overview')"
+        :aria-pressed="isOverviewOpen"
+        data-testid="map-overview-toggle"
+        @click="isOverviewOpen = !isOverviewOpen"
+      >
+        <PhPictureInPicture size="16" weight="bold" />
+      </UiButton>
       <UiButton
         v-for="{ key, icon, run } in actions"
         :key
@@ -77,13 +104,13 @@ function undo() {
           @click="undo"
         >
           <PhArrowUUpLeft size="18" />
-          <span class="md:hidden">{{ $t("entity.map.undo") }}</span>
-          <span class="max-md:hidden">{{ $t("entity.map.undoArrange") }}</span>
+          <span class="@sm:hidden">{{ $t("entity.map.undo") }}</span>
+          <span class="@max-sm:hidden">{{ $t("entity.map.undoArrange") }}</span>
         </UiButton>
       </div>
       <p
         v-else
-        class="mb-2 ml-1 min-w-0 text-caption text-muted-foreground max-md:hidden"
+        class="mb-2 ml-1 min-w-0 text-caption text-muted-foreground @max-sm:hidden"
         data-testid="map-hint"
       >
         {{ $t("entity.map.hint") }}

@@ -121,6 +121,36 @@ export const kitVisitorMapRelationships = kitMapRelationships.filter(
   ({ hidden, target }) => !hidden && seen(target)
 )
 
+const crew = [
+  "Aldric",
+  "Brune",
+  "Corentin",
+  "Dame Éloïse",
+  "Fenn",
+  "Hask",
+  "Odile",
+  "Tobin",
+  "Ysolde"
+].map((name, index) => character(index + 6, name))
+
+export const kitLargeMapItems: MapItem[] = [
+  ...kitMapItems,
+  ...crew.map((target, index) => ({
+    target,
+    x: 1300 + (index % 3) * 300,
+    y: Math.floor(index / 3) * 240
+  }))
+]
+
+export const kitLargeMapRelationships: MapRelationship[] = [
+  ...kitMapRelationships,
+  towards(13, crew[0]!.id, oana, "cousin"),
+  towards(14, crew[1]!.id, crew[0]!, "rival"),
+  towards(15, crew[4]!.id, crew[3]!, "valet"),
+  towards(16, crew[3]!.id, kitEvents.pact, "messenger"),
+  towards(17, crew[8]!.id, crew[7]!, "oldest friend")
+]
+
 export function kitLink(
   relationships: MapRelationship[],
   start: RelationshipTarget,

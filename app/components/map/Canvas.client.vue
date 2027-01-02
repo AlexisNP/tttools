@@ -13,6 +13,7 @@ import {
   type VueFlowInstance
 } from "@xyflow/vue"
 import "@xyflow/vue/base.css"
+import { useStorage } from "@vueuse/core"
 import { MAP_REACH, type MapItem, type MapRelationship } from "@@/models/RelationshipMaps"
 import type { RelationshipTarget } from "@@/models/Relationships"
 import { MapArrow as ArrowOnMap, MapItem as ItemOnMap } from "#components"
@@ -33,6 +34,7 @@ type ArrowEdge = Edge<{
 }>
 
 const FIT = { padding: "8%", maxZoom: 1 } as const
+const OVERVIEW_FROM = 13
 const FIRST_VIEW = { ...FIT, minZoom: 0.7 } as const
 
 const {
@@ -57,6 +59,10 @@ const emit = defineEmits<{
 }>()
 
 const id = useId()
+
+const { isMd } = useScreen()
+const hasOverview = computed(() => isMd.value && items.length >= OVERVIEW_FROM)
+const isOverviewOpen = useStorage("map-overview", true)
 
 const canvas = useTemplateRef<ComponentPublicInstance>("canvas")
 const element = computed(() => canvas.value?.$el as HTMLElement | undefined)
@@ -266,7 +272,7 @@ const edgeTypes = { arrow: ArrowType }
     :connection-line-type="ConnectionLineType.Straight"
     :is-valid-connection
     :default-marker-color="null"
-    :min-zoom="0.2"
+    :min-zoom="0.05"
     :max-zoom="2"
     fit-view
     :fit-view-options="FIRST_VIEW"
@@ -279,11 +285,14 @@ const edgeTypes = { arrow: ArrowType }
     @node-drag-stop="handleDragStop"
     @pane-click="emit('select', undefined)"
   >
+    <MapOverview v-if="hasOverview && isOverviewOpen" />
     <MapControls
+      v-model:overview="isOverviewOpen"
       :fit="FIT"
       :read-only
       :can-arrange="items.length > 1"
       :can-undo
+      :has-overview
       @arrange="handleArrange"
       @undo="handleUndo"
     />

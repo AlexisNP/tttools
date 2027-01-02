@@ -328,6 +328,92 @@ describe("relationship maps", async () => {
     await page.close()
   })
 
+  it("moves around a large map from its overview, which stays closed once closed", async () => {
+    const world = await createWorld(gm)
+    const people = []
+    for (let index = 1; index <= 13; index++) {
+      people.push(await createCharacter(world.id, `Sailor ${index}.`))
+    }
+    for (const [index, { id }] of people.slice(1).entries()) {
+      await createRelationship(people[index]!.id, { characterId: id }, "captain")
+    }
+    const map = await createRelationshipMap(
+      world.id,
+      "Crew",
+      people.map(({ id }) => ({ characterId: id }))
+    )
+    const overview = (page: Page) => page.getByTestId("map-overview")
+    const isBeside = async (page: Page) => {
+      const undo = (await page.getByTestId("map-arrange-undo").boundingBox())!
+      const { x } = (await overview(page).boundingBox())!
+      return undo.x + undo.width <= x
+    }
+
+    const page = await open(gm, 1440, `/my/maps/${map.id}`)
+    await overview(page).getByRole("img", { name: "Overview of the map" }).waitFor()
+    await page.getByTestId("map-arrange").click()
+    await page.getByTestId("map-arrange-undo").waitFor()
+    await saved(page)
+    expect(await violations(page)).toEqual([])
+
+    for (let step = 0; step < 3; step++) await page.getByTestId("map-zoomIn").click()
+    const before = await middle(item(page, "Sailor 1."))
+    const [x, y] = await middle(overview(page))
+    await page.mouse.move(x, y)
+    await page.mouse.down()
+    await page.mouse.move(x + 30, y, { steps: 6 })
+    await page.mouse.up()
+    await expect
+      .poll(async () => (await middle(item(page, "Sailor 1.")))[0])
+      .toBeLessThan(before[0] - 60)
+
+    for (const width of [1024, 768]) {
+      await page.setViewportSize({ width, height: 900 })
+      await overview(page).waitFor()
+      expect(await isBeside(page), String(width)).toBe(true)
+      await fits(page)
+    }
+    await page.setViewportSize({ width: 1024, height: 900 })
+    await page.getByTestId("map-fit").click()
+    await item(page, "Sailor 1.").click()
+    await page.getByTestId("map-panel").waitFor()
+    await expect.poll(() => isBeside(page)).toBe(true)
+
+    await page.getByTestId("map-overview-toggle").click()
+    expect(await overview(page).count()).toBe(0)
+    await page.goto(url(`/maps/${map.short_id}`), { waitUntil: "hydration" })
+    await page.getByTestId("map-overview-toggle").waitFor()
+    expect(await overview(page).count()).toBe(0)
+    await page.getByTestId("map-overview-toggle").click()
+    await overview(page).waitFor()
+    await page.close()
+
+    const visitor = await open(null, 1440, `/maps/${map.short_id}`)
+    await overview(visitor).waitFor()
+    expect(await violations(visitor)).toEqual([])
+    await visitor.close()
+    const phone = await open(null, 375, `/maps/${map.short_id}`)
+    await phone.getByTestId("map-controls").waitFor()
+    expect(await phone.getByTestId("map-overview-toggle").count()).toBe(0)
+    expect(await overview(phone).count()).toBe(0)
+    await phone.getByTestId("map-fit").tap()
+    const areAllInside = async () => {
+      const frame = (await phone.getByTestId("map-drawing").boundingBox())!
+      const boxes = await phone
+        .getByTestId("map-item")
+        .evaluateAll((items) => items.map((element) => element.getBoundingClientRect().toJSON()))
+      return boxes.every(
+        ({ left, right, top, bottom }) =>
+          left >= frame.x &&
+          right <= frame.x + frame.width &&
+          top >= frame.y &&
+          bottom <= frame.y + frame.height
+      )
+    }
+    await expect.poll(areAllInside).toBe(true)
+    await phone.close()
+  })
+
   it.each([1440, 375])("leads from an event to its day on the calendar at %ipx", async (width) => {
     const world = await createWorld(gm)
     const calendar = await createCalendar(world.id)
