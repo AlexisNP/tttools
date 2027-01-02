@@ -7,6 +7,7 @@ defineProps<{
   selectedText: string
   clearText: string
   editText: string
+  editShortText?: string
 }>()
 
 const emit = defineEmits<{ clear: []; edit: [] }>()
@@ -30,13 +31,17 @@ const emit = defineEmits<{ clear: []; edit: [] }>()
     >
       {{ clearText }}
     </UiButton>
-    <UiButton
-      class="gap-1.5 max-md:w-full"
-      :data-testid="`${kind}-bulk-edit`"
-      @click="emit('edit')"
-    >
-      <PhPencilSimple size="16" aria-hidden="true" />
-      {{ editText }}
-    </UiButton>
+    <div class="flex gap-2 max-md:w-full">
+      <slot name="actions" />
+      <UiButton
+        class="gap-1.5 max-md:flex-auto"
+        :data-testid="`${kind}-bulk-edit`"
+        @click="emit('edit')"
+      >
+        <PhPencilSimple size="16" aria-hidden="true" />
+        <span v-if="editShortText" class="md:hidden">{{ editShortText }}</span>
+        <span :class="{ 'max-md:hidden': editShortText }">{{ editText }}</span>
+      </UiButton>
+    </div>
   </div>
 </template>

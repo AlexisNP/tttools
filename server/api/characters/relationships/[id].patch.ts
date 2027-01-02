@@ -19,5 +19,5 @@ export default defineEventHandler(async (event) => {
 
   if (error) throw relationshipWriteError(error)
 
-  return toSentRelationships([data])[0]
+  return toSentRelationships([data], await readEventDateWriters(client, [data]))[0]
 })

@@ -72,6 +72,14 @@ describe("calendar import and export", async () => {
     const today = built.today
     await createEvent(source.id, "Cult meeting", today, { category: secrets.id })
     await createEvent(source.id, "Hidden plot", today, { hidden: true })
+    const [feasts, plots] = await Promise.all([
+      createCategory(source.id, "Masked feasts", "amber"),
+      createCategory(source.id, "Masked plots", "violet")
+    ])
+    await createEvent(source.id, "Masked ball", today, {
+      categoryIds: [feasts.id, plots.id, secrets.id],
+      secretCategoryIds: [plots.id, secrets.id]
+    })
     await createEvent(source.id, "Library visit", today, {
       wiki: "https://example.com/candlekeep",
       description: '<p>Read <strong>everything</strong>.</p><script>alert("pwned")</script>'
@@ -123,12 +131,7 @@ describe("calendar import and export", async () => {
   /** Imports the file at `path` into the second world, and waits for its calendar's page */
   async function importFile(page: Page, path: string) {
     await page.goto(url(`/my/worlds/${toWorld}`), { waitUntil: "hydration" })
-    // The card is covered by a transparent button that takes the click
-    await page
-      .locator("li", { has: page.getByText(/Add (a|your first) calendar/) })
-      .locator("button")
-      .first()
-      .click()
+    await page.getByTestId("world-add-calendar").click()
     await page.getByTestId("template-import-input").setInputFiles(path)
     await expect.poll(() => page.getByText("Calendar imported").first().isVisible()).toBe(true)
     await page.waitForURL(/\/my\/calendars\/\d+/)
@@ -161,7 +164,7 @@ describe("calendar import and export", async () => {
       admin
         .from("calendar_events")
         .select(
-          "title, description, location, start_date, end_date, hidden, wiki, repeat, orphaned, category(name)"
+          "title, description, location, start_date, end_date, hidden, wiki, repeat, orphaned, category(name), links:calendar_event_categories_links(secret, category:calendar_event_categories(name))"
         )
         .eq("calendar_id", id)
         .order("title")
@@ -171,7 +174,10 @@ describe("calendar import and export", async () => {
       months: months.data,
       categories: categories.data,
       moons: moons.data,
-      events: events.data
+      events: events.data?.map(({ links, ...event }) => ({
+        ...event,
+        links: links.map((link) => JSON.stringify(link)).sort()
+      }))
     }
   }
 
@@ -196,6 +202,14 @@ describe("calendar import and export", async () => {
     expect(imported.events!.find(({ title }) => title === "Council")?.description).toBe(
       `<p>With ${characterLink}.</p>`
     )
+
+    expect(imported.events!.find(({ title }) => title === "Masked ball")).toMatchObject({
+      category: { name: "Masked feasts" },
+      links: [
+        JSON.stringify({ secret: true, category: { name: "Masked plots" } }),
+        JSON.stringify({ secret: true, category: { name: "Secrets" } })
+      ]
+    })
 
     const { data: world } = await admin.from("calendars").select("world_id").eq("id", id).single()
     expect(world!.world_id).toBe(toWorld)
@@ -236,17 +250,16 @@ describe("calendar import and export", async () => {
     expect(json.calendar.categories.map(({ name }: { name: string }) => name)).not.toContain(
       "Secrets"
     )
+    expect(titles).toContain("Masked ball")
+    expect(JSON.stringify(json)).toContain("Masked feasts")
+    expect(JSON.stringify(json)).not.toMatch(/Masked plots|"secret"/)
     expect(json.calendar.moons.map(({ name }: { name: string }) => name)).toEqual(["Selûne"])
     await page.close()
   })
 
   it("refuses a file that is not a calendar, and lets the GM try another one", async () => {
     const page = await openPage(`/my/worlds/${toWorld}`, 375)
-    await page
-      .locator("li", { has: page.getByText(/Add (a|your first) calendar/) })
-      .locator("button")
-      .first()
-      .click()
+    await page.getByTestId("world-add-calendar").click()
     const before = (await admin.from("calendars").select("id").eq("world_id", toWorld)).data!
 
     await page.getByTestId("template-import-input").setInputFiles({

@@ -1,12 +1,5 @@
 <script lang="ts" setup>
-import type { AcceptableValue } from "reka-ui"
-import {
-  DATE_SHIFT_MAX,
-  dateShiftSchema,
-  dateShiftUnits,
-  type DateShift,
-  type DateShiftUnit
-} from "@@/models/Date"
+import { DATE_SHIFT_MAX, dateShiftSchema, type DateShift, type DateShiftUnit } from "@@/models/Date"
 import { PhArrowRight, PhCalendarPlus } from "@phosphor-icons/vue"
 
 /**
@@ -33,23 +26,14 @@ const operation = useState("calendar-sidebar-math", () => ({
 }))
 
 /** Weeks only for calendars that have them */
-const units = computed(() => dateShiftUnits.filter((unit) => unit !== "weeks" || hasWeeks.value))
 const unit = computed<DateShiftUnit>(() =>
-  units.value.includes(operation.value.unit) ? operation.value.unit : "days"
+  operation.value.unit === "weeks" && !hasWeeks.value ? "days" : operation.value.unit
 )
 
 const directions = computed(() => [
   { value: "add" as const, label: t("entity.calendar.sidebar.add") },
   { value: "subtract" as const, label: t("entity.calendar.sidebar.subtract") }
 ])
-
-function setAmount(value: string | number) {
-  operation.value.amount = String(value)
-}
-
-function setUnit(value: AcceptableValue) {
-  operation.value.unit = value as DateShiftUnit
-}
 
 /** The move, once the amount reads as a whole number within the limit */
 const shift = computed<DateShift | null>(() => {
@@ -64,10 +48,6 @@ const shift = computed<DateShift | null>(() => {
 
 /** Only once something is typed: an emptied field is being typed in */
 const hasAmountError = computed(() => !shift.value && operation.value.amount.trim() !== "")
-const amountErrorId = useId()
-
-/** For the units' plural: "1 day", "3 days" */
-const amountCount = computed(() => Math.abs(Number(operation.value.amount)) || 0)
 
 const result = computed(() => (shift.value ? shiftDate(sidebarDate.value, shift.value) : null))
 
@@ -112,37 +92,13 @@ const max = computed(() => new Intl.NumberFormat(locale.value).format(DATE_SHIFT
         :aria-label="t('entity.calendar.sidebar.operation')"
       />
 
-      <div class="grid grid-cols-2 gap-2">
-        <UiInput
-          :model-value="operation.amount"
-          type="number"
-          min="0"
-          :max="DATE_SHIFT_MAX"
-          step="1"
-          :aria-label="t('entity.calendar.sidebar.amount')"
-          :aria-invalid="hasAmountError || undefined"
-          :aria-describedby="hasAmountError ? amountErrorId : undefined"
-          data-testid="sidebar-math-amount"
-          @update:model-value="setAmount"
-        />
-        <UiSelect :model-value="unit" @update:model-value="setUnit">
-          <UiSelectTrigger
-            :aria-label="t('entity.calendar.sidebar.unit')"
-            data-testid="sidebar-math-unit"
-          >
-            <UiSelectValue />
-          </UiSelectTrigger>
-          <UiSelectContent>
-            <UiSelectItem v-for="option in units" :key="option" :value="option">
-              {{ t(`entity.calendar.sidebar.units.${option}`, amountCount) }}
-            </UiSelectItem>
-          </UiSelectContent>
-        </UiSelect>
-      </div>
-
-      <FieldError v-if="hasAmountError" :id="amountErrorId" data-testid="sidebar-math-error">
-        {{ t("entity.calendar.sidebar.amountError", { max }) }}
-      </FieldError>
+      <CalendarInputDateShift
+        v-model:amount="operation.amount"
+        :unit
+        test-id="sidebar-math"
+        :error="hasAmountError ? t('entity.calendar.sidebar.amountError', { max }) : null"
+        @update:unit="operation.unit = $event"
+      />
     </div>
 
     <template v-if="result">

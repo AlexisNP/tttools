@@ -1,4 +1,5 @@
 import { z } from "zod"
+import type { RPGColor } from "./Color"
 import { RELATIONSHIP_TARGETS, type RelationshipTarget } from "./Relationships"
 import type { World } from "./World"
 
@@ -17,6 +18,7 @@ export interface MapRelationship {
   id: number
   name: string
   hidden: boolean
+  color?: RPGColor | null
   sourceId: number
   target: Pick<RelationshipTarget, "type" | "id">
 }

@@ -108,7 +108,7 @@ function editCalendar() {
  * Downloads the calendar as a file, read again first: events added or changed since the page
  * loaded are only in the store
  */
-async function exportAs(format: CalendarExportFormat) {
+async function exportAs(format: ExportFormat) {
   const id = activeCalendar.value?.id
   if (!id) return
 
@@ -285,7 +285,7 @@ async function exportAs(format: CalendarExportFormat) {
 
           <div class="flex flex-wrap gap-2">
             <UiButton
-              v-for="format in calendarExportFormats"
+              v-for="format in exportFormats"
               :key="format"
               variant="outline"
               class="gap-2"

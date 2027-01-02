@@ -65,7 +65,7 @@ describe("a calendar's characters in the API", async () => {
     await Promise.all([gm, other, moderator].map(deleteUser))
   })
 
-  it("gives those with a date in this calendar, and what their card needs", async () => {
+  it("gives those of this calendar, dated or not, and what their card needs", async () => {
     const elsewhere = await createCalendar(world.id)
     const crew = await createCharacterCategory(world.id, "Crew", { color: "sky" })
     const [shown] = await Promise.all([
@@ -87,7 +87,8 @@ describe("a calendar's characters in the API", async () => {
     expect(error).toBeNull()
 
     const visitor = await read(null)
-    expect(visitor?.characters).toEqual([
+    expect(visitor?.characters.map(({ name }) => name).toSorted()).toEqual(["Ilse", "Undated"])
+    expect(visitor?.characters.filter(({ id }) => id === shown.id)).toEqual([
       {
         id: shown.id,
         shortId: shown.short_id,
@@ -101,7 +102,10 @@ describe("a calendar's characters in the API", async () => {
         categories: [{ id: crew.id, name: "Crew", color: "sky", hidden: false }]
       }
     ])
-    expect((await read(gm))?.characters.map(({ name }) => name)).toEqual(["Ilse"])
+    expect((await read(gm))?.characters.map(({ name }) => name).toSorted()).toEqual([
+      "Ilse",
+      "Undated"
+    ])
 
     const partial = await call(gm, "GET", `/api/calendars/query?id=${calendar.id}`)
     expect(partial.body.data).not.toHaveProperty("characters")
@@ -118,7 +122,7 @@ describe("a calendar's characters in the API", async () => {
     const [hiddenOne, noDeath, noBirth, moderated] = await Promise.all([
       add("Secret-private"),
       add("Hidden death", { death: null }),
-      add("Secret-unborn", { birth: null, death: null }),
+      add("Hidden birth", { birth: null, death: null }),
       add("Secret-moderated", { moderation_hidden_at: new Date().toISOString() })
     ])
     await Promise.all([
@@ -145,8 +149,10 @@ describe("a calendar's characters in the API", async () => {
 
     for (const user of [null, other, moderator]) {
       const answer = await read(user, secrets)
-      expect(answer?.characters.map(({ name }) => name)).toEqual(["Hidden death"])
-      expect(answer?.characters[0]).toMatchObject({ birth, death: null })
+      const seen = (id: number) => answer?.characters.find((one) => one.id === id)
+      expect(answer?.characters).toHaveLength(2)
+      expect(seen(noDeath.id)).toMatchObject({ birth, death: null })
+      expect(seen(noBirth.id)).toMatchObject({ birth: null, death: null })
       expect(JSON.stringify(answer?.characters)).not.toMatch(
         /Secret|777[12]|hidden_?(birth|death|dates)|moderation/i
       )
@@ -238,11 +244,9 @@ describe("a calendar's characters in the API", async () => {
       expect(visitor.description).toBe(
         `<p>${mention(dated)}, ${mention(undated)}, ${mention(abroad)}, Private, Moderated, Foreign, ${mention(undated)}</p>`
       )
-      expect(new Set(visitor.mentioned.map(({ name }) => name))).toEqual(
-        new Set(["Undated", "Abroad"])
-      )
-      expect(visitor.characters).toEqual(["Dated"])
-      expect(visitor.mentioned.map(({ death }) => death)).toEqual([null, null])
+      expect(visitor.mentioned.map(({ name }) => name)).toEqual(["Abroad"])
+      expect(visitor.characters.toSorted()).toEqual(["Dated", "Undated"])
+      expect(visitor.mentioned.map(({ death }) => death)).toEqual([null])
       for (const { short_id } of [secret, moderated, foreign]) {
         expect(visitor.text).not.toContain(short_id)
       }

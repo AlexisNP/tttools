@@ -24,6 +24,7 @@ import {
 const ALLOWED = [
   "DELETE /api/account/deletion",
   "DELETE /api/calendars/[id]",
+  "DELETE /api/calendars/[id]/events",
   "DELETE /api/calendars/events/[id]",
   "DELETE /api/characters/[id]",
   "DELETE /api/characters/relationships/[id]",
@@ -116,6 +117,14 @@ describe("banned accounts in the API", async () => {
       [
         "PATCH /api/worlds/[id]/characters",
         { ids: [characterId], changes: { hidden: true } },
+        world.id
+      ],
+      [
+        "POST /api/worlds/[id]/characters",
+        {
+          categories: [],
+          characters: [{ ...character(), categories: [], sections: [], relationships: [] }]
+        },
         world.id
       ],
       ["PATCH /api/characters/[id]", character(), characterId],
@@ -277,6 +286,19 @@ describe("banned accounts in the API", async () => {
     const doomedWorld = await createWorld(banned)
     const doomedCalendar = await createCalendar(doomedWorld.id)
     const doomedEvent = await createEvent(doomedCalendar.id, "Doomed")
+    const doomedEvents = [
+      (await createEvent(doomedCalendar.id, "Doomed too")).id,
+      (await createEvent(doomedCalendar.id, "Doomed as well")).id
+    ]
+    const bulkDeletion = await call(
+      banned,
+      "DELETE",
+      `/api/calendars/${doomedCalendar.id}/events`,
+      {
+        ids: doomedEvents
+      }
+    )
+    expect(bulkDeletion.body).toEqual({ deleted: 2 })
     const doomedCharacter = await createCharacter(doomedWorld.id, "Doomed")
     const doomedSection = await createSection(doomedCharacter.id, "Doomed")
     const doomedRelationship = await createRelationship(

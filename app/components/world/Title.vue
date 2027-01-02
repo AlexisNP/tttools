@@ -1,7 +1,7 @@
 <script lang="ts" setup>
 import { PhPencil } from "@phosphor-icons/vue"
 
-defineProps<{ name: string }>()
+defineProps<{ name: string; editable?: boolean }>()
 
 const emit = defineEmits<{ "on-edit": [] }>()
 </script>
@@ -14,7 +14,7 @@ const emit = defineEmits<{ "on-edit": [] }>()
       </Heading>
     </div>
 
-    <UiTooltipProvider :delay-duration="250">
+    <UiTooltipProvider v-if="editable" :delay-duration="250">
       <UiTooltip>
         <UiTooltipTrigger as-child>
           <UiButton

@@ -81,23 +81,33 @@ describe("account settings", async () => {
       await page.getByTestId("account-closed").waitFor()
     }
 
-    it("downloads everything the account holds, private content included", async () => {
-      const page = await open("/my/account", user)
+    async function downloadArchive(page: Page) {
       const [file] = await Promise.all([
         page.waitForEvent("download"),
         page.getByTestId("account-export").click()
       ])
       expect(file.suggestedFilename()).toMatch(/^tttools-data-\d{4}-\d{2}-\d{2}\.zip$/)
+      return unzipSync(await readFile(await file.path()))
+    }
 
-      const files = unzipSync(await readFile(await file.path()))
+    it("downloads everything the account holds, private content included", async () => {
+      const page = await open("/my/account", user)
+      const files = await downloadArchive(page)
       const calendarPath = Object.keys(files).find((path) =>
         path.startsWith(`calendars/${calendar.id}-`)
       )!
-      const portraitPath = `portraits/${characterId}.webp`
+      const charactersPath = Object.keys(files).find((path) =>
+        path.startsWith(`characters/${worldId}-`)
+      )!
       expect(Object.keys(files).sort()).toEqual(
-        ["README.txt", calendarPath, "data.json", portraitPath].sort()
+        ["README.txt", calendarPath, charactersPath, "data.json"].sort()
       )
-      expect(strFromU8(files[portraitPath]!)).toBe("image")
+      const characters = unzipSync(files[charactersPath]!)
+      expect(Object.keys(characters).sort()).toEqual(["characters.json", "portraits/1.webp"])
+      expect(strFromU8(characters["portraits/1.webp"]!)).toBe("image")
+      expect(JSON.parse(strFromU8(characters["characters.json"]!)).characters).toMatchObject([
+        { name: "Ysolde Marrow", hidden: true, portrait: "portraits/1.webp" }
+      ])
 
       const data = JSON.parse(strFromU8(files["data.json"]!))
       expect(data.account.email).toBe(user.email)
@@ -122,6 +132,9 @@ describe("account settings", async () => {
       await page.goto(url("/my/account"), { waitUntil: "hydration" })
       await closeAccount(page)
       expect(await visitorTitle()).toContain("Calendar not found")
+      expect(Object.keys(await downloadArchive(page)).map((path) => path.split("/")[0])).toEqual(
+        expect.arrayContaining(["README.txt", "data.json", "calendars", "characters"])
+      )
 
       for (const path of ["/my", `/my/worlds/${worldId}`, `/my/calendars/${calendar.id}`]) {
         await page.goto(url(path), { waitUntil: "hydration" })

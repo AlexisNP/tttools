@@ -26,7 +26,7 @@ export function relationshipPath(
   from: Box,
   to: Box,
   isMutual: boolean
-): { path: string; label: Point } {
+): { path: string; label: Point; end: Point; angle: number } {
   const dx = to.x - from.x
   const dy = to.y - from.y
   const length = Math.hypot(dx, dy) || 1
@@ -42,6 +42,8 @@ export function relationshipPath(
     label: {
       x: (start.x + 2 * control.x + end.x) / 4,
       y: (start.y + 2 * control.y + end.y) / 4
-    }
+    },
+    end,
+    angle: Math.atan2(end.y - control.y, end.x - control.x)
   }
 }

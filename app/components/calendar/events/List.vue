@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-import { PhArrowsInLineVertical, PhArrowsOutLineVertical } from "@phosphor-icons/vue"
+import { PhArrowsInLineVertical, PhArrowsOutLineVertical, PhTrash } from "@phosphor-icons/vue"
 import type { CalendarEvent } from "@@/models/CalendarEvent"
 import { sortCategories } from "@@/models/Category"
 import { pageOfGroups } from "~/utils/category/categoryGroups"
@@ -29,6 +29,8 @@ const orders = computed(() => [
 const openIds = ref<string[]>([])
 
 const isBulkDialogOpen = ref(false)
+const isDeleting = ref(false)
+const hasOpenedDelete = useOpenedOnce(isDeleting)
 
 const listStart = useTemplateRef<HTMLElement>("listStart")
 const searchField = useTemplateRef("searchField")
@@ -46,14 +48,16 @@ const listed = computed(() =>
     visibility: visibility.value
   })
 )
-const page = useListPage(() => listed.value.length, EVENTS_PER_PAGE)
-const groups = computed(() =>
-  pageOfGroups(
-    groupEvents(listed.value, categories.value, order.value),
-    page.value,
-    EVENTS_PER_PAGE
-  )
-)
+const allGroups = computed(() => {
+  const shown =
+    category.value === "all"
+      ? categories.value
+      : categories.value.filter(({ id }) => String(id) === category.value)
+  return groupEvents(listed.value, shown, order.value)
+})
+const lineCount = computed(() => allGroups.value.reduce((sum, { total }) => sum + total, 0))
+const page = useListPage(() => lineCount.value, EVENTS_PER_PAGE)
+const groups = computed(() => pageOfGroups(allGroups.value, page.value, EVENTS_PER_PAGE))
 
 const openCount = computed(() => {
   const open = new Set(openIds.value)
@@ -241,7 +245,7 @@ function edit(event: CalendarEvent) {
           :key="event.id"
           :event
           :selected="isSelected(event)"
-          :show-category="group.key === 'date'"
+          :group="group.key"
           @update:selected="select(event, $event)"
           @edit="edit(event)"
           @delete="deleteListedEvent(event)"
@@ -251,7 +255,7 @@ function edit(event: CalendarEvent) {
 
     <ListPagination
       :page
-      :total="listed.length"
+      :total="lineCount"
       :page-size="EVENTS_PER_PAGE"
       class="mt-6 max-md:justify-center"
       data-testid="events-pagination"
@@ -278,13 +282,34 @@ function edit(event: CalendarEvent) {
           selectedEvents.length
         )
       "
+      :edit-short-text="t('ui.action.edit')"
       @clear="clearSelection"
       @edit="isBulkDialogOpen = true"
-    />
+    >
+      <template #actions>
+        <UiButton
+          type="button"
+          variant="destructive"
+          class="gap-1.5 max-md:flex-auto"
+          data-testid="events-bulk-delete"
+          @click="isDeleting = true"
+        >
+          <PhTrash size="16" aria-hidden="true" />
+          {{ t("ui.action.delete") }}
+        </UiButton>
+      </template>
+    </ListBulkBar>
     <CalendarEventsBulkDialog
       v-model:open="isBulkDialogOpen"
       :events="selectedEvents"
       @saved="setAllSelected(false)"
+      @close-auto-focus="restoreFocus"
+    />
+    <LazyCalendarEventsDeleteDialog
+      v-if="hasOpenedDelete"
+      v-model:open="isDeleting"
+      :events="selectedEvents"
+      @deleted="setAllSelected(false)"
       @close-auto-focus="restoreFocus"
     />
   </div>

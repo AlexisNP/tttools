@@ -20,6 +20,14 @@ describe("relationshipPath", () => {
     expect(back.label.x).toBeCloseTo(there.label.x)
   })
 
+  it("gives the end of the arrow and the way it points", () => {
+    const right = relationshipPath(box(0, 0), box(400, 0), false)
+    expect(right.end).toEqual({ x: 344, y: 0 })
+    expect(right.angle).toBe(0)
+    expect(relationshipPath(box(0, 0), box(0, 300), false).angle).toBeCloseTo(Math.PI / 2)
+    expect(relationshipPath(box(0, 0), box(400, 0), true).angle).toBeLessThan(0)
+  })
+
   it("starts and ends just outside each box, whatever the direction", () => {
     for (const [x, y] of [
       [400, 0],

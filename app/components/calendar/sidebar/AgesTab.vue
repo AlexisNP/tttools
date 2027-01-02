@@ -1,5 +1,6 @@
 <script lang="ts" setup>
 import { PhMagnifyingGlass, PhPushPin } from "@phosphor-icons/vue"
+import type { CalendarCharacter } from "@@/models/Characters"
 
 const PAGE_SIZE = 50
 
@@ -13,7 +14,7 @@ const {
   characterLink
 } = useCalendar()
 const { closeSidebar } = useUiStore()
-const { sidebarDate, charactersWithAge, isDetailsOpen, details } = storeToRefs(useCalendar())
+const { sidebarDate, listedCharacters, isDetailsOpen, details } = storeToRefs(useCalendar())
 
 const list = useTemplateRef<HTMLUListElement>("list")
 const searchInput = useTemplateRef<{ $el: HTMLInputElement }>("searchInput")
@@ -26,10 +27,15 @@ watch(query, () => {
 
 const found = computed(() => {
   const search = toSearchText(query.value)
-  return charactersWithAge.value.filter(({ name }) => toSearchText(name).includes(search))
+  return listedCharacters.value.filter(({ name }) => toSearchText(name).includes(search))
 })
 
 const rows = computed(() => found.value.slice(0, shownCount.value))
+
+function agesOnDate(character: CalendarCharacter) {
+  const age = getCharacterAge(character, sidebarDate.value)
+  return age ? [age] : []
+}
 
 watch(
   () => (isDetailsOpen.value && details.value?.kind === "event" ? details.value.event : null),
@@ -94,11 +100,12 @@ async function showMore() {
       >
         <CalendarCharacterAge
           :character
-          :ages="[getCharacterAge(character, sidebarDate)!]"
+          :ages="agesOnDate(character)"
           :link="characterLink(character)"
           @go="showCalendar"
         >
           <UiButton
+            v-if="character.birth"
             variant="ghost"
             size="icon-sm"
             class="shrink-0"

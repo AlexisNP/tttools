@@ -1,5 +1,4 @@
 import type { RPGDate } from "@@/models/Date"
-import type { Category } from "@@/models/Category"
 import type { Moon } from "@@/models/Moon"
 import { moonPhaseOn, type MoonPhase } from "#shared/utils/calendar"
 import { useCalendarFlag, useCalendarPreference } from "./preferences"
@@ -20,9 +19,8 @@ export const CHARACTER_DATES_MAX = 50
 export function useCalendarDisplay({
   activeCalendar,
   moons,
-  categories,
   frame
-}: Pick<CalendarStructure, "activeCalendar" | "moons" | "categories" | "frame">) {
+}: Pick<CalendarStructure, "activeCalendar" | "moons" | "frame">) {
   /**
    * Calendars whose moons the viewer hid on this browser, by id, most recent last. A cookie
    * rather than local storage: the server renders the month view, and has to leave the moons out
@@ -94,13 +92,6 @@ export function useCalendarDisplay({
     return shownMoons.value.map((moon) => ({ moon, phase: moonPhaseOn(moon, date, frame.value) }))
   }
 
-  /** The categories viewers see: private ones left out in the guest preview */
-  const shownCategories = computed<Category[]>(() =>
-    isGuestPreview.value
-      ? categories.value.filter((category) => !category.hidden)
-      : categories.value
-  )
-
   return {
     hideMoons,
     setHideMoons,
@@ -110,8 +101,7 @@ export function useCalendarDisplay({
     setGuestPreview,
     shownMoons,
     hasMoons,
-    getMoonPhases,
-    shownCategories
+    getMoonPhases
   }
 }
 

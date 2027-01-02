@@ -6,7 +6,7 @@ import type { World } from "@@/models/World"
 import ErrorPage from "~/error.vue"
 import ExplorePage from "~/pages/explore.vue"
 import WorldPage from "~/pages/my/worlds/[id]/index.vue"
-import { calendar, claims, GM_ID } from "../../fixtures"
+import { calendar, claims, GM_ID, OTHER_USER_ID } from "../../fixtures"
 import { byTestId, text } from "../../helpers"
 
 const { user } = await vi.hoisted(async () => {
@@ -26,9 +26,9 @@ afterEach(() => {
 })
 
 describe("world page", () => {
-  async function mountWorld(data: Partial<World> | null) {
+  async function mountWorld(data: Partial<World> | null, viewerId = GM_ID) {
     const id = ++nextId
-    user.value = claims(GM_ID)
+    user.value = claims(viewerId)
     registerEndpoint("/api/worlds/query", () => ({
       data: data && { id, name: "The Shattered Coast", gmId: GM_ID, state: "published", ...data }
     }))
@@ -67,6 +67,16 @@ describe("world page", () => {
     expect(page.findAll("h1").map((title) => title.text())).toEqual(["The Shattered Coast"])
     expect(page.findAll('[data-testid="world-edit"]')).toHaveLength(1)
   })
+
+  it.each([{ scene: "tide" as const }, { bannerPath: "1/a.webp" }])(
+    "has no edit button for someone who does not own the world (%o)",
+    async (data) => {
+      const page = await mountWorld(data, OTHER_USER_ID)
+
+      expect(page.get("h1").text()).toBe("The Shattered Coast")
+      expect(page.find('[data-testid="world-edit"]').exists()).toBe(false)
+    }
+  )
 
   it("shows the pattern when the world is not found", async () => {
     const page = await mountWorld(null)

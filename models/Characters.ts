@@ -1,7 +1,14 @@
 import { z } from "zod"
 import type { Calendar } from "./CalendarConfig"
 import { eventWikiSchema } from "./CalendarEvent"
-import { CATEGORY_MAX, addCategoryIssues, calendarCategorySchema, type Category } from "./Category"
+import {
+  CATEGORY_MAX,
+  addCategoryIssues,
+  calendarCategorySchema,
+  categoryIdsSchema,
+  hasPrivateCategory,
+  type LinkedCategory
+} from "./Category"
 import { dateSchema, type RPGDate } from "./Date"
 import { imageIssues, type ImageFile } from "./Image"
 import type { Moderation } from "./Moderation"
@@ -31,10 +38,6 @@ export interface CharacterSection {
   hidden: boolean
 }
 
-export interface CharacterCategory extends Category {
-  secret?: boolean
-}
-
 export type CharacterMap = Pick<RelationshipMap, "id" | "shortId" | "name" | "hidden">
 
 export interface Character {
@@ -56,8 +59,9 @@ export interface Character {
   world?: World
   sections?: CharacterSection[]
   relationships?: Relationship[]
+  hasEventRelationships?: boolean
   maps?: CharacterMap[]
-  categories?: CharacterCategory[]
+  categories?: LinkedCategory[]
   moderation?: Moderation | null
   createdAt?: string
   updatedAt?: string | null
@@ -79,10 +83,6 @@ export type CalendarCharacter = Pick<
   | "categories"
   | "moderation"
 >
-
-const categoryIdsSchema = z
-  .array(z.number().int().positive())
-  .refine((ids) => new Set(ids).size === ids.length, { message: "A category is sent twice" })
 
 export const characterSchema = z.object({
   name: z.string().trim().min(1).max(CHARACTER_NAME_MAX),
@@ -155,11 +155,7 @@ export function isPrivateCharacter({
   hidden,
   categories
 }: Pick<Character, "hidden" | "categories">): boolean {
-  return hidden || !!categories?.some((category) => category.hidden)
-}
-
-export function isSecretCategory({ hidden, secret }: CharacterCategory): boolean {
-  return !!secret && !hidden
+  return hidden || hasPrivateCategory(categories ?? [])
 }
 
 export function isYearOnly(date: RPGDate): boolean {

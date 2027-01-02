@@ -28,6 +28,12 @@ const events = [
   event(5, { category: wars, hidden: true })
 ]
 
+const several = [
+  event(1, { category: wars, secondaryCategories: [empty, { ...secrets, secret: true }] }),
+  event(2, { category: null, secondaryCategories: [{ ...secrets, secret: true }] }),
+  event(3, { category: null, secondaryCategories: [] })
+]
+
 const ids = (list: CalendarEvent[]) => list.map(({ id }) => id)
 
 describe("filterEvents", () => {
@@ -68,6 +74,15 @@ describe("filterEvents", () => {
   it("applies every filter at once", () => {
     expect(filter({ query: "event", category: 1, visibility: "hidden" })).toEqual([5])
   })
+
+  it("finds an event by any of its categories, secret ones included", () => {
+    const filtered = (category: EventListFilters["category"]) =>
+      ids(filterEvents(searchableEvents(several), { query: "", category, visibility: "all" }))
+    expect(filtered(1)).toEqual([1])
+    expect(filtered(2)).toEqual([1, 2])
+    expect(filtered(3)).toEqual([1])
+    expect(filtered("none")).toEqual([3])
+  })
 })
 
 describe("groupEvents", () => {
@@ -84,6 +99,22 @@ describe("groupEvents", () => {
       [2, "secrets", 1, [3]],
       [1, "Wars", 2, [1, 5]]
     ])
+  })
+
+  it("puts an event in the group of each of its categories", () => {
+    const grouped = (order: "category" | "date") =>
+      groupEvents(several, categories, order).map(({ key, total, items }) => [
+        key,
+        total,
+        ids(items)
+      ])
+    expect(grouped("category")).toEqual([
+      ["none", 1, [3]],
+      [3, 1, [1]],
+      [2, 2, [1, 2]],
+      [1, 1, [1]]
+    ])
+    expect(grouped("date")).toEqual([["date", 3, [1, 2, 3]]])
   })
 
   it("makes a single group by date, in the order given", () => {

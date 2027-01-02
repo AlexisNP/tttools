@@ -81,6 +81,28 @@ describe("projects page", () => {
     expect(cards()[0]!.find("a").element).toBe(link)
     expect(document.activeElement).toBe(link)
   })
+
+  it("has its add button by the title, or in the sheet when there is no world", async () => {
+    await answer()
+    await vi.waitFor(() => expect(cards()).toHaveLength(2))
+    const add = () => page!.findAll('[data-testid="world-add"]')
+    expect(add()).toHaveLength(1)
+    expect(add()[0]!.text()).toBe("Add a world")
+    expect(add()[0]!.element.closest("ul")).toBeNull()
+
+    names = []
+    const reload = refreshNuxtData("user-worlds")
+    await answer()
+    await reload
+    await vi.waitFor(() =>
+      expect(text(byTestId("card-empty"))).toContain("You have no worlds yet.")
+    )
+    expect(add()).toHaveLength(1)
+    expect(byTestId("card-empty")!.contains(add()[0]!.element)).toBe(true)
+    await add()[0]!.trigger("click")
+    await vi.waitFor(() => expect(document.querySelector("#new-world-name")).not.toBeNull())
+  })
+
   it("says when the worlds cannot load, and shows them once they do", async () => {
     await answer()
     clearNuxtData("user-worlds")

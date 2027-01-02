@@ -97,6 +97,7 @@ describe("characters' ages on a calendar", async () => {
 
     await card(page).getByRole("button", { name: "See all ages" }).click()
     await expect.poll(() => agesDate(page)).toContain("14 Secundo 5")
+    expect(await card(page).getByRole("button", { name: "See all ages" }).isDisabled()).toBe(true)
     await pin(page, "Ysolde Marrow").click()
     await card(page).getByText("33 → 34").waitFor()
     expect(await card(page).getByTestId("event-ages-row").count()).toBe(1)
@@ -241,7 +242,7 @@ describe("characters' ages on a calendar", async () => {
       (await page.getByTestId(`${list}-ages-row`).allInnerTexts()).map((row) =>
         row.trim().replace(/\s+/g, " ")
       )
-    const forVisitors = ["Mortal 3", "Orsel Birth year only 3 or 4"]
+    const forVisitors = ["Mortal 3", "Foundling Birth date unknown", "Orsel Birth year only 3 or 4"]
     const mortalForVisitors = ["See the character", "Go to the birth 3 Secundo 2"]
     const fair = (page: Page) => page.getByRole("button", { name: "Harvest fair" })
 

@@ -358,6 +358,13 @@ export function useCalendarView({
     }
   }
 
+  function selectLinkedDay(): void {
+    const linkedDay = urlSelectedDate()
+    if (!linkedDay) return
+    selectedDate.value = linkedDay
+    sidebarDate.value = linkedDay
+  }
+
   return {
     currentConfig,
     viewTypeOptions,
@@ -389,7 +396,8 @@ export function useCalendarView({
     decrementViewYear,
     jumpToDate,
     jumpToDefaultDate,
-    placeView
+    placeView,
+    selectLinkedDay
   }
 }
 

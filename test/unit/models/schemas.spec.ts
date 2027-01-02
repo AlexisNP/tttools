@@ -9,7 +9,9 @@ import {
   isWebLink,
   postEventBodySchema,
   CALENDAR_EVENTS_LIMIT,
+  EVENT_CATEGORIES_MAX,
   EVENT_LOCATION_MAX,
+  deleteEventsSchema,
   patchEventsSchema
 } from "@@/models/CalendarEvent"
 import {
@@ -909,6 +911,20 @@ describe("postCalendarSchema events", () => {
     ).toEqual(["events.0.wiki", "events.1.wiki", "events.2.wiki", "events.3.wiki"])
   })
 
+  it("takes the other categories of an event, and refuses one it does not know", () => {
+    const withOthers = (...otherCategories: object[]) => ({
+      ...calendar,
+      categories: [{ name: "Feasts" }, { name: "Plots" }],
+      events: [{ ...event, category: 0, otherCategories }]
+    })
+
+    expect(
+      postCalendarSchema.parse(withOthers({ category: 1, secret: true })).events
+    ).toMatchObject([{ category: 0, otherCategories: [{ category: 1, secret: true }] }])
+    expect(paths(withOthers({ category: 2 }))).toEqual(["events.0.otherCategories"])
+    expect(paths(withOthers({ category: -1 }))).toEqual(["events.0.otherCategories.0.category"])
+  })
+
   it("refuses more than 2000 events", () => {
     const events = Array.from({ length: CALENDAR_EVENTS_MAX + 1 }, () => event)
 
@@ -923,6 +939,24 @@ describe("calendarEventInputIssues", () => {
       { code: "unknown_category", event: 2, field: "category" }
     ])
     expect(calendarEventInputIssues([{ category: 0 }], 0)).toHaveLength(1)
+  })
+
+  it("checks the other categories of each event: known, once each, and ten at most", () => {
+    const others = (...indexes: number[]) => indexes.map((category) => ({ category }))
+    const issues = (category: number | null, ...indexes: number[]) =>
+      calendarEventInputIssues([{ category, otherCategories: others(...indexes) }], 12).map(
+        ({ code, field }) => [code, field]
+      )
+
+    expect(issues(0, 1, 2)).toEqual([])
+    expect(issues(null, 1)).toEqual([])
+    expect(issues(0, 1, 12)).toEqual([["unknown_category", "otherCategories"]])
+    expect(issues(0, 0)).toEqual([["same_category", "otherCategories"]])
+    expect(issues(null, 1, 1)).toEqual([["same_category", "otherCategories"]])
+    expect(issues(0, 1, 2, 3, 4, 5, 6, 7, 8, 9)).toEqual([])
+    expect(issues(0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10)).toEqual([
+      ["too_many_categories", "otherCategories"]
+    ])
   })
 })
 
@@ -958,6 +992,21 @@ describe("postEventBodySchema", () => {
     const withCategory = { ...body, event: { ...body.event, category: { id: 3, name: "Mort" } } }
 
     expect(postEventBodySchema.parse(withCategory).event.category?.color).toBe("black")
+  })
+
+  it("takes up to 10 categories, each once, and adds none to a body without", () => {
+    const withIds = (ids: object) => ({ ...body, event: { ...body.event, ...ids } })
+    const ids = Array.from({ length: EVENT_CATEGORIES_MAX + 1 }, (_, index) => index + 1)
+    const paths = (sent: object) => issuePaths(postEventBodySchema.safeParse(withIds(sent)))
+
+    expect(postEventBodySchema.parse(body).event).not.toHaveProperty("categoryIds")
+    expect(paths({ categoryIds: [], secretCategoryIds: [] })).toEqual([])
+    expect(paths({ categoryIds: ids.slice(1), secretCategoryIds: ids.slice(1) })).toEqual([])
+    expect(paths({ categoryIds: ids, secretCategoryIds: ids })).toEqual([
+      "event.categoryIds",
+      "event.secretCategoryIds"
+    ])
+    expect(paths({ categoryIds: [3, 3] })).toEqual(["event.categoryIds"])
   })
 
   it("accepts the calendar id as a numeric string", () => {
@@ -1022,7 +1071,11 @@ describe("patchEventsSchema", () => {
     { hidden: false },
     { location: "Gullhaven" },
     { location: null },
-    { category: 3, hidden: false, location: null }
+    { category: 3, hidden: false, location: null },
+    { shift: { amount: -2, unit: "weeks" } },
+    { hidden: true, shift: { amount: 1, unit: "years" } },
+    { addCategoryIds: [1, 2], removeCategoryIds: [3] },
+    { removeCategoryIds: [3] }
   ])("accepts %j, and adds nothing to it", (changes) => {
     expect(parse(changes).data?.changes).toEqual(changes)
   })
@@ -1039,10 +1092,32 @@ describe("patchEventsSchema", () => {
   it("refuses changes that change nothing", () => {
     expect(issuePaths(parse({}))).toEqual(["changes"])
     expect(issuePaths(parse({ hidden: undefined }))).toEqual(["changes"])
+    expect(issuePaths(parse({ addCategoryIds: [], removeCategoryIds: [] }))).toEqual(["changes"])
+  })
+
+  it("refuses a move of nothing, by part of a unit, too far or by an unknown unit", () => {
+    const shift = (amount: number, unit = "days") => issuePaths(parse({ shift: { amount, unit } }))
+
+    expect(shift(0)).toEqual(["changes.shift.amount"])
+    expect(shift(1.5)).toEqual(["changes.shift.amount"])
+    expect(shift(DATE_SHIFT_MAX)).toEqual([])
+    expect(shift(DATE_SHIFT_MAX + 1)).toEqual(["changes.shift.amount"])
+    expect(shift(1, "hours")).toEqual(["changes.shift.unit"])
   })
 
   it("refuses the fields that cannot be changed for several events", () => {
     expect(issuePaths(parse({ hidden: true, title: "Same title" }))).toEqual(["changes"])
+  })
+
+  it("refuses a category added and removed, added twice, or more than an event can have", () => {
+    const ids = Array.from({ length: EVENT_CATEGORIES_MAX + 1 }, (_, index) => index + 1)
+
+    expect(issuePaths(parse({ addCategoryIds: [1, 2], removeCategoryIds: [2] }))).toEqual([
+      "changes.removeCategoryIds"
+    ])
+    expect(issuePaths(parse({ addCategoryIds: [1, 1] }))).toEqual(["changes.addCategoryIds"])
+    expect(issuePaths(parse({ addCategoryIds: ids }))).toEqual(["changes.addCategoryIds"])
+    expect(parse({ removeCategoryIds: ids }).success).toBe(true)
   })
 
   it("refuses a visibility that is neither public nor hidden", () => {
@@ -1056,6 +1131,19 @@ describe("patchEventsSchema", () => {
     expect(parse({ hidden: true }, ids.slice(1)).success).toBe(true)
     expect(issuePaths(parse({ hidden: true }, ids))).toEqual(["ids"])
     expect(issuePaths(parse({ hidden: true }, [1, 0]))).toEqual(["ids.1"])
+  })
+})
+
+describe("deleteEventsSchema", () => {
+  it("takes from one event to all those a calendar can hold", () => {
+    const ids = Array.from({ length: CALENDAR_EVENTS_LIMIT + 1 }, (_, index) => index + 1)
+
+    expect(deleteEventsSchema.parse({ ids: [4, 2] })).toEqual({ ids: [4, 2] })
+    expect(deleteEventsSchema.safeParse({ ids: ids.slice(1) }).success).toBe(true)
+    expect(issuePaths(deleteEventsSchema.safeParse({ ids }))).toEqual(["ids"])
+    expect(issuePaths(deleteEventsSchema.safeParse({ ids: [] }))).toEqual(["ids"])
+    expect(issuePaths(deleteEventsSchema.safeParse({ ids: ["1"] }))).toEqual(["ids.0"])
+    expect(issuePaths(deleteEventsSchema.safeParse({}))).toEqual(["ids"])
   })
 })
 

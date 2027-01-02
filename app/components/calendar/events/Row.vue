@@ -11,11 +11,12 @@ import {
 import { accordionRowTrigger } from "@/lib/interactive"
 import { cn } from "@/lib/utils"
 import type { CalendarEvent } from "@@/models/CalendarEvent"
-import { isPrivateEvent } from "@@/models/Category"
+import { eventCategories, isPrivateEvent, isSecretCategory } from "@@/models/Category"
+import type { EventGroup } from "~/utils/events/eventList"
 
-const { event, showCategory = false } = defineProps<{
+const { event, group } = defineProps<{
   event: CalendarEvent
-  showCategory?: boolean
+  group: EventGroup["key"]
 }>()
 
 const selected = defineModel<boolean>("selected", { required: true })
@@ -27,10 +28,13 @@ const { formatBareDate, getFormattedDateTitle } = useCalendar()
 const { describeRule } = useRepeatText()
 
 const snippet = computed(() => descriptionText(event.description))
-const categoryNames = computed(() =>
-  [showCategory ? event.category : null, ...(event.secondaryCategories ?? [])]
-    .flatMap((category) => (category ? [capitalize(category.name)] : []))
-    .join(", ")
+const isByDate = computed(() => group === "date")
+const categories = computed(() => {
+  const all = eventCategories(event)
+  return isByDate.value || all.length > 1 ? all : []
+})
+const isSecretHere = computed(() =>
+  event.secondaryCategories?.some((category) => category.id === group && isSecretCategory(category))
 )
 const dates = computed(() => {
   const startDate = getFormattedDateTitle(event.startDate, true)
@@ -38,11 +42,11 @@ const dates = computed(() => {
     const endDate = getFormattedDateTitle(event.endDate, true)
     return t("entity.calendar.date.fromTo", { startDate, endDate })
   }
-  const isBare = !event.repeat && !event.location && !categoryNames.value && !snippet.value
+  const isBare = !event.repeat && !event.location && !categories.value.length && !snippet.value
   return isBare ? startDate : null
 })
 const hasFacts = computed(
-  () => !!(dates.value || event.repeat || event.location || categoryNames.value)
+  () => !!(dates.value || event.repeat || event.location || categories.value.length)
 )
 </script>
 
@@ -75,16 +79,26 @@ const hasFacts = computed(
           data-testid="event-row-toggle"
         >
           <span
-            v-if="showCategory"
+            v-if="isByDate"
             class="bgc -mr-2 shrink-0 max-md:mt-1.5"
             :class="`element-${event.category?.color ?? 'none'}`"
             aria-hidden="true"
           />
           <span class="grid min-w-0 flex-1 md:contents">
             <span
-              class="font-medium wrap-anywhere md:group-data-[state=closed]:max-w-[60%] md:min-w-0 md:group-data-[state=closed]:truncate md:group-data-[state=open]:flex-1"
+              class="font-medium wrap-anywhere md:group-data-[state=closed]:max-w-[60%] md:min-w-0 md:group-data-[state=closed]:truncate"
+              :class="{ 'md:group-data-[state=open]:flex-1': !isSecretHere }"
             >
               {{ event.title }}
+            </span>
+            <span
+              v-if="isSecretHere"
+              class="flex items-center gap-1 text-caption text-muted-foreground max-md:order-last md:shrink-0 md:group-data-[state=open]:flex-1"
+              :class="{ 'group-hover:text-foreground': selected }"
+              data-testid="event-row-secret"
+            >
+              <PhEyeClosed size="16" class="shrink-0" aria-hidden="true" />
+              {{ t("entity.category.hiddenHere") }}
             </span>
             <span
               class="min-w-0 flex-1 truncate text-sm text-muted-foreground group-data-[state=open]:hidden max-md:hidden"
@@ -151,9 +165,21 @@ const hasFacts = computed(
           <PhMapPinArea size="16" class="mt-0.5 shrink-0" aria-hidden="true" />
           <span class="min-w-0 wrap-anywhere">{{ event.location }}</span>
         </li>
-        <li v-if="categoryNames" class="flex items-start gap-1.5">
+        <li v-if="categories.length" class="flex items-start gap-1.5">
           <PhTag size="16" class="mt-0.5 shrink-0" aria-hidden="true" />
-          <span class="min-w-0 wrap-anywhere">{{ categoryNames }}</span>
+          <span class="min-w-0 wrap-anywhere" data-testid="event-row-categories">
+            <template v-for="(category, index) in categories" :key="category.id">
+              {{ index ? ", " : "" }}{{ capitalize(category.name)
+              }}<PhEyeClosed
+                v-if="isSecretCategory(category)"
+                size="16"
+                class="ml-1 inline align-text-bottom text-muted-foreground"
+                role="img"
+                :aria-label="t('entity.category.hidden')"
+                data-testid="event-row-category-secret"
+              />
+            </template>
+          </span>
         </li>
       </ul>
       <CalendarEventDescription

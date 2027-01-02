@@ -41,6 +41,16 @@ describe("world page", async () => {
     expect(html).toContain('aria-label="Edit world"')
   })
 
+  it("shows a public world to other users without its edit button", async () => {
+    const [owned, visited] = await Promise.all(
+      [gm, other].map(async (user) => (await load(user, sibling.id)).text())
+    )
+
+    expect(owned).toContain('aria-label="Edit world"')
+    expect(visited).toContain(`<title>${sibling.name}`)
+    expect(visited).not.toContain('aria-label="Edit world"')
+  })
+
   it("tells other users the world does not exist", async () => {
     const res = await load(other, draft.id)
 
@@ -59,7 +69,7 @@ describe("world page", async () => {
       ])
     await page.goto(url(`/my/worlds/${draft.id}`), { waitUntil: "hydration" })
 
-    // Calendar cards (and the "Add a calendar" card) have level-3 titles
+    // Calendar cards have level-3 titles
     const titles = page.getByRole("heading", { level: 3 })
     await expect.poll(() => titles.allTextContents()).toContain(calendars[0]!.name)
     expect(await titles.allTextContents()).not.toContain(calendars[1]!.name)

@@ -4,8 +4,10 @@ import type { MapItem, RelationshipMap } from "@@/models/RelationshipMaps"
 import { call } from "../helpers/api"
 import {
   admin,
+  createCalendar,
   createCharacter,
   createCharacterCategory,
+  createEvent,
   createRelationship,
   createRelationshipMap,
   createUser,
@@ -26,7 +28,7 @@ describe("relationship maps in the API", async () => {
   let mira: { id: number; short_id: string }
   let rebels: { id: number }
 
-  const at = (type: "character" | "category", id: number, x = 0, y = 0) => ({
+  const at = (type: "character" | "category" | "event", id: number, x = 0, y = 0) => ({
     target: { type, id },
     x,
     y
@@ -123,8 +125,13 @@ describe("relationship maps in the API", async () => {
       createCharacter(world.id, "Joss"),
       createCharacter(world.id, "Away")
     ])
-    const sister = await createRelationship(joss.id, { characterId: mira.id }, "sister")
-    const spy = await createRelationship(mira.id, { characterId: joss.id }, "spy", { hidden: true })
+    const sister = await createRelationship(joss.id, { characterId: mira.id }, "sister", {
+      color: "sky"
+    })
+    const spy = await createRelationship(mira.id, { characterId: joss.id }, "spy", {
+      hidden: true,
+      color: "red"
+    })
     const member = await createRelationship(joss.id, { categoryId: rebels.id }, "supporter")
     await createRelationship(joss.id, { characterId: away.id }, "friend")
     await createRelationship(away.id, { characterId: joss.id }, "friend")
@@ -139,16 +146,60 @@ describe("relationship maps in the API", async () => {
       name: string,
       sourceId: number,
       target: object,
+      color: string | null = null,
       hidden = false
-    ) => ({ id, name, hidden, sourceId, target })
+    ) => ({ id, name, hidden, color, sourceId, target })
     const all = [
-      relationship(sister, "sister", joss.id, { type: "character", id: mira.id }),
-      relationship(spy, "spy", mira.id, { type: "character", id: joss.id }, true),
+      relationship(sister, "sister", joss.id, { type: "character", id: mira.id }, "sky"),
+      relationship(spy, "spy", mira.id, { type: "character", id: joss.id }, "red", true),
       relationship(member, "supporter", joss.id, { type: "category", id: rebels.id })
     ]
     expect((await read(gm, `id=${map.id}`)).relationships).toEqual(all)
     expect((await read(null, `id=${map.id}`)).relationships).toEqual([all[0], all[2]])
     expect((await read(gm, `shortId=${map.short_id}`)).relationships).toEqual([all[0], all[2]])
+  })
+
+  it("holds events, with the relationships towards them", async () => {
+    const calendar = await createCalendar(world.id)
+    const [siege, feast] = await Promise.all([
+      createEvent(calendar.id, "Siege"),
+      createEvent(calendar.id, "Feast")
+    ])
+    const wounded = await createRelationship(ilse.id, { eventId: siege.id }, "wounded")
+    await createRelationship(ilse.id, { eventId: feast.id }, "cook")
+    const map = await createRelationshipMap(world.id, "Events")
+
+    const items = [at("event", siege.id, 5, 6), at("character", ilse.id)]
+    expect((await place(gm, map.id, items)).status).toBe(204)
+    const shown: RelationshipMap = await read(gm, `id=${map.id}`)
+    expect(shown.items!.map(({ target, x, y }) => [target.type, target.name, x, y])).toEqual([
+      ["event", "Siege", 5, 6],
+      ["character", "Ilse", 0, 0]
+    ])
+    expect(shown.items![0]!.target.event).toMatchObject({
+      writtenDate: "10 Secundo 5",
+      calendar: { id: calendar.id }
+    })
+    expect(shown.relationships).toEqual([
+      {
+        id: wounded.id,
+        name: "wounded",
+        hidden: false,
+        color: null,
+        sourceId: ilse.id,
+        target: { type: "event", id: siege.id }
+      }
+    ])
+    expect(await read(null, `shortId=${map.short_id}`)).toMatchObject({
+      items: shown.items,
+      relationships: shown.relationships
+    })
+
+    await admin.from("calendar_events").delete().eq("id", siege.id)
+    expect(await read(gm, `id=${map.id}`)).toMatchObject({
+      items: [{ target: { name: "Ilse" } }],
+      relationships: []
+    })
   })
 
   it("lists a world's maps by name, with the number of items", async () => {
@@ -207,8 +258,11 @@ describe("relationship maps in the API", async () => {
       createCharacterCategory(elsewhere.id, "Strangers"),
       createRelationshipMap(world.id, "Skips")
     ])
+    const strange = await createEvent((await createCalendar(elsewhere.id)).id, "Strange")
     const items = [
       at("character", stranger.id),
+      at("event", strange.id),
+      at("event", UNKNOWN),
       at("character", mira.id, 5, 6),
       at("category", strangers.id),
       at("character", UNKNOWN)
@@ -269,9 +323,23 @@ describe("relationship maps in the API", async () => {
     await createRelationship(grey.id, { characterId: source.id }, "Secret pupil")
     await createRelationship(joss.id, { categoryId: crew.id }, "Secret member")
 
+    const [tides, unseenTides] = await Promise.all([
+      createCalendar(own.id),
+      createCalendar(own.id, "draft", { name: "Secret tides" })
+    ])
+    const [wreck, ambush, landing] = await Promise.all([
+      createEvent(tides.id, "Wreck"),
+      createEvent(tides.id, "Secret ambush", undefined, { hidden: true }),
+      createEvent(unseenTides.id, "Secret landing")
+    ])
+    await createRelationship(source.id, { eventId: wreck.id }, "survivor")
+    await createRelationship(source.id, { eventId: ambush.id }, "Secret scout")
+    await createRelationship(joss.id, { eventId: wreck.id }, "Secret saboteur")
+
     const everything = [
       ...[source, friend, grey, joss].map(({ id }) => ({ characterId: id })),
-      ...[crew, forgers].map(({ id }) => ({ categoryId: id }))
+      ...[crew, forgers].map(({ id }) => ({ categoryId: id })),
+      ...[wreck, ambush, landing].map(({ id }) => ({ eventId: id }))
     ]
     const open = await createRelationshipMap(own.id, "Open", everything)
     const secret = await createRelationshipMap(own.id, "Secret plan", everything, { hidden: true })
@@ -303,14 +371,19 @@ describe("relationship maps in the API", async () => {
       }
       for (const { body } of answers.slice(0, opened.length)) {
         const { items, relationships } = body.data as RelationshipMap
-        expect(items!.map(({ target }) => target.name)).toEqual(["Source", "Friend", "Crew"])
-        expect(relationships!.map(({ name }) => name)).toEqual(["friend", "captain"])
+        expect(items!.map(({ target }) => target.name)).toEqual([
+          "Source",
+          "Friend",
+          "Crew",
+          "Wreck"
+        ])
+        expect(relationships!.map(({ name }) => name)).toEqual(["friend", "captain", "survivor"])
       }
       for (const { body } of answers.slice(opened.length, opened.length + closed.length)) {
         expect(body.data).toBeNull()
       }
       const [listed, listedDraft, page] = answers.slice(opened.length + closed.length)
-      expect(listed!.body.data).toMatchObject([{ name: "Open", itemNb: 3 }])
+      expect(listed!.body.data).toMatchObject([{ name: "Open", itemNb: 4 }])
       expect(listedDraft!.body.data).toEqual([])
       expect(page!.body.data.maps).toEqual([
         { id: open.id, shortId: open.short_id, name: "Open", hidden: false }
@@ -324,10 +397,13 @@ describe("relationship maps in the API", async () => {
       ["Secret Grey", true],
       ["Secret Joss", true],
       ["Crew", false],
-      ["Secret forgers", true]
+      ["Secret forgers", true],
+      ["Wreck", false],
+      ["Secret ambush", true],
+      ["Secret landing", true]
     ])
-    expect(mine.relationships).toHaveLength(8)
-    expect((await read(gm, `shortId=${open.short_id}`)).items).toHaveLength(3)
+    expect(mine.relationships).toHaveLength(11)
+    expect((await read(gm, `shortId=${open.short_id}`)).items).toHaveLength(4)
     const { body } = await call(gm, "GET", `/api/characters/query?id=${source.id}`)
     expect(body.data.maps.map(({ name, hidden }: RelationshipMap) => [name, hidden])).toEqual([
       ["Open", false],

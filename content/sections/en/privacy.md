@@ -1,4 +1,4 @@
-**Last updated: December 31, 2026**
+**Last updated: January 2, 2027**
 
 TTTools stores what it needs to run your account and show your worlds. It has no ads, no analytics and no trackers, and your data is never sold.
 
@@ -55,7 +55,7 @@ They are only used to make the site work, so the site does not ask for your cons
 - **"tttools_hidden_moons"** remembers the calendars whose moons you hid, for one year.
 - **"tttools_character_dates"** remembers the calendars where you chose which characters' dates to show, and your choice, for one year.
 - **"tttools_announcement"** remembers the last announcement you closed, for one year.
-- **In your browser's local storage**, the site keeps your light or dark theme, the last search tab you used, the characters you pinned and the calendars where you hid ages in events, until you clear them. They are not sent to the server.
+- **In your browser's local storage**, the site keeps your light or dark theme, the last search tab you used, the characters you pinned, the calendars where you hid ages in events, and your choice to show the overview of relationship maps or not, until you clear them. They are not sent to the server.
 
 You can delete or block them in your browser's settings. Without the session cookies, you cannot sign in.
 

@@ -84,9 +84,23 @@ export async function createPerfCalendar(
     }
   })
   for (let from = 0; from < events.length; from += 250) {
-    await admin
+    const { data: added } = await admin
       .from("calendar_events")
       .insert(events.slice(from, from + 250))
+      .select("id, category")
+      .throwOnError()
+    await admin
+      .from("calendar_event_categories_links")
+      .insert(
+        added.flatMap(({ id, category }) => {
+          const others = categories.filter((other) => other.id !== category)
+          return [others[0]!, others[1]!].map((other, index) => ({
+            calendar_event_id: id,
+            calendar_event_category_id: other.id,
+            secret: index === 1
+          }))
+        })
+      )
       .throwOnError()
   }
 

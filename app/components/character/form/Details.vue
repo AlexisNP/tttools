@@ -3,6 +3,7 @@ import type { ComponentPublicInstance } from "vue"
 import { PhCalendarDots, PhCircleNotch } from "@phosphor-icons/vue"
 import type { Calendar } from "@@/models/CalendarConfig"
 import {
+  CHARACTER_CATEGORIES_MAX,
   CHARACTER_NAME_MAX,
   CHARACTER_PRONOUNS_MAX,
   CHARACTER_SUMMARY_MAX,
@@ -32,7 +33,7 @@ const { character, world, calendars } = defineProps<{
 const emit = defineEmits<{ saved: [id: number]; cancel: [] }>()
 
 const id = useId()
-const { t } = useI18n()
+const { t, locale } = useI18n()
 const { toast } = useToast()
 const { tellIfBanned } = useAccountBan()
 const { setDatesCalendar } = useCalendar()
@@ -73,7 +74,17 @@ const categoryChoices = computed(() => categories.value ?? character?.categories
 const chosenCategories = computed(() =>
   categoryChoices.value.filter(({ id }) => id !== undefined && form.value.categoryIds.includes(id))
 )
-const hasPrivateCategory = computed(() => chosenCategories.value.some(({ hidden }) => hidden))
+const privateCategories = computed(() =>
+  chosenCategories.value.filter(
+    ({ id, hidden }) => hidden && !form.value.secretCategoryIds.includes(id!)
+  )
+)
+const makesPrivate = computed(() => {
+  const names = privateCategories.value.map(({ name }) => capitalize(name))
+  if (!names.length || form.value.hidden) return null
+  const list = new Intl.ListFormat(locale.value, { type: "conjunction" }).format(names)
+  return t("entity.character.category.makesPrivate", { categories: list }, names.length)
+})
 
 const visibilities = computed(() => [
   { value: "private" as const, label: t("entity.character.private") },
@@ -87,7 +98,7 @@ const visibility = computed({
 })
 
 const visibilityHelp = computed(() =>
-  visibility.value === "public" && hasPrivateCategory.value
+  visibility.value === "public" && privateCategories.value.length
     ? t("entity.character.privateByCategory")
     : t(`entity.character.${visibility.value}Help`, { world: world.name })
 )
@@ -204,9 +215,14 @@ async function submit() {
       <span :id="`${id}-categories`" class="text-sm leading-none font-medium">
         {{ $t("entity.category.namePlural") }}
       </span>
-      <CharacterInputCategories
+      <CategoryPicker
         v-model="form.categoryIds"
         v-model:secret-ids="form.secretCategoryIds"
+        kind="character"
+        :max="CHARACTER_CATEGORIES_MAX"
+        :full-text="
+          $t('entity.character.category.fullCharacter', { max: CHARACTER_CATEGORIES_MAX })
+        "
         :categories="categoryChoices"
         :disabled="!categories"
         :aria-labelledby="`${id}-categories`"
@@ -220,8 +236,8 @@ async function submit() {
           {{ $t("entity.character.category.help") }}
         </p>
       </div>
-      <WarningNote v-if="hasPrivateCategory" data-testid="character-category-private">
-        {{ $t("entity.character.category.makesPrivate") }}
+      <WarningNote v-if="makesPrivate" data-testid="character-category-private">
+        {{ makesPrivate }}
       </WarningNote>
     </div>
 

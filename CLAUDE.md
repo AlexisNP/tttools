@@ -128,4 +128,5 @@ codes one step at a time, and reports.
 - Local Supabase runs on ports 54420–54429 (API 54421, DB 54422, Studio 54423).
 - The repo path must not contain glob characters such as parentheses: they break Nuxt
   auto-imports and i18n.
-- Production is not online yet: `plans/014-production-vps-ci.md`.
+- Production is online at https://ttt.alexcreates.fr. Each merge to `main` deploys it
+  and applies the new migrations.

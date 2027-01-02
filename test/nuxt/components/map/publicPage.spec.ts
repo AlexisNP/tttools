@@ -8,7 +8,7 @@ import {
 import type { MapItem, RelationshipMap } from "@@/models/RelationshipMaps"
 import MapPage from "~/pages/maps/[id].vue"
 import { claims, GM_ID, OTHER_USER_ID } from "../../fixtures"
-import { allByTestId, byTestId, text } from "../../helpers"
+import { byTestId, text } from "../../helpers"
 
 const { user } = await vi.hoisted(async () => {
   const { ref } = await import("vue")
@@ -68,18 +68,13 @@ afterEach(() => {
 })
 
 describe("a map's public page", () => {
-  it("shows the drawing, read only, and the same relationships as a list", async () => {
+  it("shows the drawing, read only", async () => {
     await mountPage({})
     expect(text(document.querySelector("h1"))).toBe("Crew and rivals")
     expect(text(byTestId("map-author"))).toBe("By Tarn Hollow, in Léïm")
     await vi.waitFor(() => expect(text(byTestId("canvas"))).toBe("3 true"))
-    expect(
-      allByTestId("map-list-item").map((row) => [...row.querySelectorAll("p")].map(text))
-    ).toEqual([["Mira", "Ilse (big sister, mentor), Rebels (supporter)"], ["Ilse"], ["Rebels"]])
-    expect(
-      [...byTestId("map-list")!.querySelectorAll("a")].map((link) => link.getAttribute("href"))
-    ).toEqual(["/characters/mira", "/characters/ilse"])
     expect(byTestId("map-own")).toBeNull()
+    expect(text(byTestId("map-download"))).toBe("Download as an image")
   })
 
   it("lets everyone but its GM report its world", async () => {
@@ -99,7 +94,7 @@ describe("a map's public page", () => {
   it("says when there is nothing visitors can see", async () => {
     await mountPage({ items: [], relationships: [] })
     expect(byTestId("map-nothing")).not.toBeNull()
-    expect(byTestId("map-list")).toBeNull()
+    expect(byTestId("map-download")).toBeNull()
     expect(byTestId("map-drawing")).toBeNull()
   })
 

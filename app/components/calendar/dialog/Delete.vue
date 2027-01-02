@@ -75,6 +75,7 @@ function handleClosing() {
 
       <UiAlertDialogDescription>
         {{ $t("entity.calendar.deleteDialog.subtitle") }}
+        {{ $t("entity.calendar.deleteDialog.relationships") }}
         <span
           v-if="replacement"
           class="mt-2 block font-medium text-foreground"

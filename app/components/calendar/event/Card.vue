@@ -3,7 +3,7 @@ import { cn } from "@/lib/utils"
 import { isWebLink, type CalendarEvent } from "@@/models/CalendarEvent"
 import { isPrivateEvent } from "@@/models/Category"
 
-import { PhArrowSquareOut, PhMapPinArea, PhEye } from "@phosphor-icons/vue"
+import { PhArrowSquareOut, PhMapPinArea } from "@phosphor-icons/vue"
 
 /**
  * An event as a card: its title, dates, place, categories and description. A button in the
@@ -56,26 +56,7 @@ const isPrivate = computed(() => isPrivateEvent(props.event))
         <slot name="date" />
       </div>
       <div v-if="isPrivate" class="flex justify-end">
-        <UiTooltipProvider :delay-duration="250">
-          <UiTooltip>
-            <UiTooltipTrigger as-child>
-              <UiBadge class="flex gap-1">
-                <PhEye size="16" weight="fill" /> {{ $t("entity.calendar.event.isHidden") }}
-              </UiBadge>
-            </UiTooltipTrigger>
-            <UiTooltipContent>
-              <p>
-                {{
-                  event.hidden
-                    ? $t("entity.calendar.event.hiddenTooltip")
-                    : $t("entity.calendar.event.hiddenByCategoryTooltip", {
-                        category: event.category?.name
-                      })
-                }}
-              </p>
-            </UiTooltipContent>
-          </UiTooltip>
-        </UiTooltipProvider>
+        <CalendarEventHiddenBadge :event />
       </div>
     </div>
 
@@ -88,21 +69,7 @@ const isPrivate = computed(() => isPrivateEvent(props.event))
       <slot name="meta" />
     </div>
 
-    <div v-if="event.category || event.secondaryCategories" class="absolute top-3 right-4">
-      <ul class="flex gap-1">
-        <li v-if="event.category">
-          <UiBadge class="border-current font-bold text-inherit lowercase" variant="outline">
-            {{ event.category?.name }}
-          </UiBadge>
-        </li>
-
-        <li v-for="cat in event.secondaryCategories" :key="cat.id">
-          <UiBadge class="border-current text-inherit lowercase" variant="outline">
-            {{ cat.name }}
-          </UiBadge>
-        </li>
-      </ul>
-    </div>
+    <CalendarEventCategories :event class="mt-1.5" />
 
     <div v-if="event.description" class="text-xs md:text-sm">
       <hr class="my-3 md:my-2 border-current/30" />

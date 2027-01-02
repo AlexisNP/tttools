@@ -6,11 +6,7 @@ import type { Category } from "@@/models/Category"
 import { calendarTemplates } from "#shared/utils/calendar/templates"
 import { seededRandom } from "#shared/utils/calendar/templates/random"
 import type { TemplateCalendar } from "#shared/utils/calendar/templates/types"
-import {
-  calendarExportFileName,
-  fromCalendarExport,
-  toCalendarExport
-} from "~/utils/calendar/calendarExport"
+import { fromCalendarExport, toCalendarExport } from "~/utils/calendar/calendarExport"
 
 const now = new Date("2026-12-06T10:30:00.000Z")
 const date = (day: number, month: number, year: number) => ({ day, month, year })
@@ -106,35 +102,6 @@ const calendar: Calendar = {
   world: { id: 9, name: "Léïm" } as Calendar["world"],
   createdAt: "2026-01-01T00:00:00Z"
 }
-
-describe("calendarExportFileName", () => {
-  const day = new Date(2026, 11, 6, 23, 59)
-
-  it("names the file after the calendar and the local day it is made", () => {
-    expect(calendarExportFileName("Calendar of Harptos", day, "json")).toBe(
-      "calendar-of-harptos-2026-12-06.json"
-    )
-    expect(calendarExportFileName("Calendar of Harptos", new Date(2026, 0, 2), "zip")).toBe(
-      "calendar-of-harptos-2026-01-02.zip"
-    )
-  })
-
-  it("keeps lowercase letters, digits and single dashes only", () => {
-    expect(calendarExportFileName("  Calendrier Républicain (an II) ! ", day, "json")).toBe(
-      "calendrier-republicain-an-ii-2026-12-06.json"
-    )
-    expect(calendarExportFileName("Selûne & Faerûn — 1492", day, "json")).toBe(
-      "selune-faerun-1492-2026-12-06.json"
-    )
-  })
-
-  it("shortens long names, and names a calendar without such letters", () => {
-    const name = calendarExportFileName(`${"a".repeat(59)} b`, day, "json")
-    expect(name).toBe(`${"a".repeat(59)}-2026-12-06.json`)
-    expect(calendarExportFileName("暦", day, "json")).toBe("calendar-2026-12-06.json")
-    expect(calendarExportFileName("", day, "zip")).toBe("calendar-2026-12-06.zip")
-  })
-})
 
 /** The calendar with an event of a deleted month, and one ending before it starts */
 const withLostEvents: Calendar = {
@@ -271,6 +238,95 @@ describe("toCalendarExport", () => {
     expect(shared.moons.map(({ name }) => name)).toEqual(["Séluné"])
     expect(shared.events.map(({ title }) => title)).toEqual(["Fête des moissons", "Jour disparu"])
     expect(JSON.stringify(shared)).not.toMatch(/Notes du MJ|Séance 1|Complot|Ruidus/)
+  })
+
+  describe("of events with several categories", () => {
+    const plots: Category = { id: 13, name: "Complots", color: "violet", hidden: false }
+    const wars: Category = { id: 14, name: "Batailles", color: "red", hidden: false }
+    const several: Calendar = {
+      ...calendar,
+      categories: [feasts, notes, plots, wars],
+      events: [
+        {
+          title: "Noces sanglantes",
+          startDate: date(1, 0, 3),
+          category: wars,
+          secondaryCategories: [{ ...plots, secret: true }, feasts, { ...notes, secret: true }]
+        },
+        {
+          title: "Serment",
+          startDate: date(2, 0, 3),
+          category: null,
+          secondaryCategories: [{ ...plots, secret: true }]
+        },
+        { title: "Trahison", startDate: date(3, 0, 3), category: plots, hidden: true }
+      ]
+    }
+
+    it("keeps them all for the GM, and which are secret", () => {
+      const { events } = toCalendarExport(several, { withPrivate: true, now }).calendar
+
+      expect(events).toEqual([
+        {
+          title: "Noces sanglantes",
+          startDate: date(1, 0, 3),
+          category: 3,
+          otherCategories: [
+            { category: 2, secret: true },
+            { category: 0 },
+            { category: 1, secret: true }
+          ]
+        },
+        {
+          title: "Serment",
+          startDate: date(2, 0, 3),
+          otherCategories: [{ category: 2, secret: true }]
+        },
+        { title: "Trahison", startDate: date(3, 0, 3), hidden: true, category: 2 }
+      ])
+    })
+
+    it("leaves secret ones out for players, their names too when no exported event shows them", () => {
+      const shared = toCalendarExport(several, { withPrivate: false, now }).calendar
+
+      expect(shared.categories.map(({ name }) => name)).toEqual(["Fêtes", "Batailles"])
+      expect(shared.events).toEqual([
+        {
+          title: "Noces sanglantes",
+          startDate: date(1, 0, 3),
+          category: 1,
+          otherCategories: [{ category: 0 }]
+        },
+        { title: "Serment", startDate: date(2, 0, 3) }
+      ])
+      expect(JSON.stringify(shared)).not.toMatch(/secret|Complots|Notes du MJ/)
+    })
+
+    it("keeps the name of a category players see on another event", () => {
+      const seen = [...several.events.slice(0, 2), { ...several.events[2]!, hidden: false }]
+      const shared = toCalendarExport(
+        { ...several, events: seen },
+        { withPrivate: false, now }
+      ).calendar
+
+      expect(shared.categories.map(({ name }) => name)).toEqual(["Fêtes", "Complots", "Batailles"])
+      expect(shared.events[2]).toMatchObject({ title: "Trahison", category: 1 })
+      expect(JSON.stringify(shared)).not.toContain("secret")
+    })
+
+    it("gives them back when the file is read", () => {
+      const file = JSON.parse(JSON.stringify(toCalendarExport(several, { withPrivate: true, now })))
+      expect(fromCalendarExport(file, 9)).toMatchObject({
+        success: true,
+        data: {
+          events: [
+            { category: 3, otherCategories: [{ category: 2, secret: true }, {}, {}] },
+            {},
+            {}
+          ]
+        }
+      })
+    })
   })
 
   it("keeps the links to characters, but only their names for players", () => {
