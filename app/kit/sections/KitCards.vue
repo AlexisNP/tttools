@@ -195,6 +195,10 @@ const sampleMap = () => ({
   selected: "character-1" as string | undefined
 })
 const maps = reactive({ page: sampleMap(), dark: sampleMap() })
+const arranging = reactive({
+  page: useMapArranging(toRef(maps.page, "items")),
+  dark: useMapArranging(toRef(maps.dark, "items"))
+})
 
 function linkOnMap(
   theme: "page" | "dark",
@@ -445,7 +449,8 @@ const exploreCards = WORLD_SCENES.map((scene, index) => ({
         to end": Ilse Marrow is big sister to Mira Marrow. Two people who are linked both ways have
         two curved arrows. Hidden names have a closed eye, and the arrow is dashed when all its
         names are hidden. Private characters have a closed eye too. An event is the calendar's tile
-        with its date, dashed when it is private, with a warning when its date was deleted.
+        with its date, dashed when it is private, with a warning when its date was deleted. Arrange
+        places every item by its relationships; Undo stays until something else moves.
       </p>
       <KitThemed stack>
         <template #default="{ theme }">
@@ -454,8 +459,11 @@ const exploreCards = WORLD_SCENES.map((scene, index) => ({
               :items="maps[theme].items"
               :relationships="maps[theme].relationships"
               :selected="maps[theme].selected"
+              :can-undo="arranging[theme].canUndo"
               @select="(key) => (maps[theme].selected = key)"
               @moved="(items) => (maps[theme].items = items)"
+              @arranged="arranging[theme].handleArranged"
+              @undo="arranging[theme].undo"
               @link="(link) => linkOnMap(theme, link)"
             />
           </div>

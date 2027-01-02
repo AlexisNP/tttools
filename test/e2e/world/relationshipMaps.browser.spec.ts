@@ -254,6 +254,80 @@ describe("relationship maps", async () => {
     }
   )
 
+  it.each([1440, 375])("arranges the map and takes it back at %ipx", async (width) => {
+    const world = await createWorld(gm)
+    const names = ["Ilse", "Mira", "Joss", "Oana", "Grey"]
+    const people = []
+    for (const person of names) people.push(await createCharacter(world.id, person))
+    const [ilse, mira, joss, oana] = people
+    const calendar = await createCalendar(world.id)
+    const siege = await createEvent(calendar.id, "Siege of Port-Cendre")
+    await createRelationship(ilse!.id, { characterId: mira!.id }, "sister")
+    await createRelationship(ilse!.id, { characterId: joss!.id }, "supplier")
+    await createRelationship(oana!.id, { eventId: siege.id }, "strategist")
+    await createRelationship(mira!.id, { eventId: siege.id }, "witness")
+    const map = await createRelationshipMap(world.id, "Crew")
+    const places = async (page: Page): Promise<Record<string, number[]>> =>
+      Object.fromEntries(
+        await Promise.all(names.map(async (person) => [person, await place(page, person)]))
+      )
+    const overlaps = (page: Page) =>
+      page.getByTestId("map-item").evaluateAll((items) => {
+        const boxes = items.map((element) => element.getBoundingClientRect())
+        return boxes.filter((a, index) =>
+          boxes
+            .slice(index + 1)
+            .some(
+              (b) => a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom
+            )
+        ).length
+      })
+
+    const page = await open(gm, width, `/my/maps/${map.id}`)
+    await page.getByTestId("map-empty-add").click()
+    const options = page.getByTestId("map-add-option")
+    await expect.poll(() => options.count()).toBe(5)
+    for (const person of names) await options.filter({ hasText: person }).click()
+    await page.getByTestId("map-add-tab-events").click()
+    await options.filter({ hasText: "Siege" }).click()
+    await page.getByTestId("map-add-submit").click()
+    await expect.poll(() => arrows(page)).toHaveLength(4)
+    await expect
+      .poll(async () => new Set(Object.values(await places(page)).map(([, y]) => y)).size)
+      .toBeGreaterThan(2)
+    await saved(page)
+    expect(await overlaps(page)).toBe(0)
+    expect(await page.getByTestId("map-arrange-undo").count()).toBe(0)
+    expect(await page.getByTestId("map-hint").isVisible()).toBe(width > 768)
+    const arranged = await places(page)
+
+    await item(page, "Grey").focus()
+    for (let step = 0; step < 3; step++) await page.keyboard.press("Shift+ArrowDown")
+    await expect.poll(async () => (await places(page)).Grey).not.toEqual(arranged.Grey)
+    const byHand = await places(page)
+
+    await page.getByTestId("map-arrange").click()
+    await expect.poll(() => places(page)).toEqual(arranged)
+    await page.getByTestId("map-arrange-undo").waitFor()
+    expect(await page.getByTestId("map-hint").count()).toBe(0)
+    expect(await violations(page)).toEqual([])
+    await fits(page)
+    await page.getByTestId("map-arrange-undo").click()
+    await expect.poll(() => places(page)).toEqual(byHand)
+    expect(await page.getByTestId("map-arrange-undo").count()).toBe(0)
+    expect(
+      await page.getByTestId("map-arrange").evaluate((button) => button === document.activeElement)
+    ).toBe(true)
+
+    await page.getByTestId("map-arrange").click()
+    await expect.poll(() => places(page)).toEqual(arranged)
+    await saved(page)
+    await page.goto(page.url(), { waitUntil: "hydration" })
+    await expect.poll(() => places(page)).toEqual(arranged)
+    expect(await page.getByTestId("map-arrange-undo").count()).toBe(0)
+    await page.close()
+  })
+
   it.each([1440, 375])("leads from an event to its day on the calendar at %ipx", async (width) => {
     const world = await createWorld(gm)
     const calendar = await createCalendar(world.id)

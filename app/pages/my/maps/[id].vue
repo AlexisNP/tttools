@@ -65,16 +65,26 @@ const onMap = computed(() =>
 )
 
 const { state, retry, discard } = useMapSaving(id, items)
+const { canUndo, handleArranged, undo } = useMapArranging(items)
 useLeaveOnSignOut()
 
+const canvas = useTemplateRef<{ arrange: () => void }>("canvas")
+
 let hasNewItems = false
+let firstItems: MapItem[] | undefined
 watch(state, async (value) => {
   if (value !== "saved" || !hasNewItems) return
   hasNewItems = false
   const { data, error: failure } = await tryCatch(
     $fetch<{ data: RelationshipMap | null }>("/api/maps/query", { query: { id } })
   )
+  const isUntouched = items.value === firstItems
+  firstItems = undefined
   if (data?.data?.relationships) relationships.value = data.data.relationships
+  if (isUntouched && relationships.value.length) {
+    await nextTick()
+    canvas.value?.arrange()
+  }
   if (failure) {
     toast({
       title: t("entity.map.arrowsError"),
@@ -177,7 +187,9 @@ function openAdding() {
 }
 function handleAdded(added: MapItem[]) {
   hasNewItems = true
+  const isFirst = !items.value.length
   items.value = [...items.value, ...added]
+  firstItems = isFirst ? items.value : undefined
   isAdding.value = false
 }
 
@@ -406,19 +418,18 @@ async function copyLink() {
       <div v-else class="relative min-h-0 min-w-0 flex-1">
         <div class="absolute inset-0">
           <LazyMapCanvas
+            ref="canvas"
             :items
             :relationships
             :selected
+            :can-undo
             @select="(key) => (selected = key)"
             @moved="(moved) => (items = moved)"
+            @arranged="handleArranged"
+            @undo="undo"
             @link="openLink"
           />
         </div>
-        <p
-          class="pointer-events-none absolute bottom-5 left-18 text-caption text-muted-foreground max-md:hidden"
-        >
-          {{ $t("entity.map.hint") }}
-        </p>
       </div>
 
       <MapPanel

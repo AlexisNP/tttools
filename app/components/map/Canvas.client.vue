@@ -16,6 +16,7 @@ import "@xyflow/vue/base.css"
 import { MAP_REACH, type MapItem, type MapRelationship } from "@@/models/RelationshipMaps"
 import type { RelationshipTarget } from "@@/models/Relationships"
 import { MapArrow as ArrowOnMap, MapItem as ItemOnMap } from "#components"
+import { arrangeItems, type ItemSize } from "~/utils/character/arrangeItems"
 import { targetName } from "~/utils/character/relationshipForm"
 import {
   groupRelationships,
@@ -44,11 +45,14 @@ const {
   relationships: MapRelationship[]
   readOnly?: boolean
   selected?: string
+  canUndo?: boolean
 }>()
 
 const emit = defineEmits<{
   select: [key: string | undefined]
   moved: [items: MapItem[]]
+  arranged: [items: MapItem[]]
+  undo: []
   link: [link: { start: RelationshipTarget; end?: RelationshipTarget }]
 }>()
 
@@ -162,6 +166,48 @@ async function handleMove(key: string, dx: number, dy: number) {
   reveal(findItem(key))
 }
 
+function arrangedItems(): MapItem[] | undefined {
+  const sizes = items.flatMap(({ target }): ItemSize[] => {
+    const key = itemKey(target)
+    const { width, height } = flow?.getInternalNode(key)?.measured ?? {}
+    return width && height ? [{ key, width, height }] : []
+  })
+  if (sizes.length < items.length) return undefined
+  const places = arrangeItems(sizes, groupRelationships(relationships))
+  return items.map((item, index) => ({
+    ...item,
+    x: withinReach(places[index]!.x),
+    y: withinReach(places[index]!.y)
+  }))
+}
+
+async function showEverything() {
+  await nextTick()
+  void flow?.fitView(FIT)
+}
+
+function handleArrange() {
+  const arranged = arrangedItems()
+  if (!arranged) return
+  if (arranged.some(({ x, y }, index) => x !== items[index]!.x || y !== items[index]!.y)) {
+    emit("arranged", arranged)
+  }
+  void showEverything()
+}
+
+function handleUndo() {
+  emit("undo")
+  void showEverything()
+}
+
+function arrange() {
+  const arranged = arrangedItems()
+  if (!arranged) return
+  emit("moved", arranged)
+  void showEverything()
+}
+defineExpose({ arrange })
+
 function isValidConnection({ source, target }: { source: string; target: string }) {
   return source !== target
 }
@@ -233,7 +279,14 @@ const edgeTypes = { arrow: ArrowType }
     @node-drag-stop="handleDragStop"
     @pane-click="emit('select', undefined)"
   >
-    <MapControls :fit="FIT" />
+    <MapControls
+      :fit="FIT"
+      :read-only
+      :can-arrange="items.length > 1"
+      :can-undo
+      @arrange="handleArrange"
+      @undo="handleUndo"
+    />
   </VueFlow>
 </template>
 

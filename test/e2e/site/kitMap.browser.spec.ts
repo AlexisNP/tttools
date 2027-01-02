@@ -157,6 +157,27 @@ describe("the drawing of a relationship map, in the kit", async () => {
     await page.close()
   })
 
+  it("arranges everything, then takes it back until something moves", async () => {
+    const { page, map, errors } = await open("kit-map-page")
+    const before = await place(map, "Captain Oana")
+    const undo = map.getByRole("button", { name: "Undo the arrangement" })
+
+    await map.getByRole("button", { name: "Arrange" }).click()
+    await expect.poll(() => place(map, "Captain Oana")).not.toEqual(before)
+    const arranged = await place(map, "Captain Oana")
+    await undo.click()
+    await expect.poll(() => place(map, "Captain Oana")).toEqual(before)
+    expect(await undo.count()).toBe(0)
+
+    await map.getByRole("button", { name: "Arrange" }).click()
+    await expect.poll(() => place(map, "Captain Oana")).toEqual(arranged)
+    await item(map, "Mira Marrow").focus()
+    await page.keyboard.press("ArrowRight")
+    await expect.poll(() => undo.count()).toBe(0)
+    expect(errors).toEqual([])
+    await page.close()
+  })
+
   it("only links to the characters and the events for visitors, and lets the page scroll", async () => {
     const { page, map, errors } = await open("kit-map-visitor-page")
     expect(await map.getByTestId("map-link").count()).toBe(0)

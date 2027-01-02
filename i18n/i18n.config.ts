@@ -1008,6 +1008,9 @@ export default defineI18nConfig(() => ({
           zoomIn: "Zoom in",
           zoomOut: "Zoom out",
           fit: "See everything",
+          arrange: "Arrange",
+          undo: "Undo",
+          undoArrange: "Undo the arrangement",
           delete: "Delete the map",
           deleteText:
             '"{name}" will be deleted. The characters, the events and their relationships stay. You cannot undo this.',
@@ -3232,6 +3235,9 @@ export default defineI18nConfig(() => ({
           zoomIn: "Zoomer",
           zoomOut: "Dézoomer",
           fit: "Tout voir",
+          arrange: "Ranger",
+          undo: "Annuler",
+          undoArrange: "Annuler le rangement",
           delete: "Supprimer la carte",
           deleteText:
             "« {name} » sera supprimée. Les personnages, les évènements et leurs relations restent. Cette action est définitive.",
