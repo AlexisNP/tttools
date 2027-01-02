@@ -93,7 +93,7 @@ describe("character import and export", async () => {
       hidden: true,
       position: 1
     })
-    await createRelationship(ysolde.id, { characterId: joss.id }, "brother")
+    await createRelationship(ysolde.id, { characterId: joss.id }, "brother", { color: "sky" })
     await createRelationship(ysolde.id, { characterId: mordred.id }, "nemesis")
     await createRelationship(ysolde.id, { categoryId: spies.id }, "handler", { hidden: true })
     await createRelationship(joss.id, { characterId: ysolde.id }, "sister")
@@ -174,7 +174,7 @@ describe("character import and export", async () => {
         hiddenDates:character_hidden_dates (birth, death),
         links:character_categories_links (secret, category:character_categories (name, color, hidden)),
         sections:character_sections (title, content, hidden, position),
-        relationships:character_relationships!character_id (name, hidden,
+        relationships:character_relationships!character_id (name, hidden, color,
           character:characters!target_character_id (name, world_id),
           category:character_categories (name))`
       )
@@ -215,6 +215,7 @@ describe("character import and export", async () => {
     relationships: {
       name: string
       hidden: boolean
+      color: string | null
       character: { name: string; world_id: number } | null
       category: { name: string } | null
     }[]

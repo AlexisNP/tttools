@@ -74,6 +74,7 @@ describe("a map's public page", () => {
     expect(text(byTestId("map-author"))).toBe("By Tarn Hollow, in Léïm")
     await vi.waitFor(() => expect(text(byTestId("canvas"))).toBe("3 true"))
     expect(byTestId("map-own")).toBeNull()
+    expect(text(byTestId("map-download"))).toBe("Download as an image")
   })
 
   it("lets everyone but its GM report its world", async () => {
@@ -93,6 +94,7 @@ describe("a map's public page", () => {
   it("says when there is nothing visitors can see", async () => {
     await mountPage({ items: [], relationships: [] })
     expect(byTestId("map-nothing")).not.toBeNull()
+    expect(byTestId("map-download")).toBeNull()
     expect(byTestId("map-drawing")).toBeNull()
   })
 

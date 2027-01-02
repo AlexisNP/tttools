@@ -13,12 +13,16 @@ import {
   type VueFlowInstance
 } from "@xyflow/vue"
 import "@xyflow/vue/base.css"
+import { useStorage } from "@vueuse/core"
 import { MAP_REACH, type MapItem, type MapRelationship } from "@@/models/RelationshipMaps"
 import type { RelationshipTarget } from "@@/models/Relationships"
 import { MapArrow as ArrowOnMap, MapItem as ItemOnMap } from "#components"
+import { arrangeItems, type ItemSize } from "~/utils/character/arrangeItems"
 import { targetName } from "~/utils/character/relationshipForm"
 import {
+  arrowWidth,
   groupRelationships,
+  inkOf,
   itemKey,
   type RelationshipArrow
 } from "~/utils/character/relationshipMap"
@@ -32,6 +36,8 @@ type ArrowEdge = Edge<{
 }>
 
 const FIT = { padding: "8%", maxZoom: 1 } as const
+const OVERVIEW_FROM = 13
+const ARROW_HEAD = 27
 const FIRST_VIEW = { ...FIT, minZoom: 0.7 } as const
 
 const {
@@ -44,15 +50,22 @@ const {
   relationships: MapRelationship[]
   readOnly?: boolean
   selected?: string
+  canUndo?: boolean
 }>()
 
 const emit = defineEmits<{
   select: [key: string | undefined]
   moved: [items: MapItem[]]
+  arranged: [items: MapItem[]]
+  undo: []
   link: [link: { start: RelationshipTarget; end?: RelationshipTarget }]
 }>()
 
 const id = useId()
+
+const { isMd } = useScreen()
+const hasOverview = computed(() => isMd.value && items.length >= OVERVIEW_FROM)
+const isOverviewOpen = useStorage("map-overview", true)
 
 const canvas = useTemplateRef<ComponentPublicInstance>("canvas")
 const element = computed(() => canvas.value?.$el as HTMLElement | undefined)
@@ -117,13 +130,19 @@ const edges = computed(() =>
     const start = targets.value.get(arrow.start)
     const end = targets.value.get(arrow.end)
     if (!start || !end) return []
+    const headSize = ARROW_HEAD / arrowWidth(arrow)
     return [
       {
         id: `${arrow.start}>${arrow.end}`,
         type: "arrow",
         source: arrow.start,
         target: arrow.end,
-        markerEnd: { type: MarkerType.ArrowClosed, width: 18, height: 18 },
+        markerEnd: {
+          type: MarkerType.ArrowClosed,
+          width: headSize,
+          height: headSize,
+          ...(arrow.color && { color: inkOf(arrow.color) })
+        },
         ariaLabel: "",
         domAttributes: { "aria-hidden": true },
         data: {
@@ -161,6 +180,48 @@ async function handleMove(key: string, dx: number, dy: number) {
   await nextTick()
   reveal(findItem(key))
 }
+
+function arrangedItems(): MapItem[] | undefined {
+  const sizes = items.flatMap(({ target }): ItemSize[] => {
+    const key = itemKey(target)
+    const { width, height } = flow?.getInternalNode(key)?.measured ?? {}
+    return width && height ? [{ key, width, height }] : []
+  })
+  if (sizes.length < items.length) return undefined
+  const places = arrangeItems(sizes, groupRelationships(relationships))
+  return items.map((item, index) => ({
+    ...item,
+    x: withinReach(places[index]!.x),
+    y: withinReach(places[index]!.y)
+  }))
+}
+
+async function showEverything() {
+  await nextTick()
+  void flow?.fitView(FIT)
+}
+
+function handleArrange() {
+  const arranged = arrangedItems()
+  if (!arranged) return
+  if (arranged.some(({ x, y }, index) => x !== items[index]!.x || y !== items[index]!.y)) {
+    emit("arranged", arranged)
+  }
+  void showEverything()
+}
+
+function handleUndo() {
+  emit("undo")
+  void showEverything()
+}
+
+function arrange() {
+  const arranged = arrangedItems()
+  if (!arranged) return
+  emit("moved", arranged)
+  void showEverything()
+}
+defineExpose({ arrange })
 
 function isValidConnection({ source, target }: { source: string; target: string }) {
   return source !== target
@@ -220,7 +281,7 @@ const edgeTypes = { arrow: ArrowType }
     :connection-line-type="ConnectionLineType.Straight"
     :is-valid-connection
     :default-marker-color="null"
-    :min-zoom="0.2"
+    :min-zoom="0.05"
     :max-zoom="2"
     fit-view
     :fit-view-options="FIRST_VIEW"
@@ -233,7 +294,17 @@ const edgeTypes = { arrow: ArrowType }
     @node-drag-stop="handleDragStop"
     @pane-click="emit('select', undefined)"
   >
-    <MapControls :fit="FIT" />
+    <MapOverview v-if="hasOverview && isOverviewOpen" />
+    <MapControls
+      v-model:overview="isOverviewOpen"
+      :fit="FIT"
+      :read-only
+      :can-arrange="items.length > 1"
+      :can-undo
+      :has-overview
+      @arrange="handleArrange"
+      @undo="handleUndo"
+    />
   </VueFlow>
 </template>
 
@@ -242,7 +313,6 @@ const edgeTypes = { arrow: ArrowType }
   overflow: clip !important;
   --xy-background-color: transparent;
   --xy-edge-stroke: var(--foreground);
-  --xy-edge-stroke-width: 1.5;
   --xy-connectionline-stroke: var(--primary);
   --xy-connectionline-stroke-width: 2;
 }

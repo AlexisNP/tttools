@@ -4,6 +4,7 @@ import {
   PhCheck,
   PhCircleNotch,
   PhDotsThreeVertical,
+  PhDownloadSimple,
   PhEye,
   PhEyeClosed,
   PhLink,
@@ -65,16 +66,26 @@ const onMap = computed(() =>
 )
 
 const { state, retry, discard } = useMapSaving(id, items)
+const { canUndo, handleArranged, undo } = useMapArranging(items)
 useLeaveOnSignOut()
 
+const canvas = useTemplateRef<{ arrange: () => void }>("canvas")
+
 let hasNewItems = false
+let firstItems: MapItem[] | undefined
 watch(state, async (value) => {
   if (value !== "saved" || !hasNewItems) return
   hasNewItems = false
   const { data, error: failure } = await tryCatch(
     $fetch<{ data: RelationshipMap | null }>("/api/maps/query", { query: { id } })
   )
+  const isUntouched = items.value === firstItems
+  firstItems = undefined
   if (data?.data?.relationships) relationships.value = data.data.relationships
+  if (isUntouched && relationships.value.length) {
+    await nextTick()
+    canvas.value?.arrange()
+  }
   if (failure) {
     toast({
       title: t("entity.map.arrowsError"),
@@ -103,6 +114,7 @@ function setReviewRequested(reviewRequestedAt: string) {
 const board = useTemplateRef<HTMLElement>("board")
 const addButton = useTemplateRef<ComponentPublicInstance>("addButton")
 const detailsButton = useTemplateRef<ComponentPublicInstance>("detailsButton")
+const imageButton = useTemplateRef<ComponentPublicInstance>("imageButton")
 const deleteButton = useTemplateRef<ComponentPublicInstance>("deleteButton")
 const menuButton = useTemplateRef<ComponentPublicInstance>("menuButton")
 
@@ -177,7 +189,9 @@ function openAdding() {
 }
 function handleAdded(added: MapItem[]) {
   hasNewItems = true
+  const isFirst = !items.value.length
   items.value = [...items.value, ...added]
+  firstItems = isFirst ? items.value : undefined
   isAdding.value = false
 }
 
@@ -186,6 +200,13 @@ const hasOpenedDetails = useOpenedOnce(isEditing)
 function handleDetailsSaved({ name, hidden }: RelationshipMap) {
   change({ name, hidden })
   isEditing.value = false
+}
+
+const isDownloading = ref(false)
+const hasOpenedImage = useOpenedOnce(isDownloading)
+function handleImageClosed(event: Event) {
+  event.preventDefault()
+  void focusShown(imageButton.value, menuButton.value)
 }
 
 const isDeleting = ref(false)
@@ -323,6 +344,20 @@ async function copyLink() {
             {{ $t("entity.character.copyLink") }}
           </UiButton>
           <UiButton
+            v-if="items.length"
+            ref="imageButton"
+            type="button"
+            size="icon-sm"
+            variant="outline"
+            class="max-lg:hidden"
+            :aria-label="$t('entity.map.image.download')"
+            :title="$t('entity.map.image.download')"
+            data-testid="map-download"
+            @click="isDownloading = true"
+          >
+            <PhDownloadSimple size="16" />
+          </UiButton>
+          <UiButton
             ref="deleteButton"
             type="button"
             size="icon-sm"
@@ -369,6 +404,15 @@ async function copyLink() {
                 <PhLink size="18" />
                 {{ $t("entity.character.copyLink") }}
               </UiDropdownMenuItem>
+              <UiDropdownMenuItem
+                v-if="items.length"
+                class="flex items-center gap-[1ch]"
+                data-testid="map-menu-download"
+                @select="isDownloading = true"
+              >
+                <PhDownloadSimple size="18" />
+                {{ $t("entity.map.image.download") }}
+              </UiDropdownMenuItem>
               <UiDropdownMenuSeparator />
               <UiDropdownMenuItem
                 class="flex items-center gap-[1ch]"
@@ -406,19 +450,18 @@ async function copyLink() {
       <div v-else class="relative min-h-0 min-w-0 flex-1">
         <div class="absolute inset-0">
           <LazyMapCanvas
+            ref="canvas"
             :items
             :relationships
             :selected
+            :can-undo
             @select="(key) => (selected = key)"
             @moved="(moved) => (items = moved)"
+            @arranged="handleArranged"
+            @undo="undo"
             @link="openLink"
           />
         </div>
-        <p
-          class="pointer-events-none absolute bottom-5 left-18 text-caption text-muted-foreground max-md:hidden"
-        >
-          {{ $t("entity.map.hint") }}
-        </p>
       </div>
 
       <MapPanel
@@ -465,6 +508,17 @@ async function copyLink() {
       @saved="handleDetailsSaved"
       @close="isEditing = false"
       @closed="focusShown(detailsButton, menuButton)"
+    />
+    <LazyMapDialogImage
+      v-if="hasOpenedImage"
+      :open="isDownloading"
+      :name="map.name"
+      :world="map.world?.name ?? ''"
+      :items
+      :relationships
+      can-arrange
+      @close="isDownloading = false"
+      @closed="handleImageClosed"
     />
     <LazyCharacterDialogDelete
       v-if="hasOpenedDelete"

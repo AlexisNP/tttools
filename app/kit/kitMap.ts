@@ -1,3 +1,4 @@
+import type { RPGColor } from "@@/models/Color"
 import type { MapItem, MapRelationship } from "@@/models/RelationshipMaps"
 import type { RelationshipTarget, TargetEvent } from "@@/models/Relationships"
 import { toSourceAndTarget } from "~/utils/character/relationshipMap"
@@ -92,19 +93,20 @@ const towards = (
   sourceId: number,
   { type, id: targetId }: RelationshipTarget,
   name: string,
+  color: RPGColor | null = null,
   hidden = false
-): MapRelationship => ({ id, name, hidden, sourceId, target: { type, id: targetId } })
+): MapRelationship => ({ id, name, hidden, color, sourceId, target: { type, id: targetId } })
 
 export const kitMapRelationships: MapRelationship[] = [
-  towards(1, mira.id, ilse, "big sister"),
-  towards(2, ilse.id, mira, "little sister"),
-  towards(3, ilse.id, joss, "supplier"),
-  towards(4, ilse.id, joss, "informant", true),
+  towards(1, mira.id, ilse, "big sister", "green"),
+  towards(2, ilse.id, mira, "little sister", "green"),
+  towards(3, ilse.id, joss, "supplier", "sky"),
+  towards(4, ilse.id, joss, "informant", "amber", true),
   towards(5, ilse.id, grey, "mentor"),
-  towards(6, mira.id, oana, "rival"),
+  towards(6, mira.id, oana, "rival", "red"),
   towards(7, ilse.id, rebels, "supporter"),
-  towards(8, joss.id, rebels, "treasurer", true),
-  towards(9, oana.id, kitEvents.siege, "strategist"),
+  towards(8, joss.id, rebels, "treasurer", "violet", true),
+  towards(9, oana.id, kitEvents.siege, "strategist", "red"),
   towards(10, joss.id, kitEvents.feast, "organiser"),
   towards(11, oana.id, kitEvents.pact, "witness"),
   towards(12, joss.id, kitEvents.wreck, "survivor")
@@ -120,6 +122,36 @@ export const kitVisitorMapItems = kitMapItems.filter(({ target }) => !target.isP
 export const kitVisitorMapRelationships = kitMapRelationships.filter(
   ({ hidden, target }) => !hidden && seen(target)
 )
+
+const crew = [
+  "Aldric",
+  "Brune",
+  "Corentin",
+  "Dame Éloïse",
+  "Fenn",
+  "Hask",
+  "Odile",
+  "Tobin",
+  "Ysolde"
+].map((name, index) => character(index + 6, name))
+
+export const kitLargeMapItems: MapItem[] = [
+  ...kitMapItems,
+  ...crew.map((target, index) => ({
+    target,
+    x: 1300 + (index % 3) * 300,
+    y: Math.floor(index / 3) * 240
+  }))
+]
+
+export const kitLargeMapRelationships: MapRelationship[] = [
+  ...kitMapRelationships,
+  towards(13, crew[0]!.id, oana, "cousin", "green"),
+  towards(14, crew[1]!.id, crew[0]!, "rival", "red"),
+  towards(15, crew[4]!.id, crew[3]!, "valet"),
+  towards(16, crew[3]!.id, kitEvents.pact, "messenger"),
+  towards(17, crew[8]!.id, crew[7]!, "oldest friend")
+]
 
 export function kitLink(
   relationships: MapRelationship[],

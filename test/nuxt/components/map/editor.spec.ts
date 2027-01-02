@@ -18,20 +18,21 @@ const { user, canvas } = await vi.hoisted(async () => {
   const { ref } = await import("vue")
   return {
     user: ref<Record<string, unknown> | null>(null),
-    canvas: { current: undefined as unknown as Canvas }
+    canvas: { current: undefined as unknown as Canvas, arranged: 0 }
   }
 })
 interface Canvas {
-  props: { items: MapItem[]; relationships: { id: number }[]; selected?: string }
+  props: { items: MapItem[]; relationships: { id: number }[]; selected?: string; canUndo: boolean }
   emit: (name: string, value: unknown) => void
 }
 mockNuxtImport("useSupabaseUser", () => () => user)
 mockComponent("MapCanvas", async () => {
   const { defineComponent, h } = await import("vue")
   return defineComponent({
-    props: { items: Array, relationships: Array, selected: String },
-    emits: ["select", "moved", "link"],
-    setup(props, { emit }) {
+    props: { items: Array, relationships: Array, selected: String, canUndo: Boolean },
+    emits: ["select", "moved", "arranged", "undo", "link"],
+    setup(props, { emit, expose }) {
+      expose({ arrange: () => canvas.arranged++ })
       canvas.current = { props, emit } as unknown as Canvas
       return () => h("div", { "data-testid": "canvas" })
     }
@@ -165,6 +166,7 @@ const arrows = () => canvas.current.props.relationships.map(({ id }) => id)
 beforeEach(() => {
   user.value = claims(GM_ID)
   requests.length = 0
+  canvas.arranged = 0
   failing = false
   worldEvents = () => listed()
 })
@@ -312,7 +314,7 @@ describe("the editor of a relationship map", () => {
     await submit("character-relationship-form")
     expect(requests[0]).toEqual({
       route: "POST /api/characters/2/relationships",
-      body: { target: { type: "character", id: 1 }, name: "big sister", hidden: false }
+      body: { target: { type: "character", id: 1 }, name: "big sister", color: null, hidden: false }
     })
     await vi.waitFor(() => expect(arrows()).toEqual([20]))
     expect(canvas.current.props.relationships[0]).toMatchObject({ sourceId: 2, target: { id: 1 } })
@@ -336,6 +338,81 @@ describe("the editor of a relationship map", () => {
       ])
     )
     expect(canvas.current.props.selected).toBe("character-1")
+  })
+
+  it("takes back an arrangement until something else changes", async () => {
+    const xs = () => canvas.current.props.items.map(({ x }) => x)
+    const canUndo = () => canvas.current.props.canUndo
+    const id = await mountPage()
+    const arranged = [at(ilse, 10), at(mira, 20), at(rebels, 30)]
+    expect(canUndo()).toBe(false)
+
+    await send("arranged", arranged)
+    expect([xs(), canUndo()]).toEqual([[10, 20, 30], true])
+    await vi.waitFor(() => expect(requests).toHaveLength(1), 3000)
+    expect(requests[0]).toMatchObject({
+      route: `PUT /api/maps/${id}/items`,
+      body: { items: [{ x: 10 }, { x: 20 }, { x: 30 }] }
+    })
+    await send("select", "character-1")
+    expect(canUndo()).toBe(true)
+
+    await send("undo", undefined)
+    expect([xs(), canUndo()]).toEqual([[0, 300, 600], false])
+
+    await send("arranged", arranged)
+    await send("moved", [at(ilse, 11), at(mira, 20), at(rebels, 30)])
+    expect(canUndo()).toBe(false)
+    await send("undo", undefined)
+    expect(xs()).toEqual([11, 20, 30])
+
+    await send("arranged", arranged)
+    await send("select", "category-1")
+    await click(byTestId("map-panel-remove"))
+    expect(canUndo()).toBe(false)
+  })
+
+  it("arranges the first items once their arrows are there, never the next ones", async () => {
+    const sister = { id: 1, name: "sister", hidden: false, sourceId: 2, target: ilse }
+    const addAll = async (relationships: (typeof sister)[]) => {
+      await click(byTestId("map-empty-add") ?? byTestId("map-add"))
+      await vi.waitFor(() => expect(allByTestId("map-add-option").length).toBeGreaterThan(1))
+      stored = { ...stored, relationships }
+      for (const option of allByTestId("map-add-option").slice(0, 2)) {
+        await click(option.querySelector("button"))
+      }
+      await submit("map-add-form")
+      await vi.waitFor(() => expect(byTestId("canvas")).not.toBeNull())
+    }
+    const saved = (count: number) => vi.waitFor(() => expect(arrows()).toHaveLength(count), 3000)
+    const remount = async (overrides: Partial<RelationshipMap>) => {
+      mounted!.unmount()
+      document.body.innerHTML = ""
+      await mountPage({ relationships: [], ...overrides })
+    }
+
+    await mountPage({ items: [], relationships: [] })
+    await addAll([sister])
+    expect(canvas.arranged).toBe(0)
+    await saved(1)
+    await vi.waitFor(() => expect(canvas.arranged).toBe(1))
+    expect(canvas.current.props.canUndo).toBe(false)
+
+    await remount({ items: [at(rebels)] })
+    await addAll([sister])
+    await saved(1)
+    await flushPromises()
+    expect(canvas.arranged).toBe(1)
+
+    await remount({ items: [] })
+    await addAll([sister])
+    await send(
+      "moved",
+      canvas.current.props.items.map((item) => ({ ...item, x: item.x + 5 }))
+    )
+    await saved(1)
+    await flushPromises()
+    expect(canvas.arranged).toBe(1)
   })
 
   it("removes an item and keeps the relationships", async () => {
@@ -448,6 +525,15 @@ describe("the editor of a relationship map", () => {
 
     await send("link", { start: ilse, end: siege() })
     await vi.waitFor(() => expect(document.body.textContent).toContain('During "Siege", Ilse is'))
+  })
+
+  it("offers an image once there is something on the map", async () => {
+    await mountPage()
+    expect(byTestId("map-download")!.getAttribute("aria-label")).toBe("Download as an image")
+    mounted!.unmount()
+    document.body.innerHTML = ""
+    await mountPage({ items: [], relationships: [] })
+    expect(byTestId("map-download")).toBeNull()
   })
 
   it("invites to add characters when it is empty", async () => {

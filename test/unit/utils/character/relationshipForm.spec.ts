@@ -1,7 +1,11 @@
 import { describe, expect, it } from "vitest"
 import type { Category } from "@@/models/Category"
 import type { Character } from "@@/models/Characters"
-import { RELATIONSHIP_NAME_MAX, type RelationshipTarget } from "@@/models/Relationships"
+import {
+  RELATIONSHIP_NAME_MAX,
+  type Relationship,
+  type RelationshipTarget
+} from "@@/models/Relationships"
 import {
   findTargets,
   isValidFormRelationship,
@@ -36,9 +40,11 @@ const categories: Category[] = [
 describe("a relationship's form", () => {
   it("starts empty, or from the relationship", () => {
     expect(toFormRelationship()).toEqual({ target: null, name: "", hidden: false })
-    expect(toFormRelationship({ id: 1, name: "sister", hidden: true, target: ilse })).toEqual({
+    const sister = { id: 1, name: "sister", hidden: true, color: "red" as const, target: ilse }
+    expect(toFormRelationship(sister)).toEqual({
       target: ilse,
       name: "sister",
+      color: "red",
       hidden: true
     })
   })
@@ -64,8 +70,18 @@ describe("a relationship's form", () => {
     expect(toRelationship({ target: rebels, name: " supporter ", hidden: true })).toEqual({
       target: { type: "category", id: 5 },
       name: "supporter",
+      color: null,
       hidden: true
     })
+  })
+
+  it("sends the colour, or null to clear it", () => {
+    const sent = (color: Relationship["color"]) =>
+      toRelationship({
+        ...toFormRelationship({ id: 1, name: "sister", hidden: false, color, target: ilse }),
+        target: ilse
+      }).color
+    expect([sent("red"), sent(null), sent(undefined)]).toEqual(["red", null, null])
   })
 })
 

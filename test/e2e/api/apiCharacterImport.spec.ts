@@ -92,7 +92,7 @@ describe("importing characters and reading them in full", async () => {
           ],
           relationships: [
             { name: "sister", hidden: true, character: 1 },
-            { name: "ally", hidden: false, characterId: here.id },
+            { name: "ally", hidden: false, color: "sky", characterId: here.id },
             { name: "patron", hidden: false, category: 0 }
           ]
         }),
@@ -136,6 +136,7 @@ describe("importing characters and reading them in full", async () => {
       ]
     })
     const crew = list[1]!.categories![0]!.id
+    expect(list[1]!.relationships!.map(({ color }) => color)).toEqual([null, "sky", null])
     expect(linksOf(list[1]!.relationships)).toEqual([
       ["sister", true, "character", mira],
       ["ally", false, "character", here.id],

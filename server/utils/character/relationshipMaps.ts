@@ -31,6 +31,7 @@ const MAP_RELATIONSHIP_FIELDS = `
   id,
   name,
   hidden,
+  color,
   sourceId:character_id,
   characterId:target_character_id,
   categoryId:target_category_id,

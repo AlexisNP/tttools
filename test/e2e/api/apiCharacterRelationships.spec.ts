@@ -80,6 +80,7 @@ describe("relationships of characters in the API", async () => {
       id: expect.any(Number),
       name: "sister",
       hidden: false,
+      color: null,
       target: toMira
     })
     const second = await add(gm, ilse.id, towards("character", mira.id, { name: "rival" }))
@@ -113,6 +114,33 @@ describe("relationships of characters in the API", async () => {
       "best friend",
       "supporter"
     ])
+  })
+
+  it("has a colour that only a change of colour changes", async () => {
+    const { id, short_id } = await createCharacter(world.id, "Coloured")
+    const added = await add(gm, id, towards("character", mira.id, { color: "red" }))
+    expect(added.status).toBe(200)
+    expect(added.body.color).toBe("red")
+
+    const edit = async (body: object) => (await change(gm, added.body.id, body)).body
+    expect(await edit({ name: "rival" })).toEqual({ ...added.body, name: "rival" })
+    expect(await edit({ target: { type: "category", id: rebels.id } })).toMatchObject({
+      color: "red",
+      target: { name: "Rebels" }
+    })
+    expect(await edit({ color: "sky" })).toMatchObject({ name: "rival", color: "sky" })
+
+    const list = await call(gm, "GET", `/api/characters/query?worldId=${world.id}&full=true`)
+    const full = list.body.data.find((character: { id: number }) => character.id === id)
+    for (const shown of [
+      full.relationships,
+      await read(gm, `id=${id}`),
+      await read(null, `shortId=${short_id}`)
+    ]) {
+      expect(shown).toMatchObject([{ name: "rival", color: "sky" }])
+    }
+
+    expect(await edit({ color: null })).toMatchObject({ name: "rival", color: null })
   })
 
   it("links a character to an event, with its date written out", async () => {
@@ -152,6 +180,7 @@ describe("relationships of characters in the API", async () => {
       id: expect.any(Number),
       name: "wounded",
       hidden: false,
+      color: null,
       target: toSiege
     })
     expect(await read(gm, `id=${id}`)).toEqual([added.body])
@@ -183,7 +212,12 @@ describe("relationships of characters in the API", async () => {
     const strangers = await createCharacterCategory(elsewhere.id, "Strangers")
     const strange = await createEvent((await createCalendar(elsewhere.id)).id, "Strange")
 
-    for (const extra of [{ name: " " }, { name: "x".repeat(81) }, { hidden: null }]) {
+    for (const extra of [
+      { name: " " },
+      { name: "x".repeat(81) },
+      { hidden: null },
+      { color: "plaid" }
+    ]) {
       const body = towards("character", mira.id, extra)
       expect((await add(gm, id, body)).status).toBe(401)
       expect((await change(gm, stored.id, body)).status).toBe(401)

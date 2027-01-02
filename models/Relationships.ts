@@ -1,5 +1,5 @@
 import { z } from "zod"
-import type { RPGColor } from "./Color"
+import { rpgColorSchema, type RPGColor } from "./Color"
 import type { RPGDate } from "./Date"
 
 export const RELATIONSHIPS_MAX = 50
@@ -36,6 +36,7 @@ export interface Relationship {
   id: number
   name: string
   hidden: boolean
+  color?: RPGColor | null
   target: RelationshipTarget
 }
 
@@ -45,7 +46,8 @@ export const relationshipSchema = z.object({
     id: z.number().int().positive()
   }),
   name: z.string().trim().min(1).max(RELATIONSHIP_NAME_MAX),
-  hidden: z.boolean()
+  hidden: z.boolean(),
+  color: rpgColorSchema.nullable().optional()
 })
 export type RelationshipRequest = z.infer<typeof relationshipSchema>
 

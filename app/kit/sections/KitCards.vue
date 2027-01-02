@@ -26,6 +26,8 @@ import {
   kitLink,
   kitMapItems,
   kitMapRelationships,
+  kitLargeMapItems,
+  kitLargeMapRelationships,
   kitVisitorMapItems,
   kitVisitorMapRelationships
 } from "../kitMap"
@@ -195,6 +197,10 @@ const sampleMap = () => ({
   selected: "character-1" as string | undefined
 })
 const maps = reactive({ page: sampleMap(), dark: sampleMap() })
+const arranging = reactive({
+  page: useMapArranging(toRef(maps.page, "items")),
+  dark: useMapArranging(toRef(maps.dark, "items"))
+})
 
 function linkOnMap(
   theme: "page" | "dark",
@@ -444,8 +450,10 @@ const exploreCards = WORLD_SCENES.map((scene, index) => ({
         (with Shift, further). Drag a + to someone else to link them. An arrow reads "start is name
         to end": Ilse Marrow is big sister to Mira Marrow. Two people who are linked both ways have
         two curved arrows. Hidden names have a closed eye, and the arrow is dashed when all its
-        names are hidden. Private characters have a closed eye too. An event is the calendar's tile
-        with its date, dashed when it is private, with a warning when its date was deleted.
+        names are hidden. Each name has its own colour, and the arrow takes it when all its names
+        share it. Private characters have a closed eye too. An event is the calendar's tile with its
+        date, dashed when it is private, with a warning when its date was deleted. Arrange places
+        every item by its relationships; Undo stays until something else moves.
       </p>
       <KitThemed stack>
         <template #default="{ theme }">
@@ -454,9 +462,34 @@ const exploreCards = WORLD_SCENES.map((scene, index) => ({
               :items="maps[theme].items"
               :relationships="maps[theme].relationships"
               :selected="maps[theme].selected"
+              :can-undo="arranging[theme].canUndo"
               @select="(key) => (maps[theme].selected = key)"
               @moved="(items) => (maps[theme].items = items)"
+              @arranged="arranging[theme].handleArranged"
+              @undo="arranging[theme].undo"
               @link="(link) => linkOnMap(theme, link)"
+            />
+          </div>
+        </template>
+      </KitThemed>
+    </div>
+
+    <div class="space-y-2">
+      <h3 class="text-sm font-semibold">Relationship map, with its overview</h3>
+      <p class="max-w-prose text-xs text-muted-foreground">
+        From 13 items, and from 768px wide. Drag in the overview to move around. The button above
+        the zoom closes it, for every map, and the browser remembers.
+      </p>
+      <KitThemed stack>
+        <template #default="{ theme }">
+          <div
+            class="h-128 overflow-hidden rounded-lg border"
+            :data-testid="`kit-map-large-${theme}`"
+          >
+            <LazyMapCanvas
+              :items="kitLargeMapItems"
+              :relationships="kitLargeMapRelationships"
+              read-only
             />
           </div>
         </template>

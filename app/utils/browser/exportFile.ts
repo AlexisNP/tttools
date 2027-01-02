@@ -12,7 +12,7 @@ const FILE_NAME_MAX = 60
 export function exportFileName(
   name: string,
   now: Date,
-  format: ExportFormat,
+  format: ExportFormat | "png",
   fallback: string
 ): string {
   const slug =
