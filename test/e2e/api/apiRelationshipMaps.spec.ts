@@ -125,8 +125,13 @@ describe("relationship maps in the API", async () => {
       createCharacter(world.id, "Joss"),
       createCharacter(world.id, "Away")
     ])
-    const sister = await createRelationship(joss.id, { characterId: mira.id }, "sister")
-    const spy = await createRelationship(mira.id, { characterId: joss.id }, "spy", { hidden: true })
+    const sister = await createRelationship(joss.id, { characterId: mira.id }, "sister", {
+      color: "sky"
+    })
+    const spy = await createRelationship(mira.id, { characterId: joss.id }, "spy", {
+      hidden: true,
+      color: "red"
+    })
     const member = await createRelationship(joss.id, { categoryId: rebels.id }, "supporter")
     await createRelationship(joss.id, { characterId: away.id }, "friend")
     await createRelationship(away.id, { characterId: joss.id }, "friend")
@@ -141,11 +146,12 @@ describe("relationship maps in the API", async () => {
       name: string,
       sourceId: number,
       target: object,
+      color: string | null = null,
       hidden = false
-    ) => ({ id, name, hidden, sourceId, target })
+    ) => ({ id, name, hidden, color, sourceId, target })
     const all = [
-      relationship(sister, "sister", joss.id, { type: "character", id: mira.id }),
-      relationship(spy, "spy", mira.id, { type: "character", id: joss.id }, true),
+      relationship(sister, "sister", joss.id, { type: "character", id: mira.id }, "sky"),
+      relationship(spy, "spy", mira.id, { type: "character", id: joss.id }, "red", true),
       relationship(member, "supporter", joss.id, { type: "category", id: rebels.id })
     ]
     expect((await read(gm, `id=${map.id}`)).relationships).toEqual(all)
@@ -179,6 +185,7 @@ describe("relationship maps in the API", async () => {
         id: wounded.id,
         name: "wounded",
         hidden: false,
+        color: null,
         sourceId: ilse.id,
         target: { type: "event", id: siege.id }
       }

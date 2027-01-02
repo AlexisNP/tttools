@@ -26,6 +26,7 @@ export const RELATIONSHIP_FIELDS = `
   id,
   name,
   hidden,
+  color,
   character:characters!target_character_id (${TARGET_CHARACTER_FIELDS}),
   category:character_categories (${TARGET_CATEGORY_FIELDS}),
   event:calendar_events (${TARGET_EVENT_FIELDS})
@@ -35,6 +36,7 @@ export const LISTED_RELATIONSHIP_FIELDS = `
   id,
   name,
   hidden,
+  color,
   characterId:target_character_id,
   category:character_categories (${TARGET_CATEGORY_FIELDS})
 `
@@ -58,7 +60,8 @@ export interface StoredTargets {
   event?: StoredTargetEvent | null
 }
 
-export type StoredRelationship = Pick<Relationship, "id" | "name" | "hidden"> & StoredTargets
+export type StoredRelationship = Pick<Relationship, "id" | "name" | "hidden" | "color"> &
+  StoredTargets
 
 export type ListedRelationship = Omit<StoredRelationship, "character" | "event"> & {
   characterId: number | null
@@ -86,9 +89,9 @@ export function toSentRelationships(
   stored: StoredRelationship[],
   writers: DateWriters = new Map()
 ): Relationship[] {
-  return stored.flatMap(({ id, name, hidden, ...targets }) => {
+  return stored.flatMap(({ id, name, hidden, color, ...targets }) => {
     const target = toSentTarget(targets, writers)
-    return target ? [{ id, name, hidden, target }] : []
+    return target ? [{ id, name, hidden, color, target }] : []
   })
 }
 

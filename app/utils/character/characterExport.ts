@@ -166,15 +166,16 @@ export function toCharactersExport(
       hidden
     }))
     const relationships = (character.relationships ?? []).flatMap(
-      ({ name, hidden, target }): ExportedRelationship[] => {
+      ({ name, hidden, color: arrowColor, target }): ExportedRelationship[] => {
+        const details = { name, hidden, ...(arrowColor && { color: arrowColor }) }
         if (target.type === "category") {
           const { name: categoryName, color, isPrivate } = target
           const category = categoryPlace({ name: categoryName, color, hidden: isPrivate })
-          return [{ name, hidden, category }]
+          return [{ ...details, category }]
         }
         if (target.type !== "character") return []
         const place = characterPlaces.get(target.id)
-        return place === undefined ? [] : [{ name, hidden, character: place }]
+        return place === undefined ? [] : [{ ...details, character: place }]
       }
     )
 
@@ -315,15 +316,12 @@ export function planImport(
         category: categoryPlace(category),
         secret
       })),
-      relationships: character.relationships.map(({ name, hidden, ...target }) => {
-        if (target.category !== undefined) {
-          return { name, hidden, category: categoryPlace(target.category) }
-        }
-        const place = target.character!
-        const newPlace = newPlaces.get(place)
+      relationships: character.relationships.map(({ character: place, category, ...details }) => {
+        if (category !== undefined) return { ...details, category: categoryPlace(category) }
+        const newPlace = newPlaces.get(place!)
         return newPlace === undefined
-          ? { name, hidden, characterId: presentIds[place]! }
-          : { name, hidden, character: newPlace }
+          ? { ...details, characterId: presentIds[place!]! }
+          : { ...details, character: newPlace }
       })
     }
   })

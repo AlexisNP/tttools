@@ -1,3 +1,4 @@
+import type { RPGColor } from "@@/models/Color"
 import type { MapItem, MapRelationship } from "@@/models/RelationshipMaps"
 import type { Relationship, RelationshipTarget } from "@@/models/Relationships"
 import type { Point } from "~/utils/character/relationshipPath"
@@ -5,7 +6,8 @@ import type { Point } from "~/utils/character/relationshipPath"
 export interface RelationshipArrow {
   start: string
   end: string
-  names: Pick<Relationship, "id" | "name" | "hidden">[]
+  names: Pick<Relationship, "id" | "name" | "hidden" | "color">[]
+  color: RPGColor | null
   isHidden: boolean
   isMutual: boolean
 }
@@ -14,20 +16,26 @@ export function itemKey({ type, id }: Pick<RelationshipTarget, "type" | "id">): 
   return `${type}-${id}`
 }
 
+function sharedColor(names: RelationshipArrow["names"]): RPGColor | null {
+  const color = names[0]?.color ?? null
+  return names.every((name) => (name.color ?? null) === color) ? color : null
+}
+
 export function groupRelationships(relationships: MapRelationship[]): RelationshipArrow[] {
-  const arrows = new Map<string, RelationshipArrow>()
-  for (const { id, name, hidden, sourceId, target } of relationships) {
+  const arrows = new Map<string, Omit<RelationshipArrow, "color">>()
+  for (const { id, name, hidden, color, sourceId, target } of relationships) {
     const source = itemKey({ type: "character", id: sourceId })
     const [start, end] =
       target.type === "character" ? [itemKey(target), source] : [source, itemKey(target)]
     const key = `${start}>${end}`
     const arrow = arrows.get(key) ?? { start, end, names: [], isHidden: true, isMutual: false }
-    arrow.names.push({ id, name, hidden })
+    arrow.names.push({ id, name, hidden, color })
     arrow.isHidden &&= hidden
     arrows.set(key, arrow)
   }
   return [...arrows.values()].map((arrow) => ({
     ...arrow,
+    color: sharedColor(arrow.names),
     isMutual: arrows.has(`${arrow.end}>${arrow.start}`)
   }))
 }
@@ -44,9 +52,9 @@ export function toSourceAndTarget({
 
 export function toMapRelationship(
   sourceId: number,
-  { id, name, hidden, target }: Relationship
+  { id, name, hidden, color, target }: Relationship
 ): MapRelationship {
-  return { id, name, hidden, sourceId, target: { type: target.type, id: target.id } }
+  return { id, name, hidden, color, sourceId, target: { type: target.type, id: target.id } }
 }
 
 export function relationshipsOf(
@@ -58,8 +66,8 @@ export function relationshipsOf(
   return relationships.flatMap((relationship) => {
     const target = targets.get(itemKey(relationship.target))
     if (relationship.sourceId !== sourceId || !target) return []
-    const { id, name, hidden } = relationship
-    return [{ id, name, hidden, target }]
+    const { id, name, hidden, color } = relationship
+    return [{ id, name, hidden, color, target }]
   })
 }
 

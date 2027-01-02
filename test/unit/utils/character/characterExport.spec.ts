@@ -38,8 +38,15 @@ const spies = { id: 22, name: "Espions", color: "red" as const, hidden: false }
 const towards = (
   name: string,
   target: Partial<RelationshipTarget> & Pick<RelationshipTarget, "type" | "id">,
-  hidden = false
-): Relationship => ({ id: 90, name, hidden, target: { name: "", isPrivate: false, ...target } })
+  hidden = false,
+  color: Relationship["color"] = null
+): Relationship => ({
+  id: 90,
+  name,
+  hidden,
+  color,
+  target: { name: "", isPrivate: false, ...target }
+})
 
 const character = (id: number, name: string, change: Partial<Character> = {}): Character => ({
   id,
@@ -71,10 +78,15 @@ const joss = character(31, "Joss le Doux", {
     { id: 2, title: "Secret", content: "", hidden: true }
   ],
   relationships: [
-    towards("frère", { type: "character", id: 32 }),
+    towards("frère", { type: "character", id: 32 }, false, "sky"),
     towards("rival", { type: "character", id: 99 }),
     towards("blessé", { type: "event", id: 32, name: "Siège" }),
-    towards("sympathisant", { type: "category", id: 22, name: "Espions", color: "red" }, true)
+    towards(
+      "sympathisant",
+      { type: "category", id: 22, name: "Espions", color: "red" },
+      true,
+      "green"
+    )
   ]
 })
 const mira = character(32, "Mira", {
@@ -138,8 +150,8 @@ describe("toCharactersExport", () => {
             { title: "Secret", content: "", hidden: true }
           ],
           relationships: [
-            { name: "frère", hidden: false, character: 1 },
-            { name: "sympathisant", hidden: true, category: 1 }
+            { name: "frère", hidden: false, color: "sky", character: 1 },
+            { name: "sympathisant", hidden: true, color: "green", category: 1 }
           ]
         },
         {
@@ -404,8 +416,8 @@ describe("planImport", () => {
             { title: "Secret", content: "", hidden: true }
           ],
           relationships: [
-            { name: "frère", hidden: false, character: 1 },
-            { name: "sympathisant", hidden: true, category: 1 }
+            { name: "frère", hidden: false, color: "sky", character: 1 },
+            { name: "sympathisant", hidden: true, color: "green", category: 1 }
           ]
         },
         expect.objectContaining({
@@ -442,6 +454,7 @@ describe("planImport", () => {
     expect(body.characters[0]!.relationships[0]).toEqual({
       name: "frère",
       hidden: false,
+      color: "sky",
       characterId: 82
     })
     expect(portraits).toEqual([null])

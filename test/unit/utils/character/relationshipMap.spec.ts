@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest"
+import type { RPGColor } from "@@/models/Color"
 import type { MapItem, MapRelationship } from "@@/models/RelationshipMaps"
 import type { RelationshipTarget } from "@@/models/Relationships"
 import {
@@ -41,6 +42,7 @@ describe("groupRelationships", () => {
         start: "character-1",
         end: "character-2",
         names: [{ id: relationship.id, name: "grande sœur", hidden: false }],
+        color: null,
         isHidden: false,
         isMutual: false
       }
@@ -85,6 +87,20 @@ describe("groupRelationships", () => {
     expect(isHidden(true, true)).toBe(true)
     expect(isHidden(true, false)).toBe(false)
     expect(isHidden(false, true)).toBe(false)
+  })
+
+  it("has a colour only when all its names share it", () => {
+    const arrow = (...colors: (RPGColor | null | undefined)[]) =>
+      groupRelationships(
+        colors.map((color) => ({ ...onPage(MIRA, character(ILSE), "x"), color }))
+      )[0]!
+    expect(arrow("red").color).toBe("red")
+    expect(arrow("red", "red").color).toBe("red")
+    expect(arrow("red", "sky").color).toBeNull()
+    expect(arrow("red", null).color).toBeNull()
+    expect(arrow(undefined, "red").color).toBeNull()
+    expect(arrow(null, undefined).color).toBeNull()
+    expect(arrow("red", "sky", null).names.map(({ color }) => color)).toEqual(["red", "sky", null])
   })
 
   it("has nothing to draw without relationships", () => {
@@ -153,10 +169,11 @@ describe("toSourceAndTarget", () => {
         id: 1,
         name: "x",
         hidden: false,
+        color: "sky",
         target: chosen
       })
       expect(groupRelationships([saved])).toMatchObject([
-        { start: itemKey(link.start), end: itemKey(link.end) }
+        { start: itemKey(link.start), end: itemKey(link.end), color: "sky" }
       ])
     }
   })
@@ -167,7 +184,7 @@ describe("the relationships of one character on a map", () => {
     { target: { ...character(ILSE), name: "Ilse", isPrivate: false }, x: 0, y: 0 },
     { target: { ...category(REBELS), name: "rebels", isPrivate: true }, x: 0, y: 0 }
   ]
-  const sister = { ...onPage(MIRA, character(ILSE), "sister"), id: 3 }
+  const sister = { ...onPage(MIRA, character(ILSE), "sister"), id: 3, color: "red" as const }
   const supporter = { ...onPage(MIRA, category(REBELS), "supporter", true), id: 5 }
   const other = { ...onPage(ILSE, character(MIRA), "sister"), id: 4 }
   const away = { ...onPage(MIRA, character(99), "rival"), id: 6 }
@@ -175,7 +192,7 @@ describe("the relationships of one character on a map", () => {
 
   it("keeps its own, towards what is on the map, with the whole target", () => {
     expect(relationshipsOf(MIRA, items, all)).toEqual([
-      { id: 3, name: "sister", hidden: false, target: items[0]!.target },
+      { id: 3, name: "sister", hidden: false, color: "red", target: items[0]!.target },
       { id: 5, name: "supporter", hidden: true, target: items[1]!.target }
     ])
   })
