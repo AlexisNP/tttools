@@ -1,10 +1,11 @@
 <script lang="ts" setup>
 import { MiniMap, type InternalNode } from "@xyflow/vue"
 import type { RelationshipTarget } from "@@/models/Relationships"
+import { inkOf } from "~/utils/character/relationshipMap"
 
 function colorOf({ data }: InternalNode): string {
   const { type, color } = (data as { target: RelationshipTarget }).target
-  return type === "character" ? "var(--input)" : `var(--event-${color ?? "none"}-foreground)`
+  return type === "character" ? "var(--input)" : inkOf(color)
 }
 </script>
 

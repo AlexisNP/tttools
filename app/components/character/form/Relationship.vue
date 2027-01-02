@@ -137,6 +137,11 @@ async function submit() {
       </p>
     </div>
 
+    <div v-if="wording" class="grid grid-cols-1 gap-2">
+      <UiLabel :for="`${id}-color`">{{ $t("entity.character.relationship.form.color") }}</UiLabel>
+      <InputColor :id="`${id}-color`" v-model="form.color" theme="subtle" clearable />
+    </div>
+
     <div class="flex items-start gap-3">
       <UiSwitch
         :id="`${id}-hidden`"

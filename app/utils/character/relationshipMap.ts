@@ -21,6 +21,14 @@ function sharedColor(names: RelationshipArrow["names"]): RPGColor | null {
   return names.every((name) => (name.color ?? null) === color) ? color : null
 }
 
+export function inkOf(color: RPGColor | null | undefined): string {
+  return `var(--event-${color ?? "none"}-foreground)`
+}
+
+export function arrowWidth({ color }: Pick<RelationshipArrow, "color">): number {
+  return color ? 2 : 1.5
+}
+
 export function groupRelationships(relationships: MapRelationship[]): RelationshipArrow[] {
   const arrows = new Map<string, Omit<RelationshipArrow, "color">>()
   for (const { id, name, hidden, color, sourceId, target } of relationships) {

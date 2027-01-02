@@ -1,4 +1,5 @@
 import type { Category } from "@@/models/Category"
+import type { RPGColor } from "@@/models/Color"
 import { isPrivateCharacter, type Character } from "@@/models/Characters"
 import {
   RELATIONSHIP_NAME_MAX,
@@ -21,6 +22,7 @@ export function targetKind({ type }: Pick<RelationshipTarget, "type">): TargetKi
 export interface FormRelationship {
   target: RelationshipTarget | null
   name: string
+  color?: RPGColor
   hidden: boolean
 }
 
@@ -31,6 +33,7 @@ export function toFormRelationship(
   return {
     target: relationship?.target ?? target,
     name: relationship?.name ?? "",
+    color: relationship?.color ?? undefined,
     hidden: relationship?.hidden ?? false
   }
 }
@@ -45,9 +48,15 @@ export function isValidFormRelationship(
 export function toRelationship({
   target,
   name,
+  color,
   hidden
 }: FormRelationship & { target: RelationshipTarget }): RelationshipRequest {
-  return { target: { type: target.type, id: target.id }, name: name.trim(), hidden }
+  return {
+    target: { type: target.type, id: target.id },
+    name: name.trim(),
+    color: color ?? null,
+    hidden
+  }
 }
 
 function compareEvents(a: RelationshipTarget["event"], b: RelationshipTarget["event"]): number {

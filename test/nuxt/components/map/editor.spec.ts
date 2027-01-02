@@ -314,7 +314,7 @@ describe("the editor of a relationship map", () => {
     await submit("character-relationship-form")
     expect(requests[0]).toEqual({
       route: "POST /api/characters/2/relationships",
-      body: { target: { type: "character", id: 1 }, name: "big sister", hidden: false }
+      body: { target: { type: "character", id: 1 }, name: "big sister", color: null, hidden: false }
     })
     await vi.waitFor(() => expect(arrows()).toEqual([20]))
     expect(canvas.current.props.relationships[0]).toMatchObject({ sourceId: 2, target: { id: 1 } })

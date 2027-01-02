@@ -20,7 +20,9 @@ import { MapArrow as ArrowOnMap, MapItem as ItemOnMap } from "#components"
 import { arrangeItems, type ItemSize } from "~/utils/character/arrangeItems"
 import { targetName } from "~/utils/character/relationshipForm"
 import {
+  arrowWidth,
   groupRelationships,
+  inkOf,
   itemKey,
   type RelationshipArrow
 } from "~/utils/character/relationshipMap"
@@ -35,6 +37,7 @@ type ArrowEdge = Edge<{
 
 const FIT = { padding: "8%", maxZoom: 1 } as const
 const OVERVIEW_FROM = 13
+const ARROW_HEAD = 27
 const FIRST_VIEW = { ...FIT, minZoom: 0.7 } as const
 
 const {
@@ -127,13 +130,19 @@ const edges = computed(() =>
     const start = targets.value.get(arrow.start)
     const end = targets.value.get(arrow.end)
     if (!start || !end) return []
+    const headSize = ARROW_HEAD / arrowWidth(arrow)
     return [
       {
         id: `${arrow.start}>${arrow.end}`,
         type: "arrow",
         source: arrow.start,
         target: arrow.end,
-        markerEnd: { type: MarkerType.ArrowClosed, width: 18, height: 18 },
+        markerEnd: {
+          type: MarkerType.ArrowClosed,
+          width: headSize,
+          height: headSize,
+          ...(arrow.color && { color: inkOf(arrow.color) })
+        },
         ariaLabel: "",
         domAttributes: { "aria-hidden": true },
         data: {
@@ -304,7 +313,6 @@ const edgeTypes = { arrow: ArrowType }
   overflow: clip !important;
   --xy-background-color: transparent;
   --xy-edge-stroke: var(--foreground);
-  --xy-edge-stroke-width: 1.5;
   --xy-connectionline-stroke: var(--primary);
   --xy-connectionline-stroke-width: 2;
 }

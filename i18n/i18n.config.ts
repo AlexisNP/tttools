@@ -1271,6 +1271,7 @@ export default defineI18nConfig(() => ({
               exampleTo: "For example: sister, mentor, rival.",
               exampleIn: "For example: supporter, treasurer, sworn enemy.",
               exampleDuring: "For example: wounded, witness, organiser.",
+              color: "Colour on maps",
               hideHint: "Nothing tells them that a relationship is hidden."
             }
           },
@@ -3504,6 +3505,7 @@ export default defineI18nConfig(() => ({
               exampleTo: "Par exemple\u00a0: sœur, mentor, rivale.",
               exampleIn: "Par exemple\u00a0: sympathisante, trésorière, ennemie jurée.",
               exampleDuring: "Par exemple\u00a0: blessée, témoin, organisatrice.",
+              color: "Couleur sur les cartes",
               hideHint: "Rien ne leur dit qu'une relation est cachée."
             }
           },

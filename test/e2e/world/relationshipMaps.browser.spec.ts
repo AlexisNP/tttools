@@ -328,6 +328,59 @@ describe("relationship maps", async () => {
     await page.close()
   })
 
+  it.each([1440, 375])("colours an arrow from the map's panel at %ipx", async (width) => {
+    const world = await createWorld(gm)
+    const ilse = await createCharacter(world.id, "Ilse Marrow")
+    const mira = await createCharacter(world.id, "Mira Marrow")
+    const sister = await createRelationship(ilse.id, { characterId: mira.id }, "sister")
+    const map = await createRelationshipMap(world.id, "Crew", [
+      { characterId: ilse.id },
+      { characterId: mira.id }
+    ])
+    const page = await open(gm, width, `/my/maps/${map.id}`)
+    const inks = (from: Page) =>
+      from.getByTestId("map-canvas").evaluate((drawing) => {
+        const line = drawing.querySelector(".vue-flow__edge-path")!
+        const name = drawing.querySelector('[data-testid="map-arrow"] li')!
+        return [getComputedStyle(line).stroke, getComputedStyle(name).color]
+      })
+    const choose = async (color: string) => {
+      await page.getByTestId("character-relationship-menu").click()
+      await page.getByTestId("character-relationship-edit").click()
+      const form = page.getByTestId("character-relationship-form")
+      await form.getByLabel("Colour on maps").click()
+      await page.getByRole("option", { name: color, exact: true }).click()
+      await expect.poll(() => page.getByRole("option").count()).toBe(0)
+      expect(await violations(page, '[role="alertdialog"]')).toEqual([])
+      await fits(page)
+      await form.getByTestId("character-relationship-save").click()
+      await form.waitFor({ state: "detached" })
+    }
+    const stored = async () =>
+      (await admin.from("character_relationships").select("color").eq("id", sister.id).single())
+        .data!.color
+
+    await page.getByTestId("map-arrow").waitFor()
+    const plain = await inks(page)
+    await item(page, "Ilse Marrow").click()
+    await choose("Red")
+    await expect.poll(() => inks(page)).not.toEqual(plain)
+    const [line, text] = await inks(page)
+    expect(line).toBe(text)
+    expect(await stored()).toBe("red")
+
+    const visitor = await open(null, width, `/maps/${map.short_id}`)
+    await visitor.getByTestId("map-arrow").waitFor()
+    expect(await inks(visitor)).toEqual([line, text])
+    expect(await violations(visitor)).toEqual([])
+    await visitor.close()
+
+    await choose("No colour")
+    await expect.poll(() => inks(page)).toEqual(plain)
+    expect(await stored()).toBeNull()
+    await page.close()
+  })
+
   it("moves around a large map from its overview, which stays closed once closed", async () => {
     const world = await createWorld(gm)
     const people = []

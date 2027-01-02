@@ -350,7 +350,7 @@ describe("the relationships of a character", () => {
     expect(requests).toEqual([
       {
         route: "POST /api/characters/7/relationships",
-        body: { target: { type: "character", id: 9 }, name: "aunt", hidden: true }
+        body: { target: { type: "character", id: 9 }, name: "aunt", color: null, hidden: true }
       }
     ])
     await vi.waitFor(() => expect(rows()).toHaveLength(4))
@@ -397,7 +397,7 @@ describe("the relationships of a character", () => {
     expect(requests).toEqual([
       {
         route: "POST /api/characters/7/relationships",
-        body: { target: { type: "event", id: 5 }, name: "wounded", hidden: false }
+        body: { target: { type: "event", id: 5 }, name: "wounded", color: null, hidden: false }
       }
     ])
     await vi.waitFor(() => expect(text(tab("events"))).toBe("Events (1)"))
@@ -518,11 +518,48 @@ describe("the relationships of a character", () => {
     expect(requests).toEqual([
       {
         route: "PATCH /api/characters/relationships/1",
-        body: { target: { type: "character", id: 8 }, name: "older sister", hidden: false }
+        body: {
+          target: { type: "character", id: 8 },
+          name: "older sister",
+          color: null,
+          hidden: false
+        }
       }
     ])
     await vi.waitFor(() => expect(rows()[0]).toContain("older sister"))
     await vi.waitFor(() => expect(document.activeElement?.id).toBe("relationship-menu-1"))
+  })
+
+  it("asks for a colour once the target is chosen, and can clear it", async () => {
+    const color = () => document.querySelector<HTMLElement>('[id$="-color"]')
+    const choose = async (name: string) => {
+      color()!.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true }))
+      await flushPromises()
+      const choice = [...document.querySelectorAll<HTMLElement>('[role="option"]')].find(
+        (option) => text(option) === name
+      )!
+      choice.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true }))
+      await flushPromises()
+      expect(text(color())).toBe(name)
+    }
+    await mountList()
+    await openAdd()
+    expect(color()).toBeNull()
+    await click(byTestId("character-relationship-cancel"))
+    await vi.waitFor(() => expect(byTestId("character-relationship-form")).toBeNull())
+
+    for (const [from, to, sent] of [
+      ["No colour", "Red", "red"],
+      ["Red", "No colour", null]
+    ] as const) {
+      await openMenu(0, "edit")
+      await vi.waitFor(() => expect(text(color())).toBe(from))
+      expect(text(document.querySelector(`label[for="${color()!.id}"]`))).toBe("Colour on maps")
+      await choose(to)
+      await save()
+      expect(requests.at(-1)!.body).toMatchObject({ name: "big sister", color: sent })
+      await vi.waitFor(() => expect(byTestId("character-relationship-form")).toBeNull())
+    }
   })
 
   it("shows a hidden one to visitors from its menu", async () => {

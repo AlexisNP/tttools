@@ -11,8 +11,11 @@ const PNG = Buffer.from(
 describe("the drawing of a relationship map, in the kit", async () => {
   await setup({ host: inject("e2eHost"), browser: true })
 
-  async function open(testId: string, options: { width?: number; hasTouch?: boolean } = {}) {
-    const { width = 1440, hasTouch = false } = options
+  async function open(
+    testId: string,
+    options: { width?: number; hasTouch?: boolean; mode?: "light" | "both" } = {}
+  ) {
+    const { width = 1440, hasTouch = false, mode = "light" } = options
     const page = await createPage(undefined, { viewport: { width, height: 900 }, hasTouch })
     page.setDefaultTimeout(15_000)
     await page.context().addCookies([{ name: "tttools_lang", value: "en", url: url("/") }])
@@ -24,7 +27,7 @@ describe("the drawing of a relationship map, in the kit", async () => {
     page.on("console", (message) => {
       if (message.type() === "error") errors.push(message.text())
     })
-    await page.goto(url("/kit?mode=light"), { waitUntil: "hydration" })
+    await page.goto(url(`/kit?mode=${mode}`), { waitUntil: "hydration" })
     const map = page.getByTestId(testId)
     await map.scrollIntoViewIfNeeded()
     await map.getByTestId("map-arrow").first().waitFor()
@@ -177,6 +180,60 @@ describe("the drawing of a relationship map, in the kit", async () => {
     expect(errors).toEqual([])
     await page.close()
   })
+
+  it.each(["page", "dark"])(
+    "colours the line, its head and its names, in both themes (%s)",
+    async (theme) => {
+      const { page, map, errors } = await open(`kit-map-${theme}`, { mode: "both" })
+      const colors = (arrow: string, name: string) =>
+        map.evaluate(
+          (drawing, [key, label]) => {
+            const line = drawing.querySelector(`[data-id="${key}"] .vue-flow__edge-path`)!
+            const marker = line.getAttribute("marker-end")!.match(/#(.+)'\)$/)![1]!
+            const head = document.getElementById(marker)!.querySelector("polyline, path")!
+            const names = [...drawing.querySelectorAll('[data-testid="map-arrow"] li')]
+            const shown = names.find((item) => item.textContent.trim().startsWith(label!))!
+            const ink = document.createElement("i")
+            drawing.append(ink)
+            const inkOf = (value: string) => {
+              ink.style.color = value
+              return getComputedStyle(ink).color
+            }
+            const found = {
+              line: getComputedStyle(line).stroke,
+              width: getComputedStyle(line).strokeWidth,
+              head: getComputedStyle(head).fill,
+              name: getComputedStyle(shown).color,
+              green: inkOf("var(--event-green-foreground)"),
+              red: inkOf("var(--event-red-foreground)"),
+              sky: inkOf("var(--event-sky-foreground)"),
+              plain: inkOf("var(--foreground)")
+            }
+            ink.remove()
+            return found
+          },
+          [arrow, name]
+        )
+
+      const sister = await colors("character-1>character-2", "big sister")
+      const { green, red, sky, plain } = sister
+      expect(new Set([green, red, sky, plain]).size).toBe(4)
+      expect(sister).toMatchObject({ line: green, head: green, name: green, width: "2px" })
+      expect(await colors("character-3>event-1", "strategist")).toMatchObject({
+        line: red,
+        head: red,
+        name: red
+      })
+      expect(await colors("character-5>character-1", "supplier")).toMatchObject({
+        line: plain,
+        head: plain,
+        name: sky,
+        width: "1.5px"
+      })
+      expect(errors).toEqual([])
+      await page.close()
+    }
+  )
 
   it("only links to the characters and the events for visitors, and lets the page scroll", async () => {
     const { page, map, errors } = await open("kit-map-visitor-page")
