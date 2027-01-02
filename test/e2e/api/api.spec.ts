@@ -861,6 +861,36 @@ describe("API", async () => {
       expect(await stored(inSecundo.id)).toMatchObject({ orphaned: false, removed_months: null })
     })
 
+    it("sends events with a lost date to the GM only, and counts them for the GM only", async () => {
+      const world = await createWorld(gm)
+      const calendar = await createCalendar(world.id)
+      await createEvent(calendar.id, "Dated")
+      await createEvent(
+        calendar.id,
+        "Lost",
+        { day: 3, month: -1, year: 5 },
+        { orphaned: true, removed_months: { startDate: "Secundo" } }
+      )
+      const read = async (user: TestUser | null, route: string) => {
+        const { status, body } = await call(user, "GET", `/api/${route}`)
+        expect(status, route).toBe(200)
+        return body.data
+      }
+      const titles = (events: { title: string }[]) => events.map(({ title }) => title).sort()
+      const full = `calendars/query?shortId=${calendar.short_id}&full=true`
+      const events = `calendars/events/query?calendarId=${calendar.id}`
+      const list = `calendars/query?worldId=${world.id}`
+
+      for (const user of [null, other, gm]) {
+        const expected = user === gm ? ["Dated", "Lost"] : ["Dated"]
+        const calendarRead = await read(user, full)
+        expect(titles(calendarRead.events)).toEqual(expected)
+        expect(calendarRead.eventNb).toEqual([{ count: expected.length }])
+        expect(titles(await read(user, events))).toEqual(expected)
+        expect((await read(user, list))[0].eventNb).toEqual([{ count: expected.length }])
+      }
+    })
+
     it("rejects a single month sent without its calendar", async () => {
       const res = await call(gm, "POST", "/api/calendars/months/create", { name: "Lost", days: 30 })
 
